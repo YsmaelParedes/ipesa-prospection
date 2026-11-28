@@ -49,12 +49,13 @@ export type StoreModule = typeof STORE_MODULES[number]
 export type StoreModules = Record<StoreModule, boolean>
 /**
  * Módulos de una tienda nueva:
- *  · whatsapp: la bandeja de chats. Viene en el plan Cubeta, pero además el
- *    asesor tiene que conectar el número y encenderla en la base.
- *  · campaigns y formulas: extras que NO se ofrecen en la plataforma (las
- *    fórmulas son de IPESA y las campañas se venden aparte). Las tiendas
- *    nuevas nacen sin ellos y solo se encienden a mano en la base
- *    (stores.modules); hoy solo los tiene la tienda IPESA.
+ *  · whatsapp: la bandeja de chats. Viene en el plan Cubeta y se enciende al
+ *    conectar el número (o a mano en la base).
+ *  · campaigns: Campañas. Vienen en el plan Cubeta (PlanDef.campaigns) en
+ *    cuanto la tienda tiene WhatsApp; el interruptor de la base solo sirve para
+ *    darlas a mano a un plan que no las incluye.
+ *  · formulas: extra que NO se ofrece en la plataforma (las fórmulas son de
+ *    IPESA). Las tiendas nuevas nacen sin él y solo se enciende a mano en la base.
  * Lo que la tienda puede usar es la combinación con su plan: effectiveModules().
  */
 /**
@@ -83,7 +84,8 @@ export const ROLE_LABELS: Record<StoreRole, string> = {
  *  · allowAdmins: si puede haber más de un administrador (sin él, solo quien abrió la tienda).
  *  · maxContacts / maxProducts: null = sin límite. Los mismos números están
  *    en la función plan_quota() de la base, que los hace cumplir: cambia los dos.
- *  · whatsapp: incluye la bandeja de WhatsApp (las campañas son un extra aparte).
+ *  · whatsapp: incluye la bandeja de WhatsApp y sus plantillas.
+ *  · campaigns: incluye Campañas (siempre encima de WhatsApp conectado).
  *  · paid: se cobra con Stripe.
  *  · reports: sección Reportes (Equipo hoy, Desempeño, Mi avance) y su Excel.
  * Dos planes a la venta: Litro (gratis, para trabajar solo) y Cubeta (de
@@ -96,6 +98,7 @@ export type PlanDef = {
   maxContacts: number | null
   maxProducts: number | null
   whatsapp: boolean; paid: boolean
+  campaigns: boolean
   /** Sistema comercial en equipo: reparto, Equipo hoy y la meta del equipo. */
   salesTeam: boolean
   /** Metas propias para cada vendedor (si no, todos usan la meta de la tienda). */
@@ -112,9 +115,9 @@ export const PLAN_FEATURE_REQUIRED: Record<PlanFeature, string> = {
 }
 
 export const PLANS: Record<PlanId, PlanDef> = {
-  litro:   { label: 'Litro',   maxUsers: 1,  allowAdmins: false, maxContacts: 200,  maxProducts: 200,  whatsapp: false, paid: false, salesTeam: false, sellerGoals: false, reports: false },
-  cubeta:  { label: 'Cubeta',  maxUsers: 10, allowAdmins: true,  maxContacts: null, maxProducts: null, whatsapp: true,  paid: true,  salesTeam: true,  sellerGoals: true,  reports: true },
-  interno: { label: 'Interno', maxUsers: 50, allowAdmins: true,  maxContacts: null, maxProducts: null, whatsapp: true,  paid: false, salesTeam: true,  sellerGoals: true,  reports: true },
+  litro:   { label: 'Litro',   maxUsers: 1,  allowAdmins: false, maxContacts: 200,  maxProducts: 200,  whatsapp: false, campaigns: false, paid: false, salesTeam: false, sellerGoals: false, reports: false },
+  cubeta:  { label: 'Cubeta',  maxUsers: 10, allowAdmins: true,  maxContacts: null, maxProducts: null, whatsapp: true,  campaigns: true,  paid: true,  salesTeam: true,  sellerGoals: true,  reports: true },
+  interno: { label: 'Interno', maxUsers: 50, allowAdmins: true,  maxContacts: null, maxProducts: null, whatsapp: true,  campaigns: true,  paid: false, salesTeam: true,  sellerGoals: true,  reports: true },
 }
 /** Planes que se venden (en orden), sin la cortesía interna. */
 export const PUBLIC_PLANS = ['litro', 'cubeta'] as const satisfies readonly PlanId[]
@@ -165,14 +168,15 @@ export function audienceUsers(
 }
 
 /**
- * Módulos que la tienda puede usar: WhatsApp si su plan lo incluye y el asesor
- * lo encendió; Campañas solo encima de WhatsApp; Fórmulas tal como estén en la base.
+ * Módulos que la tienda puede usar: WhatsApp si su plan lo incluye y está
+ * conectado; Campañas solo encima de WhatsApp, si su plan las incluye o se
+ * encendieron a mano; Fórmulas tal como estén en la base.
  */
 export function effectiveModules(s: PlanFields & { modules: unknown }, now = Date.now()): StoreModules {
   const m = normalizeModules(s.modules)
   const p = PLANS[effectivePlan(s, now)]
   const whatsapp = m.whatsapp && p.whatsapp
-  return { whatsapp, campaigns: whatsapp && m.campaigns, formulas: m.formulas }
+  return { whatsapp, campaigns: whatsapp && (p.campaigns || m.campaigns), formulas: m.formulas }
 }
 
 /** Estados de Stripe con los que la suscripción sigue dando el plan pagado. */

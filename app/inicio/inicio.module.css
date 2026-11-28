@@ -361,6 +361,8 @@
 .moreLink { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800; color: var(--brand-strong); }
 .moreLink svg { width: 17px; height: 17px; transition: transform .16s; }
 .moreLink:hover svg { transform: translateX(3px); }
+/* Después de una lista, con aire (no pegado a la última viñeta) */
+.bullets + .moreLink, .pointList + .moreLink { margin-top: 24px; }
 .centerLink { margin-top: 40px; text-align: center; }
 a.feature { display: block; color: inherit; }
 .featureMore { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; font-size: 14px; font-weight: 800; color: var(--brand-strong); opacity: .85; }
@@ -558,3 +560,30 @@ a.feature:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--brand-ring)
 .qsSent { background: var(--info-soft); color: var(--info); }
 .qsOk { background: var(--success-soft); color: var(--success); }
 .qsWarn { background: var(--warning-soft); color: var(--warning); }
+
+/* ── Campañas y Plantillas: pantallas de muestra ── */
+.stOk { background: var(--success-soft); color: var(--success); }
+.stReview { background: var(--warning-soft); color: var(--warning); }
+.stBad { background: var(--brand-soft); color: var(--brand-strong); }
+.tagIcon { width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; }
+.tplReason { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--brand-softer); font-size: 13px; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+.tplReason strong { color: var(--brand-strong); }
+.campChat { padding: 0; overflow: hidden; }
+.campStats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.campStats div { padding: 10px 12px; border-radius: 12px; background: var(--paper); }
+.campStats strong { display: block; font-family: var(--font-display); font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.campStats small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.campStats .campReplied strong { color: var(--success); }
+.campTabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 2px; }
+.campTabs span { padding: 6px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 700; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); font-variant-numeric: tabular-nums; }
+.campTabs .campTabOn { background: var(--ink); color: #fff; box-shadow: none; }
+.campWho { flex: 1; min-width: 0; font-weight: 800; }
+.campWho small { display: block; margin: 1px 0 0; font-weight: 600; font-size: 12px; color: var(--muted); }
+.campSaid { display: block; width: fit-content; max-width: 100%; margin-top: 5px; padding: 6px 10px; border-radius: 4px 10px 10px 10px; background: var(--paper); font-size: 13px; font-weight: 600; color: var(--ink); }
+.campBar { display: flex; align-items: center; gap: 10px; padding: 0 6px; font-size: 13px; font-weight: 800; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.campBar i { flex: 1; height: 8px; border-radius: 999px; background: var(--paper-2); overflow: hidden; }
+.campBar b { display: block; height: 100%; border-radius: inherit; background: var(--warning); }
+.campPending { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin: 6px 0 2px; padding: 12px 14px; border-radius: 12px; background: var(--warning-soft); }
+.campPending div { flex: 1; min-width: 190px; font-size: 13px; color: var(--ink-2); }
+.campPending strong { display: block; margin-bottom: 1px; color: var(--ink); font-size: 14px; }
+.campBtn { padding: 8px 12px; border-radius: 8px; background: var(--brand); color: #fff; font-size: 13.5px; font-weight: 700; white-space: nowrap; }

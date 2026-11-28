@@ -29,6 +29,7 @@ export const PUBLIC_PAGES: { path: string; priority: number; changeFrequency: 'w
   { path: '/inicio/funciones', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/inicio/precios', priority: 0.9, changeFrequency: 'monthly' },
   { path: '/inicio/whatsapp', priority: 0.7, changeFrequency: 'monthly' },
+  { path: '/inicio/campanas', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/inicio/como-empezar', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/inicio/preguntas', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/registro', priority: 0.6, changeFrequency: 'yearly' },
@@ -113,6 +114,7 @@ export function softwareAppJsonLd(prices: PublicPrices | null) {
       'Contactos por zonas, con WhatsApp o teléfono fijo',
       'Agenda y resumen diario en el celular',
       'Bandeja de WhatsApp para todo el equipo, con cada chat ligado a su cliente (plan Cubeta)',
+      'Campañas de WhatsApp a grupos de clientes, con plantillas propias y quién leyó y respondió (plan Cubeta)',
     ],
   }
 }

@@ -39,11 +39,21 @@ test('new stores get neither campaigns nor formulas', () => {
   assert.equal(normalizeModules({ whatsapp: true }).formulas, false)
   const ipesa = { whatsapp: true, campaigns: true, formulas: true }
   assert.deepEqual(effectiveModules({ plan: 'interno', paid_until: null, modules: ipesa }, NOW), ipesa)
-  // Cubeta trae la bandeja, no las campañas
-  assert.deepEqual(effectiveModules({ plan: 'cubeta', paid_until: null, modules: { whatsapp: true } }, NOW),
-    { whatsapp: true, campaigns: false, formulas: false })
   // Campañas solo encima de WhatsApp
   assert.equal(effectiveModules({ plan: 'litro', paid_until: null, modules: ipesa }, NOW).campaigns, false)
+})
+
+test('Cubeta brings Campaigns once WhatsApp is connected', () => {
+  // Con WhatsApp conectado, Cubeta trae Campañas aunque la base no las tenga encendidas
+  assert.deepEqual(effectiveModules({ plan: 'cubeta', paid_until: null, modules: { whatsapp: true } }, NOW),
+    { whatsapp: true, campaigns: true, formulas: false })
+  // Sin WhatsApp no hay Campañas, ni con el interruptor encendido
+  assert.equal(effectiveModules({ plan: 'cubeta', paid_until: null, modules: { whatsapp: false, campaigns: true } }, NOW).campaigns, false)
+  // La prueba de 14 días es Cubeta: también las trae
+  assert.equal(effectiveModules({ plan: 'cubeta', paid_until: new Date(NOW + 5 * 86400000).toISOString(), modules: { whatsapp: true } }, NOW).campaigns, true)
+  // Al vencer la cortesía baja a Litro y se apagan con WhatsApp
+  assert.equal(effectiveModules({ plan: 'cubeta', paid_until: new Date(NOW - 30 * 86400000).toISOString(), modules: { whatsapp: true } }, NOW).campaigns, false)
+  assert.equal(PLANS.litro.campaigns, false)
 })
 
 test('WhatsApp needs the Cubeta plan and the advisor switch', () => {

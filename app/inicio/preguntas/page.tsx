@@ -8,7 +8,7 @@ import s from '../inicio.module.css'
 
 export const metadata: Metadata = pageMeta({
   title: `Preguntas frecuentes sobre el CRM · ${APP_NAME}`,
-  description: 'Cómo empezar, cómo se paga, cuántos usuarios incluye, cómo funcionan las cotizaciones, cómo se protege tu información y cómo funciona WhatsApp en Matices.',
+  description: 'Cómo empezar, cómo se paga, cuántos usuarios incluye, cómo funcionan las cotizaciones, cómo se protege tu información y cómo funcionan WhatsApp y las campañas en Matices.',
   path: '/inicio/preguntas',
 })
 
@@ -30,7 +30,7 @@ const GROUPS: { id: string; title: string; items: { q: string; a: string }[] }[]
       { q: '¿Cómo se paga?', a: 'Con tarjeta de crédito o débito, cada mes o cada año, a través de Stripe. Si necesitas factura, escríbenos a facturacion@matices.app. Nosotros nunca vemos los datos de tu tarjeta. Si un cobro no pasa, Stripe lo reintenta; si al final no se cobra, tu tienda vuelve al plan Litro sin borrar nada.' },
       { q: '¿Puedo cancelar?', a: 'Cuando quieras, desde Configuración → Plan. Conservas tu plan hasta el final del mes pagado y después pasas a Litro.' },
       { q: '¿Cuántas personas pueden usarlo?', a: `Litro es para una sola persona, el administrador. Cubeta incluye hasta ${PLANS.cubeta.maxUsers} usuarios, con administradores. Cada quien con su propio acceso.` },
-      { q: '¿Qué tiene Cubeta que no tenga Litro?', a: `Tu equipo (hasta ${PLANS.cubeta.maxUsers} usuarios y varios administradores) con reparto de clientes y permisos; el WhatsApp de tu tienda dentro del CRM; metas para el equipo y para cada vendedor; Reportes con gráficas para ver el día, la semana, el mes o el año de cada vendedor contra el periodo anterior y a qué clientes cotizó y vendió; reportes en Excel; clientes sin límite, y te ayudamos a importar tu base y a capacitar a tu equipo.` },
+      { q: '¿Qué tiene Cubeta que no tenga Litro?', a: `Tu equipo (hasta ${PLANS.cubeta.maxUsers} usuarios y varios administradores) con reparto de clientes y permisos; el WhatsApp de tu tienda dentro del CRM, con campañas a tus grupos de clientes y tus propias plantillas; metas para el equipo y para cada vendedor; Reportes con gráficas para ver el día, la semana, el mes o el año de cada vendedor contra el periodo anterior y a qué clientes cotizó y vendió; reportes en Excel; clientes sin límite, y te ayudamos a importar tu base y a capacitar a tu equipo.` },
       { q: 'Tengo varias sucursales, ¿cómo funciona?', a: 'Cada cuenta es una sucursal, con su propio plan, equipo y datos. Si tienes otra, escríbenos y la damos de alta aparte.' },
     ],
   },
@@ -55,7 +55,10 @@ const GROUPS: { id: string; title: string; items: { q: string; a: string }[] }[]
     items: [
       { q: '¿Matices tiene WhatsApp?', a: 'Sí. En el plan Cubeta conectas el WhatsApp de tu tienda tú mismo, en unos clics desde Configuración, y todo tu equipo atiende los chats desde la misma bandeja.' },
       { q: '¿Puedo seguir usando la app WhatsApp Business en mi celular?', a: 'Sí. Puedes conectar el número de tu app WhatsApp Business y seguir usándola en el celular al mismo tiempo. Al conectarlo se puede traer el historial reciente de tus chats.' },
-      { q: '¿Meta cobra aparte?', a: 'WhatsApp Business Platform es de Meta y puede cobrar por los mensajes según sus tarifas vigentes.' },
+      { q: '¿Puedo mandar promociones por WhatsApp a mis clientes?', a: 'Sí, con Campañas, que vienen en el plan Cubeta con tu WhatsApp conectado. Eliges uno o varios grupos de clientes, escoges la plantilla y envías; cada mensaje sale con el nombre de quien lo recibe y después ves quién lo leyó y quién te respondió.' },
+      { q: '¿Qué es una plantilla?', a: 'Es el mensaje que WhatsApp aprueba antes de que lo mandes a clientes que no te han escrito en las últimas 24 horas, como una promoción. La creas en Matices viendo cómo le llega a tu cliente y ahí mismo ves si ya está aprobada; si WhatsApp la rechaza, te dice por qué.' },
+      { q: '¿A cuántas personas puedo escribirles al día?', a: 'Lo decide WhatsApp según tu número, y el límite sube conforme lo usas bien. Matices nunca lo pasa: si eliges a más personas, salen las que caben y las demás te esperan para enviarlas después con un toque.' },
+      { q: '¿Meta cobra aparte?', a: 'WhatsApp Business Platform es de Meta y cobra directamente a tu cuenta los mensajes que envías, como las campañas, según sus tarifas vigentes. Responderle a un cliente que te escribió no cuesta.' },
     ],
   },
 ]

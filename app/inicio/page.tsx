@@ -27,7 +27,7 @@ const FEATURES = [
   { icon: Ic.contacts,  tone: s.tCyan,    title: 'Contactos', text: 'Tu base por zonas, con WhatsApp o fijo, importada desde Excel y lista para visitar.', href: '/inicio/contactos' },
   { icon: Ic.bell,      tone: s.tTeal,    title: 'Agenda y avisos', text: 'Cada recordatorio a su hora y el resumen de la mañana en tu celular, aunque la app esté cerrada.', href: '/inicio/funciones#agenda' },
   { icon: Ic.users,     tone: s.tAmber,   title: 'Tu equipo y tu base, protegidos', text: 'Administradores y vendedores, cada quien con su usuario. Exportar y borrar, solo administradores.', href: '/inicio/funciones#equipo' },
-  { icon: Ic.chat,      tone: s.tWa,      title: 'WhatsApp en tu CRM', text: 'Atiende el WhatsApp de tu tienda desde el CRM, con todo tu equipo en la misma bandeja. Lo conectas tú, en unos clics.', href: '/inicio/whatsapp' },
+  { icon: Ic.chat,      tone: s.tWa,      title: 'WhatsApp en tu CRM', text: 'Atiende los chats de tu tienda con todo tu equipo y manda campañas a tus grupos de clientes. Lo conectas tú, en unos clics.', href: '/inicio/whatsapp' },
 ]
 
 const STEPS = [
@@ -89,7 +89,7 @@ export default async function LandingPage() {
         <div className={s.wrap}>
           <SectionHead
             title="Pruébalo aquí mismo, sin crear cuenta"
-            sub="Tres pantallas de Matices con clientes de ejemplo. Toca, escribe y guarda: nada se guarda de verdad."
+            sub="Pantallas de Matices con clientes de ejemplo. Toca, escribe y envía: nada se guarda ni se envía de verdad."
           />
           <div className={s.demoWrap}><DemoTabs /></div>
         </div>

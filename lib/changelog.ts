@@ -36,6 +36,16 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.74.0',
+    date: '28 de noviembre, 2026',
+    title: 'Campañas en el plan Cubeta',
+    module: 'campaigns',
+    items: [
+      'Campañas ahora viene incluida en el plan Cubeta: con tu WhatsApp conectado, en WhatsApp › Campañas mandas promociones a tus grupos de clientes en 3 pasos y ves quién leyó y quién respondió.',
+      'También está en los 14 días de prueba de Cubeta.',
+    ],
+  },
+  {
     version: '1.73.0',
     date: '26 de noviembre, 2026',
     title: 'Campañas juntas en la lista',

@@ -51,6 +51,7 @@ export const PLAN_COPY: Record<PublicPlanId, PlanCopy> = {
     lead: 'Todo lo de Litro, y además:',
     features: [
       { name: 'WhatsApp', text: 'Los chats de tu tienda en el CRM' },
+      { name: 'Campañas', text: 'Promociones a tus grupos de clientes, con tus plantillas' },
       { name: 'Equipo y metas', text: 'Cada vendedor contra su meta del día' },
       { name: 'Permisos', text: 'Tu base se queda en tu tienda' },
     ],
@@ -81,6 +82,8 @@ export const PLAN_COMPARE: { label: string; values: Record<PublicPlanId, string 
   { label: 'Más de un administrador', values: { litro: false, cubeta: true } },
   { label: 'Te ayudamos a importar tu base y capacitamos a tu equipo', values: { litro: false, cubeta: true } },
   { label: 'WhatsApp: los chats de tu tienda en el CRM', values: { litro: false, cubeta: true } },
+  { label: 'Campañas de WhatsApp a tus grupos de clientes, con quién leyó y quién respondió', values: { litro: false, cubeta: true } },
+  { label: 'Plantillas de WhatsApp: créalas y ve si WhatsApp ya las aprobó', values: { litro: false, cubeta: true } },
 ]
 
 export const planName = (p: PlanId) => PLANS[p].label

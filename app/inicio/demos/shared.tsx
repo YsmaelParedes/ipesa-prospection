@@ -27,7 +27,7 @@ export function useToast() {
 }
 
 /** Estadísticas: «Demo usada» la primera vez que alguien toca cada demo (por visita). */
-const DEMO_NAMES = { call: 'registrar-llamada', contacts: 'contactos', team: 'equipo', quote: 'cotizaciones' } as const
+const DEMO_NAMES = { call: 'registrar-llamada', contacts: 'contactos', team: 'equipo', quote: 'cotizaciones', campaign: 'campanas' } as const
 export type TrackedDemo = keyof typeof DEMO_NAMES
 const usedDemos = new Set<TrackedDemo>()
 export function demoUsed(k: TrackedDemo) {

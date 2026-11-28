@@ -4,7 +4,7 @@ import { JsonLd } from '@/components/JsonLd'
 import Link from 'next/link'
 import { APP_NAME } from '@/lib/brand'
 import { EVENTS, trackAttrs } from '@/lib/analytics'
-import { CtaBand, Ic, PageHero } from '../_ui'
+import { CtaBand, Ic, MoreLink, PageHero } from '../_ui'
 import s from '../inicio.module.css'
 import { CheckCheck } from 'lucide-react'
 
@@ -18,6 +18,7 @@ const POINTS = [
   { icon: Ic.chat, tone: s.tWa, title: 'Una bandeja para todo el equipo', text: 'Los chats del número de tu tienda en el CRM, sin pasarse el celular.' },
   { icon: Ic.link, tone: s.tBrand, title: 'Cada chat con su cliente', text: 'Mientras respondes ves su historial, sus cotizaciones y su siguiente paso.' },
   { icon: Ic.store, tone: s.tCyan, title: 'Lo conectas tú, en unos clics', text: 'Vinculas el número de tu tienda desde Configuración, sin trámites técnicos. Si usas la app WhatsApp Business, puedes seguir usándola en tu celular.' },
+  { icon: Ic.megaphone, tone: s.tMagenta, title: 'Y campañas a tus grupos de clientes', text: 'Manda promociones en 3 pasos con tus propias plantillas y ve quién leyó y quién respondió.' },
 ]
 
 export default function WhatsAppPage() {
@@ -68,6 +69,7 @@ export default function WhatsAppPage() {
                 </div>
               ))}
             </div>
+            <MoreLink href="/inicio/campanas">Conoce Campañas</MoreLink>
           </div>
         </div>
         <p className={s.finePrint}>

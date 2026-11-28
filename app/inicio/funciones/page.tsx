@@ -6,11 +6,12 @@ import { PLANS } from '@/lib/stores'
 import { Bullets, CtaBand, Ic, MoreLink, PageHero } from '../_ui'
 import { SingleDemo } from '../demos/DemoTabs'
 import { QuoteListMock } from '../cotizaciones/mocks'
+import { ResultsMock } from '../campanas/mocks'
 import s from '../inicio.module.css'
 
 export const metadata: Metadata = pageMeta({
   title: `Funciones del CRM para tiendas de pintura · ${APP_NAME}`,
-  description: 'Contactos por zonas, Sistema Comercial con metas por vendedor, cotizaciones en PDF por WhatsApp, agenda del día, equipo con permisos y avisos en el celular.',
+  description: 'Contactos por zonas, Sistema Comercial con metas por vendedor, cotizaciones en PDF por WhatsApp, agenda del día, equipo con permisos, avisos en el celular y campañas de WhatsApp.',
   path: '/inicio/funciones',
 })
 
@@ -18,7 +19,7 @@ const MAX_USERS = PLANS.cubeta.maxUsers
 
 const JUMPS = [
   ['#contactos', 'Contactos'], ['#comercial', 'Sistema Comercial'], ['#cotizaciones', 'Cotizaciones'], ['#agenda', 'Agenda'],
-  ['#equipo', 'Equipo y permisos'], ['#avisos', 'Avisos'],
+  ['#equipo', 'Equipo y permisos'], ['#avisos', 'Avisos'], ['#whatsapp', 'WhatsApp y campañas'],
 ]
 
 export default function FuncionesPage() {
@@ -155,6 +156,24 @@ export default function FuncionesPage() {
             <div className={s.notif}><span className={s.notifIcon}><Ic.bell /></span><div><strong>{APP_NAME} · ahora</strong><span>Llamar a Karen López para confirmar su cotización</span></div></div>
             <div className={s.notif}><span className={s.notifIcon}><Ic.calendar /></span><div><strong>{APP_NAME} · 8:00</strong><span>Hoy tienes 3 pendientes y 1 visita</span></div></div>
           </div>
+        </div>
+      </section>
+
+      {/* WhatsApp y Campañas */}
+      <section id="whatsapp" className={s.section}>
+        <div className={`${s.wrap} ${s.split}`}>
+          <div>
+            <h2 className={s.h2}>Tu WhatsApp, con tu equipo y tus campañas</h2>
+            <p className={s.sub}>En el plan Cubeta conectas el número de tu tienda: tu equipo atiende los chats desde el CRM y tú mandas promociones a tus grupos de clientes.</p>
+            <Bullets items={[
+              'Una bandeja para todo el equipo, con cada chat ligado a su cliente',
+              'Campañas en 3 pasos, con el nombre de cada cliente',
+              'Crea tus plantillas y ve si WhatsApp ya las aprobó',
+              'Quién leyó y quién respondió cada campaña',
+            ]} />
+            <MoreLink href="/inicio/campanas">Conoce Campañas</MoreLink>
+          </div>
+          <ResultsMock />
         </div>
       </section>
 

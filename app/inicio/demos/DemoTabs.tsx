@@ -3,15 +3,16 @@
 import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { CallDemo } from './CallDemo'
+import { CampaignDemo } from './CampaignDemo'
 import { ContactsDemo } from './ContactsDemo'
 import { QuoteDemo } from './QuoteDemo'
 import { TeamDemo } from './TeamDemo'
 import { demoUsed } from './shared'
 import s from './demos.module.css'
-import { ChartColumn, FileText, Phone, Users } from 'lucide-react'
+import { ChartColumn, FileText, Megaphone, Phone, Users } from 'lucide-react'
 
 /** Las demos del sitio. En la portada van en pestañas; cada página de producto muestra la suya. */
-export type DemoKey = 'call' | 'quote' | 'contacts' | 'team'
+export type DemoKey = 'call' | 'quote' | 'contacts' | 'team' | 'campaign'
 
 
 const DEMOS: Record<DemoKey, {
@@ -48,8 +49,15 @@ const DEMOS: Record<DemoKey, {
     tryIt: 'Pruébalo: baja la meta a 20 y ve quién la cumple.', href: '/inicio/sistema-comercial#equipo', more: 'Conoce Equipo',
     Demo: TeamDemo,
   },
+  campaign: {
+    tab: 'Campañas', icon: <Megaphone aria-hidden="true" />,
+    title: 'Campañas', text: 'Manda una promoción por WhatsApp a tus grupos de clientes, con el nombre de cada uno.',
+    steps: ['Elige uno o varios grupos.', 'Escoge la plantilla y mira cómo llega.', 'Revisa los datos y envía.'],
+    tryIt: 'Pruébalo: elige «Todos tus clientes» y mira qué pasa con el límite del día.', href: '/inicio/campanas', more: 'Conoce Campañas',
+    Demo: CampaignDemo,
+  },
 }
-const ORDER: DemoKey[] = ['call', 'quote', 'contacts', 'team']
+const ORDER: DemoKey[] = ['call', 'quote', 'contacts', 'team', 'campaign']
 
 function Side({ k, link }: { k: DemoKey; link: boolean }) {
   const d = DEMOS[k]
