@@ -25,6 +25,7 @@ export type SpotlightFeature = MainFeature & { points: string[] }
  *  · lead: renglón antes de las funciones.
  *  · features: funciones principales, destacadas con su ícono.
  *  · extras: secundarias, más chicas al final.
+ *  · upsell: lo que trae el plan de arriba (no está incluido, va sin palomita).
  *  · pitch: frase corta debajo del precio.
  */
 export type PlanCopy = {
@@ -33,6 +34,7 @@ export type PlanCopy = {
   lead?: string
   features: MainFeature[]
   extras: string[]
+  upsell?: MainFeature
   highlight?: boolean
   pitch?: string
 }
@@ -48,6 +50,7 @@ export const PLAN_COPY: Record<PublicPlanId, PlanCopy> = {
       { name: 'Agenda y avisos', text: 'El resumen de tu día en el celular' },
     ],
     extras: ['1 usuario', 'Importación desde Excel'],
+    upsell: { name: 'WhatsApp', text: 'WhatsApp y Campañas: con Cubeta' },
   },
   cubeta: {
     tagline: 'Para tu tienda, con tu equipo y tu WhatsApp.',
@@ -76,10 +79,13 @@ export const PLAN_COPY: Record<PublicPlanId, PlanCopy> = {
   },
 }
 
-/** Filas de la tabla comparativa del sitio. */
+/** Filas de la tabla comparativa del sitio. WhatsApp va arriba: es lo que más distingue a Cubeta. */
 export const PLAN_COMPARE: { label: string; values: Record<PublicPlanId, string | boolean> }[] = [
   { label: 'Usuarios', values: { litro: '1', cubeta: String(PLANS.cubeta.maxUsers) } },
   { label: 'Contactos', values: { litro: fmt(PLANS.litro.maxContacts ?? 0), cubeta: 'Sin límite' } },
+  { label: 'WhatsApp: los chats de tu tienda en el CRM', values: { litro: false, cubeta: true } },
+  { label: 'Campañas de WhatsApp a tus grupos de clientes, con quién leyó y quién respondió', values: { litro: false, cubeta: true } },
+  { label: 'Plantillas de WhatsApp: créalas y ve si WhatsApp ya las aprobó', values: { litro: false, cubeta: true } },
   { label: 'Productos con listas de precios (importa tu Excel)', values: { litro: fmt(PLANS.litro.maxProducts ?? 0), cubeta: 'Sin límite' } },
   { label: 'Sistema Comercial: lista de Hoy y registro de llamadas', values: { litro: true, cubeta: true } },
   { label: 'Oportunidades: cada cotización abierta, con su monto', values: { litro: true, cubeta: true } },
@@ -94,9 +100,6 @@ export const PLAN_COMPARE: { label: string; values: Record<PublicPlanId, string 
   { label: 'Reportes en Excel por vendedor', values: { litro: false, cubeta: true } },
   { label: 'Más de un administrador', values: { litro: false, cubeta: true } },
   { label: 'Te ayudamos a importar tu base y capacitamos a tu equipo', values: { litro: false, cubeta: true } },
-  { label: 'WhatsApp: los chats de tu tienda en el CRM', values: { litro: false, cubeta: true } },
-  { label: 'Campañas de WhatsApp a tus grupos de clientes, con quién leyó y quién respondió', values: { litro: false, cubeta: true } },
-  { label: 'Plantillas de WhatsApp: créalas y ve si WhatsApp ya las aprobó', values: { litro: false, cubeta: true } },
 ]
 
 export const planName = (p: PlanId) => PLANS[p].label

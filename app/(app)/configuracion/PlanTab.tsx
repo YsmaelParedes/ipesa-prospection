@@ -288,6 +288,7 @@ export function PlanTab({ store }: { store: ClientStore }) {
                         {copy.extras.map(t => <li key={t}><Ico.check />{t}</li>)}
                       </ul>
                     )}
+                    {copy.upsell && <p className={s.planUpsell}>{copy.upsell.text}</p>}
                     {action && <div className={s.planAction}>{action}</div>}
                   </div>
                 )

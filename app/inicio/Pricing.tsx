@@ -118,6 +118,9 @@ export function PricingCards({ initial = null }: { initial?: PriceTable | null }
                     ))}
                   </ul>
                 )}
+                {copy.upsell && (
+                  <div className={s.planUpsell}><FeatureIcon name={copy.upsell.name} />{copy.upsell.text}</div>
+                )}
               </div>
               <Link href={href} className={`${s.btn} ${copy.highlight ? s.btnPrimary : s.btnLight} ${s.priceBtn}`} {...trackAttrs(EVENTS.signupClick, { donde: `plan-${id}` })}>
                 {paid ? `Probar ${TRIAL_DAYS} días gratis` : 'Crear cuenta gratis'}

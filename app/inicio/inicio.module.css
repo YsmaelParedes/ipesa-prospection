@@ -537,6 +537,11 @@ a.feature:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--brand-ring)
 .planSpotList { list-style: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid #D9F1E2; display: flex; flex-direction: column; gap: 8px; }
 .planSpotList li { display: flex; align-items: flex-start; gap: 9px; font-size: 13.5px; line-height: 1.45; font-weight: 600; color: var(--ink-2); }
 .planSpotList svg { width: 15px; height: 15px; margin-top: 2px; flex-shrink: 0; stroke-width: 2.75; color: #128C4B; }
+/* Lo que trae el plan de arriba, al fondo de la tarjeta (sin palomita: no está incluido) */
+.planUpsell { display: flex; align-items: center; gap: 12px; margin-top: auto; padding: 12px 14px; border-radius: 14px; background: var(--paper); border: 1px dashed var(--line-strong); font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.planExtras:has(+ .planUpsell) { margin-bottom: 20px; }
+.planUpsell .megaIcon { width: 32px; height: 32px; border-radius: 9px; }
+.planUpsell .megaIcon svg { width: 16px; height: 16px; }
 .priceBtn { width: 100%; justify-content: center; margin-top: 24px; }
 .compareWrap { position: relative; max-width: 880px; margin: 44px auto 0; overflow-x: auto; border-radius: 20px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
 .compare { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14.5px; }
