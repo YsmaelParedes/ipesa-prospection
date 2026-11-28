@@ -14,6 +14,12 @@ import s from './inicio.module.css'
 /** Funciones del menú «Producto» por nombre: el ícono y el color de cada una. */
 const MENU_ITEMS = new Map(NAV.flatMap(e => ('groups' in e ? e.groups.flatMap(g => g.items) : [])).map(i => [i.label, i]))
 
+/** El ícono de una función, con el color que tiene en el menú. */
+function FeatureIcon({ name }: { name: string }) {
+  const item = MENU_ITEMS.get(name)
+  return <span className={`${s.megaIcon} ${item?.tone ?? s.tBrand}`} aria-hidden="true">{item ? <item.icon /> : <Ic.check />}</span>
+}
+
 /**
  * Precios de Cubeta, mensual y anual (null = aún no carga). La página
  * los trae de Stripe al generarse (`initial`, así Google los ve en el HTML);
@@ -85,17 +91,25 @@ export function PricingCards({ initial = null }: { initial?: PriceTable | null }
                 {copy.pitch && <p className={s.pricePitch}>{copy.pitch}</p>}
               </div>
               <div className={s.planBody}>
+                {copy.spotlight && (
+                  <div className={s.planSpot}>
+                    <div className={s.planSpotHead}>
+                      <FeatureIcon name={copy.spotlight.name} />
+                      <span><strong>{copy.spotlight.name}</strong><small>{copy.spotlight.text}</small></span>
+                    </div>
+                    <ul className={s.planSpotList}>
+                      {copy.spotlight.points.map(p => <li key={p}><Ic.check aria-hidden="true" />{p}</li>)}
+                    </ul>
+                  </div>
+                )}
                 {copy.lead && <p className={s.planLead}>{copy.lead}</p>}
                 <ul className={s.planMain}>
-                  {copy.features.map(f => {
-                    const item = MENU_ITEMS.get(f.name)
-                    return (
-                      <li key={f.name}>
-                        <span className={`${s.megaIcon} ${item?.tone ?? s.tBrand}`} aria-hidden="true">{item ? <item.icon /> : <Ic.check />}</span>
-                        <span><strong>{f.name}</strong><small>{f.text}</small></span>
-                      </li>
-                    )
-                  })}
+                  {copy.features.map(f => (
+                    <li key={f.name}>
+                      <FeatureIcon name={f.name} />
+                      <span><strong>{f.name}</strong><small>{f.text}</small></span>
+                    </li>
+                  ))}
                 </ul>
                 {copy.extras.length > 0 && (
                   <ul className={s.planExtras}>

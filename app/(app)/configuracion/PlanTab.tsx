@@ -8,7 +8,7 @@ import type { ClientStore } from '@/lib/profile'
 import { invalidateSession } from '@/lib/profile'
 import { useCachedQuery } from '@/lib/useCachedQuery'
 import { fmtMoney, formatPlanPrice, monthlyEquivalent, monthsSaved, type PlanInterval, type PlanPrice } from '@/lib/billing'
-import { PLAN_COPY, type MainFeature } from '@/lib/planFeatures'
+import { PLAN_COPY, type MainFeature, type SpotlightFeature } from '@/lib/planFeatures'
 import { clearPlanIntent, readPlanIntent, type PlanIntent } from '@/lib/planIntent'
 import { PlanIcon } from '@/components/PlanIcon'
 import { SkText } from '@/components/Skeleton'
@@ -28,6 +28,13 @@ type Prices = { available: boolean; prices: PriceMap; annual?: PriceMap }
 const fmtCount = (n: number) => n.toLocaleString('es-MX')
 /** Función principal: el nombre destacado y abajo qué es, como en el sitio. */
 const Feature = ({ f }: { f: MainFeature }) => <li><Ico.check /><span><strong>{f.name}</strong><small>{f.text}</small></span></li>
+/** La función estrella del plan, en un recuadro arriba de las demás, con lo que trae. */
+const Spotlight = ({ f }: { f: SpotlightFeature }) => (
+  <div className={s.planSpot}>
+    <strong>{f.name}</strong><small>{f.text}</small>
+    <ul>{f.points.map(p => <li key={p}><Ico.check />{p}</li>)}</ul>
+  </div>
+)
 /** Al volver de Stripe el webhook puede tardar: se revisa la sesión varias veces durante un minuto. */
 const PAID_CHECKS = [2000, 5000, 10_000, 20_000, 35_000, 60_000]
 
@@ -217,7 +224,9 @@ export function PlanTab({ store }: { store: ClientStore }) {
         <Card title="Plan de cortesía" description="Tu tienda tiene todas las funciones sin cobro. Si necesitas cambiar algo, escríbenos.">
           <div className={s.cardBody}>
             <ul className={s.features}>
-              {PLAN_COPY.cubeta.features.map(f => <li key={f.name}><Ico.check />{f.name}</li>)}
+              {[PLAN_COPY.cubeta.spotlight, ...PLAN_COPY.cubeta.features].map(f => f && <li key={f.name}><Ico.check />{f.name}</li>)}
+              <li><Ico.check />Campañas de WhatsApp</li>
+              <li><Ico.check />Equipo y metas por vendedor</li>
               <li><Ico.check />Hasta {store.maxUsers} usuarios con roles</li>
               <li><Ico.check />Clientes sin límite</li>
               <li><Ico.check />Reportes con gráficas y en Excel</li>
@@ -269,6 +278,7 @@ export function PlanTab({ store }: { store: ClientStore }) {
                     </div>
                     {yearly && a && <p className={s.planYear}>Pagas {fmtMoney(a.amount, a.currency)} al año</p>}
                     <p className={s.planTagline}>{copy.tagline}</p>
+                    {copy.spotlight && <Spotlight f={copy.spotlight} />}
                     {copy.lead && <p className={s.planLead}>{copy.lead}</p>}
                     <ul className={s.planFeatures}>
                       {copy.features.map(f => <Feature key={f.name} f={f} />)}
