@@ -36,6 +36,16 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.78.1',
+    date: '29 de noviembre, 2026',
+    title: 'Plantillas y campañas',
+    module: 'whatsapp',
+    items: [
+      'Ya se pueden enviar plantillas nuevas a revisión: antes salía «No se pudo enviar la plantilla a revisión».',
+      'Si una campaña llega al límite de mensajes del día, lo que falta se guarda bien para mandarse después.',
+    ],
+  },
+  {
     version: '1.78.0',
     date: '29 de noviembre, 2026',
     title: 'Modo oscuro en el sitio',
