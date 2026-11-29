@@ -40,7 +40,7 @@
 /* Pasos numerados */
 .steps { list-style: none; margin: 0 0 16px; padding: 0 !important; display: flex; flex-direction: column; gap: 14px; }
 .steps li { display: flex; gap: 14px; margin: 0 !important; }
-.stepNum { flex-shrink: 0; width: 28px; height: 28px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; font-size: 14px; font-weight: 800; }
+.stepNum { flex-shrink: 0; width: 28px; height: 28px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; background: var(--inv); color: var(--on-inv); font-size: 14px; font-weight: 800; }
 .steps li > div { padding-top: 1px; }
 
 /* Avisos */
@@ -86,7 +86,7 @@
 .pager small { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .pager small svg { width: 14px; height: 14px; }
 .pagerNext { grid-column: 2; align-items: flex-end; text-align: right; }
-@media (hover: hover) { .pager a:hover { background: var(--paper); border-color: rgba(19, 19, 19, .3); } }
+@media (hover: hover) { .pager a:hover { background: var(--paper); border-color: var(--control-border); } }
 .foot { margin: 28px 0 0; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
 .foot a { color: var(--brand-strong); font-weight: 700; }
 

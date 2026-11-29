@@ -9,6 +9,7 @@ import { EVENTS, trackAttrs } from '@/lib/analytics'
 import { NAV, type NavEntry } from './links'
 import s from './inicio.module.css'
 import { ChevronDown } from 'lucide-react'
+import { ThemeToggle } from '@/components/ThemeMenu'
 
 const pathOf = (href: string) => href.split('#')[0]
 
@@ -112,6 +113,8 @@ export function SiteNav() {
           ))}
         </nav>
         <div className={s.navCta}>
+          {/* Claro u oscuro (en el celular va dentro del menú: aquí no cabe) */}
+          <ThemeToggle className={s.themeBtn} />
           {/* En celular también: quien ya tiene cuenta no debe buscarla dentro del menú */}
           <Link href="/login" className={`${s.btn} ${s.btnGhost}`}>
             <span className={s.navFull}>Iniciar sesión</span><span className={s.navShort}>Entrar</span>
@@ -148,6 +151,7 @@ export function SiteNav() {
               ))}
             </div>
           ))}
+          <ThemeToggle className={s.mobileTheme} label />
         </div>
       </nav>
     </header>

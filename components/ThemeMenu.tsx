@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Check, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react'
-import { THEME_KEY, THEME_PREFS, applyTheme, readThemePref, type ThemePref } from '@/lib/theme'
+import { THEME_KEY, THEME_PREFS, applyTheme, currentTheme, readThemePref, type ThemePref } from '@/lib/theme'
 import s from './ThemeMenu.module.css'
 
 const OPTIONS: Record<ThemePref, { icon: LucideIcon; title: string; text: string }> = {
@@ -84,5 +84,33 @@ export function ThemeMenu() {
         </div>
       )}
     </div>
+  )
+}
+
+// Lo que se ve (claro u oscuro) cambia con la preferencia y, en Automático, con el equipo
+function subscribeShown(cb: () => void) {
+  const off = subscribe(cb)
+  const mq = window.matchMedia('(prefers-color-scheme: dark)')
+  const onChange = () => { if (readThemePref() === 'auto') { applyTheme('auto'); cb() } }
+  mq.addEventListener('change', onChange)
+  return () => { off(); mq.removeEventListener('change', onChange) }
+}
+
+/**
+ * Sitio: botón luna/sol que cambia entre claro y oscuro (la elección se guarda,
+ * igual que en el menú del CRM). Con `label` se ve como renglón del menú del celular.
+ */
+export function ThemeToggle({ className, label = false }: { className?: string; label?: boolean }) {
+  const shown = useSyncExternalStore(subscribeShown, currentTheme, () => 'light' as const)
+  // En desarrollo React quita el atributo al volver a montar
+  useLayoutEffect(() => { applyTheme(readThemePref()) }, [shown])
+  const next: ThemePref = shown === 'dark' ? 'light' : 'dark'
+  const text = shown === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'
+  const Icon = shown === 'dark' ? Moon : Sun
+  return (
+    <button type="button" className={className} onClick={() => setPref(next)} aria-label={label ? undefined : text} title={label ? undefined : text}>
+      <Icon size={label ? 18 : 17} aria-hidden="true" />
+      {label && <span>{text}</span>}
+    </button>
   )
 }

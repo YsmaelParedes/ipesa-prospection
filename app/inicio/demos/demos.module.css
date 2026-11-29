@@ -11,7 +11,7 @@
   transition-property: background-color, color, box-shadow, scale; transition-duration: 150ms; transition-timing-function: ease-out;
 }
 .tab svg { width: 17px; height: 17px; }
-.tab[aria-selected='true'] { background: var(--ink); color: #fff; box-shadow: none; }
+.tab[aria-selected='true'] { background: var(--inv); color: var(--on-inv); box-shadow: none; }
 /* En celular, una sola fila que se desliza */
 @media (max-width: 640px) {
   .tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 18px; padding: 2px 16px; scrollbar-width: none; }
@@ -79,7 +79,7 @@ button.row { cursor: pointer; }
   background: var(--card); border: 1px solid transparent; box-shadow: 0 0 0 1px var(--line-strong); cursor: pointer;
   transition-property: background-color, color, box-shadow, scale; transition-duration: 150ms; transition-timing-function: ease-out;
 }
-.chip[aria-pressed='true'] { background: var(--ink); color: #fff; box-shadow: none; }
+.chip[aria-pressed='true'] { background: var(--inv); color: var(--on-inv); box-shadow: none; }
 @media (hover: hover) { .chip[aria-pressed='false']:hover { background: var(--paper); } }
 
 .primary {
@@ -94,7 +94,7 @@ button.row { cursor: pointer; }
 
 .toast {
   position: absolute; left: 50%; top: 12px; z-index: 3; translate: -50% 0; max-width: calc(100% - 24px);
-  padding: 9px 14px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 700;
+  padding: 9px 14px; border-radius: 999px; background: var(--inv); color: var(--on-inv); font-size: 13px; font-weight: 700;
   opacity: 0; pointer-events: none; transition: opacity 200ms ease-out; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .toastOn { opacity: 1; }
@@ -177,8 +177,8 @@ button.row { cursor: pointer; }
 .qSend { gap: 8px; }
 .qSend svg { width: 18px; height: 18px; }
 .qSend:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
-.qSent { margin-top: 16px; padding: 14px; border-radius: 12px; background: #F3EFE8; }
-.qBubble { margin: 0 0 12px auto; max-width: 92%; padding: 9px 12px; border-radius: 12px; border-top-right-radius: 4px; background: #DCF8C6; font-size: 13.5px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+.qSent { margin-top: 16px; padding: 14px; border-radius: 12px; background: var(--chat-bg); }
+.qBubble { margin: 0 0 12px auto; max-width: 92%; padding: 9px 12px; border-radius: 12px; border-top-right-radius: 4px; background: var(--bubble-out); font-size: 13.5px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
 .qNext { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
 .qNext svg { width: 17px; height: 17px; flex-shrink: 0; margin-top: 1px; color: var(--success); stroke-width: 3; }
 .qSent .qAdd { margin-top: 6px; border-style: solid; }

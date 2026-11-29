@@ -67,7 +67,7 @@
 .who li button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--brand-ring); }
 .who li button svg { width: 16px; height: 16px; }
 .inboxOn { border-color: var(--brand) !important; background: var(--brand-soft); }
-.waIcon { width: 18px; height: 18px; flex-shrink: 0; color: #128C4B; }
+.waIcon { width: 18px; height: 18px; flex-shrink: 0; color: var(--wa-ink); }
 .whoFoot { margin: 14px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
 .whoFoot a { font-weight: 700; color: var(--ink); }
 

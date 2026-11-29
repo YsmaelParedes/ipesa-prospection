@@ -94,12 +94,17 @@
   --chat-bg: #EFEDEA;  --chat-dot: rgba(26, 20, 16, 0.045);  --chat-chip: rgba(255, 255, 255, 0.92);
   --chat-head: #F0F2F5;  --chat-media: #DCD7CF;
   --bubble-in: #FFFFFF;  --bubble-out: #D9FDD3;  --bubble-ink: #111B21;  --bubble-meta: #667781;  --chat-link: #027EB5;
+  /* Sitio */
+  --site-header: rgba(255, 255, 255, 0.84);
+  --band: #131313;           /* franja oscura de la portada (seguridad) */
+  --art-bg: #FBFAF7;         /* panel de las muestras de pintura (registro e inicio de sesión) */
+  --blob-blend: multiply;  --blob-opacity: 0.5;   /* manchas de color del hero */
 }
 
-/* Modo oscuro (lib/theme.ts pone data-theme en <html> antes de pintar). Por ahora solo
-   en el CRM (.app): el sitio, el registro y las cotizaciones que se comparten siguen en claro.
+/* Modo oscuro (lib/theme.ts pone data-theme en <html> antes de pintar): el CRM y el sitio.
+   Las cotizaciones que se comparten con el cliente van siempre en claro (THEME_SCRIPT).
    Contraste medido: todo texto sobre su fondo ≥ 4.5:1. */
-:root[data-theme='dark']:has(.app) {
+:root[data-theme='dark'] {
   color-scheme: dark;
   --brand-strong: #FF6B7D;  --brand-soft: #3D1219;  --brand-softer: #2A1116;  --brand-ring: rgba(255, 107, 125, 0.35);
   --c-yellow-ink: #E3E36A;  --c-yellow-soft: #2A2A0C;
@@ -141,6 +146,10 @@
   --chat-bg: #0B141A;  --chat-dot: rgba(255, 255, 255, 0.035);  --chat-chip: #182229;
   --chat-head: #202C33;  --chat-media: #2A3942;
   --bubble-in: #202C33;  --bubble-out: #0A4A3E;  --bubble-ink: #E9EDEF;  --bubble-meta: #AEBAC1;  --chat-link: #53BDEB;
+  --site-header: rgba(15, 15, 16, 0.84);
+  --band: #1A1A1E;
+  --art-bg: #141416;
+  --blob-blend: screen;  --blob-opacity: 0.32;
 }
 /* Logo de la tienda en el menú oscuro: sobre una base clara para que no se pierda */
 :root[data-theme='dark'] .brand-logo { background: #FFFFFF; border-radius: 8px; padding: 6px 10px; box-sizing: border-box; }
@@ -1297,7 +1306,7 @@ a { color: inherit; text-decoration: none; }
 .auth-shell { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 640px); background: var(--bg); }
 
 /* Panel de marca: una carta de colores abierta en abanico */
-.auth-art { position: relative; overflow: hidden; background: #FBFAF7; padding: 48px 64px; display: flex; flex-direction: column; }
+.auth-art { position: relative; overflow: hidden; background: var(--art-bg); padding: 48px 64px; display: flex; flex-direction: column; }
 .auth-art-logo { align-self: flex-start; font-size: 26px; color: var(--ink); position: relative; z-index: 1; }
 .auth-art-title { position: relative; z-index: 1; margin: clamp(32px, 7vh, 64px) 0 0; max-width: 520px; font-family: var(--font-display); font-size: clamp(36px, 3.6vw, 52px); font-weight: 800; line-height: 1.02; letter-spacing: -0.035em; color: var(--ink); text-wrap: balance; }
 .auth-art-title span { color: var(--muted); }
@@ -1308,8 +1317,8 @@ a { color: inherit; text-decoration: none; }
   box-shadow: 0 0 0 1px var(--ring), 0 18px 36px -18px rgba(19,19,19,.35);
 }
 .auth-chip-color { height: 300px; }
-.auth-chip-label { padding: 12px; font-size: 11px; line-height: 1.3; color: var(--muted); }
-.auth-chip-label b { display: block; font-size: 12px; color: var(--ink); }
+.auth-chip-label { padding: 12px; font-size: 11px; line-height: 1.3; color: #6B6B6A; }
+.auth-chip-label b { display: block; font-size: 12px; color: #131313; }
 .auth-fan-pin { position: absolute; left: 270px; bottom: 124px; width: 32px; height: 32px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(19,19,19,.12), 0 4px 10px rgba(19,19,19,.18); }
 /* El abanico se abre una vez al cargar; con movimiento reducido solo aparece */
 @keyframes fan-open { from { rotate: 0deg; } to { rotate: var(--r); } }
@@ -1357,7 +1366,7 @@ a { color: inherit; text-decoration: none; }
 .auth-input:focus-within .auth-input-icon { color: var(--brand); }
 /* Acceso: campos sin ícono y más altos */
 .auth-shell .auth-input-icon { display: none; }
-.auth-shell .auth-input input { min-height: 50px; padding: 12px 16px; border-color: rgba(19,19,19,.22); }
+.auth-shell .auth-input input { min-height: 50px; padding: 12px 16px; border-color: var(--control-border); }
 .auth-shell .auth-input input:focus { border-color: var(--brand); }
 .auth-shell .auth-input:has(.auth-toggle) input { padding-right: 92px; }
 .auth-toggle { position: absolute; right: 6px; padding: 6px 9px; font-size: 12px; font-weight: 700; color: var(--muted); border-radius: 6px; }
@@ -1395,10 +1404,10 @@ a { color: inherit; text-decoration: none; }
 .auth-shell .auth-submit { min-height: 52px; border-radius: 8px; font-size: 16px; -webkit-tap-highlight-color: transparent; transition-property: background-color, box-shadow, scale; transition-duration: 150ms; transition-timing-function: ease-out; }
 .auth-shell .auth-submit:active:not(:disabled) { transform: none; }
 @media (prefers-reduced-motion: no-preference) { .auth-shell .auth-submit:active:not(:disabled) { scale: .96; } }
-.auth-shell .auth-submit.secondary:disabled { background: var(--ink); opacity: .72; }
+.auth-shell .auth-submit.secondary:disabled { background: var(--inv); opacity: .72; }
 .auth-submit:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--brand-ring); }
-.auth-submit.secondary { background: var(--ink); box-shadow: none; }
-.auth-submit.secondary:hover { background: var(--ink-2); }
+.auth-submit.secondary { background: var(--inv); color: var(--on-inv); box-shadow: none; }
+.auth-submit.secondary:hover { background: var(--inv-hover); }
 .auth-submit-arrow { width: 17px; height: 17px; transition: transform .16s; }
 .auth-submit:hover .auth-submit-arrow { transform: translateX(3px); }
 .auth-spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }

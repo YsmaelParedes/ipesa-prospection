@@ -34,7 +34,7 @@
 .stepperWrap { max-width: 1180px; margin: 10px auto 0; padding: 0 28px; }
 .stepper {
   list-style: none; margin: 0; padding: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
-  background: rgba(255, 255, 255, .78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  background: var(--site-header); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-sm);
 }
 .step { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; min-width: 0; transition: background .2s; }
@@ -50,7 +50,7 @@
 .stepCurrent { background: var(--brand-softer); }
 .stepCurrent .stepNum { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 0 0 5px var(--brand-ring); }
 .stepCurrent .stepText strong { color: var(--ink); }
-.stepDone .stepNum { background: var(--ink); border-color: var(--ink); color: #fff; }
+.stepDone .stepNum { background: var(--inv); border-color: var(--inv); color: var(--on-inv); }
 .stepDone .stepText strong { color: var(--ink-2); }
 
 .progressMobile { display: none; }
@@ -114,12 +114,12 @@
 .ghost:hover:not(:disabled) { background: var(--paper); color: var(--ink); }
 .soft { background: var(--paper); color: var(--ink-2); border-color: var(--line); }
 .soft:hover:not(:disabled) { background: var(--paper-2); }
-.dark { background: var(--ink); color: #fff; min-height: 46px; }
-.dark:hover:not(:disabled) { background: var(--ink-2); }
+.dark { background: var(--inv); color: var(--on-inv); min-height: 46px; }
+.dark:hover:not(:disabled) { background: var(--inv-hover); }
 .danger { color: var(--brand-strong); }
 .danger:hover:not(:disabled) { background: var(--brand-soft); color: var(--brand-strong); }
-.wa { background: #E8F9EF; color: #0A6B37; border-color: #C3EBD2; }
-.wa:hover { background: #D5F4E1; }
+.wa { background: var(--wa-soft); color: var(--wa-ink); border-color: var(--success-line); }
+.wa:hover { background: var(--wa-soft-hover); }
 .sm { padding: 8px 12px; font-size: 13px; border-radius: 6px; }
 .sm svg { width: 15px; height: 15px; }
 .lg { padding: 15px 28px; font-size: 15.5px; border-radius: 8px; }
@@ -162,12 +162,12 @@
   display: flex; align-items: flex-start; gap: 14px; padding: 16px; border-radius: 8px; cursor: pointer;
   border: 1.5px solid var(--line-strong); background: var(--card); transition: border-color .15s, background .15s;
 }
-.mod:hover { border-color: rgba(19, 19, 19, .26); }
+.mod:hover { border-color: var(--control-border); }
 .modOn, .modOn:hover { border-color: var(--brand); background: var(--brand-softer); }
 .modBlocked { opacity: .62; cursor: not-allowed; }
 .modIcon { width: 44px; height: 44px; border-radius: 8px; flex-shrink: 0; display: grid; place-items: center; }
 .modIcon svg { width: 22px; height: 22px; }
-.mod_whatsapp { background: #E8F9EF; color: #128C4B; }
+.mod_whatsapp { background: var(--wa-soft); color: var(--wa-ink); }
 .mod_campaigns { background: var(--c-magenta-soft); color: var(--c-magenta-ink); }
 .mod_formulas { background: var(--c-cyan-soft); color: var(--c-cyan-ink); }
 .modText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -310,7 +310,7 @@
 .nextCard:hover { border-color: var(--line-strong); transform: translateY(-2px); box-shadow: var(--shadow); }
 .nextIcon { width: 42px; height: 42px; margin-bottom: 6px; border-radius: 8px; display: grid; place-items: center; }
 .nextIcon svg { width: 20px; height: 20px; }
-.nextWa { background: #E8F9EF; color: #128C4B; }
+.nextWa { background: var(--wa-soft); color: var(--wa-ink); }
 .nextBrand { background: var(--brand-soft); color: var(--brand-strong); }
 .nextCyan { background: var(--c-cyan-soft); color: var(--c-cyan-ink); }
 .nextMagenta { background: var(--c-magenta-soft); color: var(--c-magenta-ink); }

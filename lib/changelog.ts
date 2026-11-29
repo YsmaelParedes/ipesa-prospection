@@ -36,6 +36,16 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.78.0',
+    date: '29 de noviembre, 2026',
+    title: 'Modo oscuro en el sitio',
+    items: [
+      'El sitio de Matices, el inicio de sesión y el registro también tienen modo oscuro: siguen lo que elegiste en el CRM o, si no elegiste, a tu celular o computadora.',
+      'En el sitio, el botón de la luna o el sol (arriba, junto a «Iniciar sesión») cambia entre claro y oscuro. En el celular está al final del menú.',
+      'Las cotizaciones que compartes con tus clientes se ven siempre en claro.',
+    ],
+  },
+  {
     version: '1.77.0',
     date: '29 de noviembre, 2026',
     title: 'Modo oscuro',
