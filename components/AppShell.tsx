@@ -19,7 +19,7 @@ import { signOut } from '@/lib/signOut'
 import { CURRENT_VERSION, changelogFor } from '@/lib/changelog'
 import { SYSTEM_NOTICE } from '@/lib/systemNotice'
 import { CONFIG_PAGE, menuFor, menuPages, pageAt, type MenuPageId } from '@/lib/menu'
-import { EMAILS } from '@/lib/legal'
+import { HELP_BASE } from '@/lib/helpDocs'
 import { ROLE_LABELS, STATUS_LABELS, whatsappPendingTag } from '@/lib/stores'
 import { reminderSubject, reminderTitle, type Reminder } from '@/lib/crm'
 import { notifyDataChanged, openQuickCreate, useDataChanged } from '@/lib/crmEvents'
@@ -325,16 +325,6 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   const trialDaysLeft = session?.isAdmin && store?.trialEndsAt && !readonly
     ? Math.max(1, Math.ceil((new Date(store.trialEndsAt).getTime() - Date.now()) / 86_400_000)) : null
   const showFab      = !readonly && pathname in FAB_ROUTES
-  const helpMailto   = `mailto:${EMAILS.soporte}?subject=${encodeURIComponent(`Ayuda · ${store?.name ?? APP_NAME}`)}&body=${encodeURIComponent(
-    `Hola, necesito ayuda con:
-
-
----
-Tienda: ${store?.name ?? ''}${store ? ` (${store.slug})` : ''}
-Plan: ${store?.planLabel ?? ''}
-Usuario: ${session?.user.email ?? ''}
-Pantalla: ${pathname}`,
-  )}`
 
   // Lo que toca hoy (vencidos + hoy): contador de la campana y de Agenda
   const dueCount = reminders.filter(r => isDueToday(r.fecha_recordatorio, now)).length
@@ -401,8 +391,8 @@ Pantalla: ${pathname}`,
             <Icon.settings className="nav-icon" />
             <span>Configuración</span>
           </Link>
-          {/* Ayuda: correo a soporte con la tienda y el plan ya escritos para saber quién es */}
-          <a className="nav-item" href={helpMailto} title={`Escríbenos a ${EMAILS.soporte}`}>
+          {/* Ayuda: el Centro de ayuda del sitio, en otra pestaña (desde ahí se escribe a soporte con la tienda ya identificada) */}
+          <a className="nav-item" href={HELP_BASE} target="_blank" rel="noopener" title="Centro de ayuda de Matices">
             <Icon.help className="nav-icon" />
             <span>Ayuda</span>
           </a>
@@ -691,7 +681,7 @@ function AppFrameSkeleton() {
           <Link href="/configuracion" className={`nav-item ${active?.id === CONFIG_PAGE.id ? 'active' : ''}`}>
             <Icon.settings className="nav-icon" /><span>Configuración</span>
           </Link>
-          <a className="nav-item" href={`mailto:${EMAILS.soporte}`}><Icon.help className="nav-icon" /><span>Ayuda</span></a>
+          <a className="nav-item" href={HELP_BASE} target="_blank" rel="noopener"><Icon.help className="nav-icon" /><span>Ayuda</span></a>
         </nav>
         <div className="user-card" aria-hidden="true">
           <div className="avatar-ring"><SkCircle size={34} /></div>

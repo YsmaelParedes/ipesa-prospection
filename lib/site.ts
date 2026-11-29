@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { APP_NAME, APP_TAGLINE } from './brand'
 import type { PublicPrices } from './billing'
 import { EMAILS } from './legal'
+import { HELP_DOCS, helpHref } from './helpDocs'
 import { PAID_PLAN, PLANS } from './stores'
 
 /**
@@ -31,7 +32,9 @@ export const PUBLIC_PAGES: { path: string; priority: number; changeFrequency: 'w
   { path: '/inicio/whatsapp', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/inicio/campanas', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/inicio/como-empezar', priority: 0.7, changeFrequency: 'monthly' },
-  { path: '/inicio/preguntas', priority: 0.7, changeFrequency: 'monthly' },
+  { path: '/inicio/contacto', priority: 0.6, changeFrequency: 'yearly' },
+  // Centro de ayuda: la portada y cada página (lib/helpDocs.ts)
+  ...HELP_DOCS.map(d => ({ path: helpHref(d.slug), priority: d.slug ? 0.5 : 0.7, changeFrequency: 'monthly' as const })),
   { path: '/registro', priority: 0.6, changeFrequency: 'yearly' },
   { path: '/privacidad', priority: 0.3, changeFrequency: 'yearly' },
   { path: '/terminos', priority: 0.3, changeFrequency: 'yearly' },
@@ -172,14 +175,12 @@ export function faqJsonLd(items: { q: string; a: string }[]) {
   }
 }
 
-/** Migas de pan de una página interna (Inicio › Sección). */
-export function breadcrumbJsonLd(name: string, path: string) {
+/** Migas de pan de una página interna (Inicio › Sección, o Inicio › Sección › Página con `parent`). */
+export function breadcrumbJsonLd(name: string, path: string, parent?: { name: string; path: string }) {
+  const trail = [{ name: APP_NAME, item: SITE_URL }, ...(parent ? [{ name: parent.name, item: absoluteUrl(parent.path) }] : []), { name, item: absoluteUrl(path) }]
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: APP_NAME, item: SITE_URL },
-      { '@type': 'ListItem', position: 2, name, item: absoluteUrl(path) },
-    ],
+    itemListElement: trail.map((t, i) => ({ '@type': 'ListItem', position: i + 1, ...t })),
   }
 }

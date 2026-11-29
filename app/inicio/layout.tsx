@@ -29,6 +29,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           ))}
           <nav className={s.footCol} aria-label="Contacto">
             <strong>Contacto</strong>
+            <Link href="/inicio/contacto">Escríbenos</Link>
             <a href={`mailto:${EMAILS.hola}`}>{EMAILS.hola}</a>
             <a href={`mailto:${EMAILS.soporte}`}>{EMAILS.soporte}</a>
           </nav>

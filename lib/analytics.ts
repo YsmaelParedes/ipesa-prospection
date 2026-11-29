@@ -44,6 +44,8 @@ export const EVENTS = {
   lockSeen: 'Candado visto',
   /** Abrió el aviso «Cambiar a Cubeta» desde un candado · funcion */
   lockClick: 'Candado clic',
+  /** Mandó el formulario de /inicio/contacto · tema (ventas, soporte, whatsapp…) */
+  contactSent: 'Contacto enviado',
 } as const
 
 export type EventName = typeof EVENTS[keyof typeof EVENTS]

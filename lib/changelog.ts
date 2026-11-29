@@ -36,6 +36,15 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.76.0',
+    date: '28 de noviembre, 2026',
+    title: 'Centro de ayuda',
+    items: [
+      'El botón Ayuda del menú abre el nuevo Centro de ayuda, en otra pestaña: guías paso a paso y cómo funciona cada sección (Sistema Comercial, Cotizaciones, Contactos, WhatsApp, Reportes y tu plan).',
+      'Si no encuentras lo que buscas, desde ahí nos escribes con el formulario de Contacto. Con tu sesión abierta, sabemos de qué tienda nos escribes sin que lo pongas.',
+    ],
+  },
+  {
     version: '1.75.1',
     date: '28 de noviembre, 2026',
     title: 'Ventana de avisos más simple',

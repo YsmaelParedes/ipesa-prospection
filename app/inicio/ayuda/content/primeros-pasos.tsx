@@ -1,0 +1,182 @@
+import { PLANS, TRIAL_DAYS } from '@/lib/stores'
+import { Btn, DocCards, DocLink, Note, PlanTag, Steps, Terms, Where, type DocContent } from '../_parts'
+
+export const PRIMEROS_PASOS: Record<string, DocContent> = {
+  'inicio-rapido': {
+    lead: 'Crea tu cuenta, deja lista tu tienda y empieza a trabajar el mismo día. Toma unos diez minutos.',
+    sections: [
+      {
+        id: 'cuenta', title: '1. Crea tu cuenta',
+        body: (
+          <>
+            <p>
+              Entra a <b>matices.app</b> y toca <Btn>Crear cuenta gratis</Btn>. Escribe tu correo y una contraseña; te llega un enlace
+              para confirmar tu correo. No pide tarjeta.
+            </p>
+            <p>Tu tienda empieza con {TRIAL_DAYS} días del plan Cubeta, con todo incluido. Al terminar eliges si lo activas o sigues gratis en Litro, sin perder nada.</p>
+          </>
+        ),
+      },
+      {
+        id: 'tienda', title: '2. Configura tu tienda',
+        body: (
+          <>
+            <p>Al entrar por primera vez, un asistente te pide tres cosas:</p>
+            <Terms items={[
+              ['Tu sucursal.', 'El nombre y la ubicación de tu tienda.'],
+              ['Tu logo.', 'Sale en el menú de tu equipo y en tus cotizaciones. Puedes saltarlo y subirlo después.'],
+              ['Tu equipo.', 'Invita a tus vendedores con su correo. También lo puedes hacer después.'],
+            ]} />
+          </>
+        ),
+      },
+      {
+        id: 'clientes', title: '3. Pasa tus clientes',
+        body: (
+          <>
+            <p>
+              Si tienes tu lista de clientes en Excel, impórtala en <Where>Contactos › Importar</Where>: Matices reconoce las columnas y tú
+              confirmas. Si no tienes lista, da de alta tus clientes con <Btn>+ Nuevo</Btn> › <Btn>Contacto</Btn> conforme los vayas atendiendo.
+            </p>
+            <p>Paso a paso en <DocLink to="importar-contactos" />.</p>
+          </>
+        ),
+      },
+      {
+        id: 'celular', title: '4. Llévala en tu celular',
+        body: (
+          <>
+            <p>Matices funciona en el navegador, sin instalar nada. En el celular conviene agregarla a la pantalla de inicio para abrirla como app:</p>
+            <Terms items={[
+              ['iPhone:', <>en Safari toca <Btn>Compartir</Btn> › <Btn>Agregar a inicio</Btn>.</>],
+              ['Android:', <>en Chrome toca el menú de tres puntos › <Btn>Agregar a la pantalla principal</Btn> o <Btn>Instalar app</Btn>.</>],
+            ]} />
+          </>
+        ),
+      },
+      {
+        id: 'avisos', title: '5. Activa tus avisos',
+        body: (
+          <>
+            <p>
+              En <Where>Configuración › Avisos</Where> toca <Btn>Activar avisos</Btn>. Te llega cada recordatorio a su hora y, a las 8:00,
+              el resumen de tu día, aunque la app esté cerrada. Cada celular o computadora se activa por separado.
+            </p>
+            <Note kind="tip">En iPhone los avisos solo llegan con la app agregada a la pantalla de inicio: ábrela desde ese ícono y actívalos ahí.</Note>
+          </>
+        ),
+      },
+      {
+        id: 'siguiente', title: 'Siguiente',
+        body: <DocCards slugs={['conoce-la-app', 'guia-primer-dia', 'equipo', 'planes-y-pagos']} />,
+      },
+    ],
+  },
+
+  'conoce-la-app': {
+    lead: 'Dónde está cada cosa: el menú, la pantalla de Inicio, el buscador y el botón para crear lo que necesites.',
+    sections: [
+      {
+        id: 'menu', title: 'El menú',
+        body: (
+          <>
+            <p>En la computadora el menú está a la izquierda; en el celular, en la barra de abajo y en el botón de menú. Arriba va lo de todos los días y después los grupos:</p>
+            <Terms items={[
+              ['Inicio.', 'Lo que hay que atender hoy.'],
+              ['Agenda.', 'Tus recordatorios y los seguimientos de tus clientes, por día.'],
+              ['Contactos.', 'Toda tu base de clientes.'],
+              ['WhatsApp.', <>Conversaciones, Campañas y Plantillas. <PlanTag /></>],
+              ['Sistema Comercial.', 'Hoy, Cartera y Oportunidades: a quién contactar y cómo te fue.'],
+              ['Ventas.', 'Cotizaciones y Productos.'],
+              ['Reportes.', 'Cómo va el equipo hoy y en cualquier periodo.'],
+            ]} />
+            <p>Abajo están <Btn>Configuración</Btn> y <Btn>Ayuda</Btn>. Toca un grupo para ver sus pantallas; el grupo donde estás se abre solo.</p>
+          </>
+        ),
+      },
+      {
+        id: 'inicio', title: 'La pantalla de Inicio',
+        body: (
+          <>
+            <p>
+              Arriba están las tarjetas de lo que toca hoy: tus recordatorios (<b>Para hoy</b>), los clientes por contactar y, si tienes WhatsApp,
+              quién te está esperando. Lo que tiene pendientes va primero. Debajo van tus números del mes comparados con los mismos días del mes pasado.
+            </p>
+            <p>«Para llamar hoy» del Inicio es lo mismo que «Pendientes» en el Sistema Comercial: lo que ves en una pantalla cuadra con la otra.</p>
+          </>
+        ),
+      },
+      {
+        id: 'nuevo', title: 'El botón «+ Nuevo»',
+        body: (
+          <>
+            <p>Desde cualquier pantalla crea lo que necesites sin cambiarte de sección:</p>
+            <Terms items={[
+              ['Contacto:', 'un cliente nuevo en tu base.'],
+              ['Recordatorio:', 'una llamada, visita o tarea con fecha y hora.'],
+              ['Cotización:', 'hazla en Matices o sube una que ya hiciste.'],
+              ['Producto:', 'agrégalo a tu catálogo (solo administradores).'],
+            ]} />
+          </>
+        ),
+      },
+      {
+        id: 'buscador', title: 'El buscador',
+        body: <p>El buscador de arriba encuentra a cualquier cliente por nombre, teléfono o empresa. No importan los acentos: «jose» encuentra a «José». Primero salen los que empiezan con lo que escribes.</p>,
+      },
+      {
+        id: 'como-funciona', title: '«¿Cómo funciona?»',
+        body: <p>Las secciones con más pasos, como el Sistema Comercial, tienen un recorrido corto que sale la primera vez. Lo repites cuando quieras con el botón <Btn>¿Cómo funciona?</Btn> de arriba.</p>,
+      },
+    ],
+  },
+
+  equipo: {
+    lead: `Cada persona entra con su propio usuario. En Cubeta tu tienda tiene hasta ${PLANS.cubeta.maxUsers} usuarios; en Litro, solo el administrador.`,
+    sections: [
+      {
+        id: 'roles', title: 'Administrador y vendedor',
+        body: (
+          <>
+            <p>Hay dos roles:</p>
+            <Terms items={[
+              ['Administrador.', 'Ve el trabajo de todo el equipo, configura la tienda, invita gente, importa, exporta y elimina contactos, y maneja Campañas y Plantillas.'],
+              ['Vendedor.', 'Trabaja en el Sistema Comercial los clientes que tiene asignados, hace cotizaciones, lleva su agenda y atiende WhatsApp. Ve su propio avance en Reportes.'],
+            ]} />
+            <p>Los contactos son de toda la tienda. En el Sistema Comercial, quien registra la primera llamada, WhatsApp o visita a un prospecto se queda con él.</p>
+          </>
+        ),
+      },
+      {
+        id: 'invitar', title: 'Invita a alguien',
+        body: (
+          <>
+            <Steps items={[
+              <>Ve a <Where>Configuración › Equipo</Where> y toca <Btn>Invitar</Btn>.</>,
+              <>Escribe su correo, elige <Btn>Vendedor</Btn> o <Btn>Administrador</Btn> y toca <Btn>Crear invitación</Btn>.</>,
+              <>Mándale el enlace por WhatsApp o cópialo. Por seguridad, el enlace solo se muestra en ese momento.</>,
+              <>La persona crea su cuenta en Matices con ese mismo correo y abre el enlace para unirse a tu tienda.</>,
+            ]} />
+            <Note>El enlace vence en 7 días y solo sirve para ese correo. Si vence o se pierde, en <Where>Configuración › Equipo</Where> generas uno nuevo.</Note>
+          </>
+        ),
+      },
+      {
+        id: 'baja', title: 'Cuando alguien deja de trabajar contigo',
+        body: (
+          <>
+            <p>
+              En <Where>Configuración › Equipo</Where> puedes <Btn>Desactivar</Btn> a una persona (la reactivas cuando quieras) o quitarla del equipo.
+              Si tiene clientes a su nombre, eliges a quién pasan o los dejas sin asignar para que no se pierda ninguno.
+            </p>
+            <Note kind="info">El administrador que abrió la tienda no se puede quitar ni cambiar de rol.</Note>
+          </>
+        ),
+      },
+      {
+        id: 'proteccion', title: 'Tu base, protegida',
+        body: <p>Los vendedores no pueden exportar, importar ni eliminar contactos, ni copiar o imprimir la información; su pantalla lleva su nombre en marca de agua. Más en <DocLink to="tu-informacion" />.</p>,
+      },
+    ],
+  },
+}

@@ -79,6 +79,8 @@ const nextConfig: NextConfig = {
       { source: '/leads', destination: '/comercial', permanent: false },
       // Página vieja del agente de IA (retirado): los enlaces guardados llevan a WhatsApp
       { source: '/inicio/agente-ia', destination: '/inicio/whatsapp', permanent: true },
+      // Las preguntas frecuentes ahora viven en el Centro de ayuda
+      { source: '/inicio/preguntas', destination: '/inicio/ayuda/preguntas-frecuentes', permanent: true },
     ]
   },
 

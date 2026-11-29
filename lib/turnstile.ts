@@ -1,6 +1,7 @@
 /**
  * Cloudflare Turnstile (captcha casi invisible) en las pantallas públicas de
- * acceso: registro, inicio de sesión y recuperar contraseña.
+ * acceso (registro, inicio de sesión y recuperar contraseña) y en el
+ * formulario de contacto del sitio.
  *
  *   NEXT_PUBLIC_TURNSTILE_SITE_KEY  llave pública del widget (va en la página)
  *   TURNSTILE_SECRET_KEY            llave secreta (solo servidor)
@@ -11,7 +12,7 @@
  */
 import { clientIp } from './rateLimit'
 
-export type TurnstileAction = 'login' | 'register' | 'recover'
+export type TurnstileAction = 'login' | 'register' | 'recover' | 'contact'
 
 const VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 

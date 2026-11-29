@@ -1,0 +1,170 @@
+import { PLANS } from '@/lib/stores'
+import { Btn, DocLink, Note, PlanTag, Terms, Where, type DocContent } from '../_parts'
+
+const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString('es-MX')
+
+export const VENTAS: Record<string, DocContent> = {
+  'sistema-comercial': {
+    lead: 'Tu día de ventas en un solo lugar: a quién contactar hoy, cómo te fue con cada cliente y cuándo volver. Matices se acuerda por ti.',
+    sections: [
+      {
+        id: 'etapas', title: 'Las etapas de un cliente',
+        body: (
+          <>
+            <p>Cada cliente avanza por un solo camino: <b>Prospecto</b> → <b>Contactado</b> → <b>Cotización</b> → <b>Cliente</b>. Avanza solo, según lo que registras.</p>
+            <p>Si dice que no, queda como <b>No interesado</b> y Matices te lo vuelve a poner en 90 días. Si el teléfono está mal, queda como <b>Número incorrecto</b> hasta que lo corrijas.</p>
+          </>
+        ),
+      },
+      {
+        id: 'pantallas', title: 'Hoy, Cartera y Oportunidades',
+        body: (
+          <Terms items={[
+            ['Hoy.', 'A quién contactar hoy: Pendientes (te toca volver o se te pasó), Nuevos (prospectos sin contactar) y Para visita (sin teléfono). El buscador de Hoy busca en toda tu base y te dice cuándo le toca a cada quien.'],
+            ['Cartera.', 'Toda tu base por etapa, con filtros de zona y segmento. Aquí están también «Número incorrecto» y «Sin seguimiento», para que ningún cliente se pierda.'],
+            ['Oportunidades.', 'Tus cotizaciones abiertas y lo que vale cada una. Arriba salen las que se quedaron sin seguimiento.'],
+          ]} />
+        ),
+      },
+      {
+        id: 'registrar', title: 'Registra cada contacto',
+        body: (
+          <>
+            <p>Toca un cliente, elige cómo lo contactaste (llamada, WhatsApp, visita o correo), cómo te fue y cuándo volver. La fecha ya viene sugerida:</p>
+            <Terms items={[
+              ['Sin contacto:', 'mañana.'],
+              ['Contactado:', 'en 3 días.'],
+              ['Cotización enviada:', 'en 2 días, para confirmarla. Te pide el monto.'],
+              ['Venta:', 'en 30 días, para ofrecerle otra vez. Te pide el monto.'],
+              ['No interesado:', 'en 90 días, para volver a ofrecerle.'],
+              ['Número incorrecto:', 'sin fecha. Escribe el teléfono correcto en su ficha y vuelve a tu lista de hoy.'],
+            ]} />
+            <p>Al registrar un correo los resultados cambian: Enviado, Respondió, Cotización enviada, Venta, No interesado o Correo incorrecto. Un correo enviado te recuerda en 3 días ver si respondió.</p>
+          </>
+        ),
+      },
+      {
+        id: 'seguimientos', title: 'Fechas y seguimientos',
+        body: (
+          <>
+            <p>Cada fecha aparece en tu <DocLink to="agenda-y-avisos">Agenda</DocLink> el día que te toca. En la ficha del cliente puedes:</p>
+            <Terms items={[
+              ['Cambiar fecha', 'sin registrar una actividad. Queda en su historial y no cuenta para las metas.'],
+              ['Cerrar seguimiento', 'cuando ya no hace falta volver. Deja de salir en Hoy y en la Agenda hasta que registres algo nuevo.'],
+            ]} />
+            <p>Al cerrar el seguimiento de una cotización, Matices te pregunta cómo terminó: se vendió, no se vendió o sigue abierta.</p>
+          </>
+        ),
+      },
+      {
+        id: 'equipo', title: 'Con tu equipo',
+        body: (
+          <>
+            <p>
+              Todo el equipo ve los prospectos sin dueño. Quien registra la primera llamada, WhatsApp o visita se queda con él. Cada vendedor ve en Hoy
+              cuánto lleva contra su meta del día; toca cualquier número para ver con quién fue.
+            </p>
+            <p>Solo el responsable de un cliente o un administrador puede cerrar su seguimiento. Los administradores pueden corregir el monto de una cotización o venta registrada y borrar la última actividad de un cliente.</p>
+          </>
+        ),
+      },
+    ],
+  },
+
+  cotizaciones: {
+    lead: 'Haz tus cotizaciones con tus productos y precios, mándalas por WhatsApp o correo y síguelas hasta la venta. Viene en todos los planes.',
+    sections: [
+      {
+        id: 'crear', title: 'Crea una cotización',
+        body: (
+          <>
+            <p>Desde <Btn>+ Nuevo</Btn> › <Btn>Cotización</Btn>, desde la ficha del cliente con <Btn>Cotizar</Btn> o en <Where>Ventas › Cotizaciones</Where>. Primero eliges:</p>
+            <Terms items={[
+              ['Hacer cotización en Matices:', 'con tus productos y precios.'],
+              ['Subir cotización:', 'un PDF o una foto de una que ya hiciste en otro sistema o a mano (hasta 10 MB), con su total.'],
+            ]} />
+            <p>Una cotización nueva se guarda y toma su folio cuando le agregas el primer producto. Si sales antes, no queda nada.</p>
+          </>
+        ),
+      },
+      {
+        id: 'editor', title: 'Productos, precios e IVA',
+        body: (
+          <>
+            <p>
+              Escribe el nombre o el SKU y elige el producto de tu <DocLink to="productos">catálogo</DocLink>: se llena con su unidad y su precio sin IVA.
+              Arriba eliges la lista de precios; si la cambias, se actualizan los productos del catálogo. También te sugiere lo que tu tienda ya cotizó, con su último precio.
+            </p>
+            <p>Suma descuento e IVA (16 % u 8 %) y calcula el total. A un lado ves la hoja tal como la recibirá tu cliente; se guarda sola mientras escribes.</p>
+          </>
+        ),
+      },
+      {
+        id: 'enviar', title: 'Envíala',
+        body: (
+          <>
+            <Terms items={[
+              ['WhatsApp:', 'tu cliente recibe un enlace donde la ve y la descarga en PDF. Si te escribió en las últimas 24 horas, también se la puedes mandar desde el WhatsApp de la tienda.'],
+              ['Correo:', 'Matices la manda con el PDF adjunto; las respuestas te llegan a ti.'],
+              ['Otra forma:', 'compártela por otra app, copia el enlace o márcala como entregada en persona.'],
+            ]} />
+            <p>Al enviarla, el cliente pasa a Cotización en el Sistema Comercial y te recordamos confirmarla en 2 días. Ves cuándo la abrió tu cliente.</p>
+          </>
+        ),
+      },
+      {
+        id: 'cerrar', title: 'Aceptada o rechazada',
+        body: (
+          <>
+            <p>Al marcarla <b>aceptada</b> registras la venta con el monto de la cotización. Al marcarla <b>rechazada</b> puedes registrar al cliente como No interesado para que salga de Oportunidades.</p>
+            <p>En la lista de Cotizaciones ves cuánto cotizaste y cuánto te aceptaron en el mes.</p>
+          </>
+        ),
+      },
+      {
+        id: 'configurar', title: 'Tus datos en la hoja',
+        body: (
+          <>
+            <p>En <Where>Configuración › Cotizaciones</Where> defines la validez, el IVA, las condiciones de venta y tus datos fiscales (razón social, RFC). El logo es el de tu tienda, en <Where>Configuración › General</Where>.</p>
+            <Note>Una cotización es la propuesta de precios para tu cliente; no es una factura ni un comprobante fiscal (CFDI). En Litro, la hoja lleva al pie «Hecha con Matices».</Note>
+          </>
+        ),
+      },
+    ],
+  },
+
+  productos: {
+    lead: `Tu catálogo con existencias y el precio de cada lista (Público, Tarjeta, Mayoreo…). Litro incluye hasta ${fmt(PLANS.litro.maxProducts)} productos; Cubeta, sin límite.`,
+    sections: [
+      {
+        id: 'catalogo', title: 'Tu catálogo',
+        body: (
+          <>
+            <p>En <Where>Ventas › Productos</Where> ves cada producto con su existencia, categoría, marca y precios. Búscalo por nombre, SKU o código de barras.</p>
+            <p>Cada producto tiene su ficha con sus precios. Los administradores ven además el costo, el margen y la ganancia.</p>
+          </>
+        ),
+      },
+      {
+        id: 'importar', title: 'Importa el Excel de tu punto de venta',
+        body: (
+          <>
+            <p>
+              Los administradores importan el Excel de su punto de venta o uno propio. Matices reconoce las columnas y <b>cada columna de precio se vuelve una lista</b>.
+              Al volver a importar se actualiza lo que ya tenías, sin duplicar ni borrar nada.
+            </p>
+            <Note kind="tip">Vuelve a importar cuando cambien tus precios: así tus cotizaciones siempre salen con el precio de hoy.</Note>
+          </>
+        ),
+      },
+      {
+        id: 'cotizar', title: 'En tus cotizaciones',
+        body: <p>Al cotizar escribe el nombre o el SKU y elige el producto: se llena con su unidad y su precio sin IVA de la lista que elegiste. Más en <DocLink to="cotizaciones" />.</p>,
+      },
+      {
+        id: 'admin', title: 'Agregar, editar y descargar',
+        body: <p>Los administradores agregan productos con <Btn>+ Nuevo</Btn> › <Btn>Producto</Btn>, los editan desde su ficha y descargan el catálogo en Excel. <PlanTag>Cubeta</PlanTag> sin límite de productos.</p>,
+      },
+    ],
+  },
+}

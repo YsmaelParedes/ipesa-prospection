@@ -48,6 +48,16 @@
 .navLinks a { padding: 8px 12px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--ink-3); transition: background .14s, color .14s; }
 .navLinks a:hover { background: var(--paper); color: var(--ink); }
 .navCta { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+/* El menú completo (6 opciones y los botones) cabe desde 1100 px sin partirse; más angosto, va en el botón de menú */
+.navLinks a, .navMenuBtn { white-space: nowrap; }
+@media (max-width: 1180px) {
+  .navInner { gap: 16px; }
+  .navLinks a, .navMenuBtn { padding-left: 9px; padding-right: 9px; }
+}
+@media (max-width: 1100px) {
+  .navLinks { display: none; }
+  .menuBtn { display: inline-flex !important; }
+}
 /* Menús con panel (Producto, Para tu tienda) */
 .navMenu { display: flex; }
 .navMenuBtn { display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; border-radius: 9px; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-3); cursor: pointer; transition-property: background-color, color; transition-duration: 150ms; }

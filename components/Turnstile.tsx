@@ -1,6 +1,7 @@
 'use client'
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import type { TurnstileAction } from '@/lib/turnstile'
 
 /**
  * Widget de Cloudflare Turnstile para los formularios de acceso. Casi siempre
@@ -37,7 +38,7 @@ function loadScript(): Promise<void> {
 
 export type TurnstileHandle = { reset: () => void }
 
-export const Turnstile = forwardRef<TurnstileHandle, { action: 'login' | 'register' | 'recover'; onToken: (token: string) => void }>(
+export const Turnstile = forwardRef<TurnstileHandle, { action: TurnstileAction; onToken: (token: string) => void }>(
   function Turnstile({ action, onToken }, ref) {
     const box = useRef<HTMLDivElement>(null)
     const widget = useRef<string | null>(null)

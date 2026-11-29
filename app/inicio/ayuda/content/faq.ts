@@ -1,19 +1,9 @@
-import type { Metadata } from 'next'
-import { breadcrumbJsonLd, faqJsonLd, pageMeta } from '@/lib/site'
-import { JsonLd } from '@/components/JsonLd'
-import { APP_NAME } from '@/lib/brand'
 import { PLANS } from '@/lib/stores'
-import { CtaBand, Ic, PageHero } from '../_ui'
-import s from '../inicio.module.css'
 
-export const metadata: Metadata = pageMeta({
-  title: `Preguntas frecuentes sobre el CRM · ${APP_NAME}`,
-  description: 'Cómo empezar, cómo se paga, cuántos usuarios incluye, cómo funcionan las cotizaciones, cómo se protege tu información y cómo funcionan WhatsApp y las campañas en Matices.',
-  path: '/inicio/preguntas',
-})
+/** Preguntas frecuentes (antes en /inicio/preguntas). También van como FAQPage en el HTML. */
+export type FaqGroup = { id: string; title: string; items: { q: string; a: string }[] }
 
-
-const GROUPS: { id: string; title: string; items: { q: string; a: string }[] }[] = [
+export const FAQ_GROUPS: FaqGroup[] = [
   {
     id: 'empezar', title: 'Empezar',
     items: [
@@ -62,40 +52,3 @@ const GROUPS: { id: string; title: string; items: { q: string; a: string }[] }[]
     ],
   },
 ]
-
-export default function PreguntasPage() {
-  return (
-    <>
-      {/* Las mismas preguntas y respuestas que se ven en la página */}
-      <JsonLd data={[faqJsonLd(GROUPS.flatMap(g => g.items)), breadcrumbJsonLd('Preguntas frecuentes', '/inicio/preguntas')]} />
-      <PageHero
-        title={<>Lo que suelen <span className={s.spectrumText}>preguntarnos</span></>}
-        lead="Si no encuentras tu respuesta, escríbenos y platicamos de tu tienda."
-      >
-        <nav className={s.jumps} aria-label="Temas">
-          {GROUPS.map(g => <a key={g.id} href={`#${g.id}`}>{g.title}</a>)}
-        </nav>
-      </PageHero>
-
-      <section className={s.section}>
-        <div className={`${s.wrap} ${s.faqLayout}`}>
-          {GROUPS.map(g => (
-            <div key={g.id} id={g.id} className={s.faqGroup}>
-              <h2 className={s.faqGroupTitle}>{g.title}</h2>
-              <div className={s.faq}>
-                {g.items.map(f => (
-                  <details key={f.q}>
-                    <summary>{f.q}<span className={s.plus}><Ic.plus /></span></summary>
-                    <p>{f.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <CtaBand title="¿Listo para empezar?" />
-    </>
-  )
-}
