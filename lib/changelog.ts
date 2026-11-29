@@ -36,6 +36,15 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.75.1',
+    date: '28 de noviembre, 2026',
+    title: 'Ventana de avisos más simple',
+    module: 'whatsapp',
+    items: [
+      'La ventana de avisos de Meta ya no tiene el botón «Ahora no»: se cierra con la X.',
+    ],
+  },
+  {
     version: '1.75.0',
     date: '28 de noviembre, 2026',
     title: 'Avisos de Meta en una ventana',

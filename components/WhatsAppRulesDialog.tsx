@@ -12,7 +12,7 @@ import s from './WhatsAppRulesDialog.module.css'
 /**
  * «Antes de conectar tu WhatsApp»: las reglas de Meta en una ventana que sale
  * al entrar a WhatsApp sin conectar. «Continuar» se habilita al marcar «Leí y
- * entiendo estos avisos»; «Ahora no», la X o Esc la cierran sin aceptar.
+ * entiendo estos avisos»; la X o Esc la cierran sin aceptar.
  */
 export function WhatsAppRulesDialog({ accepted, onAccept, onClose }: {
   /** Ya los aceptó antes en esta visita: la casilla sale marcada */
@@ -98,7 +98,6 @@ export function WhatsAppRulesDialog({ accepted, onAccept, onClose }: {
             Leí y entiendo estos avisos
           </label>
           <div className={s.actions}>
-            <button type="button" className={`btn btn-ghost ${s.later}`} onClick={onClose}>Ahora no</button>
             <button type="button" className="btn btn-primary" onClick={onAccept} disabled={!checked}>Continuar</button>
           </div>
         </div>
