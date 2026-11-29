@@ -4,7 +4,7 @@
 .backdrop {
   position: fixed; inset: 0; z-index: 90;
   display: grid; place-items: center; padding: 16px;
-  background: rgba(19, 19, 19, 0.42);
+  background: var(--scrim);
   -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
 }
 .card {
@@ -18,7 +18,7 @@
 @keyframes rulesIn { from { opacity: 0; scale: 0.97; } to { opacity: 1; scale: 1; } }
 
 .head { display: flex; align-items: flex-start; gap: 14px; padding: 20px 16px 16px 24px; }
-.headIcon { flex: 0 0 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radius); background: #DCF5E3; color: #1B9E4B; }
+.headIcon { flex: 0 0 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radius); background: var(--wa-soft); color: var(--wa-ink); }
 .headCopy { flex: 1; min-width: 0; padding-top: 1px; }
 .title { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--ink); }
 .lead { margin: 4px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--ink-3); text-wrap: pretty; }

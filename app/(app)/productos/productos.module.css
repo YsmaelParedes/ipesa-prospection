@@ -23,7 +23,7 @@
 .order { width: 160px; }
 
 /* ── Lista ── */
-.list { background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: 0 0 0 1px rgba(19, 19, 19, .06), 0 1px 2px rgba(19, 19, 19, .05); }
+.list { background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(19, 19, 19, .05); }
 .listHead, .row { display: grid; grid-template-columns: 36px minmax(0, 1fr) 150px minmax(0, 200px) 120px; align-items: center; gap: 12px; padding: 10px 16px; }
 .listHead { background: var(--paper); font-size: 12px; font-weight: 700; color: var(--muted); padding-top: 9px; padding-bottom: 9px; }
 .noCheck .listHead, .noCheck .row { grid-template-columns: minmax(0, 1fr) 150px minmax(0, 200px) 120px; }
@@ -53,13 +53,13 @@
 .pager div { display: flex; gap: 8px; }
 
 /* Seleccionados */
-.selBar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; padding: 9px 12px; border-radius: var(--radius-sm); background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; }
+.selBar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; padding: 9px 12px; border-radius: var(--radius-sm); background: var(--inv); color: var(--on-inv); font-size: 13px; font-weight: 700; }
 .selBar span { flex: 1; }
 .selBar :global(.btn) { padding: 6px 11px; }
-.selClear { color: rgba(255, 255, 255, .8); font-weight: 700; font-size: 12.5px; }
-.selClear:hover { color: #fff; }
+.selClear { color: var(--on-inv-muted); font-weight: 700; font-size: 12.5px; }
+.selClear:hover { color: var(--on-inv); }
 
-.empty { background: var(--card); border-radius: var(--radius); box-shadow: 0 0 0 1px rgba(19, 19, 19, .06); padding: 52px 20px; text-align: center; }
+.empty { background: var(--card); border-radius: var(--radius); box-shadow: 0 0 0 1px var(--ring); padding: 52px 20px; text-align: center; }
 .mark { width: 44px; height: 44px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); color: var(--ink-3); }
 .mark svg { width: 22px; height: 22px; }
 .empty h3 { font-family: var(--font-display); font-size: 16px; margin: 0 0 4px; }
@@ -75,7 +75,7 @@
 .danger { color: var(--danger) !important; }
 
 .ficha { display: flex; flex-direction: column; gap: 14px; max-width: 980px; }
-.card { background: var(--card); border-radius: var(--radius); box-shadow: 0 0 0 1px rgba(19, 19, 19, .06), 0 1px 2px rgba(19, 19, 19, .05); padding: 20px; min-width: 0; }
+.card { background: var(--card); border-radius: var(--radius); box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(19, 19, 19, .05); padding: 20px; min-width: 0; }
 .top { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 24px; }
 .kicker { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
 .name { margin: 4px 0 6px; font-family: var(--font-display); font-size: 21px; line-height: 1.2; letter-spacing: -.02em; color: var(--ink); overflow-wrap: anywhere; }
@@ -110,7 +110,7 @@
 .steps [data-state='on'] { color: var(--ink); }
 .steps [data-state='on'] i { background: var(--brand); color: #fff; box-shadow: none; }
 .steps [data-state='done'] { color: var(--ink); }
-.steps [data-state='done'] i { background: var(--ink); color: #fff; box-shadow: none; }
+.steps [data-state='done'] i { background: var(--inv); color: var(--on-inv); box-shadow: none; }
 .fileCard { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .fileCard > svg { width: 22px; height: 22px; color: var(--success); flex-shrink: 0; }
 .fileCard div { flex: 1; min-width: 0; }

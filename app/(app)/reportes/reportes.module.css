@@ -15,7 +15,7 @@
 .tabs { display: flex; gap: 4px; padding: 4px; border-radius: 8px; background: var(--paper-2); flex-wrap: wrap; align-self: flex-start; max-width: 100%; }
 .tab { padding: 9px 16px; border-radius: 6px; font-weight: 700; font-size: 13px; color: var(--muted); white-space: nowrap; }
 .tab:hover { color: var(--ink-2); }
-.tab[aria-selected='true'] { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px rgba(19, 19, 19, .06), 0 1px 2px rgba(19, 19, 19, .05); }
+.tab[aria-selected='true'] { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(19, 19, 19, .05); }
 
 /* ── Filtros ── */
 .dayLabel { font-size: 13px; font-weight: 800; color: var(--ink-2); margin-right: 4px; }
@@ -23,7 +23,7 @@
   display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 6px;
   border: 1px solid var(--line-strong); background: var(--card); font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap;
 }
-.fb:hover { border-color: rgba(19, 19, 19, .3); }
+.fb:hover { border-color: var(--control-border); }
 .fb svg { width: 15px; height: 15px; color: var(--muted); flex-shrink: 0; }
 .fb b { font-weight: 800; color: var(--ink); }
 .fbSet { border-color: rgba(229, 10, 38, .45); background: var(--brand-softer); color: var(--brand-strong); }
@@ -42,7 +42,7 @@
   display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 6px;
   font-size: 13px; font-weight: 700; background: var(--card); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-strong); white-space: nowrap;
 }
-.btn:hover:not(:disabled) { color: var(--ink); box-shadow: inset 0 0 0 1px rgba(19, 19, 19, .3); }
+.btn:hover:not(:disabled) { color: var(--ink); box-shadow: inset 0 0 0 1px var(--control-border); }
 .btn:disabled { opacity: .6; cursor: default; }
 .btn svg { width: 15px; height: 15px; }
 .iconBtn { width: 36px; padding: 0; justify-content: center; }
@@ -60,7 +60,7 @@
 
 /* Panel de filtros en el celular */
 .layer { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; }
-.scrim { position: absolute; inset: 0; background: rgba(19, 19, 19, .45); }
+.scrim { position: absolute; inset: 0; background: var(--scrim); }
 .sheet {
   position: relative; width: 100%; max-height: 88dvh; display: flex; flex-direction: column; background: var(--card);
   border-radius: 12px 12px 0 0; box-shadow: 0 -10px 30px -12px rgba(19, 19, 19, .35);
@@ -78,7 +78,7 @@
 .sheetFoot button { height: 46px; }
 
 /* ── Tarjetas y números ── */
-.card { background: var(--card); border-radius: 8px; box-shadow: 0 0 0 1px rgba(19, 19, 19, .06), 0 1px 2px rgba(19, 19, 19, .05); padding: 16px 18px; min-width: 0; }
+.card { background: var(--card); border-radius: 8px; box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(19, 19, 19, .05); padding: 16px 18px; min-width: 0; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
 .kpi { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 14px 16px; font: inherit; color: inherit; }
 .kpi small { font-size: 12px; font-weight: 700; color: var(--muted); }
@@ -86,7 +86,7 @@
 .kpi b em { font-style: normal; font-size: 15px; font-weight: 600; color: var(--muted); }
 .kpiSub { margin-top: 3px; font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.35; }
 .kpiTap { cursor: pointer; transition: box-shadow .12s; }
-.kpiTap:hover { box-shadow: 0 0 0 1px rgba(19, 19, 19, .14), 0 1px 2px rgba(19, 19, 19, .05); }
+.kpiTap:hover { box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgba(19, 19, 19, .05); }
 .kpiTap[aria-expanded='true'] { box-shadow: 0 0 0 2px var(--brand); }
 .kpiMore { display: inline-flex; align-items: center; gap: 2px; margin-top: 8px; font-size: 11.5px; font-weight: 800; color: var(--brand-strong); }
 .kpiMore svg { width: 13px; height: 13px; }
@@ -139,13 +139,13 @@ button.bar:hover .fill:not(.fillBack) { filter: brightness(1.12); }
 .dotPrev { background: var(--muted-2); }
 .endLabel { position: absolute; transform: translate(10px, -50%); font-size: 12.5px; font-weight: 800; color: var(--ink); white-space: nowrap; pointer-events: none; }
 .endLabelLeft { transform: translate(calc(-100% - 10px), -50%); }
-.cross { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(19, 19, 19, .25); pointer-events: none; }
+.cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--control-border); pointer-events: none; }
 .tip {
-  position: absolute; z-index: 2; padding: 8px 10px; border-radius: 6px; background: var(--ink); color: #fff;
+  position: absolute; z-index: 2; padding: 8px 10px; border-radius: 6px; background: var(--inv); color: var(--on-inv);
   font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none; box-shadow: 0 10px 24px -10px rgba(19, 19, 19, .45);
 }
 .tip b { display: block; font-weight: 800; margin-bottom: 2px; }
-.tip span { display: flex; align-items: center; gap: 6px; color: #E4E4E4; }
+.tip span { display: flex; align-items: center; gap: 6px; color: var(--on-inv-muted); }
 .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--chart-2); }
 .tip i.tipPrev { background: #B5B5B4; }
 
@@ -155,7 +155,7 @@ button.bar:hover .fill:not(.fillBack) { filter: brightness(1.12); }
 .col > i { display: block; width: 100%; max-width: 24px; min-height: 2px; background: var(--chart-1); border-radius: 4px 4px 0 0; }
 .col.colNow > i { background: var(--chart-2); }
 .col > span {
-  position: absolute; left: 50%; transform: translate(-50%, -6px); padding: 3px 7px; border-radius: 6px; background: var(--ink); color: #fff;
+  position: absolute; left: 50%; transform: translate(-50%, -6px); padding: 3px 7px; border-radius: 6px; background: var(--inv); color: var(--on-inv);
   font-size: 11.5px; font-weight: 700; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .1s;
 }
 .col:hover > span { opacity: 1; }

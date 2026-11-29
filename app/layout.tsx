@@ -3,6 +3,7 @@ import { Manrope, Outfit } from 'next/font/google'
 import { APP_NAME, APP_TAGLINE } from '@/lib/brand'
 import { SHARE_IMAGE, SITE_DESCRIPTION, SITE_URL } from '@/lib/site'
 import { Analytics } from '@/components/Analytics'
+import { THEME_SCRIPT } from '@/lib/theme'
 import './globals.css'
 
 // Fuentes auto-hospedadas por Next (sin @import a Google Fonts que bloqueaba
@@ -52,7 +53,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${display.variable} ${body.variable}`}>
+    // suppressHydrationWarning: THEME_SCRIPT pone data-theme antes de que React hidrate
+    <html lang="es" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         {children}
         <Analytics />

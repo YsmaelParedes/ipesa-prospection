@@ -1180,7 +1180,7 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (summar
                 </div>
                 <div style={{ padding: '14px 16px', background: 'var(--danger-soft)', border: '1px solid #F7C1C9', borderRadius: 6, textAlign: 'center' }}>
                   <div style={{ fontSize: 30, fontWeight: 700, color: 'var(--danger)', lineHeight: 1 }}>{preview.invalid + preview.noName}</div>
-                  <div style={{ fontSize: 12, color: '#7A0A18', marginTop: 4, fontWeight: 600 }}>Se omitirán</div>
+                  <div style={{ fontSize: 12, color: 'var(--danger-ink)', marginTop: 4, fontWeight: 600 }}>Se omitirán</div>
                   <div style={{ fontSize: 11, color: '#E8798A', marginTop: 2 }}>Sin nombre o inválidos</div>
                 </div>
               </div>

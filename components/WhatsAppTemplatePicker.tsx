@@ -189,8 +189,8 @@ export function WhatsAppTemplatePicker({
                   </div>
                 )}
                 <div style={{ padding: '10px 12px' }}>
-                  <div style={{ fontSize: 13, color: '#111', lineHeight: 1.45, whiteSpace: 'pre-wrap' }}>{previewBody}</div>
-                  {template.footer && <div style={{ fontSize: 11.5, color: '#8696a0', marginTop: 6 }}>{template.footer}</div>}
+                  <div style={{ fontSize: 13, color: 'var(--bubble-ink)', lineHeight: 1.45, whiteSpace: 'pre-wrap' }}>{previewBody}</div>
+                  {template.footer && <div style={{ fontSize: 11.5, color: 'var(--bubble-meta)', marginTop: 6 }}>{template.footer}</div>}
                 </div>
                 {template.buttonLabel && <div className="wa-preview-btn"><Reply size={13} className="i-inline" aria-hidden="true" /> {template.buttonLabel}</div>}
               </div>

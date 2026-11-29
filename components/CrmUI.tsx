@@ -10,17 +10,17 @@ import { Check, ChevronDown, Search, TrendingDown, TrendingUp, UserRound } from 
 // blancas se lean bien
 const PALETTE = ['#E50A26', '#C9116F', '#00839C', '#1E7A3C', '#273DC5', '#861456', '#0F7462', '#2D2D2C']
 
-/* Paleta para chips dinámicos: fondo suave + texto oscuro legible */
+/* Paleta para chips dinámicos: fondo suave + texto legible (tokens: cambian en modo oscuro) */
 const CHIP_PALETTES = [
-  { bg: '#FFE9EC', color: '#C2071E' },  // rojo de marca
-  { bg: '#FCE6F2', color: '#A80F60' },  // magenta
-  { bg: '#DFF6FB', color: '#006E87' },  // cian
-  { bg: '#E0F6F1', color: '#0F7462' },  // turquesa
-  { bg: '#E5F6E9', color: '#1E7A3C' },  // verde
-  { bg: '#F0F8E6', color: '#4A7417' },  // lima
-  { bg: '#FFF4D4', color: '#8A5F00' },  // amarillo
-  { bg: '#E7EAFA', color: '#24389F' },  // azul
-  { bg: '#F6E4EE', color: '#861456' },  // morado
+  { bg: 'var(--brand-soft)',     color: 'var(--brand-strong)' },     // rojo de marca
+  { bg: 'var(--c-magenta-soft)', color: 'var(--c-magenta-ink)' },    // magenta
+  { bg: 'var(--c-cyan-soft)',    color: 'var(--c-cyan-ink)' },       // cian
+  { bg: 'var(--c-teal-soft)',    color: 'var(--c-teal-ink)' },       // turquesa
+  { bg: 'var(--c-green-soft)',   color: 'var(--c-green-ink)' },      // verde
+  { bg: 'var(--c-lime-soft)',    color: 'var(--c-lime-ink)' },       // lima
+  { bg: 'var(--warning-soft)',   color: 'var(--warning)' },          // amarillo
+  { bg: 'var(--c-blue-soft)',    color: 'var(--c-blue-ink)' },       // azul
+  { bg: 'var(--c-purple-soft)',  color: 'var(--c-purple-ink)' },     // morado
 ]
 
 /** Color determinístico a partir del string del valor */
@@ -366,7 +366,7 @@ export function Donut({ data, size = 140 }: { data: { label: string; value: numb
   let acc = 0
   return (
     <svg viewBox="0 0 140 140" className="donut" style={{ width: size, height: size }}>
-      <circle cx="70" cy="70" r={r} fill="none" stroke="#EFEFF1" strokeWidth="18" />
+      <circle cx="70" cy="70" r={r} fill="none" style={{ stroke: 'var(--paper-2)' }} strokeWidth="18" />
       {data.map((d, i) => {
         const frac = d.value / total
         const len = c * frac
@@ -382,8 +382,8 @@ export function Donut({ data, size = 140 }: { data: { label: string; value: numb
           />
         )
       })}
-      <text x="70" y="68" textAnchor="middle" fontFamily="var(--font-display)" fontWeight="700" fontSize="26" fill="#131313">{total}</text>
-      <text x="70" y="86" textAnchor="middle" fontSize="10" fill="#6B6B6A" letterSpacing="0.08em">TOTAL</text>
+      <text x="70" y="68" textAnchor="middle" fontFamily="var(--font-display)" fontWeight="700" fontSize="26" style={{ fill: 'var(--ink)' }}>{total}</text>
+      <text x="70" y="86" textAnchor="middle" fontSize="10" style={{ fill: 'var(--muted)' }} letterSpacing="0.08em">TOTAL</text>
     </svg>
   )
 }

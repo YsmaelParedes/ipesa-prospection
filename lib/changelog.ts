@@ -36,6 +36,16 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.77.0',
+    date: '29 de noviembre, 2026',
+    title: 'Modo oscuro',
+    items: [
+      'Matices ya tiene modo oscuro. Abajo a la izquierda, junto a tu nombre, elige Automático (como tu celular o computadora), Claro u Oscuro.',
+      'Se guarda en cada equipo: puedes tener la computadora en claro y el celular en oscuro.',
+      'Los PDF de cotizaciones se siguen viendo en claro, como los recibe tu cliente.',
+    ],
+  },
+  {
     version: '1.76.0',
     date: '28 de noviembre, 2026',
     title: 'Centro de ayuda',

@@ -19,10 +19,10 @@ function norm(text: string) {
 }
 
 const CHIP_PALETTES = [
-  { bg: '#FFE9EC', color: '#C2071E' }, { bg: '#FCE6F2', color: '#A80F60' },
-  { bg: '#DFF6FB', color: '#006E87' }, { bg: '#E0F6F1', color: '#0F7462' },
-  { bg: '#E5F6E9', color: '#1E7A3C' }, { bg: '#FFF4D4', color: '#8A5F00' },
-  { bg: '#F6E4EE', color: '#861456' },
+  { bg: 'var(--brand-soft)', color: 'var(--brand-strong)' }, { bg: 'var(--c-magenta-soft)', color: 'var(--c-magenta-ink)' },
+  { bg: 'var(--c-cyan-soft)', color: 'var(--c-cyan-ink)' }, { bg: 'var(--c-teal-soft)', color: 'var(--c-teal-ink)' },
+  { bg: 'var(--c-green-soft)', color: 'var(--c-green-ink)' }, { bg: 'var(--warning-soft)', color: 'var(--warning)' },
+  { bg: 'var(--c-purple-soft)', color: 'var(--c-purple-ink)' },
 ]
 function chipColor(label: string) {
   let h = 5381

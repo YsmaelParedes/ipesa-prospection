@@ -76,7 +76,7 @@ export function WizardSkeleton({ step }: { step: number }) {
           {skRows(3, i => (
             <div key={i} className={s.tile}>
               <span className={s.hd}><SkText w={skWidth(i, 0.6)} /></span>
-              <span className={s.bx}><Sk h={120} r={8} style={{ background: '#fff' }} /></span>
+              <span className={s.bx}><Sk h={120} r={8} style={{ background: 'var(--bubble-in)' }} /></span>
             </div>
           ))}
         </div>

@@ -13,7 +13,7 @@
 .pop {
   position: fixed; width: min(380px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain;
   background: var(--card); border: 1px solid transparent; border-radius: 8px;
-  box-shadow: 0 0 0 1px rgba(19, 19, 19, .06), 0 28px 64px -24px rgba(19, 19, 19, .45);
+  box-shadow: 0 0 0 1px var(--ring), 0 28px 64px -24px rgba(19, 19, 19, .45);
 }
 .pop::before { content: ''; display: block; height: 3px; background: var(--spectrum); }
 .center { left: 50%; top: 50%; translate: -50% -50%; }

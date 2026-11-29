@@ -8,7 +8,7 @@
 
 .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 8px; background: var(--paper-2); margin-bottom: 14px; }
 .seg button { padding: 6px 14px; border-radius: 6px; font-weight: 700; font-size: 13px; color: var(--muted); }
-.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px rgba(19, 19, 19, .06), 0 1px 2px rgba(19, 19, 19, .05); }
+.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(19, 19, 19, .05); }
 
 /* Campo con «$» dentro */
 .money { position: relative; display: block; }

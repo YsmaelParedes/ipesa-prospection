@@ -440,9 +440,9 @@ function KpiCard({ label, value, color, trend, hint, note }: {
 
 const ACTIVITY_TONE: Record<string, React.CSSProperties> = {
   llamada:  { background: 'var(--c-cyan-soft)',    color: 'var(--c-cyan-ink)' },
-  whatsapp: { background: '#E3F7EA',               color: '#128C4A' },
+  whatsapp: { background: 'var(--wa-soft)',        color: 'var(--wa-ink)' },
   visita:   { background: 'var(--c-teal-soft)',    color: 'var(--c-teal-ink)' },
-  correo:   { background: '#E0F4F8',               color: '#00708A' },
+  correo:   { background: 'var(--c-cyan-soft)',    color: 'var(--c-cyan-ink)' },
   nota:     { background: 'var(--paper-2)',        color: 'var(--muted)' },
   close:    { background: 'var(--success-soft)',   color: 'var(--success)' },
   default:  { background: 'var(--brand-soft)',     color: 'var(--brand)' },

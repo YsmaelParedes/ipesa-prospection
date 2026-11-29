@@ -26,6 +26,7 @@ import { notifyDataChanged, openQuickCreate, useDataChanged } from '@/lib/crmEve
 import { fmtDue, isDueToday, isOverdue } from '@/lib/datetime'
 import { enableDevicePush, pushSupport, resumeDevicePush, testDevicePush } from '@/lib/pushClient'
 import { CopyGuard } from '@/components/CopyGuard'
+import { ThemeMenu } from '@/components/ThemeMenu'
 import { Sk, SkCircle, SkText } from '@/components/Skeleton'
 import { RouteSkeleton } from '@/components/skeletons/RouteSkeleton'
 import {
@@ -404,6 +405,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
             <div className="user-name">{displayName || '…'}</div>
             <div className="user-role">{session?.role ? ROLE_LABELS[session.role] : ''}</div>
           </div>
+          <ThemeMenu />
           <button onClick={() => signOut()} title="Cerrar sesión" aria-label="Cerrar sesión" className="logout-btn">
             <Icon.logout style={{ width: 16, height: 16 }} />
           </button>
