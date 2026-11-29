@@ -192,7 +192,7 @@ function ConnectionPanel() {
     {conn.connected && (
       <Card title="Reglas de Meta para tu número" description="Para que tu conexión siga activa y tus mensajes lleguen.">
         <div className={s.cardBody}>
-          <WhatsAppMetaRules when="connected" coexistence={conn.coexistence} />
+          <WhatsAppMetaRules coexistence={conn.coexistence} />
         </div>
       </Card>
     )}

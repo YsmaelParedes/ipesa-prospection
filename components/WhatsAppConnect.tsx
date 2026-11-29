@@ -6,8 +6,7 @@ import { apiFetch } from '@/lib/apiClient'
 import { WaIcon } from '@/components/WhatsAppUI'
 import { invalidateSession } from '@/lib/profile'
 import { readSessionInfo, signupExtras, type SessionInfo, type SignupMode as Mode } from '@/lib/whatsappSignupParse'
-import { WhatsAppMetaRules } from '@/components/WhatsAppMetaRules'
-import rules from '@/components/WhatsAppMetaRules.module.css'
+import { WhatsAppRulesDialog } from '@/components/WhatsAppRulesDialog'
 
 type Config = { appId: string; configId: string; version: string }
 type Pending = { wabaId: string; phoneNumberId: string | null; coexistence: boolean }
@@ -76,8 +75,18 @@ export function WhatsAppConnect() {
   const [error, setError] = useState('')
   const [coexistence, setCoexistence] = useState(false)
   const [mode, setMode] = useState<Mode>('app')
-  // Antes de abrir la ventana de Meta: confirmar que se leyeron sus reglas
+  // Antes de abrir la ventana de Meta: confirmar que se leyeron sus reglas. Salen
+  // en una ventana al entrar (null: aún no se cierra) y se vuelven a abrir desde aquí.
   const [ack, setAck] = useState(false)
+  const [rulesOpen, setRulesOpen] = useState<boolean | null>(null)
+  const connectRef = useRef<HTMLButtonElement>(null)
+  const rulesBtnRef = useRef<HTMLButtonElement>(null)
+  // Al cerrar la ventana el foco sigue en lo que toca: Conectar si aceptó, «Leer avisos» si no
+  const closeRules = (accepted: boolean) => {
+    if (accepted) setAck(true)
+    setRulesOpen(false)
+    requestAnimationFrame(() => (accepted ? connectRef : rulesBtnRef).current?.focus())
+  }
   const info = useRef<SessionInfo | null>(null)
 
   useEffect(() => {
@@ -160,6 +169,9 @@ export function WhatsAppConnect() {
 
   const unavailable = setup && (!setup.open || !setup.config)
   const pending = setup?.pending ?? null
+  // Con la conexión a medias o sin poder conectar desde aquí no hace falta aceptar nada
+  const needsRules = !!setup && !pending && !unavailable
+  const showRules = needsRules && (rulesOpen ?? true) && phase !== 'meta'
 
   return (
     <div className="wa-offer">
@@ -194,17 +206,6 @@ export function WhatsAppConnect() {
             <li><span className="wa-offer-num wa-connect-ok"><WaIcon.check size={14} /></span><span><strong>Listo</strong>Tus chats empiezan a llegar a Matices.</span></li>
           </ol>
 
-          {!pending && (
-            <div className={rules.before}>
-              <h4>Antes de conectar</h4>
-              <WhatsAppMetaRules when="before" coexistence={mode === 'app'} />
-              <label className={rules.ack}>
-                <input type="checkbox" checked={ack} onChange={e => setAck(e.target.checked)} disabled={phase === 'meta'} />
-                Leí y entiendo estos avisos
-              </label>
-            </div>
-          )}
-
           <div className="wa-connect-foot">
             {phase === 'cancelled' && (
               <p className="wa-connect-msg" role="status">No terminaste la conexión. No se guardó nada; puedes intentarlo cuando quieras.</p>
@@ -217,18 +218,33 @@ export function WhatsAppConnect() {
                 <button type="button" className="wa-connect-link" onClick={openMeta} disabled={!sdkReady}>Empezar otra vez en Meta</button>
               </>
             ) : (
-              <button type="button" className="btn btn-primary wa-connect-btn" onClick={openMeta}
+              <button ref={connectRef} type="button" className="btn btn-primary wa-connect-btn" onClick={openMeta}
                 disabled={!sdkReady || !!unavailable || phase === 'meta' || !ack}>
                 <WaIcon.whatsapp size={18} />
                 {phase === 'meta' ? 'Termina en la ventana de Meta…' : !setup || (!sdkReady && !unavailable && !error) ? 'Preparando…' : phase === 'error' ? 'Intentar otra vez' : 'Conectar con WhatsApp'}
               </button>
             )}
             {unavailable && <p className="wa-connect-msg">Por ahora no se puede conectar desde aquí. Escríbenos a soporte y lo resolvemos.</p>}
-            {!pending && !ack && !unavailable && <p className="wa-connect-note">Marca «Leí y entiendo estos avisos» para conectar.</p>}
+            {needsRules && (ack ? (
+              <p className="wa-connect-ack">
+                <WaIcon.check size={15} />
+                Leíste los avisos de Meta ·
+                <button ref={rulesBtnRef} type="button" className="wa-connect-link" onClick={() => setRulesOpen(true)} disabled={phase === 'meta'}>Volver a leerlos</button>
+              </p>
+            ) : (
+              <p className="wa-connect-ack">
+                Para conectar, lee los avisos de Meta ·
+                <button ref={rulesBtnRef} type="button" className="wa-connect-link" onClick={() => setRulesOpen(true)} disabled={phase === 'meta'}>Leer avisos</button>
+              </p>
+            ))}
             <p className="wa-connect-note">Ten a la mano tu Facebook y el celular con el número. Responderle a tus clientes no cuesta; si les escribes tú primero con plantillas, Meta te cobra aparte. Te recomendamos hacerlo en computadora.</p>
           </div>
         </div>
       </section>
+
+      {showRules && (
+        <WhatsAppRulesDialog accepted={ack} onAccept={() => closeRules(true)} onClose={() => closeRules(false)} />
+      )}
     </div>
   )
 }

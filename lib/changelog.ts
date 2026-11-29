@@ -36,6 +36,16 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.75.0',
+    date: '28 de noviembre, 2026',
+    title: 'Avisos de Meta en una ventana',
+    module: 'whatsapp',
+    items: [
+      'Al entrar a WhatsApp para conectarlo, las reglas de Meta salen en una ventana, ordenadas por cuándo importan. Las lees, marcas «Leí y entiendo estos avisos» y después eliges cómo conectar.',
+      'La sección para conectar es más corta. Puedes volver a leer los avisos cuando quieras desde ahí mismo.',
+    ],
+  },
+  {
     version: '1.74.0',
     date: '28 de noviembre, 2026',
     title: 'Campañas en el plan Cubeta',
