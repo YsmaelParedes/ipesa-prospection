@@ -18,12 +18,14 @@ export type Column<T> = {
  * Tabla de Reportes: se ordena tocando el encabezado (otra vez, al revés).
  * Los números se ordenan de mayor a menor la primera vez.
  */
-export function SortTable<T>({ rows, columns, rowKey, initial, label }: {
+export function SortTable<T>({ rows, columns, rowKey, initial, label, totalOnTop }: {
   rows: T[]
   columns: Column<T>[]
   rowKey: (row: T) => string
   initial?: { key: string; desc: boolean }
   label: string
+  /** El renglón del total va arriba, antes de los demás (como en Pulpos). */
+  totalOnTop?: boolean
 }) {
   const [by, setBy] = useState(initial ?? null)
   const sorted = useMemo(() => {
@@ -60,13 +62,16 @@ export function SortTable<T>({ rows, columns, rowKey, initial, label }: {
           </tr>
         </thead>
         <tbody>
+          {hasFoot && totalOnTop && (
+            <tr className={s.totalRow}>{columns.map(c => <td key={c.key} className={c.right ? s.r : undefined}>{c.foot ?? ''}</td>)}</tr>
+          )}
           {sorted.map(r => (
             <tr key={rowKey(r)}>
               {columns.map(c => <td key={c.key} className={c.right ? s.r : undefined}>{c.cell(r)}</td>)}
             </tr>
           ))}
         </tbody>
-        {hasFoot && (
+        {hasFoot && !totalOnTop && (
           <tfoot>
             <tr>{columns.map(c => <td key={c.key} className={c.right ? s.r : undefined}>{c.foot ?? ''}</td>)}</tr>
           </tfoot>

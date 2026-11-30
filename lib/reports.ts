@@ -4,8 +4,9 @@
  * sean exactamente los mismos días en los dos lados.
  *
  * En la dirección: ?tab=equipo|desempeno|avance&period=month&from=&to=
- * &compare=0&sellers=id,id&zone=&segment=. Solo van los que no son el valor
- * de siempre, así que un enlace compartido abre el reporte tal cual.
+ * &compare=0&sellers=id,id&zone=&segment=&group=fecha|vendedor|zona|segmento
+ * &bucket=day|week|month. Solo van los que no son el valor de siempre, así
+ * que un enlace compartido abre el reporte tal cual.
  */
 import { addDays, addMonths, periodRange, previousSameDays, startOfWeek } from './commercial'
 
@@ -18,6 +19,17 @@ export const PRESET_LABELS: Record<Preset, string> = {
   today: 'Hoy', week: 'Esta semana', month: 'Este mes', last_month: 'Mes pasado', year: 'Este año', custom: 'Elegir fechas',
 }
 
+/** Cómo se agrupa la tabla de Desempeño (vacío: por vendedor el administrador, por fecha el vendedor). */
+export type GroupBy = 'fecha' | 'vendedor' | 'zona' | 'segmento'
+export const GROUPS: GroupBy[] = ['fecha', 'vendedor', 'zona', 'segmento']
+export const GROUP_LABELS: Record<GroupBy, string> = { fecha: 'Fecha', vendedor: 'Vendedor', zona: 'Zona', segmento: 'Segmento' }
+/** Lo que se puede elegir en «Agrupado por», el primero de cajón. El vendedor solo ve lo suyo: no se agrupa por vendedor. */
+export const groupsFor = (isAdmin: boolean): GroupBy[] =>
+  isAdmin ? ['vendedor', 'fecha', 'zona', 'segmento'] : ['fecha', 'zona', 'segmento']
+/** El que se usa: el elegido si se puede; si no, el primero. */
+export const effectiveGroup = (chosen: GroupBy | '', isAdmin: boolean): GroupBy =>
+  chosen && groupsFor(isAdmin).includes(chosen) ? chosen : groupsFor(isAdmin)[0]
+
 export type ReportFilters = {
   period: Preset
   /** Solo con period 'custom' (AAAA-MM-DD). */
@@ -29,9 +41,13 @@ export type ReportFilters = {
   sellers: string[]
   zone: string
   segment: string
+  /** Agrupado por (vacío: el de siempre según quién ve). */
+  group: GroupBy | ''
+  /** Columnas por día, semana o mes (vacío: según lo largo del periodo). */
+  bucket: Bucket | ''
 }
 
-export const DEFAULT_FILTERS: ReportFilters = { period: 'month', from: '', to: '', compare: true, sellers: [], zone: '', segment: '' }
+export const DEFAULT_FILTERS: ReportFilters = { period: 'month', from: '', to: '', compare: true, sellers: [], zone: '', segment: '', group: '', bucket: '' }
 
 /** Lo más largo que puede ser un rango elegido a mano. */
 export const MAX_CUSTOM_DAYS = 366
@@ -53,6 +69,8 @@ export function parseFilters(sp: URLSearchParams): ReportFilters {
     sellers,
     zone: text('zone'),
     segment: text('segment'),
+    group: GROUPS.includes(sp.get('group') as GroupBy) ? sp.get('group') as GroupBy : '',
+    bucket: BUCKETS.includes(sp.get('bucket') as Bucket) ? sp.get('bucket') as Bucket : '',
   }
 }
 
@@ -68,6 +86,8 @@ export function filtersQuery(f: ReportFilters): string {
   if (f.sellers.length) qs.set('sellers', f.sellers.join(','))
   if (f.zone) qs.set('zone', f.zone)
   if (f.segment) qs.set('segment', f.segment)
+  if (f.group) qs.set('group', f.group)
+  if (f.bucket) qs.set('bucket', f.bucket)
   return qs.toString()
 }
 
@@ -178,10 +198,27 @@ export const SERIES_LABELS: Record<Preset, { now: string; prev: string; noun: st
 
 /** Cómo se agrupan las columnas de actividad: por día hasta 2 meses, luego por semana, luego por mes. */
 export type Bucket = 'day' | 'week' | 'month'
+export const BUCKETS: Bucket[] = ['day', 'week', 'month']
+export const BUCKET_LABELS: Record<Bucket, string> = { day: 'Por día', week: 'Por semana', month: 'Por mes' }
 export const bucketFor = (days: number): Bucket => days <= 62 ? 'day' : days <= 190 ? 'week' : 'month'
+/** Lo que se puede elegir para un periodo de tantos días (que no salgan cientos de columnas ni una sola). */
+export function bucketsFor(days: number): Bucket[] {
+  return BUCKETS.filter(b => b === 'day' ? days <= 92 : b === 'week' ? days >= 8 && days <= 400 : days >= 32)
+}
+/** El que se usa: el elegido si cabe en el periodo; si no, el de siempre. */
+export const effectiveBucket = (chosen: Bucket | '', days: number): Bucket =>
+  chosen && bucketsFor(days).includes(chosen) ? chosen : bucketFor(days)
 /** Inicio del grupo al que pertenece un día. */
 export function bucketStart(day: string, bucket: Bucket): string {
   return bucket === 'day' ? day : bucket === 'week' ? startOfWeek(day) : `${day.slice(0, 7)}-01`
+}
+/** Nombre de un grupo de fechas en una tabla: "22 nov", "Semana del 17 nov" o "Noviembre" (con año si no es el de hoy). */
+export function bucketName(start: string, bucket: Bucket, today: string): string {
+  if (bucket === 'day') return shortDate(start, today)
+  if (bucket === 'week') return `Semana del ${shortDate(start, today)}`
+  const [y, m] = start.split('-').map(Number)
+  const name = MESES[m - 1]
+  return `${name[0].toUpperCase()}${name.slice(1)}${String(y) !== today.slice(0, 4) ? ` ${y}` : ''}`
 }
 /** Etiqueta corta de un grupo: "3", "3 nov" o "nov". */
 export function bucketLabel(start: string, bucket: Bucket): string {

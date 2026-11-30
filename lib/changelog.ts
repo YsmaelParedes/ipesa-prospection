@@ -36,6 +36,19 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.79.0',
+    date: '29 de noviembre, 2026',
+    title: 'Reportes por tema',
+    items: [
+      'Reportes ahora es una sola sección en el menú. Al entrar ves todos tus números por tema: Sistema Comercial, Cotizaciones, WhatsApp, Clientes y Productos, cada uno en su tarjeta.',
+      'El periodo de arriba (hoy, esta semana, este mes, mes pasado o este año) cambia todas las tarjetas a la vez.',
+      'Cada tarjeta tiene «Ver reporte» para abrir el detalle: Desempeño, Equipo hoy o Mi avance, o la sección donde está la información.',
+      'Dentro de un reporte, «Reportes» te regresa a la portada con el mismo periodo.',
+      'En Desempeño, arriba quedan solo tres botones: por día, semana o mes; el periodo, y «Agrupado por». «Filtrar» abre lo demás: vendedor, zona, segmento y comparar con el periodo anterior.',
+      'La tabla de Desempeño cambia según «Agrupado por» (vendedor, fecha, zona o segmento) y muestra el total arriba. Los vendedores también la ven, con lo suyo.',
+    ],
+  },
+  {
     version: '1.78.1',
     date: '29 de noviembre, 2026',
     title: 'Plantillas y campañas',

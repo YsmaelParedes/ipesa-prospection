@@ -4,7 +4,7 @@ import { storeDays } from '@/lib/storeActivity'
 import { jsonError, serverError } from '@/lib/validation'
 import { quoteOutcomes, storeGoals } from '@/lib/commercialServer'
 import { firstSaleCount, contactPlaces, placeOptions, rank, reportActivities } from '@/lib/reportsServer'
-import { bucketFor, bucketLabel, bucketStart, parseFilters, rangeDays, resolveRange } from '@/lib/reports'
+import { bucketLabel, bucketName, bucketStart, effectiveBucket, effectiveGroup, parseFilters, rangeDays, resolveRange } from '@/lib/reports'
 import { dayInZone } from '@/lib/datetime'
 import {
   GOAL_KEYS, addDays, compliance, countActivities, goalsFor, workDaysBetween, type ActivityForCount, type Goals,
@@ -17,7 +17,7 @@ const scale = (goals: Goals, days: number): Goals =>
   Object.fromEntries(GOAL_KEYS.map(k => [k, goals[k] * days])) as Goals
 
 /**
- * GET /api/data/commercial/summary?period=&from=&to=&sellers=&zone=&segment=
+ * GET /api/data/commercial/summary?period=&from=&to=&sellers=&zone=&segment=&group=&bucket=
  * — Reportes › Desempeño (y Mi avance del vendedor): totales del periodo, los
  * mismos días del periodo anterior para comparar, avance contra la meta, el
  * desglose por vendedor y lo que piden las gráficas (vendido día por día,
@@ -25,6 +25,8 @@ const scale = (goals: Goals, days: number): Goals =>
  *
  * Administrador: todo el equipo sin cuentas de prueba. Vendedor: solo lo suyo,
  * con sus cotizaciones abiertas. Los filtros se leen con parseFilters (lib/reports).
+ * `group` fecha|zona|segmento agrega la tabla «Agrupado por» (por vendedor es
+ * `people`); `bucket` elige columnas por día, semana o mes.
  */
 export async function GET(req: NextRequest) {
   const ctx = await requireStore({ feature: 'reports' })
@@ -129,8 +131,8 @@ export async function GET(req: NextRequest) {
     acc = 0
     const prevSold = Array.from({ length: prevLen }, (_, i) => (acc += soldOn.get(addDays(prevFrom, i)) ?? 0))
 
-    // Contactos registrados (sin notas) por día, semana o mes, según lo largo del periodo
-    const bucket = bucketFor(rangeDays(from, end))
+    // Contactos registrados (sin notas) por día, semana o mes: el elegido o según lo largo del periodo
+    const bucket = effectiveBucket(f.bucket, rangeDays(from, end))
     const activity: { start: string; label: string; count: number; current: boolean }[] = []
     const at = new Map<string, number>()
     for (let d = from; d <= end; d = addDays(d, 1)) {
@@ -143,6 +145,33 @@ export async function GET(req: NextRequest) {
       if (i !== undefined) activity[i].count++
     }
     if (activity.length) activity[activity.length - 1].current = range.partial || end === today
+
+    // «Agrupado por» fecha, zona o segmento: los mismos números de cada grupo (por vendedor ya está en `people`)
+    const group = effectiveGroup(f.group, ctx.isAdmin)
+    let groups: { by: 'fecha' | 'zona' | 'segmento'; rows: { key: string; label: string; counts: ReturnType<typeof countActivities> }[] } | undefined
+    if (group === 'fecha') {
+      const byBucket = new Map<string, Row[]>()
+      for (const r of current) {
+        const b = bucketStart(dayOf.get(r.id)!, bucket)
+        const list = byBucket.get(b)
+        if (list) list.push(r); else byBucket.set(b, [r])
+      }
+      groups = { by: 'fecha', rows: activity.map(a => ({ key: a.start, label: bucketName(a.start, bucket, today), counts: countActivities(byBucket.get(a.start) ?? []) })) }
+    } else if (group === 'zona' || group === 'segmento') {
+      const all = await contactPlaces(ctx, [...new Set(current.map(r => r.contact_id).filter((x): x is string => !!x))])
+      const field = group === 'zona' ? 'zone' : 'segment'
+      const none = group === 'zona' ? 'Sin zona' : 'Sin segmento'
+      const byPlace = new Map<string, Row[]>()
+      for (const r of current) {
+        const name = (r.contact_id ? all.get(r.contact_id)?.[field] : null)?.trim() || none
+        const list = byPlace.get(name)
+        if (list) list.push(r); else byPlace.set(name, [r])
+      }
+      // Lo que más vendió primero (y si no, lo de más llamadas); «Sin zona» al final
+      const placeRows = [...byPlace].map(([name, list]) => ({ key: name, label: name, counts: countActivities(list) }))
+      placeRows.sort((a, b) => Number(a.key === none) - Number(b.key === none) || b.counts.sold - a.counts.sold || b.counts.calls - a.counts.calls)
+      groups = { by: group, rows: placeRows }
+    }
 
     // El vendedor ve además sus cotizaciones abiertas (enviadas y sin decidir)
     let openQuotes: { count: number; total: number; items: unknown[] } | undefined
@@ -170,6 +199,7 @@ export async function GET(req: NextRequest) {
       newClients, prevNewClients,
       series: { axis, sold, prevSold, bucket, activity },
       byZone: rank(byZone), bySegment: rank(bySegment),
+      groups,
       openQuotes,
       options: {
         sellers: ctx.isAdmin ? team.map(m => ({ id: m.user_id, name: m.display_name })).sort((a, b) => a.name.localeCompare(b.name, 'es')) : [],

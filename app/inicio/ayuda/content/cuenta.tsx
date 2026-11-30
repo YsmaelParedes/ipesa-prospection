@@ -9,20 +9,29 @@ const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString('es-MX')
 
 export const CUENTA: Record<string, DocContent> = {
   reportes: {
-    lead: 'Cómo va tu equipo hoy y en cualquier periodo, con gráficas, filtros y descarga a Excel. Viene en el plan Cubeta.',
+    lead: 'Todos tus números en una sola sección, por tema: Sistema Comercial, Cotizaciones, WhatsApp, Clientes y Productos. Viene en el plan Cubeta.',
     sections: [
+      {
+        id: 'portada', title: 'La portada',
+        body: (
+          <>
+            <p>Al abrir <Where>Reportes</Where> ves una tarjeta por cada reporte, agrupadas por tema. Cada una enseña su número principal y, con <Btn>Ver reporte</Btn>, abre el detalle. <PlanTag /></p>
+            <p>El periodo de arriba (hoy, esta semana, este mes, mes pasado o este año) cambia todas las tarjetas a la vez. Dentro de un reporte, <Btn>Reportes</Btn> te regresa a la portada con el mismo periodo.</p>
+          </>
+        ),
+      },
       {
         id: 'equipo-hoy', title: 'Equipo hoy',
         body: (
           <>
-            <p>Los administradores ven en <Where>Reportes › Equipo hoy</Where> a cada vendedor contra su meta del día, cómo le fue y su detalle. <PlanTag /></p>
+            <p>Los administradores abren <b>Equipo hoy</b> desde la tarjeta «Avance de cada vendedor»: cada vendedor contra su meta del día, cómo le fue y su detalle.</p>
             <p>Aquí se editan las <b>metas</b>: la de la tienda y, si quieres, una propia para cada vendedor.</p>
           </>
         ),
       },
       {
         id: 'mi-avance', title: 'Mi avance',
-        body: <p>Cada vendedor ve en <Where>Reportes › Mi avance</Where> su meta de hoy, lo que lleva en el periodo y sus cotizaciones abiertas.</p>,
+        body: <p>Cada vendedor abre <b>Mi avance</b> desde la tarjeta «Tu avance»: su meta de hoy, lo que lleva en el periodo y sus cotizaciones abiertas.</p>,
       },
       {
         id: 'desempeno', title: 'Desempeño',
@@ -31,7 +40,7 @@ export const CUENTA: Record<string, DocContent> = {
             <p>Elige hoy, la semana, el mes, el mes pasado, el año o tus propias fechas, y compáralo con el periodo anterior. Si el periodo va a la mitad, la comparación toma los mismos días.</p>
             <ul>
               <li>Lo vendido día por día, los contactos registrados y la meta de cada vendedor.</li>
-              <li>Lo vendido por zona y por segmento.</li>
+              <li>Una tabla con el total arriba, agrupada por vendedor, fecha, zona o segmento.</li>
               <li>A qué clientes cotizó y vendió cada vendedor.</li>
             </ul>
             <p>Los vendedores ven Desempeño solo con lo suyo.</p>
@@ -40,7 +49,13 @@ export const CUENTA: Record<string, DocContent> = {
       },
       {
         id: 'filtros', title: 'Filtros y Excel',
-        body: <p>Filtra por vendedor, zona y segmento. Los filtros quedan en el enlace: si lo compartes, el reporte se abre igual. Al pasar de un reporte a otro se conservan. Descarga lo que ves en Excel.</p>,
+        body: (
+          <>
+            <p>Arriba de Desempeño hay tres botones: por día, semana o mes; el periodo (o tus propias fechas), y <Btn>Agrupado por</Btn>, que cambia la tabla de abajo.</p>
+            <p><Btn>Filtrar</Btn> abre lo demás: vendedor, zona, segmento y comparar con el periodo anterior. Lo que pongas aparece debajo de los botones y se quita con un toque. En la tabla por zona o segmento, toca un nombre para ver solo eso.</p>
+            <p>Los filtros quedan en el enlace: si lo compartes, el reporte se abre igual. Descarga lo que ves en Excel.</p>
+          </>
+        ),
       },
     ],
   },

@@ -5,19 +5,33 @@ import { useRouter } from 'next/navigation'
 import { CalendarDays, ChevronRight, Download } from 'lucide-react'
 import { useCachedQuery } from '@/lib/useCachedQuery'
 import { downloadPerformanceWorkbook } from '@/lib/exportData'
-import { GOAL_KEYS, GOAL_LABELS, type Goals } from '@/lib/commercial'
-import { SERIES_LABELS, filtersQuery, rangeLabel, rangeSpan, type ReportFilters as Filters } from '@/lib/reports'
+import { GOAL_KEYS, GOAL_LABELS, type DayCounts, type Goals } from '@/lib/commercial'
+import {
+  GROUP_LABELS, SERIES_LABELS, bucketsFor, effectiveGroup, filtersQuery, groupsFor, rangeDays, rangeLabel, rangeSpan,
+  type GroupBy, type ReportFilters as Filters,
+} from '@/lib/reports'
 import { AmountDetail, type AmountKind } from '../comercial/AmountDetail'
 import { initials } from '../comercial/ui'
 import { BarList, Columns, CumulativeLine, Delta, money, pct, toneOf } from './charts'
 import { ReportFilters } from './ReportFilters'
 import { SortTable, type Column } from './SortTable'
 import { DesempenoSkeleton } from './Skeletons'
+import { Sk } from '@/components/Skeleton'
 import type { PerfData, PerfPerson } from './types'
 import s from './reportes.module.css'
 
 const BUCKET_NOUN = { day: 'día', week: 'semana', month: 'mes' } as const
+const BUCKET_HEAD = { day: 'Día', week: 'Semana', month: 'Mes' } as const
 const OUT_OF_PLACE = new Set(['Sin zona', 'Sin segmento', 'Otras'])
+
+type GroupRow = { key: string; label: string; counts: DayCounts }
+/** Qué dice cada tabla de «Agrupado por». */
+const GROUP_NOTES: Record<GroupBy, (b: keyof typeof BUCKET_NOUN) => string> = {
+  vendedor: () => 'Los totales de cada uno en el periodo, contra su meta.',
+  fecha: b => `Lo de cada ${BUCKET_NOUN[b]} del periodo.`,
+  zona: () => 'Lo de los clientes de cada zona. Toca una zona para ver solo esa.',
+  segmento: () => 'Lo de los clientes de cada segmento. Toca uno para ver solo ese.',
+}
 
 /** "Comparado con el 1 al 22 oct, los mismos días del periodo anterior." */
 export function compareNote(d: PerfData): string {
@@ -37,8 +51,8 @@ const goalNote = (d: PerfData) => d.from === d.to ? 'Meta de un día'
  * por día, la actividad, el avance de cada vendedor y lo vendido por zona y
  * segmento. El administrador ve a su equipo; el vendedor, solo lo suyo.
  */
-export function DesempenoView({ tabs, filters, onFilters, compact }: {
-  tabs: ReactNode; filters: Filters; onFilters: (f: Filters) => void; compact: boolean
+export function DesempenoView({ tabs, filters, onFilters, compact, isAdmin }: {
+  tabs: ReactNode; filters: Filters; onFilters: (f: Filters) => void; compact: boolean; isAdmin: boolean
 }) {
   const router = useRouter()
   const query = filtersQuery(filters)
@@ -47,6 +61,7 @@ export function DesempenoView({ tabs, filters, onFilters, compact }: {
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState('')
   const mine = data?.scope === 'mine'
+  const group = effectiveGroup(filters.group, isAdmin)
 
   const download = async () => {
     if (!data) return
@@ -54,20 +69,21 @@ export function DesempenoView({ tabs, filters, onFilters, compact }: {
     try { await downloadPerformanceWorkbook(data, query) } catch { setExportError('No se pudo descargar el reporte. Inténtalo de nuevo.') } finally { setExporting(false) }
   }
 
+  // Arriba: volver, las pestañas y Excel; debajo, por día/semana/mes · el periodo · agrupado por · Filtrar
   const bar = (
-    <div className={s.head}>
-    <div className={s.row}>
-      {tabs}
-      <div className={s.spacer} />
-      <button type="button" className={`${s.btn} ${compact ? s.iconBtn : ''} ${s.press}`} disabled={!data || exporting} onClick={download}
-        aria-label={compact ? 'Descargar Excel' : undefined}>
-        <Download aria-hidden="true" />{!compact && (exporting ? 'Preparando…' : 'Descargar Excel')}
-      </button>
-    </div>
-    <div className={s.row}>
+    <div className={`${s.head} ${s.headStack}`}>
+      <div className={s.row}>
+        {tabs}
+        <div className={s.spacer} />
+        <button type="button" className={`${s.btn} ${compact ? s.iconBtn : ''} ${s.press}`} disabled={!data || exporting} onClick={download}
+          aria-label={compact ? 'Descargar Excel' : undefined}>
+          <Download aria-hidden="true" />{!compact && (exporting ? 'Preparando…' : 'Descargar Excel')}
+        </button>
+      </div>
       <ReportFilters filters={filters} onChange={f => { setDetail(null); onFilters(f) }} options={data?.options}
-        noSellers={mine} compact={compact} range={data ? { from: data.from, end: data.end, today: data.today } : undefined} />
-    </div>
+        noSellers={!isAdmin} compact={compact} range={data ? { from: data.from, end: data.end, today: data.today } : undefined}
+        groups={{ options: groupsFor(isAdmin), current: group }}
+        buckets={data ? { options: bucketsFor(rangeDays(data.from, data.end)), current: data.series.bucket } : undefined} />
     </div>
   )
 
@@ -111,8 +127,27 @@ export function DesempenoView({ tabs, filters, onFilters, compact }: {
 
   const onePerson = mine ? data.people[0] : undefined
   const ratio = (k: keyof Goals) => data.goals[k] ? t[k] / data.goals[k] : 0
-  const placeRows = (list: PerfData['byZone']) => list.map(x => ({ key: x.name, label: x.name, value: x.value, text: money(x.value) }))
-  const pickPlace = (field: 'zone' | 'segment') => (name: string) => { if (!OUT_OF_PLACE.has(name)) onFilters({ ...filters, [field]: name }) }
+
+  // «Agrupado por» fecha, zona o segmento: los mismos números en cada renglón y el total arriba
+  const bucket = data.series.bucket
+  const field = group === 'zona' ? 'zone' : 'segment'
+  const pickPlace = (name: string) => { if (!OUT_OF_PLACE.has(name)) onFilters({ ...filters, [field]: name }) }
+  const num = (n: number) => n.toLocaleString('es-MX')
+  const groupColumns: Column<GroupRow>[] = [
+    {
+      key: 'name', head: group === 'fecha' ? BUCKET_HEAD[bucket] : GROUP_LABELS[group], foot: 'Total',
+      sort: x => group === 'fecha' ? x.key : x.label,
+      cell: x => group === 'fecha' || OUT_OF_PLACE.has(x.label) ? x.label
+        : <button type="button" className={`${s.cellBtn} ${s.press}`} onClick={() => pickPlace(x.label)} title={`Ver solo ${x.label}`}>{x.label}</button>,
+    },
+    ...GOAL_KEYS.flatMap(k => {
+      const col: Column<GroupRow> = { key: k, head: GOAL_LABELS[k], right: true, sort: x => x.counts[k], cell: x => num(x.counts[k]), foot: num(t[k]) }
+      return k === 'calls' ? [col, { key: 'emails', head: 'Correos', right: true, sort: (x: GroupRow) => x.counts.emails ?? 0, cell: (x: GroupRow) => num(x.counts.emails ?? 0), foot: num(t.emails ?? 0) }] : [col]
+    }),
+    { key: 'quoted', head: 'Cotizado', right: true, sort: x => x.counts.quoted, cell: x => money(x.counts.quoted), foot: money(t.quoted) },
+    { key: 'sold', head: 'Vendido', right: true, sort: x => x.counts.sold, cell: x => money(x.counts.sold), foot: money(t.sold) },
+  ]
+  const groupRows = data.groups?.by === group ? data.groups.rows : null
 
   return (
     <>
@@ -169,28 +204,21 @@ export function DesempenoView({ tabs, filters, onFilters, compact }: {
         )}
       </div>
 
-      <div className={s.grid2}>
-        <section className={`${s.card} ${s.chart}`}>
-          <h3>Vendido por zona</h3>
-          <p className={s.sub}>Toca una zona para ver solo esa.</p>
-          <BarList rows={placeRows(data.byZone)} onPick={pickPlace('zone')} valueWidth={100} empty="No hubo ventas en este periodo." />
-        </section>
-        <section className={`${s.card} ${s.chart}`}>
-          <h3>Vendido por segmento</h3>
-          <p className={s.sub}>Toca un segmento para ver solo ese.</p>
-          <BarList rows={placeRows(data.bySegment)} onPick={pickPlace('segment')} valueWidth={100} empty="No hubo ventas en este periodo." />
-        </section>
-      </div>
-
-      {!mine && (
-        <section className={`${s.card} ${s.chart}`}>
-          <h3>Por vendedor</h3>
-          <p className={s.sub}>Los totales de cada uno en el periodo, contra su meta. Toca un encabezado para ordenar.</p>
-          {data.people.length === 0
+      <section className={`${s.card} ${s.chart}`}>
+        <h3>Por {GROUP_LABELS[group].toLowerCase()}</h3>
+        <p className={s.sub}>{GROUP_NOTES[group](bucket)} Toca un encabezado para ordenar.</p>
+        {group === 'vendedor' ? (
+          data.people.length === 0
             ? <p className={s.empty}>Aún no hay vendedores. Invítalos desde Configuración → Equipo.</p>
-            : <SortTable label="Por vendedor" rows={data.people} columns={columns} rowKey={x => x.user_id} initial={{ key: 'sold', desc: true }} />}
-        </section>
-      )}
+            : <SortTable key={group} label="Por vendedor" rows={data.people} columns={columns} rowKey={x => x.user_id} initial={{ key: 'sold', desc: true }} totalOnTop />
+        ) : !groupRows ? (
+          <Sk h={160} r={6} />
+        ) : groupRows.length === 0 ? (
+          <p className={s.empty}>No hubo contactos en este periodo.</p>
+        ) : (
+          <SortTable key={`${group}-${bucket}`} label={`Por ${GROUP_LABELS[group].toLowerCase()}`} rows={groupRows} columns={groupColumns} rowKey={x => x.key} totalOnTop />
+        )}
+      </section>
 
       <div className={s.foot}>
         <CalendarDays aria-hidden="true" />

@@ -26,6 +26,8 @@ export type PerfData = {
   }
   byZone: { name: string; value: number }[]
   bySegment: { name: string; value: number }[]
+  /** «Agrupado por» fecha, zona o segmento (por vendedor es `people`). En fecha, `key` es el inicio del día, semana o mes. */
+  groups?: { by: 'fecha' | 'zona' | 'segmento'; rows: { key: string; label: string; counts: DayCounts }[] }
   openQuotes?: { count: number; total: number; items: OpenQuote[] }
   options: FilterOptions
 }

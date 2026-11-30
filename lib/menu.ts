@@ -14,7 +14,7 @@ export type MenuIcon = 'home' | 'whatsapp' | 'contacts' | 'commercial' | 'sales'
 
 export type MenuPageId =
   | 'inicio' | 'conversaciones' | 'campanas' | 'plantillas' | 'contactos' | 'hoy' | 'cartera' | 'oportunidades'
-  | 'cotizaciones' | 'productos' | 'equipo' | 'avance' | 'desempeno' | 'agenda' | 'formulas' | 'configuracion'
+  | 'cotizaciones' | 'productos' | 'reportes' | 'agenda' | 'formulas' | 'configuracion'
 
 export type MenuPage = {
   id: MenuPageId
@@ -29,7 +29,7 @@ export type MenuPage = {
   locked?: boolean
 }
 
-export type MenuGroupId = 'whatsapp' | 'comercial' | 'ventas' | 'reportes'
+export type MenuGroupId = 'whatsapp' | 'comercial' | 'ventas'
 
 export type MenuEntry =
   | { kind: 'page'; icon: MenuIcon; page: MenuPage }
@@ -93,11 +93,9 @@ export function menuFor({ isAdmin, modules, reports }: MenuAccess): MenuEntry[] 
       { id: 'cotizaciones', label: 'Cotizaciones', path: '/cotizaciones' },
       { id: 'productos', label: 'Productos', path: '/productos' },
     ]),
-    // Cada quien ve lo suyo; en Litro, con candado
-    group('reportes', 'Reportes', 'chart', [
-      isAdmin ? { id: 'equipo', label: 'Equipo hoy', path: '/reportes', locked } : { id: 'avance', label: 'Mi avance', path: '/reportes', locked },
-      { id: 'desempeno', label: 'Desempeño', path: '/reportes', tab: 'desempeno', locked },
-    ]),
+    // Una sola entrada, como en Pulpos: la portada junta los reportes por tema y cada
+    // uno se abre desde su tarjeta. Cada quien ve lo suyo; en Litro, con candado
+    page('chart', { ...single('reportes', 'Reportes', '/reportes', 'Todos tus números, por tema'), locked }),
     ...(!modules || modules.formulas
       ? [divider('herramientas'), page('formulas', single('formulas', 'Fórmulas', '/formulas', 'Igualación de colores'))]
       : []),
@@ -119,7 +117,7 @@ export function groupOf(entries: MenuEntry[], page: MenuPage | null): MenuGroupI
 
 /**
  * A dónde lleva una pantalla. Dentro de Reportes los filtros viven en la
- * dirección: al pasar de un reporte a otro se conservan.
+ * dirección: al volver a la portada desde un reporte se conserva el periodo.
  */
 export function pageHref(page: MenuPage, at?: { pathname: string; search: URLSearchParams }): string {
   const qs = new URLSearchParams(at && page.path === '/reportes' && at.pathname === '/reportes' ? at.search : undefined)

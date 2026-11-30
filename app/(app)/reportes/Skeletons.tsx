@@ -1,6 +1,7 @@
 import { Loading, Sk, SkText, skRows, skWidth } from '@/components/Skeleton'
 import { GOAL_KEYS, GOAL_LABELS } from '@/lib/commercial'
 import s from './reportes.module.css'
+import { ReportsHubSkeleton } from './ReportsHub'
 
 /**
  * Skeletons de Reportes: las mismas tarjetas, gráficas y tablas que la vista
@@ -87,10 +88,7 @@ export function DesempenoSkeleton() {
         <ChartBox title="Contactos registrados" h={170} />
         <Bars title="Meta cumplida" />
       </div>
-      <div className={s.grid2}>
-        <Bars title="Vendido por zona" />
-        <Bars title="Vendido por segmento" />
-      </div>
+      <ChartBox title="Agrupado" h={160} />
     </Loading>
   )
 }
@@ -126,19 +124,26 @@ export function MiAvanceSkeleton() {
 
 /** La sección completa mientras carga (menú y loading.tsx). */
 export function ReportesPageSkeleton({ tab }: { tab?: string | null }) {
+  // Sin ?tab=: la portada con los reportes por tema
+  if (!tab) return <ReportsHubSkeleton />
   const second = tab === 'desempeno'
   return (
     <div className={s.page}>
-      <div className={s.head}>
+      <div className={`${s.head} ${second ? s.headStack : ''}`}>
       <div className={s.row}>
-        <div className={`${s.tabs} page-tabs`}>
+        <span className={s.back}>Reportes</span>
+        <div className={s.tabs}>
           <span className={s.tab} aria-selected={!second}>Equipo hoy</span>
           <span className={s.tab} aria-selected={second}>Desempeño</span>
         </div>
         <div className={s.spacer} />
         <Sk w={140} h={36} r={6} />
       </div>
-      <div className={s.row}><Sk w={140} h={36} r={6} /><Sk w={120} h={36} r={6} /><Sk w={120} h={36} r={6} /></div>
+      {second ? (
+        <div className={s.toolbar}><Sk w={110} h={36} r={6} /><Sk w={130} h={36} r={6} /><Sk w={190} h={36} r={6} /><div className={s.spacer} /><Sk w={96} h={36} r={6} /></div>
+      ) : (
+        <div className={s.row}><Sk w={140} h={36} r={6} /><div className={s.spacer} /><Sk w={96} h={36} r={6} /></div>
+      )}
       </div>
       {second ? <DesempenoSkeleton /> : <EquipoHoySkeleton />}
     </div>

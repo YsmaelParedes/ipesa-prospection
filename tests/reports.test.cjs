@@ -3,7 +3,7 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const {
   parseFilters, filtersQuery, resolveRange, rangeLabel, rangeSpan, activeFilterCount, bucketFor, bucketStart, bucketLabel,
-  DEFAULT_FILTERS,
+  bucketsFor, effectiveBucket, groupsFor, effectiveGroup, bucketName, DEFAULT_FILTERS,
 } = require('../lib/reports.ts')
 const { performanceDayRows } = require('../lib/exportData.ts')
 
@@ -14,7 +14,7 @@ const range = (period, today, extra = {}) => resolveRange({ ...DEFAULT_FILTERS, 
 test('Reportes: los filtros de la dirección se leen y se vuelven a escribir igual', () => {
   assert.deepEqual(parseFilters(sp('')), DEFAULT_FILTERS)
   const f = parseFilters(sp(`period=custom&from=2026-11-03&to=2026-11-21&compare=0&sellers=${UUID},nope&zone=Centro&segment=Pintores`))
-  assert.deepEqual(f, { period: 'custom', from: '2026-11-03', to: '2026-11-21', compare: false, sellers: [UUID], zone: 'Centro', segment: 'Pintores' })
+  assert.deepEqual(f, { period: 'custom', from: '2026-11-03', to: '2026-11-21', compare: false, sellers: [UUID], zone: 'Centro', segment: 'Pintores', group: '', bucket: '' })
   assert.equal(filtersQuery(f), `period=custom&from=2026-11-03&to=2026-11-21&compare=0&sellers=${UUID}&zone=Centro&segment=Pintores`)
   // Lo que es el valor de siempre no va en la dirección
   assert.equal(filtersQuery(DEFAULT_FILTERS), '')
@@ -74,6 +74,48 @@ test('Reportes: las columnas van por día, semana o mes según lo largo del peri
   assert.equal(bucketLabel('2026-11-16', 'week'), '16 nov')
   assert.equal(bucketLabel('2026-11-01', 'month'), 'nov')
   assert.equal(bucketLabel('2026-11-09', 'day'), '9')
+})
+
+test('Reportes: «Agrupado por» y por día, semana o mes viajan en la dirección', () => {
+  const f = parseFilters(sp('group=zona&bucket=week'))
+  assert.equal(f.group, 'zona')
+  assert.equal(f.bucket, 'week')
+  assert.equal(filtersQuery(f), 'group=zona&bucket=week')
+  // Lo que no existe se queda en el de siempre
+  const bad = parseFilters(sp('group=color&bucket=hora'))
+  assert.equal(bad.group, '')
+  assert.equal(bad.bucket, '')
+  // No cuentan como filtros del panel
+  assert.equal(activeFilterCount(f), 0)
+})
+
+test('Reportes: por día, semana o mes solo lo que cabe en el periodo', () => {
+  assert.deepEqual(bucketsFor(1), ['day'])
+  assert.deepEqual(bucketsFor(7), ['day'])
+  assert.deepEqual(bucketsFor(29), ['day', 'week'])
+  assert.deepEqual(bucketsFor(60), ['day', 'week', 'month'])
+  assert.deepEqual(bucketsFor(333), ['week', 'month'])
+  // El elegido si cabe; si no, el de siempre
+  assert.equal(effectiveBucket('week', 29), 'week')
+  assert.equal(effectiveBucket('month', 29), 'day')
+  assert.equal(effectiveBucket('day', 333), 'month')
+  assert.equal(effectiveBucket('', 120), 'week')
+})
+
+test('Reportes: el vendedor no agrupa por vendedor', () => {
+  assert.deepEqual(groupsFor(true), ['vendedor', 'fecha', 'zona', 'segmento'])
+  assert.deepEqual(groupsFor(false), ['fecha', 'zona', 'segmento'])
+  assert.equal(effectiveGroup('', true), 'vendedor')
+  assert.equal(effectiveGroup('', false), 'fecha')
+  assert.equal(effectiveGroup('vendedor', false), 'fecha')
+  assert.equal(effectiveGroup('zona', false), 'zona')
+})
+
+test('Reportes: cómo se llama cada fecha en la tabla', () => {
+  assert.equal(bucketName('2026-11-22', 'day', '2026-11-29'), '22 nov')
+  assert.equal(bucketName('2026-11-16', 'week', '2026-11-29'), 'Semana del 16 nov')
+  assert.equal(bucketName('2026-11-01', 'month', '2026-11-29'), 'Noviembre')
+  assert.equal(bucketName('2025-12-01', 'month', '2026-11-29'), 'Diciembre 2025')
 })
 
 test('Reportes: el Excel de Desempeño trae lo vendido cada día y acumulado', () => {

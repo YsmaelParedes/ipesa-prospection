@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Filter, X } from 'lucide-react'
+import { MapPin, SlidersHorizontal, Tag, Trash2, TrendingUp, User, X } from 'lucide-react'
 import { Select } from '@/components/Select'
 import {
-  COMPARE_LABELS, DEFAULT_FILTERS, PRESETS, PRESET_LABELS, activeFilterCount, rangeSpan,
-  type Preset, type ReportFilters, type ReportRange,
+  BUCKET_LABELS, COMPARE_LABELS, DEFAULT_FILTERS, GROUP_LABELS, PRESETS, PRESET_LABELS, activeFilterCount, rangeSpan,
+  type Bucket, type GroupBy, type Preset, type ReportFilters, type ReportRange,
 } from '@/lib/reports'
 import s from './reportes.module.css'
 
@@ -21,45 +21,74 @@ type Props = {
   noSellers?: boolean
   /** El periodo que resolvió el servidor, para decir sus fechas. */
   range?: Pick<ReportRange, 'from' | 'end'> & { today: string }
-  /** En el celular: los filtros van en un panel. */
+  /** En el celular: el panel sale desde abajo. */
   compact?: boolean
+  /** «Agrupado por» (Desempeño): lo que se puede elegir y lo que se ve. */
+  groups?: { options: GroupBy[]; current: GroupBy }
+  /** Columnas por día, semana o mes: lo que cabe en el periodo y lo que se ve. */
+  buckets?: { options: Bucket[]; current: Bucket }
 }
 
 const ALL_ZONES = 'Todas las zonas'
 const ALL_SEGMENTS = 'Todos los segmentos'
 
+/** Filtros puestos en el panel (los de «Filtrar»), contando «sin comparar». */
+const panelCount = (f: ReportFilters, p: Pick<Props, 'noSellers' | 'noPeriod'>) =>
+  activeFilterCount({ ...f, sellers: p.noSellers ? [] : f.sellers }) + (!p.noPeriod && !f.compare ? 1 : 0)
+
 /**
- * Barra de filtros de Reportes. En la computadora, todo en un renglón; en el
- * celular, el periodo a la vista y lo demás en el panel «Filtros», que dice
- * cuántos hay puestos.
+ * Barra de filtros de Reportes, como la de Pulpos: a la vista solo lo que más
+ * se cambia (por día, semana o mes · el periodo · agrupado por) y «Filtrar»,
+ * que abre el panel con lo demás (vendedor, zona, segmento y comparar). Debajo,
+ * lo que está puesto, para quitarlo con un toque.
  */
 export function ReportFilters(props: Props) {
-  const { filters: f, onChange, compact, noPeriod } = props
-  const [sheet, setSheet] = useState(false)
-  const n = activeFilterCount({ ...f, sellers: props.noSellers ? [] : f.sellers })
+  const { filters: f, onChange, noPeriod, groups, buckets, options } = props
+  const [panel, setPanel] = useState(false)
+  const n = panelCount(f, props)
+  const sellers = options?.sellers ?? []
+  const chips: { key: string; label: string; clear: () => void }[] = [
+    ...(!props.noSellers ? f.sellers.map(id => ({
+      key: `v-${id}`, label: `Vendedor: ${sellers.find(x => x.id === id)?.name ?? '…'}`,
+      clear: () => onChange({ ...f, sellers: f.sellers.filter(x => x !== id) }),
+    })) : []),
+    ...(f.zone ? [{ key: 'z', label: `Zona: ${f.zone}`, clear: () => onChange({ ...f, zone: '' }) }] : []),
+    ...(f.segment ? [{ key: 's', label: `Segmento: ${f.segment}`, clear: () => onChange({ ...f, segment: '' }) }] : []),
+    ...(!noPeriod && !f.compare ? [{ key: 'c', label: 'Sin comparar', clear: () => onChange({ ...f, compare: true }) }] : []),
+  ]
 
-  if (!compact) {
-    return (
-      <>
-        {!noPeriod && <PeriodPicker {...props} />}
-        {!noPeriod && <CompareCheck {...props} />}
-        {!props.noSellers && <SellerPicker {...props} />}
-        <PlaceSelects {...props} />
-        {n > 0 && (
-          <button type="button" className={`${s.linkBtn} ${s.press}`}
-            onClick={() => onChange({ ...f, sellers: [], zone: '', segment: '' })}>Quitar filtros</button>
-        )}
-      </>
-    )
-  }
   return (
-    <>
-      <button type="button" className={`${s.fb} ${n ? s.fbSet : ''} ${s.press}`} onClick={() => setSheet(true)} aria-haspopup="dialog">
-        <Filter aria-hidden="true" />Filtros{n > 0 && <span className={s.count}>{n}</span>}
-      </button>
-      {!noPeriod && <PeriodPicker {...props} />}
-      {sheet && <FilterSheet {...props} onClose={() => setSheet(false)} />}
-    </>
+    <div className={s.filterArea}>
+      <div className={s.toolbar}>
+        {buckets && buckets.options.length > 1 && (
+          <Select value={buckets.current} onChange={v => onChange({ ...f, bucket: v as Bucket })} aria-label="Columnas" className={`${s.sel} ${s.press}`}
+            options={buckets.options.map(b => ({ value: b, label: BUCKET_LABELS[b] }))} />
+        )}
+        {!noPeriod && <PeriodPicker {...props} />}
+        {groups && groups.options.length > 1 && (
+          <Select value={groups.current} onChange={v => onChange({ ...f, group: v as GroupBy })} aria-label="Agrupado por" className={`${s.sel} ${s.press}`}
+            options={groups.options.map(g => ({ value: g, label: `Agrupado por ${GROUP_LABELS[g].toLowerCase()}` }))} />
+        )}
+        <span className={s.spacer} />
+        <button type="button" className={`${s.fb} ${n ? s.fbSet : ''} ${s.press}`} onClick={() => setPanel(true)} aria-haspopup="dialog">
+          <SlidersHorizontal aria-hidden="true" />Filtrar{n > 0 && <span className={s.count}>{n}</span>}
+        </button>
+      </div>
+      {chips.length > 0 && (
+        <div className={s.chips} aria-label="Filtros puestos">
+          {chips.map(c => (
+            <button key={c.key} type="button" className={`${s.chipOn} ${s.press}`} onClick={c.clear} aria-label={`Quitar ${c.label}`}>
+              {c.label}<X aria-hidden="true" />
+            </button>
+          ))}
+          {chips.length > 1 && (
+            <button type="button" className={`${s.linkBtn} ${s.press}`}
+              onClick={() => onChange({ ...f, sellers: [], zone: '', segment: '', compare: DEFAULT_FILTERS.compare })}>Quitar todos</button>
+          )}
+        </div>
+      )}
+      {panel && <FilterPanel {...props} onClose={() => setPanel(false)} />}
+    </div>
   )
 }
 
@@ -93,77 +122,12 @@ function PeriodPicker({ filters: f, onChange, range }: Props) {
   )
 }
 
-function CompareCheck({ filters: f, onChange }: Props) {
-  return (
-    <label className={s.check}>
-      <input type="checkbox" checked={f.compare} onChange={e => onChange({ ...f, compare: e.target.checked })} />
-      {COMPARE_LABELS[f.period]}
-    </label>
-  )
-}
-
-function SellerPicker({ filters: f, onChange, options }: Props) {
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
-  const sellers = options?.sellers ?? []
-  useEffect(() => {
-    if (!open) return
-    const out = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('pointerdown', out)
-    document.addEventListener('keydown', key)
-    return () => { document.removeEventListener('pointerdown', out); document.removeEventListener('keydown', key) }
-  }, [open])
-  if (sellers.length < 2) return null
-  const chosen = sellers.filter(x => f.sellers.includes(x.id))
-  const text = !chosen.length ? 'Todos' : chosen.length === 1 ? chosen[0].name : `${chosen.length} vendedores`
-  const toggle = (id: string) => onChange({ ...f, sellers: f.sellers.includes(id) ? f.sellers.filter(x => x !== id) : [...f.sellers, id] })
-  return (
-    <div ref={box} className={s.picker}>
-      <button type="button" className={`${s.fb} ${chosen.length ? s.fbSet : ''} ${s.press}`} aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        Vendedor: <b>{text}</b><ChevronDown aria-hidden="true" />
-      </button>
-      {open && (
-        <div className={s.pop} role="group" aria-label="Vendedores">
-          <label className={`${s.check} ${s.popAll}`}>
-            <input type="checkbox" checked={!chosen.length} onChange={() => onChange({ ...f, sellers: [] })} />Todos
-          </label>
-          {sellers.map(x => (
-            <label key={x.id} className={s.check}>
-              <input type="checkbox" checked={f.sellers.includes(x.id)} onChange={() => toggle(x.id)} />{x.name}
-            </label>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function PlaceSelects({ filters: f, onChange, options, wide }: Props & { wide?: boolean }) {
-  const zones = options?.zones ?? []
-  const segments = options?.segments ?? []
-  // Lo elegido se queda en la lista aunque ya no esté en el catálogo
-  const zoneList = f.zone && !zones.includes(f.zone) ? [f.zone, ...zones] : zones
-  const segList = f.segment && !segments.includes(f.segment) ? [f.segment, ...segments] : segments
-  return (
-    <>
-      {zoneList.length > 0 && (
-        <Select value={f.zone} onChange={zone => onChange({ ...f, zone })} aria-label="Zona"
-          className={`${s.sel} ${f.zone ? s.selSet : ''} ${s.press}`} style={wide ? { width: '100%' } : undefined}
-          options={[{ value: '', label: ALL_ZONES }, ...zoneList.map(z => ({ value: z, label: z }))]} />
-      )}
-      {segList.length > 0 && (
-        <Select value={f.segment} onChange={segment => onChange({ ...f, segment })} aria-label="Segmento"
-          className={`${s.sel} ${f.segment ? s.selSet : ''} ${s.press}`} style={wide ? { width: '100%' } : undefined}
-          options={[{ value: '', label: ALL_SEGMENTS }, ...segList.map(z => ({ value: z, label: z }))]} />
-      )}
-    </>
-  )
-}
-
-/** Panel de filtros del celular: se aplican al tocar «Ver resultados». */
-function FilterSheet(props: Props & { onClose: () => void }) {
-  const { filters, onChange, onClose, options, noSellers, noPeriod } = props
+/**
+ * Panel «Filtros»: en la computadora sale por la derecha y en el celular desde
+ * abajo. Se aplica al tocar «Ver resultados».
+ */
+function FilterPanel(props: Props & { onClose: () => void }) {
+  const { filters, onChange, onClose, options, noSellers, noPeriod, compact } = props
   const [draft, setDraft] = useState(filters)
   const closeRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -175,26 +139,27 @@ function FilterSheet(props: Props & { onClose: () => void }) {
     return () => { document.body.style.overflow = prev; document.removeEventListener('keydown', key) }
   }, [onClose])
   const sellers = options?.sellers ?? []
+  const zones = options?.zones ?? []
+  const segments = options?.segments ?? []
+  // Lo elegido se queda en la lista aunque ya no esté en el catálogo
+  const zoneList = draft.zone && !zones.includes(draft.zone) ? [draft.zone, ...zones] : zones
+  const segList = draft.segment && !segments.includes(draft.segment) ? [draft.segment, ...segments] : segments
   const toggle = (id: string) => setDraft(d => ({ ...d, sellers: d.sellers.includes(id) ? d.sellers.filter(x => x !== id) : [...d.sellers, id] }))
+  const n = panelCount(draft, props)
+
   return (
-    <div className={s.layer}>
+    <div className={`${s.layer} ${compact ? '' : s.layerSide}`}>
       <div className={s.scrim} onClick={onClose} aria-hidden="true" />
-      <div className={s.sheet} role="dialog" aria-modal="true" aria-labelledby="report-filters-title">
-        <div className={s.grab} aria-hidden="true" />
+      <div className={compact ? s.sheet : s.drawer} role="dialog" aria-modal="true" aria-labelledby="report-filters-title">
+        {compact && <div className={s.grab} aria-hidden="true" />}
         <div className={s.sheetHead}>
           <h2 id="report-filters-title">Filtros</h2>
           <button ref={closeRef} type="button" className={s.close} onClick={onClose} aria-label="Cerrar"><X aria-hidden="true" /></button>
         </div>
         <div className={s.sheetBody}>
-          {!noPeriod && (
-            <label className={s.check}>
-              <input type="checkbox" checked={draft.compare} onChange={e => setDraft(d => ({ ...d, compare: e.target.checked }))} />
-              {COMPARE_LABELS[draft.period]}
-            </label>
-          )}
           {!noSellers && sellers.length > 1 && (
-            <div className={s.group}>
-              <h3>Vendedor{draft.sellers.length ? ` · ${draft.sellers.length} ${draft.sellers.length === 1 ? 'elegido' : 'elegidos'}` : ''}</h3>
+            <section className={s.fgroup}>
+              <h3><User aria-hidden="true" />Vendedor{draft.sellers.length ? ` · ${draft.sellers.length} ${draft.sellers.length === 1 ? 'elegido' : 'elegidos'}` : ''}</h3>
               <div className={s.checks}>
                 {sellers.map(x => (
                   <label key={x.id} className={s.check}>
@@ -202,18 +167,40 @@ function FilterSheet(props: Props & { onClose: () => void }) {
                   </label>
                 ))}
               </div>
-            </div>
+            </section>
           )}
-          {((options?.zones.length ?? 0) > 0 || (options?.segments.length ?? 0) > 0) && (
-            <div className={s.group} style={{ display: 'grid', gap: 10 }}>
-              <h3 style={{ margin: 0 }}>Zona y segmento</h3>
-              <PlaceSelects {...props} filters={draft} onChange={setDraft} wide />
-            </div>
+          {(zoneList.length > 0 || segList.length > 0) && (
+            <section className={s.fgroup}>
+              {zoneList.length > 0 && (
+                <div className={s.frow}>
+                  <span><MapPin aria-hidden="true" />Zona</span>
+                  <Select value={draft.zone} onChange={zone => setDraft(d => ({ ...d, zone }))} aria-label="Zona" className={`${s.sel} ${draft.zone ? s.selSet : ''}`}
+                    options={[{ value: '', label: ALL_ZONES }, ...zoneList.map(z => ({ value: z, label: z }))]} />
+                </div>
+              )}
+              {segList.length > 0 && (
+                <div className={s.frow}>
+                  <span><Tag aria-hidden="true" />Segmento</span>
+                  <Select value={draft.segment} onChange={segment => setDraft(d => ({ ...d, segment }))} aria-label="Segmento" className={`${s.sel} ${draft.segment ? s.selSet : ''}`}
+                    options={[{ value: '', label: ALL_SEGMENTS }, ...segList.map(z => ({ value: z, label: z }))]} />
+                </div>
+              )}
+            </section>
+          )}
+          {!noPeriod && (
+            <section className={s.fgroup}>
+              <label className={s.check}>
+                <input type="checkbox" checked={draft.compare} onChange={e => setDraft(d => ({ ...d, compare: e.target.checked }))} />
+                <TrendingUp aria-hidden="true" className={s.checkIcon} />{COMPARE_LABELS[draft.period]}
+              </label>
+            </section>
           )}
         </div>
         <div className={s.sheetFoot}>
-          <button type="button" className="btn btn-ghost" style={{ flex: '0 0 120px' }}
-            onClick={() => setDraft(d => ({ ...d, sellers: [], zone: '', segment: '', compare: DEFAULT_FILTERS.compare }))}>Limpiar</button>
+          <button type="button" className="btn btn-ghost" style={{ flex: '0 0 auto' }}
+            onClick={() => setDraft(d => ({ ...d, sellers: [], zone: '', segment: '', compare: DEFAULT_FILTERS.compare }))}>
+            <Trash2 style={{ width: 15, height: 15 }} aria-hidden="true" />Limpiar filtros ({n})
+          </button>
           <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={() => { onChange(draft); onClose() }}>Ver resultados</button>
         </div>
       </div>
