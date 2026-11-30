@@ -36,6 +36,14 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.79.1',
+    date: '29 de noviembre, 2026',
+    title: 'Ventana Cotizar',
+    items: [
+      'La ventana «Cotizar» que abres desde la ficha del Sistema Comercial ya se ve completa, encima de todo. En tablet quedaba cortada detrás de la lista.',
+    ],
+  },
+  {
     version: '1.79.0',
     date: '29 de noviembre, 2026',
     title: 'Reportes por tema',

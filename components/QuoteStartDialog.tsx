@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { FileText, Paperclip, Upload, X } from 'lucide-react'
 import { apiFetch } from '@/lib/apiClient'
@@ -99,7 +100,9 @@ export function QuoteStartDialog({ client, onClose, onUploaded }: {
 
   const title = contact ? `Cotizar a ${contact.name}` : 'Nueva cotización'
 
-  return (
+  // Directo en <body>: desde la ficha del Sistema Comercial (columna fija con su propia
+  // capa) la ventana quedaba debajo de la barra de arriba y, en tablet, detrás de la lista.
+  return createPortal(
     <div className="modal" onMouseDown={e => { if (e.target === e.currentTarget && !busy) onClose() }}>
       <div className={`modal-card ${s.card}`} role="dialog" aria-modal="true" aria-labelledby="quote-start-title">
         <div className="modal-head">
@@ -190,6 +193,7 @@ export function QuoteStartDialog({ client, onClose, onUploaded }: {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
