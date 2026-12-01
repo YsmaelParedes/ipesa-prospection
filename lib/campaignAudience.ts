@@ -4,7 +4,7 @@
  * aplica la salida de WhatsApp al enviar, así que lo que la pantalla de
  * Campañas deja elegir es lo que después sale. Solo servidor.
  */
-import { getServerSupabase } from './supabase-server'
+import { getServerSupabase, getUserNameMap } from './supabase-server'
 import { fetchPaged } from './paged'
 import { loadReach, noWhatsAppByPhone, noWhatsAppOf, summarizePerson } from './campaignPeople'
 import type { PersonState } from './campaignKinds'
@@ -26,6 +26,8 @@ export function audienceBlock(p: { optOut: boolean; lineType?: string | null; no
 
 export type AudienceContact = {
   id: string; name: string; phone: string; segment: string | null
+  /** Para filtrar la campaña: zona, etapa (commercial_status), vendedor (su nombre) y canal. */
+  zone: string | null; stage: string; owner: string | null; channel: string | null
   /** Cómo le fue con las campañas ('never' = nunca se le ha mandado una). */
   history: 'never' | PersonState
   block: AudienceBlock | null
@@ -34,16 +36,20 @@ export type AudienceContact = {
 }
 
 type ContactRow = { id: string; name: string; phone: string; segment: string | null; wa_opt_out: boolean; line_type: string | null }
+type AudienceRow = ContactRow & { zone: string | null; commercial_status: string | null; owner_id: string | null; acquisition_channel: string | null }
 
 /** Todos los contactos con celular de la tienda, cada uno con su historial y si se le puede mandar. */
 export async function loadAudience(storeId: string): Promise<AudienceContact[]> {
   const supabase = getServerSupabase()
-  const [contacts, reach, hold] = await Promise.all([
-    fetchPaged<ContactRow>((from, to) => supabase.from('contacts').select('id, name, phone, segment, wa_opt_out, line_type')
+  const [contacts, reach, hold, owners] = await Promise.all([
+    fetchPaged<AudienceRow>((from, to) => supabase.from('contacts')
+      .select('id, name, phone, segment, zone, commercial_status, owner_id, acquisition_channel, wa_opt_out, line_type')
       .eq('store_id', storeId).not('phone', 'is', null)
       .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to), 100000),
     loadReach(storeId),
     marketingHoldPhones(storeId),
+    // Sin los nombres del equipo solo se pierde el filtro por vendedor
+    getUserNameMap(storeId).catch(() => new Map<string, string>()),
   ])
 
   const out: AudienceContact[] = []
@@ -55,6 +61,8 @@ export async function loadAudience(storeId: string): Promise<AudienceContact[]> 
     const summary = rows.length ? summarizePerson(rows, optOut) : null
     out.push({
       id: c.id, name: c.name, phone: c.phone, segment: c.segment ?? null,
+      zone: c.zone ?? null, stage: c.commercial_status ?? 'nuevo',
+      owner: c.owner_id ? owners.get(c.owner_id) ?? null : null, channel: c.acquisition_channel ?? null,
       history: optOut ? 'opt_out' : summary?.state ?? 'never',
       block: audienceBlock({ optOut, lineType: c.line_type, noWhatsApp: !!noWhatsAppOf(rows) }),
       hold: hold.has(phone),
@@ -63,7 +71,7 @@ export async function loadAudience(storeId: string): Promise<AudienceContact[]> 
   return out
 }
 
-export type ChosenContact = Omit<AudienceContact, 'history' | 'block'> & { block: ChosenBlock | null }
+export type ChosenContact = Omit<AudienceContact, 'history' | 'block' | 'zone' | 'stage' | 'owner' | 'channel'> & { block: ChosenBlock | null }
 
 const chunks = <T,>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size))
 

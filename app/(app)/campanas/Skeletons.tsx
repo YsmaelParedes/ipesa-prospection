@@ -102,14 +102,24 @@ export function WizardSkeleton({ step }: { step: number }) {
   return (
     <Loading label="Cargando tus clientes…" className={s.wc}>
       <h2 className={s.tt}>¿A quién se la mandas?</h2>
-      <p className={s.st}>Puedes elegir varios.</p>
-      {skRows(6, i => (
-        <div key={i} className={s.row}>
-          <Sk w={20} h={20} r={4} />
-          <span className={s.g}><SkText w={skWidth(i, 0.4)} /></span>
-          <span className={s.n}><SkText w={28} /></span>
+      <p className={s.st}>Filtra por zona, segmento y más. Puedes combinarlos.</p>
+      <div className={s.fbar}>
+        {['Zona', 'Segmento', 'Etapa', 'Vendedor', 'Canal'].map(l => <span key={l} className={s.fb}>{l}</span>)}
+      </div>
+      <div className={s.aud}>
+        <div className={s.audTop}>
+          <div className={s.g}>
+            <p className={s.audN}><b><SkText w={72} /></b></p>
+            <p className={s.audW}><SkText w={230} /></p>
+          </div>
         </div>
-      ))}
+        {skRows(2, i => (
+          <div key={i} className={s.row}>
+            <Sk w={20} h={20} r={4} />
+            <span className={s.g}><SkText w={skWidth(i, 0.4)} /></span>
+          </div>
+        ))}
+      </div>
     </Loading>
   )
 }

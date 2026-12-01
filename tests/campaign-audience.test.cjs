@@ -21,8 +21,12 @@ const noWhatsApp = { status: 'failed', error_code: 131026, error_message: FRIEND
 let people
 beforeEach(() => {
   h.reset()
+  h.db.tables.store_members = [{ store_id: h.STORE, user_id: 'u-sofia', display_name: 'Sofía' }]
   people = {
-    ana: h.addContact({ name: 'Ana', phone: '2220000001', segment: 'Pintor' }),
+    ana: h.addContact({
+      name: 'Ana', phone: '2220000001', segment: 'Pintor', zone: 'Cholula', commercial_status: 'cotizacion',
+      owner_id: 'u-sofia', acquisition_channel: 'Visita',
+    }),
     beto: h.addContact({ name: 'Beto', phone: '2220000002', wa_opt_out: true }),
     carla: h.addContact({ name: 'Carla', phone: '2220000003', line_type: 'fijo' }),
     dani: h.addContact({ name: 'Dani', phone: '2220000004' }),
@@ -41,7 +45,12 @@ beforeEach(() => {
 test('cada contacto con celular, con su historial, su bloqueo y la espera de Meta', async () => {
   const byName = Object.fromEntries((await loadAudience(h.STORE)).map(c => [c.name, c]))
   assert.deepEqual(Object.keys(byName).sort(), ['Ana', 'Beto', 'Carla', 'Dani', 'Eli', 'Fer', 'Iván'])
-  assert.deepEqual(byName.Ana, { id: people.ana.id, name: 'Ana', phone: '2220000001', segment: 'Pintor', history: 'never', block: null, hold: false })
+  assert.deepEqual(byName.Ana, {
+    id: people.ana.id, name: 'Ana', phone: '2220000001', segment: 'Pintor',
+    zone: 'Cholula', stage: 'cotizacion', owner: 'Sofía', channel: 'Visita', history: 'never', block: null, hold: false,
+  })
+  // Sin datos: etapa Prospecto y sin zona, vendedor ni canal
+  assert.deepEqual([byName.Dani.zone, byName.Dani.stage, byName.Dani.owner, byName.Dani.channel], [null, 'nuevo', null, null])
   assert.deepEqual([byName.Beto.history, byName.Beto.block], ['opt_out', 'opt_out'])
   assert.deepEqual([byName.Carla.history, byName.Carla.block], ['never', 'landline'])
   assert.deepEqual([byName.Dani.history, byName.Dani.block], ['no_whatsapp', 'no_whatsapp'])

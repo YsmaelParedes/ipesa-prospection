@@ -1,45 +1,97 @@
 /**
  * Reglas puras del asistente de Campañas (A quién → Plantilla → Enviar):
- * los grupos que se pueden elegir, cómo se nombra un envío y cómo se arma el
+ * los filtros para elegir a quién, cómo se nombra un envío y cómo se arma el
  * mensaje de una plantilla con sus datos. Sin dependencias de React ni del
  * servidor (tests/campaign-wizard.test.cjs).
  */
 import type { AudienceBlock, AudienceContact } from './campaignAudience'
+import { STATUS_CHOICES, statusInfo } from './commercial'
 
 export const NO_SEGMENT = 'Sin segmento'
 export const ALL_CLIENTS = 'Todos los clientes'
 
 export const segmentOf = (c: { segment: string | null }) => c.segment?.trim() || NO_SEGMENT
 
+/** Para buscar sin importar mayúsculas ni acentos. */
+export const plain = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+
 /** Las plantillas de servicio no tienen la pausa de 24 h de marketing. */
 export const isMarketing = (category?: string | null) => category !== 'UTILITY' && category !== 'AUTHENTICATION'
 
-export type CampaignGroup = {
-  name: string
-  /** Quienes pueden recibirla (con celular, sin baja, sin fijo y con WhatsApp). */
-  ids: string[]
-  /** Quienes del grupo no pueden, por motivo. */
-  blocked: Partial<Record<AudienceBlock, number>>
+// ── A quién: filtros ─────────────────────────────────────────────────────────
+
+export type FilterKey = 'zone' | 'segment' | 'stage' | 'owner' | 'channel'
+/** Lo elegido en cada filtro: dentro de uno basta una opción («o»); entre filtros, todos («y»). */
+export type Filters = Partial<Record<FilterKey, string[]>>
+type Filterable = Pick<AudienceContact, 'segment' | 'zone' | 'stage' | 'owner' | 'channel'>
+
+/** Los filtros en el orden en que se muestran; `none` es la opción de quien no tiene el dato. */
+export const FILTERS: readonly { key: FilterKey; label: string; none: string }[] = [
+  { key: 'zone', label: 'Zona', none: 'Sin zona' },
+  { key: 'segment', label: 'Segmento', none: NO_SEGMENT },
+  { key: 'stage', label: 'Etapa', none: statusInfo('nuevo').label },
+  { key: 'owner', label: 'Vendedor', none: 'Sin vendedor' },
+  { key: 'channel', label: 'Canal', none: 'Sin canal' },
+]
+const noneOf = (key: FilterKey) => FILTERS.find(f => f.key === key)!.none
+
+/** El valor de un contacto en un filtro, tal como se ve («Sin zona» si no tiene). */
+export function filterValue(c: Filterable, key: FilterKey): string {
+  if (key === 'stage') return statusInfo(c.stage).label
+  const raw = key === 'zone' ? c.zone : key === 'segment' ? c.segment : key === 'owner' ? c.owner : c.channel
+  return raw?.trim() || noneOf(key)
 }
 
-/**
- * Los grupos para elegir: uno por segmento, en el orden del catálogo (los que
- * no están en él, después; «Sin segmento», al final). Solo los que tienen a
- * alguien que pueda recibir la campaña.
- */
-export function groupContacts(contacts: AudienceContact[], order: string[]): CampaignGroup[] {
-  const map = new Map<string, CampaignGroup>()
-  for (const c of contacts) {
-    const name = segmentOf(c)
-    const g = map.get(name) ?? { name, ids: [], blocked: {} }
-    if (c.block) g.blocked[c.block] = (g.blocked[c.block] ?? 0) + 1
-    else g.ids.push(c.id)
-    map.set(name, g)
+export const hasFilters = (filters: Filters) => FILTERS.some(f => !!filters[f.key]?.length)
+
+/** ¿Cumple todos los filtros? `skip`: sin contar ese (para los números de sus opciones). */
+export function matchesFilters(c: Filterable, filters: Filters, skip?: FilterKey): boolean {
+  for (const f of FILTERS) {
+    const on = filters[f.key]
+    if (f.key !== skip && on?.length && !on.includes(filterValue(c, f.key))) return false
   }
-  const rank = (n: string) => (n === NO_SEGMENT ? 1e6 : order.indexOf(n) >= 0 ? order.indexOf(n) : 1e5)
-  return [...map.values()]
-    .filter(g => g.ids.length > 0)
-    .sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name, 'es'))
+  return true
+}
+
+export type FilterOption = { value: string; count: number }
+
+/**
+ * Las opciones de un filtro y cuántas personas que pueden recibirla hay en
+ * cada una con los demás filtros puestos. Solo las que tienen a alguien que
+ * pueda recibirla (o ya están elegidas), en el orden del catálogo (las etapas,
+ * en el de siempre) y «Sin …» al final.
+ */
+export function filterOptions(contacts: AudienceContact[], key: FilterKey, filters: Filters, order: string[] = []): FilterOption[] {
+  const count = new Map<string, number>()
+  for (const v of filters[key] ?? []) count.set(v, 0)
+  for (const c of contacts) {
+    if (c.block) continue
+    const v = filterValue(c, key)
+    count.set(v, (count.get(v) ?? 0) + (matchesFilters(c, filters, key) ? 1 : 0))
+  }
+  const ranks = key === 'stage' ? [...new Set(STATUS_CHOICES.map(s => statusInfo(s).label))] : order
+  const rank = (v: string) => (key !== 'stage' && v === noneOf(key) ? 1e6 : ranks.includes(v) ? ranks.indexOf(v) : 1e5)
+  return [...count].map(([value, n]) => ({ value, count: n }))
+    .sort((a, b) => rank(a.value) - rank(b.value) || a.value.localeCompare(b.value, 'es'))
+}
+
+/** Quienes cumplen los filtros y no pueden recibirla, por motivo. */
+export function blockedIn(contacts: AudienceContact[], filters: Filters): Partial<Record<AudienceBlock, number>> {
+  const m: Partial<Record<AudienceBlock, number>> = {}
+  for (const c of contacts) if (c.block && matchesFilters(c, filters)) m[c.block] = (m[c.block] ?? 0) + 1
+  return m
+}
+
+const orNames = (names: string[]) => (names.length < 2 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} o ${names[names.length - 1]}`)
+
+/** Lo que se eligió, completo: «Zona: Angelópolis o Cholula · Segmento: Ferretería». */
+export function describeFilters(filters: Filters): string {
+  return FILTERS.filter(f => filters[f.key]?.length).map(f => `${f.label}: ${orNames(filters[f.key]!)}`).join(' · ')
+}
+
+/** El nombre corto del envío: «Angelópolis y Cholula · Ferretería». */
+export function filtersLabel(filters: Filters): string {
+  return FILTERS.filter(f => filters[f.key]?.length).map(f => shortNames(filters[f.key]!)).join(' · ')
 }
 
 /** «Pintores», «Pintores y Hogar», «Pintores, Hogar y Hoteles» o «Pintores, Hogar y 2 más». */

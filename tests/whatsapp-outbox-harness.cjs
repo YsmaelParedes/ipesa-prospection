@@ -117,6 +117,7 @@ function mock(rel, exports) {
 mock('lib/supabase-server', {
   getServerSupabase: () => supabase,
   getTestUserIds: async storeId => new Set((db.tables.store_members ?? []).filter(m => m.store_id === storeId && m.is_test).map(m => m.user_id)),
+  getUserNameMap: async storeId => new Map((db.tables.store_members ?? []).filter(m => m.store_id === storeId).map(m => [m.user_id, m.display_name])),
   requireStore: async (opts = {}) => {
     const ctx = session.ctx
     if (!ctx) return new Response(JSON.stringify({ error: 'No autenticado' }), { status: 401 })

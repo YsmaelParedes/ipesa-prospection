@@ -36,6 +36,17 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.81.0',
+    date: '30 de noviembre, 2026',
+    title: 'Campañas por zona',
+    module: 'campaigns',
+    items: [
+      'Al hacer una campaña ya puedes elegir a quién se la mandas por zona, segmento, etapa, vendedor y canal. Por ejemplo, solo las ferreterías de Angelópolis y Cholula.',
+      'Cada filtro muestra cuántas personas hay en cada opción, y arriba ves cuántas quedan con todo lo que elegiste.',
+      'Con «Ver y quitar personas» quitas a alguien de la lista antes de seguir.',
+    ],
+  },
+  {
     version: '1.80.0',
     date: '30 de noviembre, 2026',
     title: 'Hoy: más espacio para registrar',

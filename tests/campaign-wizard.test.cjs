@@ -2,23 +2,69 @@ require('./register-typescript.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const {
-  groupContacts, shortNames, fullNames, templateTitle, firstNameOf, variablesOf, bodyParts, blanksOf,
+  filterOptions, filterValue, matchesFilters, hasFilters, blockedIn, describeFilters, filtersLabel,
+  shortNames, fullNames, templateTitle, firstNameOf, variablesOf, bodyParts, blanksOf,
   looksLikeName, paramsFor, isMarketing, NO_SEGMENT,
 } = require('../lib/campaignWizard.ts')
 const { firstReplies, summarizeBatch } = require('../lib/campaignHistory.ts')
 const { parsePending } = require('../lib/campaignPending.ts')
 
-const person = (id, segment, block = null, hold = false) => ({ id, name: `P ${id}`, phone: '2225550100', segment, history: 'never', block, hold })
+const person = (id, segment, block = null, more = {}) => ({
+  id, name: `P ${id}`, phone: '2225550100', segment, zone: null, stage: 'nuevo', owner: null, channel: null,
+  history: 'never', block, hold: false, ...more,
+})
 
-test('grupos: por segmento, en el orden del catálogo, sin segmento al final y solo con quien puede recibirla', () => {
-  const groups = groupContacts([
+test('filtros: opciones en el orden del catálogo, «Sin …» al final y solo con quien puede recibirla', () => {
+  const people = [
     person('1', 'Hogar'), person('2', 'Pintores'), person('3', null), person('4', 'Pintores', 'landline'),
     person('5', 'Hoteles', 'opt_out'), person('6', 'Zapaterías'), person('7', 'Pintores', 'no_whatsapp'), person('8', '  '),
-  ], ['Pintores', 'Hogar', 'Hoteles'])
-  assert.deepEqual(groups.map(g => g.name), ['Pintores', 'Hogar', 'Zapaterías', NO_SEGMENT])
-  assert.deepEqual(groups[0].ids, ['2'])
-  assert.deepEqual(groups[0].blocked, { landline: 1, no_whatsapp: 1 })
-  assert.deepEqual(groups[3].ids, ['3', '8'])
+  ]
+  const seg = filterOptions(people, 'segment', {}, ['Pintores', 'Hogar', 'Hoteles'])
+  assert.deepEqual(seg, [
+    { value: 'Pintores', count: 1 }, { value: 'Hogar', count: 1 }, { value: 'Zapaterías', count: 1 }, { value: NO_SEGMENT, count: 2 },
+  ])
+  // Las etapas van en su orden y «interes» cuenta como Contactado
+  const stages = filterOptions([
+    person('1', null, null, { stage: 'cliente' }), person('2', null, null, { stage: 'interes' }),
+    person('3', null, null, { stage: 'contactado' }), person('4', null, null, { stage: 'nuevo' }),
+  ], 'stage', {})
+  assert.deepEqual(stages, [{ value: 'Prospecto', count: 1 }, { value: 'Contactado', count: 2 }, { value: 'Cliente', count: 1 }])
+  assert.equal(filterValue(person('1', null), 'zone'), 'Sin zona')
+  assert.equal(filterValue(person('1', null, null, { owner: 'Sofía' }), 'owner'), 'Sofía')
+})
+
+test('filtros: «o» dentro de uno, «y» entre filtros; los números de cada opción cuentan los demás filtros', () => {
+  const people = [
+    person('1', 'Ferretería', null, { zone: 'Angelópolis' }),
+    person('2', 'Ferretería', null, { zone: 'Cholula' }),
+    person('3', 'Herrero', null, { zone: 'Cholula' }),
+    person('4', 'Ferretería', null, { zone: 'Centro' }),
+    person('5', 'Ferretería', 'no_whatsapp', { zone: 'Cholula' }),
+    person('6', 'Herrero', 'opt_out', { zone: 'Centro' }),
+  ]
+  const filters = { zone: ['Angelópolis', 'Cholula'], segment: ['Ferretería'] }
+  assert.deepEqual(people.filter(c => !c.block && matchesFilters(c, filters)).map(c => c.id), ['1', '2'])
+  // Zona: cuántas ferreterías hay en cada una (Centro sigue apareciendo aunque no esté elegida)
+  assert.deepEqual(filterOptions(people, 'zone', filters), [
+    { value: 'Angelópolis', count: 1 }, { value: 'Centro', count: 1 }, { value: 'Cholula', count: 1 },
+  ])
+  // Segmento: cuántos hay de cada uno en Angelópolis o Cholula
+  assert.deepEqual(filterOptions(people, 'segment', filters), [{ value: 'Ferretería', count: 2 }, { value: 'Herrero', count: 1 }])
+  assert.deepEqual(blockedIn(people, filters), { no_whatsapp: 1 })
+  assert.deepEqual(blockedIn(people, {}), { no_whatsapp: 1, opt_out: 1 })
+  // Una opción elegida que ya no tiene a nadie se sigue mostrando para poder quitarla
+  assert.deepEqual(filterOptions(people, 'zone', { zone: ['Lomas'] }).find(o => o.value === 'Lomas'), { value: 'Lomas', count: 0 })
+  assert.equal(hasFilters({}), false)
+  assert.equal(hasFilters({ zone: [] }), false)
+  assert.equal(hasFilters(filters), true)
+})
+
+test('filtros: cómo se describen y cómo se llama el envío', () => {
+  const filters = { segment: ['Ferretería'], zone: ['Angelópolis', 'Cholula'], channel: [] }
+  assert.equal(describeFilters(filters), 'Zona: Angelópolis o Cholula · Segmento: Ferretería')
+  assert.equal(filtersLabel(filters), 'Angelópolis y Cholula · Ferretería')
+  assert.equal(describeFilters({ zone: ['A', 'B', 'C'] }), 'Zona: A, B o C')
+  assert.equal(filtersLabel({}), '')
 })
 
 test('nombres de un envío', () => {

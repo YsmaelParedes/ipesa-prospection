@@ -4,8 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertCircle, ArrowLeft, Check, ChevronRight, Clock, PenLine, Plus, Search, Send, Users, X } from 'lucide-react'
 import { apiFetch } from '@/lib/apiClient'
-import { loadCatalogs } from '@/lib/catalogs'
-import { segmentColor } from '@/components/CrmUI'
+import { loadCatalogs, type Catalogs } from '@/lib/catalogs'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useCampaignSend } from '@/components/WhatsAppCampaignSend'
 import type { CampaignQuota } from '@/components/WhatsAppCampaignQuota'
@@ -15,10 +14,12 @@ import type { AudienceContact } from '@/lib/campaignAudience'
 import type { CampaignPending } from '@/lib/campaignPending'
 import { fmtPhone } from '@/lib/phone'
 import {
-  ALL_CLIENTS, BLOCK_TAG, OUT_WHY, blanksOf, firstNameOf, fullNames, groupContacts, isMarketing, looksLikeName,
-  paramsFor, segmentOf, shortNames, templateTitle, variablesOf, type OutReason,
+  ALL_CLIENTS, BLOCK_TAG, OUT_WHY, blanksOf, blockedIn, describeFilters, filterOptions, filtersLabel, firstNameOf, fullNames, hasFilters,
+  isMarketing, looksLikeName, matchesFilters, paramsFor, plain, segmentOf, shortNames, templateTitle, variablesOf,
+  type Filters, type OutReason,
 } from '@/lib/campaignWizard'
 import { Bubble, Chat } from '@/components/WhatsAppBubble'
+import { FilterBar } from './AudienceFilters'
 import { WizardSkeleton } from './Skeletons'
 import s from './campanas.module.css'
 
@@ -37,8 +38,6 @@ const fmt = (n: number) => n.toLocaleString('es-MX')
 const pl = (n: number, one: string, many: string) => `${fmt(n)} ${n === 1 ? one : many}`
 const keyOf = (t: { name: string; language: string }) => `${t.name}|${t.language}`
 const SHOWN = 40
-/** Para buscar sin importar mayúsculas ni acentos. */
-const plain = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 /**
  * Nueva campaña a pantalla completa: A quién → Plantilla → Enviar, luego el
@@ -54,7 +53,7 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
 }) {
   // ── Datos (una sola vez: el envío por lotes invalida WhatsApp y no hace falta recargarlos) ──
   const [contacts, setContacts] = useState<AudienceContact[] | null>(null)
-  const [segments, setSegments] = useState<string[]>([])
+  const [catalogs, setCatalogs] = useState<Catalogs>({ segments: [], canales: [], zones: [] })
   const [templates, setTemplates] = useState<WhatsAppTemplateDef[] | null>(null)
   const [templatesError, setTemplatesError] = useState('')
   const [quota, setQuota] = useState<CampaignQuota | null>(null)
@@ -68,7 +67,7 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
       if (r.ok && Array.isArray(d.contacts)) setContacts(d.contacts)
       else setLoadError(d.error || 'No se pudieron cargar tus clientes')
     }).catch(() => { if (alive) setLoadError('No se pudieron cargar tus clientes. Revisa tu conexión.') })
-    loadCatalogs().then(c => { if (alive) setSegments(c.segments) }).catch(() => {})
+    loadCatalogs().then(c => { if (alive) setCatalogs(c) }).catch(() => {})
     apiFetch('/api/whatsapp/templates').then(r => r.json()).then(d => {
       if (!alive) return
       setTemplates(d.templates ?? []); setTemplatesError(d.error ?? '')
@@ -131,16 +130,21 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [template?.name, template?.hasImageHeader])
 
-  // ── A quién ──
-  const byId = useMemo(() => new Map((contacts ?? []).map(c => [c.id, c])), [contacts])
-  const groups = useMemo(() => groupContacts(contacts ?? [], segments), [contacts, segments])
-  const eligible = useMemo(() => groups.reduce((n, g) => n + g.ids.length, 0), [groups])
+  // ── A quién: los filtros dicen quiénes cumplen; `picked`, a quiénes se les manda ──
+  const [filters, setFilters] = useState<Filters>({})
+  const filtered = hasFilters(filters)
+  const eligible = useMemo(() => (contacts ?? []).filter(c => !c.block).length, [contacts])
+  // Quienes cumplen los filtros (con los que no pueden recibirla, para verlos en la lista)
+  const inFilter = useMemo(() => (contacts ?? []).filter(c => matchesFilters(c, filters)), [contacts, filters])
+  const matching = useMemo(() => inFilter.filter(c => !c.block), [inFilter])
+  const pickedHere = useMemo(() => matching.reduce((k, c) => k + (picked.has(c.id) ? 1 : 0), 0), [matching, picked])
+  const allHere = matching.length > 0 && pickedHere === matching.length
   // Solo cuenta quien puede recibirla (lo pendiente o un reintento pueden traer a alguien que ya se dio de baja)
-  const chosen = useMemo(() => groups.flatMap(g => g.ids.filter(id => picked.has(id))).map(id => byId.get(id)!), [groups, picked, byId])
-  const inGroup = (ids: string[]) => ids.reduce((n, id) => n + (picked.has(id) ? 1 : 0), 0)
-  const chosenGroups = groups.filter(g => inGroup(g.ids) > 0).map(g => g.name)
+  const chosen = useMemo(() => (contacts ?? []).filter(c => !c.block && picked.has(c.id)), [contacts, picked])
+  const chosenSegments = useMemo(() => filterOptions(chosen, 'segment', {}, catalogs.segments).map(o => o.value), [chosen, catalogs.segments])
   const everyone = chosen.length > 0 && chosen.length === eligible
-  const label = start.kind === 'new' ? (everyone ? ALL_CLIENTS : shortNames(chosenGroups)) : (start.kind === 'pending' ? start.pending.label : start.label) ?? shortNames(chosenGroups)
+  const autoLabel = everyone ? ALL_CLIENTS : filtered ? filtersLabel(filters) : shortNames(chosenSegments)
+  const label = start.kind === 'new' ? autoLabel : (start.kind === 'pending' ? start.pending.label : start.label) ?? autoLabel
 
   const left = quota?.remaining ?? Infinity
   const held = marketing ? chosen.filter(c => c.hold) : []
@@ -148,17 +152,12 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
   const today = sendable.slice(0, left)
   const later = sendable.slice(today.length)
 
-  // Quién del grupo elegido completo no puede recibirla, y por qué
+  // Si se manda a todos los que cumplen los filtros: quiénes de ellos no pueden recibirla, y por qué
   const outs = useMemo(() => {
-    const m: Partial<Record<OutReason, number>> = {}
-    for (const g of groups) {
-      if (inGroup(g.ids) !== g.ids.length) continue
-      for (const [k, n] of Object.entries(g.blocked) as [OutReason, number][]) m[k] = (m[k] ?? 0) + n
-    }
+    const m: Partial<Record<OutReason, number>> = allHere && chosen.length === matching.length ? blockedIn(contacts ?? [], filters) : {}
     if (held.length) m.hold = held.length
     return m
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groups, picked, held.length])
+  }, [allHere, chosen.length, matching.length, contacts, filters, held.length])
   const outTotal = Object.values(outs).reduce((a, n) => a + (n ?? 0), 0)
 
   const toggle = (ids: string[], on: boolean) => setPicked(prev => {
@@ -166,6 +165,11 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
     for (const id of ids) { if (on) next.add(id); else next.delete(id) }
     return next
   })
+  // Al cambiar los filtros se elige a todos los que cumplen (sin filtros, a nadie: «Todos» se marca a propósito)
+  const changeFilters = (next: Filters) => {
+    setFilters(next)
+    setPicked(new Set(hasFilters(next) ? (contacts ?? []).filter(c => !c.block && matchesFilters(c, next)).map(c => c.id) : []))
+  }
 
   // ── Navegación ──
   const scroller = useRef<HTMLDivElement>(null)
@@ -335,21 +339,29 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
     body = (
       <div className={s.wc}>
         <h2 className={s.tt} ref={title} tabIndex={-1}>¿A quién se la mandas?</h2>
-        <p className={s.st}>Puedes elegir varios.</p>
+        <p className={s.st}>Filtra por zona, segmento y más. Puedes combinarlos.</p>
         {!eligible ? (
           <p className={s.mut}>Aún no tienes clientes con celular a quienes mandarles una campaña.</p>
         ) : (
-          <div>
-            <GroupRow id="todos" label={ALL_CLIENTS} k={everyone ? eligible : chosen.length} total={eligible}
-              onChange={on => toggle(groups.flatMap(g => g.ids), on)} />
-            {groups.map((g, i) => (
-              <GroupRow key={g.name} id={String(i)} label={g.name} dot={segmentColor(g.name)} k={inGroup(g.ids)} total={g.ids.length}
-                onChange={on => toggle(g.ids, on)} />
-            ))}
-            <button type="button" className={s.row} onClick={() => { setQ(''); go('pick') }}>
-              <span className={s.ri}><Search aria-hidden="true" /></span><span className={s.g}>Buscar personas</span><ChevronRight aria-hidden="true" />
-            </button>
-          </div>
+          <>
+            <FilterBar contacts={contacts ?? []} filters={filters} catalogs={catalogs} total={matching.length} onChange={changeFilters} />
+            <section className={s.aud} aria-label="Quiénes cumplen">
+              <div className={s.audTop}>
+                <div className={s.g}>
+                  <p className={s.audN} aria-live="polite"><b>{fmt(matching.length)}</b> {matching.length === 1 ? 'persona' : 'personas'}</p>
+                  <p className={s.audW}>{!filtered ? 'Todos tus clientes que pueden recibir WhatsApp.' : matching.length ? `${describeFilters(filters)}.` : 'Nadie cumple con estos filtros.'}</p>
+                </div>
+                {filtered && <button type="button" className={s.lk} onClick={() => changeFilters({})}>Quitar filtros</button>}
+              </div>
+              <AllRow k={pickedHere} total={matching.length} onChange={on => toggle(matching.map(c => c.id), on)} />
+              <button type="button" className={s.row} onClick={() => { setQ(''); go('pick') }}>
+                <span className={s.ri}><Users aria-hidden="true" /></span>
+                <span className={s.g}>{pickedHere ? 'Ver y quitar personas' : 'Elegir personas una por una'}</span>
+                <ChevronRight aria-hidden="true" />
+              </button>
+            </section>
+            <p className={s.fine}>No cuentan quienes pidieron no recibir mensajes, los teléfonos fijos ni los que no tienen WhatsApp.</p>
+          </>
         )}
         <div className={s.stick}>{nextBtn}</div>
       </div>
@@ -357,12 +369,13 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
   } else if (step === 'pick') {
     const term = plain(q.trim())
     const digits = term.replace(/\D/g, '')
-    const all = (contacts ?? []).filter(c => !term || plain(c.name ?? '').includes(term) || (digits.length >= 3 && c.phone.replace(/\D/g, '').includes(digits)))
+    const all = inFilter.filter(c => !term || plain(c.name ?? '').includes(term) || (digits.length >= 3 && c.phone.replace(/\D/g, '').includes(digits)))
     const list = all.slice(0, SHOWN)
     body = (
       <div className={s.wc}>
-        <button type="button" className={`${s.lk} ${s.lkBare}`} style={{ marginBottom: 8 }} onClick={() => go('who')}><ArrowLeft aria-hidden="true" />Grupos</button>
+        <button type="button" className={`${s.lk} ${s.lkBare}`} style={{ marginBottom: 8 }} onClick={() => go('who')}><ArrowLeft aria-hidden="true" />Filtros</button>
         <h2 className={s.tt} ref={title} tabIndex={-1}>Agrega o quita personas</h2>
+        {filtered && <p className={s.st}>{describeFilters(filters)}</p>}
         <label className={s.srch}>
           <Search aria-hidden="true" />
           <input id="buscar-personas" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar por nombre o teléfono" aria-label="Buscar por nombre o teléfono" autoComplete="off" />
@@ -371,7 +384,7 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
           {list.length ? list.map(c => (
             <label key={c.id} className={`${s.row} ${c.block ? s.off : ''}`}>
               <input type="checkbox" checked={!c.block && picked.has(c.id)} disabled={!!c.block} onChange={e => toggle([c.id], e.target.checked)} />
-              <span className={s.g}>{c.name || fmtPhone(c.phone)}<small>{segmentOf(c)}{c.name ? ` · ${fmtPhone(c.phone)}` : ''}</small></span>
+              <span className={s.g}>{c.name || fmtPhone(c.phone)}<small>{[segmentOf(c), c.zone?.trim(), c.name ? fmtPhone(c.phone) : ''].filter(Boolean).join(' · ')}</small></span>
               {c.block && <span className={s.tag}>{BLOCK_TAG[c.block]}</span>}
             </label>
           )) : <p className={s.mut} style={{ padding: '22px 4px' }}>Nadie coincide con «{q.trim()}».</p>}
@@ -430,7 +443,7 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
           <div className={s.sm}>
             <div className={s.sr}>
               <span className={s.k}>Para</span>
-              <span className={s.v}>{everyone ? ALL_CLIENTS : fullNames(chosenGroups) || '—'}<small>{pl(n, 'persona', 'personas')}</small></span>
+              <span className={s.v}>{everyone ? ALL_CLIENTS : filtered ? describeFilters(filters) : fullNames(chosenSegments) || '—'}<small>{pl(n, 'persona', 'personas')}</small></span>
               <button type="button" className={s.lk} onClick={() => go('who')}>Cambiar</button>
             </div>
             <div className={s.sr}>
@@ -502,19 +515,16 @@ function portal(node: React.ReactNode) {
   return typeof document === 'undefined' ? null : createPortal(node, document.body)
 }
 
-/** Casilla de un grupo: marcada, a medias (parte del grupo) o vacía. */
-function GroupRow({ id, label, dot, k, total, onChange }: {
-  id: string; label: string; dot?: string; k: number; total: number; onChange: (on: boolean) => void
-}) {
+/** «Mandar a todos los que cumplen»: marcada, a medias (quitaste a alguien) o vacía. */
+function AllRow({ k, total, onChange }: { k: number; total: number; onChange: (on: boolean) => void }) {
   const ref = useRef<HTMLInputElement>(null)
   const some = k > 0 && k < total
   useEffect(() => { if (ref.current) ref.current.indeterminate = some }, [some])
   return (
-    <label className={s.row} htmlFor={`grupo-${id}`}>
-      <input ref={ref} id={`grupo-${id}`} type="checkbox" checked={k === total && total > 0} onChange={e => onChange(some ? true : e.target.checked)} />
-      {dot && <span className={s.dot} style={{ background: dot }} />}
-      <span className={s.g}>{label}</span>
-      <span className={s.n}>{some ? `${fmt(k)} de ` : ''}{fmt(total)}</span>
+    <label className={`${s.row} ${total ? '' : s.off}`}>
+      <input ref={ref} type="checkbox" checked={k === total && total > 0} disabled={!total} onChange={e => onChange(some ? true : e.target.checked)} />
+      <span className={s.g}>{total === 1 ? 'Mandar a 1 persona' : `Mandar a las ${fmt(total)} personas`}</span>
+      {some && <span className={s.n}>{fmt(k)} de {fmt(total)}</span>}
     </label>
   )
 }
