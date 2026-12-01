@@ -36,6 +36,15 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.83.0',
+    date: '1 de diciembre, 2026',
+    title: 'La app se mantiene al día sola',
+    items: [
+      'Si dejas la app abierta o instalada en tu celular, ya no se queda en una versión vieja: al publicarse una nueva, se actualiza sola la siguiente vez que cambias de pantalla.',
+      'Mientras tanto verás arriba «Hay una versión nueva» con el botón Actualizar. Nunca se recarga a media captura.',
+    ],
+  },
+  {
     version: '1.82.0',
     date: '1 de diciembre, 2026',
     title: 'Cotizaciones que no se quedan abiertas',

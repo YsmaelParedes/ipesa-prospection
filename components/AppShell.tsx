@@ -17,6 +17,7 @@ import { APP_NAME } from '@/lib/brand'
 import { invalidateSession, useSession } from '@/lib/profile'
 import { signOut } from '@/lib/signOut'
 import { CURRENT_VERSION, changelogFor } from '@/lib/changelog'
+import { useAppUpdate } from '@/lib/useAppUpdate'
 import { SYSTEM_NOTICE } from '@/lib/systemNotice'
 import { CONFIG_PAGE, menuFor, menuPages, pageAt, type MenuPageId } from '@/lib/menu'
 import { HELP_BASE } from '@/lib/helpDocs'
@@ -75,6 +76,8 @@ const FAB_ROUTES: Record<string, 'contact' | 'reminder' | undefined> = {
 
 function AppShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  // Versión nueva publicada: se instala sola al cambiar de pantalla, o con el aviso
+  const update = useAppUpdate()
   const search   = useSearchParams()
   const router   = useRouter()
   const session  = useSession()
@@ -499,6 +502,16 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
+        {update.latest && (
+          <div className="plan-banner push" role="status">
+            <Icon.sparkles style={{ width: 16, height: 16, flexShrink: 0 }} />
+            <span>
+              <strong>Hay una versión nueva de {APP_NAME} (v{update.latest}).</strong>{' '}
+              Se instala sola al cambiar de pantalla, o actualiza ahora.
+            </span>
+            <button className="plan-banner-cta" onClick={update.reload}>Actualizar</button>
+          </div>
+        )}
         {readonly && store && (
           <div className="plan-banner readonly" role="status">
             <Icon.lock style={{ width: 16, height: 16, flexShrink: 0 }} />
