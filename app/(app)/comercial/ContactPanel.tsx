@@ -21,7 +21,7 @@ import s from './comercial.module.css'
 import { ContactPaneSkeleton, HistorySkeleton } from './Skeletons'
 import { ClientQuotesList, useClientQuotes } from '@/components/ClientQuotes'
 import { QuoteStartDialog } from '@/components/QuoteStartDialog'
-import { FileText, PencilLine, Trash2 } from 'lucide-react'
+import { PencilLine, Trash2 } from 'lucide-react'
 
 type Activity = {
   id: string; kind: ActivityKind; result: string | null; note: string | null
@@ -42,7 +42,7 @@ export const avatarColors = (status: string) => AVATAR[status] ?? ['var(--paper-
  * ("pane"); en celular, o desde Cartera y Oportunidades, se abre encima ("overlay").
  * Cualquiera del equipo registra; quien registra se queda con el contacto.
  */
-export function ContactPanel({ contactId, initial, today, variant, readonly, waModule, storeName, uid, kind, result, amount, onSaved, onClose }: {
+export function ContactPanel({ contactId, initial, today, variant, readonly, waModule, storeName, uid, kind, result, amount, nextName, onNext, onRegistered, onSaved, onClose }: {
   contactId: string
   initial?: ListContact
   today: string
@@ -57,6 +57,11 @@ export function ContactPanel({ contactId, initial, today, variant, readonly, waM
   result?: ResultChoice
   /** Monto con el que se abre el registro (venta de una cotización ganada). */
   amount?: number
+  /** Siguiente cliente de la lista: al registrar una actividad se pasa a él (Hoy en computadora). */
+  nextName?: string
+  onNext?: () => void
+  /** Se registró una actividad (no otros cambios, como la fecha). */
+  onRegistered?: (c: CommercialContact) => void
   /** Cambió el contacto; what dice qué pasó si no fue registrar una actividad (para el aviso). */
   onSaved: (c: CommercialContact, what?: string) => void
   onClose?: () => void
@@ -66,8 +71,8 @@ export function ContactPanel({ contactId, initial, today, variant, readonly, waM
   const [error, setError] = useState('')
   const [closing, setClosing] = useState(false)
   const [events, setEvents] = useState<CommercialEvent[]>([])
-  // «Correo» en la ficha deja el formulario listo para registrar el correo
-  const [formKind, setFormKind] = useState<Kind | undefined>(kind)
+  // Tipo del registro. Los botones para contactar (Llamar, WhatsApp, Correo) lo dejan elegido, sin registrar nada
+  const [formKind, setFormKind] = useState<Kind>(kind ?? 'llamada')
   // Cerrar el seguimiento de una cotización pregunta cómo terminó y abre el registro así
   const [formResult, setFormResult] = useState<ResultChoice | undefined>(result)
   const [formAmount, setFormAmount] = useState<number | undefined>(amount)
@@ -198,11 +203,14 @@ export function ContactPanel({ contactId, initial, today, variant, readonly, waM
   // «Cotización enviada» del historial lleva a su cotización
   const quoteOf = new Map((quotes ?? []).filter(q => q.activity_id).map(q => [q.activity_id as string, q.id]))
 
+  const pickKind = (k: Kind) => { if (!readonly) setFormKind(k) }
+  const lineLabel = !contact.phone ? null : contact.line_type === 'fijo' ? 'Fijo' : contact.line_type === 'whatsapp' ? 'Tiene WhatsApp' : null
+
   const content = (
     <>
       <div className={s.paneHead} data-tour="ficha-head">
         <div className={s.avatar} style={{ background: bg, color: fg }} aria-hidden="true">{initials(bizName(contact))}</div>
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className={s.paneWho}>
           <h2 className={s.paneTitle}>{bizName(contact)}</h2>
           <p className={s.paneSub}>
             {[person, contact.segment, contact.zone, fmtPhone(contact.phone)].filter(Boolean).join(' · ')}
@@ -211,129 +219,137 @@ export function ContactPanel({ contactId, initial, today, variant, readonly, waM
             <StatusChip value={contact.commercial_status} />
             {prob && contact.commercial_status !== 'cliente' && <span className={s.tag}>{Math.round(prob * 100)} %</span>}
             {ownerLabel && <span className={s.tag}>{ownerLabel}</span>}
-            {contact.phone && contact.line_type === 'fijo' && <span className={s.tag}>Fijo</span>}
-            {contact.phone && contact.line_type === 'whatsapp' && <span className={s.tag}>Tiene WhatsApp</span>}
             {contact.no_answer_streak >= NO_ANSWER_LIMIT && <span className={`${s.tag} ${s.tagWarn}`}>No contesta · {contact.no_answer_streak}</span>}
           </div>
         </div>
         {variant === 'overlay' && onClose && (
           <button className="detail-close" style={{ position: 'static' }} onClick={onClose} aria-label="Cerrar"><Ico.close /></button>
         )}
-      </div>
-
-      {contact.next_action_at && contact.commercial_status !== 'depurar' && (
-        <div className={s.nextBox}>
-          <span>Próximo seguimiento: <b>{contact.next_action || 'Dar seguimiento'}</b> · {whenPhrase(contact.next_action_at, today)}</span>
-          {/* Juntas: en celular bajan al renglón de abajo sin partirse */}
-          <span className={s.nextActs}>
-            <Link href="/recordatorios" className={s.nextAgenda}>Ver en Agenda</Link>
-            {!readonly && canClose && (
-              <>
-                <button type="button" className={`${s.nextClose} ${s.press}`} onClick={() => setDateOpen(true)}>Cambiar fecha</button>
-                <button type="button" className={`${s.nextClose} ${s.press}`} disabled={closing} onClick={closeFollowUp}>
-                  {closing ? 'Cerrando…' : 'Cerrar seguimiento'}
-                </button>
-              </>
-            )}
-          </span>
-        </div>
-      )}
-      {!contact.next_action_at && contact.commercial_status !== 'depurar' && !readonly && canClose && contact.last_activity_at && (
-        <div className={s.nextBox}>
-          <span>Sin próximo seguimiento{contact.commercial_status === 'cotizacion' ? ': su cotización sigue abierta' : ''}</span>
-          <button type="button" className={`${s.nextClose} ${s.press}`} style={{ marginLeft: 'auto' }} onClick={() => setDateOpen(true)}>Poner fecha</button>
-        </div>
-      )}
-
-      {contact.commercial_status === 'depurar' && !readonly && (
-        <FixPhone contact={contact} onFixed={c => { onSaved(c); load() }} />
-      )}
-
-      <div className={s.actions}>
-        {phone && <a href={`tel:${phone}`} className={`${s.act} ${s.actCall} ${s.press}`}><Ico.phone /> Llamar</a>}
-        {waModule && phone.length === 10 && contact.line_type !== 'fijo' && (
-          <a href={waMeLink(phone)} target="_blank" rel="noopener noreferrer" className={`${s.act} ${s.actWa} ${s.press}`}><Ico.chat /> WhatsApp</a>
-        )}
-        <EmailButton email={contact.email} store={storeName} client={bizName(contact)}
-          className={`${s.act} ${s.actMail} ${s.press}`} onOpen={() => { if (!readonly) setFormKind('correo') }}>
-          <Ico.mail /> Correo
-        </EmailButton>
-        {!readonly && (
-          <button type="button" onClick={() => setQuoteOpen(true)} className={`${s.act} ${s.actMore} ${s.press}`} aria-label="Cotizar" title="Cotizar"><FileText size={16} aria-hidden="true" /></button>
-        )}
-        <Link href={`/contactos?id=${contact.id}`} className={`${s.act} ${s.actMore} ${s.press}`} aria-label="Ver en Contactos" title="Ver en Contactos"><Ico.user /></Link>
-      </div>
-
-      {error && <p className={s.error} role="alert">{error}</p>}
-
-      {!readonly && (
-        <div className={s.section} ref={formRef}>
-          {contact.owner_id && !mine && contact.owner_name && (
-            <p className={s.notice}>Lo trabaja {contact.owner_name}. Si registras una actividad, pasa a ser tuyo.</p>
+        {/* Solo contactan: marcar, abrir el chat o el correo. Registrar va aparte, abajo */}
+        <div className={s.headActs} role="group" aria-label="Contactar">
+          {phone && (
+            <a href={`tel:${phone}`} className={`${s.act} ${s.actCall} ${s.press}`} onClick={() => pickKind('llamada')}>
+              <Ico.phone /> Llamar<span className={s.actNum}>{fmtPhone(contact.phone)}</span>
+            </a>
           )}
-          <RegisterForm key={`${contact.id}-${formKind ?? ''}-${formResult ?? ''}`} contact={contact} today={today} initialKind={formKind}
-            initialResult={formResult} initialAmount={formAmount}
-            wide={variant === 'pane'} onSaved={(c, what) => { onSaved(c, what); load() }} />
+          {waModule && phone.length === 10 && contact.line_type !== 'fijo' && (
+            <a href={waMeLink(phone)} target="_blank" rel="noopener noreferrer" className={`${s.act} ${s.actWa} ${s.press}`} onClick={() => pickKind('whatsapp')}><Ico.chat /> WhatsApp</a>
+          )}
+          <EmailButton email={contact.email} store={storeName} client={bizName(contact)}
+            className={`${s.act} ${s.actMail} ${s.press}`} onOpen={() => pickKind('correo')}>
+            <Ico.mail /> Correo
+          </EmailButton>
         </div>
-      )}
-
-      {(addr || contact.email) && (
-        <div className={s.section}>
-          <dl className={s.kv}>
-            {addr && <><dt>Dirección</dt><dd>{addr}</dd></>}
-            {contact.email && <><dt>Correo</dt><dd>{contact.email}</dd></>}
-          </dl>
-        </div>
-      )}
-
-      <div className={s.section}>
-        <div className={s.sectionHead}>
-          <div className={s.sectionTitle}>Cotizaciones</div>
-          {!readonly && <button type="button" onClick={() => setQuoteOpen(true)} className="link-btn">Cotizar</button>}
-        </div>
-        <ClientQuotesList quotes={quotes} />
       </div>
-      {quoteOpen && (
-        <QuoteStartDialog client={{ id: contact.id, name: bizName(contact) }} onClose={() => setQuoteOpen(false)}
-          onUploaded={async () => { const d = await load(); if (d?.contact) onSaved(d.contact, 'cotización subida') }} />
-      )}
 
-      <div className={s.section}>
-        <div className={s.sectionTitle}>Historial</div>
-        {history === null ? <HistorySkeleton /> : lines.length === 0 ? (
-          <div className={s.hMuted}>Todavía no hay actividades con este cliente.</div>
-        ) : (
-          <div className={s.history}>
-            {lines.map(({ act: a, ev }) => ev ? (
-              <div key={`e-${ev.id}`} className={s.hItem}>
-                <span className={s.num}>{fmtDay(localDay(ev.created_at))}</span>
-                <div className={s.hMuted}>{ev.detail}{ev.user_name ? ` · ${ev.user_name}` : ''}</div>
-              </div>
-            ) : a ? (
-              <div key={a.id} className={s.hItem}>
-                <span className={s.num}>{fmtDay(localDay(a.created_at))}</span>
-                <div>
-                  {quoteOf.get(a.id)
-                    ? <Link href={`/cotizaciones/${quoteOf.get(a.id)}`} className={s.hLink}><b>{actLabel(a)}</b></Link>
-                    : <b>{actLabel(a)}</b>}
-                  {a.quote_amount ? ` · ${money(a.quote_amount)}` : ''}{a.sale_amount ? ` · vendió ${money(a.sale_amount)}` : ''}
-                  {(a.user_name || a.note) && <div className={s.hMuted}>{[a.user_name, a.note && `«${a.note}»`].filter(Boolean).join(' · ')}</div>}
-                  {isAdmin && !readonly && (a.quote_amount || a.sale_amount || a.id === latestId) && (
-                    <div className={s.hActs}>
-                      {(a.quote_amount || a.sale_amount) && (
-                        <button type="button" className={`${s.nextClose} ${s.press}`}
-                          onClick={() => { setFixing(a); setFixValue(String(a.sale_amount ?? a.quote_amount)); setDlgError('') }}>Corregir monto</button>
-                      )}
-                      {a.id === latestId && (
-                        <button type="button" className={`${s.nextClose} ${s.press}`} onClick={() => { setRemoving(a); setDlgError('') }}>Borrar</button>
+      <div className={s.paneBody}>
+        <div className={s.paneMain}>
+          {contact.next_action_at && contact.commercial_status !== 'depurar' && (
+            <div className={s.nextBox}>
+              <span>Próximo seguimiento: <b>{contact.next_action || 'Dar seguimiento'}</b> · {whenPhrase(contact.next_action_at, today)}</span>
+              {/* Juntas: en celular bajan al renglón de abajo sin partirse */}
+              <span className={s.nextActs}>
+                <Link href="/recordatorios" className={s.nextAgenda}>Ver en Agenda</Link>
+                {!readonly && canClose && (
+                  <>
+                    <button type="button" className={`${s.nextClose} ${s.press}`} onClick={() => setDateOpen(true)}>Cambiar fecha</button>
+                    <button type="button" className={`${s.nextClose} ${s.press}`} disabled={closing} onClick={closeFollowUp}>
+                      {closing ? 'Cerrando…' : 'Cerrar seguimiento'}
+                    </button>
+                  </>
+                )}
+              </span>
+            </div>
+          )}
+          {!contact.next_action_at && contact.commercial_status !== 'depurar' && !readonly && canClose && contact.last_activity_at && (
+            <div className={s.nextBox}>
+              <span>Sin próximo seguimiento{contact.commercial_status === 'cotizacion' ? ': su cotización sigue abierta' : ''}</span>
+              <button type="button" className={`${s.nextClose} ${s.press}`} style={{ marginLeft: 'auto' }} onClick={() => setDateOpen(true)}>Poner fecha</button>
+            </div>
+          )}
+
+          {contact.commercial_status === 'depurar' && !readonly && (
+            <FixPhone contact={contact} onFixed={c => { onSaved(c); load() }} />
+          )}
+
+          {error && <p className={s.error} role="alert">{error}</p>}
+
+          {!readonly && (
+            <div className={s.section} ref={formRef}>
+              {contact.owner_id && !mine && contact.owner_name && (
+                <p className={s.notice}>Lo trabaja {contact.owner_name}. Si registras una actividad, pasa a ser tuyo.</p>
+              )}
+              <RegisterForm key={`${contact.id}-${formResult ?? ''}`} contact={contact} today={today} kind={formKind} onKind={setFormKind}
+                initialResult={formResult} initialAmount={formAmount} nextName={onNext ? nextName : undefined}
+                onSaved={(c, what) => { onSaved(c, what); onRegistered?.(c); if (onNext) onNext(); else load() }} />
+            </div>
+          )}
+        </div>
+
+        <div className={s.paneSide}>
+          <div className={s.section}>
+            <div className={s.sectionHead}>
+              <div className={s.sectionTitle}>Datos</div>
+              <Link href={`/contactos?id=${contact.id}`} className="link-btn">Ver en Contactos</Link>
+            </div>
+            <dl className={s.kv}>
+              <dt>Teléfono</dt><dd>{contact.phone ? fmtPhone(contact.phone) : <span className={s.hMuted}>Sin teléfono</span>}</dd>
+              {lineLabel && <><dt>Línea</dt><dd>{lineLabel}</dd></>}
+              <dt>Correo</dt><dd>{contact.email || <span className={s.hMuted}>Sin correo</span>}</dd>
+              {addr && <><dt>Dirección</dt><dd>{addr}</dd></>}
+            </dl>
+          </div>
+
+          <div className={s.section}>
+            <div className={s.sectionTitle}>Historial</div>
+            {history === null ? <HistorySkeleton /> : lines.length === 0 ? (
+              <div className={s.hMuted}>Todavía no hay actividades con este cliente.</div>
+            ) : (
+              <div className={s.history}>
+                {lines.map(({ act: a, ev }) => ev ? (
+                  <div key={`e-${ev.id}`} className={s.hItem}>
+                    <span className={s.num}>{fmtDay(localDay(ev.created_at))}</span>
+                    <div className={s.hMuted}>{ev.detail}{ev.user_name ? ` · ${ev.user_name}` : ''}</div>
+                  </div>
+                ) : a ? (
+                  <div key={a.id} className={s.hItem}>
+                    <span className={s.num}>{fmtDay(localDay(a.created_at))}</span>
+                    <div>
+                      {quoteOf.get(a.id)
+                        ? <Link href={`/cotizaciones/${quoteOf.get(a.id)}`} className={s.hLink}><b>{actLabel(a)}</b></Link>
+                        : <b>{actLabel(a)}</b>}
+                      {a.quote_amount ? ` · ${money(a.quote_amount)}` : ''}{a.sale_amount ? ` · vendió ${money(a.sale_amount)}` : ''}
+                      {(a.user_name || a.note) && <div className={s.hMuted}>{[a.user_name, a.note && `«${a.note}»`].filter(Boolean).join(' · ')}</div>}
+                      {isAdmin && !readonly && (a.quote_amount || a.sale_amount || a.id === latestId) && (
+                        <div className={s.hActs}>
+                          {(a.quote_amount || a.sale_amount) && (
+                            <button type="button" className={`${s.nextClose} ${s.press}`}
+                              onClick={() => { setFixing(a); setFixValue(String(a.sale_amount ?? a.quote_amount)); setDlgError('') }}>Corregir monto</button>
+                          )}
+                          {a.id === latestId && (
+                            <button type="button" className={`${s.nextClose} ${s.press}`} onClick={() => { setRemoving(a); setDlgError('') }}>Borrar</button>
+                          )}
+                        </div>
                       )}
                     </div>
-                  )}
-                </div>
+                  </div>
+                ) : null)}
               </div>
-            ) : null)}
+            )}
           </div>
-        )}
+
+          <div className={s.section}>
+            <div className={s.sectionHead}>
+              <div className={s.sectionTitle}>Cotizaciones</div>
+              {!readonly && <button type="button" onClick={() => setQuoteOpen(true)} className="link-btn">Cotizar</button>}
+            </div>
+            <ClientQuotesList quotes={quotes} />
+          </div>
+          {quoteOpen && (
+            <QuoteStartDialog client={{ id: contact.id, name: bizName(contact) }} onClose={() => setQuoteOpen(false)}
+              onUploaded={async () => { const d = await load(); if (d?.contact) onSaved(d.contact, 'cotización subida') }} />
+          )}
+        </div>
       </div>
 
       {!readonly && (

@@ -11,23 +11,24 @@ import {
 import { fmtDay } from './ui'
 import s from './comercial.module.css'
 import {
-  Phone, MessageCircle, MapPin, Mail, PhoneMissed, Smile, FileText, CircleDollarSign, Hand, TriangleAlert, Send, MailX, Paperclip, X,
+  Phone, MessageCircle, MapPin, Mail, PhoneMissed, Smile, FileText, CircleDollarSign, Hand, TriangleAlert, Send, MailX, Paperclip, X, ArrowRight,
   type LucideIcon,
 } from 'lucide-react'
 
 export type Kind = 'llamada' | 'whatsapp' | 'visita' | 'correo'
 
 const KINDS: [Kind, LucideIcon, string][] = [['llamada', Phone, 'Llamada'], ['whatsapp', MessageCircle, 'WhatsApp'], ['visita', MapPin, 'Visita'], ['correo', Mail, 'Correo']]
-const RESULT_LOOK: Record<ResultChoice, { icon: LucideIcon; bg: string; ink: string; short?: string }> = {
-  no_contesta:       { icon: PhoneMissed,      bg: 'var(--paper-2)',      ink: 'var(--muted)' },
-  contactado:        { icon: Smile,            bg: 'var(--c-teal-soft)',  ink: 'var(--c-teal-ink)' },
-  cotizacion:        { icon: FileText,         bg: 'var(--warning-soft)', ink: 'var(--warning)', short: 'Cotización' },
-  venta:             { icon: CircleDollarSign, bg: 'var(--success-soft)', ink: 'var(--success)' },
-  no_interesado:     { icon: Hand,             bg: 'var(--paper-2)',      ink: 'var(--muted)' },
-  numero_equivocado: { icon: TriangleAlert,    bg: 'var(--danger-soft)',  ink: 'var(--danger)', short: 'Núm. incorrecto' },
-  enviado:           { icon: Send,             bg: '#E0F4F8',             ink: '#00708A' },
-  respondio:         { icon: MessageCircle,    bg: 'var(--c-teal-soft)',  ink: 'var(--c-teal-ink)' },
-  correo_incorrecto: { icon: MailX,            bg: 'var(--danger-soft)',  ink: 'var(--danger)', short: 'Correo incorrecto' },
+/** hint: lo que pasa al guardar, en corto (debajo de cada resultado). */
+const RESULT_LOOK: Record<ResultChoice, { icon: LucideIcon; bg: string; ink: string; hint: string }> = {
+  no_contesta:       { icon: PhoneMissed,      bg: 'var(--paper-2)',      ink: 'var(--muted)',       hint: 'Vuelve mañana' },
+  contactado:        { icon: Smile,            bg: 'var(--c-teal-soft)',  ink: 'var(--c-teal-ink)',  hint: 'Pasa a Contactado' },
+  cotizacion:        { icon: FileText,         bg: 'var(--warning-soft)', ink: 'var(--warning)',     hint: 'Va a Oportunidades' },
+  venta:             { icon: CircleDollarSign, bg: 'var(--success-soft)', ink: 'var(--success)',     hint: 'Pasa a Cliente' },
+  no_interesado:     { icon: Hand,             bg: 'var(--paper-2)',      ink: 'var(--muted)',       hint: 'Vuelve en 90 días' },
+  numero_equivocado: { icon: TriangleAlert,    bg: 'var(--danger-soft)',  ink: 'var(--danger)',      hint: 'Sale para corregirlo' },
+  enviado:           { icon: Send,             bg: '#E0F4F8',             ink: '#00708A',            hint: 'Ves si respondió en 3 días' },
+  respondio:         { icon: MessageCircle,    bg: 'var(--c-teal-soft)',  ink: 'var(--c-teal-ink)',  hint: 'Pasa a Contactado' },
+  correo_incorrecto: { icon: MailX,            bg: 'var(--danger-soft)',  ink: 'var(--danger)',      hint: 'Corrige el correo' },
 }
 
 function ResultIcon({ result }: { result: ResultChoice }) {
@@ -55,22 +56,26 @@ function dateChoices(result: ResultChoice, today: string): { value: string; labe
  * Registrar una actividad en 3 pasos: tipo → resultado (con monto si es
  * cotización o venta) → nota y fecha sugerida. Al guardar, el contacto pasa
  * al avance que corresponde y quien lo registra se queda con él.
+ * El tipo solo se elige aquí: no llama ni abre nada (eso lo hacen los botones
+ * de la ficha, que de paso lo dejan elegido).
  */
-export function RegisterForm({ contact, today, initialKind = 'llamada', initialResult, initialAmount, wide, onSaved }: {
+export function RegisterForm({ contact, today, kind, onKind, initialResult, initialAmount, nextName, onSaved }: {
   contact: CommercialContact
   today: string
-  initialKind?: Kind
+  kind: Kind
+  onKind: (k: Kind) => void
   initialResult?: ResultChoice
   /** Monto ya escrito (la venta de una cotización ganada trae su monto). */
   initialAmount?: number
-  /** Resultados en 3 columnas (ficha de la computadora). */
-  wide?: boolean
+  /** Al guardar se abre este cliente (el siguiente de la lista). */
+  nextName?: string
   /** what: qué pasó, para el aviso (por omisión, «guardado»). */
   onSaved: (contact: CommercialContact, what?: string) => void
 }) {
-  const [kind, setKind] = useState<Kind>(initialKind)
-  const [result, setResult] = useState<ResultChoice | null>(
-    initialResult && resultChoicesFor(initialKind).includes(initialResult) ? initialResult : null)
+  const [picked, setPicked] = useState<ResultChoice | null>(initialResult ?? null)
+  const choicesForKind = resultChoicesFor(kind)
+  // Si el tipo cambia (aquí o desde los botones de la ficha) y el resultado no existe para él, se vuelve a elegir
+  const result = picked && choicesForKind.includes(picked) ? picked : null
   const [amount, setAmount] = useState(initialAmount && initialAmount > 0 ? String(initialAmount) : '')
   const [note, setNote] = useState('')
   const [nextAt, setNextAt] = useState(initialResult ? suggestNext(initialResult, today).nextAt ?? '' : '')
@@ -88,16 +93,14 @@ export function RegisterForm({ contact, today, initialKind = 'llamada', initialR
   // Si no tenía fecha, se pide una: si no, el cliente se quedaría sin seguimiento
   const keepsNext = result === 'correo_incorrecto' && !!contact.next_action_at
   const needsDate = !!result && result !== 'numero_equivocado' && !keepsNext
-  const choicesForKind = resultChoicesFor(kind)
 
   function chooseKind(k: Kind) {
-    setKind(k)
-    // Si el resultado elegido no existe para el nuevo tipo, se vuelve a elegir
-    if (result && !resultChoicesFor(k).includes(result)) { setResult(null); setNextAt(''); setAmount('') }
+    onKind(k)
+    if (picked && !resultChoicesFor(k).includes(picked)) { setPicked(null); setNextAt(''); setAmount('') }
   }
 
   function pick(r: ResultChoice) {
-    setResult(r)
+    setPicked(r)
     setNextAt(suggestNext(r, today).nextAt ?? '')
     setPicking(false)
     setError('')
@@ -131,7 +134,7 @@ export function RegisterForm({ contact, today, initialKind = 'llamada', initialR
       })
       const d = await r.json().catch(() => ({}))
       if (!r.ok) { setError(d.error || 'No se pudo guardar'); return }
-      setResult(null); setAmount(''); setNote(''); setNextAt(''); setFile(null)
+      setPicked(null); setAmount(''); setNote(''); setNextAt(''); setFile(null)
       onSaved(d.contact ?? contact, d.quoteError ? 'guardado, pero el archivo no se adjuntó' : quoteFile ? 'cotización guardada con su archivo' : undefined)
     } catch (e) {
       const msg = (e as Error).message
@@ -144,7 +147,7 @@ export function RegisterForm({ contact, today, initialKind = 'llamada', initialR
   return (
     <div data-tour="form">
       <div className={s.step}>
-        <div className={s.stepHead}><span className={s.stepN}>1</span>Tipo</div>
+        <div className={s.stepHead}><span className={s.stepN}>1</span>Tipo de actividad</div>
         <div className={s.typeSeg} role="group" aria-label="Tipo de actividad">
           {KINDS.map(([k, KindIcon, label]) => (
             <button key={k} type="button" className={s.press} aria-pressed={kind === k} onClick={() => chooseKind(k)}>
@@ -156,11 +159,14 @@ export function RegisterForm({ contact, today, initialKind = 'llamada', initialR
 
       <div className={s.step}>
         <div className={s.stepHead}><span className={s.stepN}>2</span>Resultado</div>
-        <div className={`${s.results} ${wide ? s.wideResults : ''}`} role="group" aria-label="Resultado" data-tour="results">
+        <div className={s.results} role="group" aria-label="Resultado" data-tour="results">
           {choicesForKind.map(r => (
             <button key={r} type="button" className={`${s.chipPick} ${s.press}`} aria-pressed={result === r} onClick={() => pick(r)}>
               <ResultIcon result={r} />
-              {(wide && RESULT_LOOK[r].short) || (r === 'cotizacion' ? 'Cotización enviada' : RESULT_RULES[r].label)}
+              <span className={s.chipText}>
+                {RESULT_RULES[r].label}
+                <small>{RESULT_LOOK[r].hint}</small>
+              </span>
             </button>
           ))}
         </div>
@@ -222,7 +228,7 @@ export function RegisterForm({ contact, today, initialKind = 'llamada', initialR
 
       {error && <p className={s.error} role="alert">{error}</p>}
       <button type="button" className={`${s.save} ${s.press}`} onClick={save} disabled={saving}>
-        {saving ? 'Guardando…' : 'Guardar'}
+        {saving ? 'Guardando…' : nextName ? <>Guardar y seguir con {nextName}<ArrowRight size={16} aria-hidden="true" /></> : 'Guardar'}
       </button>
       <div className={s.saveSub} aria-live="polite">
         {!result ? 'Elige el resultado para ver qué pasa con este cliente'

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { DoneToday, type Metric } from './DoneToday'
-import { NO_ANSWER_LIMIT, type CommercialContact, type ResultChoice } from '@/lib/commercial'
+import { NO_ANSWER_LIMIT, resultLabel, type CommercialContact, type ResultChoice } from '@/lib/commercial'
 import { fmtPhone, normalizePhone, waMeLink } from '@/lib/phone'
 import { ContactPanel, avatarColors } from './ContactPanel'
 import { EmailButton } from './EmailButton'
@@ -50,6 +50,8 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, waMod
 }) {
   const { today, goals, counts } = data
   const [done, setDone] = useState<Metric | null>(null)
+  // Registrados desde esta lista: se quedan en gris arriba de su grupo (computadora) para ver lo que llevas
+  const [marked, setMarked] = useState<{ snap: ListContact; group: string; label: string }[]>([])
   const searching = data.found !== null && query.trim() !== ''
   const pending = data.dueTotal
 
@@ -68,10 +70,22 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, waMod
       : sub === 'nuevos'
         ? split('fresh', data.fresh, data.freshMineTotal, data.freshTotal, 'Sin asignar · el primero que registra se lo queda', 'var(--c-cyan-ink)')
         : split('visit', data.visit, data.visitMineTotal, data.visitTotal, 'Sin teléfono · para visitar en persona', 'var(--ink-3)')
-  const all = groups.flatMap(g => g.items)
+  const markedIds = new Set(marked.map(m => m.snap.id))
+  const shown: Group[] = wide
+    ? groups.map(g => ({ ...g, items: [...marked.filter(m => m.group === g.key).map(m => m.snap), ...g.items.filter(c => !markedIds.has(c.id))] }))
+    : groups
+  const all = shown.flatMap(g => g.items)
+  const firstOpen = all.find(c => !markedIds.has(c.id))
+
+  function markDone(c: CommercialContact) {
+    const g = shown.find(x => x.items.some(i => i.id === c.id))
+    const snap = all.find(i => i.id === c.id)
+    if (!g || !snap) return
+    setMarked(m => [...m.filter(x => x.snap.id !== c.id), { snap, group: g.key, label: resultLabel(c.last_result) || 'Registrado' }])
+  }
 
   // En computadora siempre hay alguien abierto: el elegido o el primero de la lista
-  const selected = opened ?? (wide && all[0] ? { id: all[0].id } : null)
+  const selected = opened ?? (wide && firstOpen ? { id: firstOpen.id } : null)
   const selectedContact = selected ? all.find(c => c.id === selected.id) : undefined
   const callsPct = goals.calls ? Math.min(100, Math.round(counts.calls / goals.calls * 100)) : 0
 
@@ -168,14 +182,51 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, waMod
   const count = (g: Group) => g.total !== undefined ? `${g.items.length} de ${g.total.toLocaleString('es-MX')}` : g.items.length
 
   if (wide) {
+    // Al registrar en la ficha se pasa al siguiente de la lista (en el orden de los filtros)
+    const at = selected ? all.findIndex(c => c.id === selected.id) : -1
+    const next = at >= 0 ? all[at + 1] : undefined
+    // En el renglón solo lo que el grupo no dice ya: el avance si se mezclan, monto, de quién es y si no contesta
+    const mixed = searching || sub === 'pend'
+    const rowTags = (c: ListContact) => {
+      const owner = c.owner_id && c.owner_id !== data.uid ? `De ${c.owner_name || 'otra persona'}` : mixed && !c.owner_id ? 'Sin asignar' : null
+      const show = mixed || !!c.quote_amount || !!owner || c.no_answer_streak >= NO_ANSWER_LIMIT
+      return show && (
+        <span className={s.tags}>
+          {mixed && <StatusChip value={c.commercial_status} />}
+          {c.quote_amount ? <span className={s.tag}>{money(c.quote_amount)}</span> : null}
+          {owner && <span className={s.tag}>{owner}</span>}
+          {c.no_answer_streak >= NO_ANSWER_LIMIT && <span className={`${s.tag} ${s.tagWarn}`}>No contesta · {c.no_answer_streak}</span>}
+        </span>
+      )
+    }
     return (
       <>
-        {strip}
-        {subTabs}
-        {filters}
+        <div className={s.dayBar}>
+          {subTabs}
+          <div className={`${s.elev} ${s.dayStats}`} data-tour="strip">
+            <button type="button" className={`${s.dayCalls} ${s.press}`} onClick={() => setDone('calls')} aria-label={`Ver las ${counts.calls} llamadas de hoy`}>
+              <span>Llamadas</span>
+              <span className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={goals.calls} aria-valuenow={counts.calls} aria-label="Llamadas de hoy">
+                <span style={{ width: `${callsPct}%` }} />
+              </span>
+              <span><b className={s.num}>{counts.calls}</b> <span className={s.num} style={{ color: 'var(--muted)' }}>/ {goals.calls}</span></span>
+            </button>
+            {([['effective', 'Efectivos'], ['quotes', 'Cotiz.'], ['followups', 'Seguim.'], ['sales', 'Ventas']] as const).map(([k, label]) => (
+              <button key={k} type="button" className={`${s.dayStat} ${s.press}`} onClick={() => setDone(k)}>
+                <b className={s.num}>{counts[k]}</b><small className={s.num}>/{goals[k]}</small> {label}
+              </button>
+            ))}
+            {done && (
+              <DoneToday today={today} uid={data.uid} initial={done} onClose={() => setDone(null)}
+                onOpen={id => { setDone(null); onOpen({ id }) }} />
+            )}
+          </div>
+        </div>
         <div className={s.todayGrid}>
-          <div className={`${s.elev} ${s.listCard}`}>
-            {groups.map(g => g.items.length > 0 && (
+          {/* Sin nadie que abrir (lista vacía), la lista ocupa todo el ancho */}
+          <div className={`${s.elev} ${s.listCard}`} style={selected ? undefined : { gridColumn: '1 / -1' }}>
+            <div className={s.listFilters}>{filters}</div>
+            {shown.map(g => g.items.length > 0 && (
               <div key={g.key}>
                 <div className={s.groupHead}>
                   <span className={s.dot} style={{ background: g.color }} />{g.title}
@@ -184,31 +235,21 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, waMod
                 {g.items.map(c => {
                   const when = whenOf(c, today)
                   const [bg, fg] = avatarColors(c.commercial_status)
-                  const phone = normalizePhone(c.phone)
+                  const note = nextText(c)
+                  const mark = markedIds.has(c.id) ? marked.find(m => m.snap.id === c.id) : undefined
                   return (
-                    <div key={c.id} role="button" tabIndex={0} className={s.row} aria-current={selected?.id === c.id} data-tour-row={c.id}
+                    <div key={c.id} role="button" tabIndex={0} className={`${s.row} ${mark ? s.rowDone : ''}`} aria-current={selected?.id === c.id} data-tour-row={c.id}
                       onClick={() => onOpen({ id: c.id })} onKeyDown={e => { if (e.key === 'Enter') onOpen({ id: c.id }) }}>
                       <span className={s.avatar} style={{ background: bg, color: fg }} aria-hidden="true">{initials(bizName(c))}</span>
                       <span style={{ minWidth: 0 }}>
                         <span className={s.name}>{bizName(c)}</span>
-                        <span className={s.meta}>{subline(c) || fmtPhone(c.phone)}</span>
+                        <span className={s.meta}>{mark ? `Registrado: ${mark.label}` : subline(c) || fmtPhone(c.phone)}</span>
+                        {!mark && rowTags(c)}
+                        {!mark && note && <span className={s.rowNote}>{note}</span>}
                       </span>
-                      <span className={s.next}>{tags(c)}{nextText(c) && <span>{nextText(c)}</span>}</span>
-                      <span className={`${s.when} ${TONE[when.tone]}`}>{when.label}</span>
-                      <span className={s.quick}>
-                        {phone && <a href={`tel:${phone}`} className={`${s.qbtn} ${s.qCall} ${s.press}`} aria-label={`Llamar a ${bizName(c)}`}
-                          onClick={e => { e.stopPropagation(); onOpen({ id: c.id, kind: 'llamada' }) }}><Ico.phone /></a>}
-                        {waModule && phone.length === 10 && c.line_type !== 'fijo' && (
-                          <a href={waMeLink(phone)} target="_blank" rel="noopener noreferrer" className={`${s.qbtn} ${s.qWa} ${s.press}`} aria-label={`WhatsApp a ${bizName(c)}`}
-                            onClick={e => { e.stopPropagation(); onOpen({ id: c.id, kind: 'whatsapp' }) }}><Ico.chat /></a>
-                        )}
-                        <EmailButton email={c.email} store={storeName} client={bizName(c)} label={`Correo a ${bizName(c)}`}
-                          className={`${s.qbtn} ${s.qMail} ${s.press}`} onOpen={() => onOpen({ id: c.id, kind: 'correo' })}><Ico.mail /></EmailButton>
-                        {!phone && (
-                          <button className={`${s.qbtn} ${s.actMore} ${s.press}`} aria-label={`Registrar visita a ${bizName(c)}`}
-                            onClick={e => { e.stopPropagation(); onOpen({ id: c.id, kind: 'visita' }) }}><Ico.pin /></button>
-                        )}
-                      </span>
+                      {mark
+                        ? <span className={`${s.when} ${s.doneWhen}`}>Hecho</span>
+                        : <span className={`${s.when} ${TONE[when.tone]}`}>{when.label}</span>}
                     </div>
                   )
                 })}
@@ -221,6 +262,7 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, waMod
             <ContactPanel key={`${selected.id}-${selected.kind ?? ''}`} contactId={selected.id} initial={selectedContact} today={today}
               variant="pane" readonly={readonly} waModule={waModule} storeName={storeName} uid={data.uid}
               kind={selected.kind} result={selected.result} amount={selected.amount}
+              nextName={next ? bizName(next) : undefined} onNext={next ? () => onOpen({ id: next.id }) : undefined} onRegistered={markDone}
               onSaved={(c, what) => { onSaved(c, what); onOpen({ id: c.id }) }} />
           )}
         </div>

@@ -49,12 +49,10 @@ function HoyRows({ rows = 8 }: { rows?: number }) {
         <div key={i} className={s.row}>
           <Av />
           <span style={{ minWidth: 0 }}>
-            <span className={s.name}><SkText w={skWidth(i, 0.9)} /></span>
-            <span className={s.meta}><SkText w={skWidth(i + 3, 0.6)} /></span>
+            <span className={s.name}><SkText w={skWidth(i, 0.8)} /></span>
+            <span className={s.meta}><SkText w={skWidth(i + 3, 0.5)} /></span>
           </span>
-          <span className={s.next}><Sk w={86} h={18} r={4} /><SkText w={skWidth(i + 5, 0.8)} /></span>
-          <span className={s.when}><SkText w={56} /></span>
-          <span className={s.quick}><Sk w={36} h={36} r={6} /><Sk w={36} h={36} r={6} /></span>
+          <span className={s.when}><SkText w={44} /></span>
         </div>
       ))}
     </>
@@ -89,21 +87,37 @@ export function ContactPaneSkeleton() {
     <Loading label="Cargando la ficha del cliente…">
       <div className={s.paneHead}>
         <Av size={44} />
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className={s.paneWho}>
           <h2 className={s.paneTitle}><SkText w="70%" /></h2>
           <p className={s.paneSub}><SkText w="85%" /></p>
           <div className={s.tags}><Sk w={80} h={18} r={4} /><Sk w={44} h={18} r={4} /><Sk w={56} h={18} r={4} /></div>
         </div>
+        <div className={s.headActs}>{skRows(3, i => <Sk key={i} w={i ? 104 : 168} h={40} r={8} style={{ flex: '1 1 auto' }} />)}</div>
       </div>
-      <div className={s.actions}>{skRows(3, i => <Sk key={i} w="auto" h={44} r={8} style={{ flex: 1 }} />)}<Sk w={44} h={44} r={8} /></div>
-      <div className={s.section}>
-        <Sk h={38} r={8} />
-        <Sk h={38} r={8} style={{ marginTop: 10 }} />
-        <Sk h={64} r={8} style={{ marginTop: 10 }} />
-      </div>
-      <div className={s.section}>
-        <div className={s.sectionTitle}>Historial</div>
-        <HistorySkeleton />
+      <div className={s.paneBody}>
+        <div className={s.paneMain}>
+          <div className={s.section}>
+            <div className={s.stepHead}><span className={s.stepN}>1</span>Tipo de actividad</div>
+            <Sk h={48} r={8} />
+            <div className={s.stepHead} style={{ marginTop: 14 }}><span className={s.stepN}>2</span>Resultado</div>
+            <div className={s.results}>{skRows(6, i => <Sk key={i} h={52} r={8} />)}</div>
+            <div className={s.stepHead} style={{ marginTop: 14 }}><span className={s.stepN}>3</span>Nota y siguiente paso</div>
+            <Sk h={64} r={8} />
+          </div>
+        </div>
+        <div className={s.paneSide}>
+          <div className={s.section}>
+            <div className={s.sectionTitle}>Datos</div>
+            <dl className={s.kv}>
+              <dt>Teléfono</dt><dd><SkText w={96} /></dd>
+              <dt>Correo</dt><dd><SkText w={120} /></dd>
+            </dl>
+          </div>
+          <div className={s.section}>
+            <div className={s.sectionTitle}>Historial</div>
+            <HistorySkeleton />
+          </div>
+        </div>
       </div>
     </Loading>
   )
@@ -128,30 +142,45 @@ const SUBS: [string, string][] = [['Pendientes', 'var(--brand)'], ['Nuevos', 'va
 
 /** Pestaña Hoy: avance del día, Pendientes / Nuevos / Para visita y la lista. */
 export function HoySkeleton() {
+  const subTabs = (
+    <div className={s.subTabs}>
+      {SUBS.map(([label, color]) => (
+        <span key={label} className={s.subTab}><span className={s.dot} style={{ background: color }} />{label} <SkText w={22} inline /></span>
+      ))}
+    </div>
+  )
   return (
     <Loading label="Cargando tu lista de hoy…">
-      <div className={`${s.elev} ${s.strip}`}>
-        <div className={s.bigbar}>
-          <span className={s.progressRow}><span>Llamadas de hoy</span><b className={s.num}><SkText w={52} /></b></span>
-          <span className={s.bar} style={{ display: 'block' }} />
-        </div>
-        <div className={s.stats}>
-          {STATS.map(label => <div key={label} className={s.stat}><b className={s.num}><SkText w={32} style={{ margin: '3px auto' }} /></b>{label}</div>)}
-        </div>
-      </div>
-      <div className={s.subTabs}>
-        {SUBS.map(([label, color]) => (
-          <span key={label} className={s.subTab}><span className={s.dot} style={{ background: color }} />{label} <SkText w={22} inline /></span>
-        ))}
-      </div>
-      <FiltersSkeleton placeholder="Buscar en toda la base: negocio o teléfono" />
       <div className={s.skWide}>
+        <div className={s.dayBar}>
+          {subTabs}
+          <div className={`${s.elev} ${s.dayStats}`}>
+            <span className={s.dayCalls}>Llamadas<span className={s.bar} style={{ display: 'block' }} /><SkText w={40} inline /></span>
+            {STATS.map(label => <span key={label} className={s.dayStat}><SkText w={28} inline /> {label}</span>)}
+          </div>
+        </div>
         <div className={s.todayGrid}>
-          <div className={`${s.elev} ${s.listCard}`}><HoyRows /></div>
+          <div className={`${s.elev} ${s.listCard}`}>
+            <div className={s.listFilters}><FiltersSkeleton placeholder="Buscar en toda la base: negocio o teléfono" /></div>
+            <HoyRows />
+          </div>
           <aside className={`${s.elev} ${s.pane}`}><ContactPaneSkeleton /></aside>
         </div>
       </div>
-      <div className={s.skNarrow}><HoyCards /></div>
+      <div className={s.skNarrow}>
+        <div className={`${s.elev} ${s.strip}`}>
+          <div className={s.bigbar}>
+            <span className={s.progressRow}><span>Llamadas de hoy</span><b className={s.num}><SkText w={52} /></b></span>
+            <span className={s.bar} style={{ display: 'block' }} />
+          </div>
+          <div className={s.stats}>
+            {STATS.map(label => <div key={label} className={s.stat}><b className={s.num}><SkText w={32} style={{ margin: '3px auto' }} /></b>{label}</div>)}
+          </div>
+        </div>
+        {subTabs}
+        <FiltersSkeleton placeholder="Buscar en toda la base: negocio o teléfono" />
+        <HoyCards />
+      </div>
     </Loading>
   )
 }

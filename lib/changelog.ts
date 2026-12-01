@@ -36,6 +36,18 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.80.0',
+    date: '30 de noviembre, 2026',
+    title: 'Hoy: más espacio para registrar',
+    items: [
+      'En la computadora, la lista de Hoy es más angosta y la ficha del cliente más amplia: registras a la izquierda y ves sus datos, su historial y sus cotizaciones a la derecha.',
+      'Las pestañas Pendientes, Nuevos y Para visita y tus metas del día van en una sola línea; el buscador y los filtros, dentro de la lista.',
+      'Llamar, WhatsApp y Correo están junto al nombre del cliente y solo contactan. El tipo de actividad se elige aparte, en el registro (al usar uno de esos botones queda elegido).',
+      'Cada resultado dice qué pasa al guardar, y «Guardar y seguir con…» te lleva al siguiente cliente de la lista.',
+      'Los clientes que registras se quedan en gris arriba de la lista, con «Hecho», para ver lo que llevas.',
+    ],
+  },
+  {
     version: '1.79.1',
     date: '29 de noviembre, 2026',
     title: 'Ventana Cotizar',
