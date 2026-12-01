@@ -5,7 +5,7 @@ import { apiFetch } from '@/lib/apiClient'
 import { QUOTE_FILE_ACCEPT, quoteFileProblem } from '@/lib/quoteFiles'
 import { uploadQuoteFile } from '@/lib/quoteUpload'
 import {
-  RESULT_RULES, addDays, outcomeText, resultChoicesFor, suggestNext,
+  RESULT_RULES, addDays, outcomeText, resultChoicesFor, statusAfter, suggestNext,
   type CommercialContact, type ResultChoice,
 } from '@/lib/commercial'
 import { fmtDay } from './ui'
@@ -93,6 +93,9 @@ export function RegisterForm({ contact, today, kind, onKind, initialResult, init
   // Si no tenía fecha, se pide una: si no, el cliente se quedaría sin seguimiento
   const keepsNext = result === 'correo_incorrecto' && !!contact.next_action_at
   const needsDate = !!result && result !== 'numero_equivocado' && !keepsNext
+  // Con una cotización abierta, «Contactado» no la baja: sigue en Oportunidades
+  const status = result ? statusAfter(result, contact.commercial_status) : null
+  const keepsQuote = !!rule && rule.status !== status && contact.commercial_status === 'cotizacion'
 
   function chooseKind(k: Kind) {
     onKind(k)
@@ -129,7 +132,7 @@ export function RegisterForm({ contact, today, kind, onKind, initialResult, init
           sale_amount: result === 'venta' ? value : null,
           next_action: needsDate ? rule?.action ?? 'Dar seguimiento' : keepsNext ? contact.next_action : null,
           next_action_at: needsDate ? nextAt : keepsNext ? contact.next_action_at : null,
-          status: rule?.status ?? null,
+          status,
         }),
       })
       const d = await r.json().catch(() => ({}))
@@ -233,6 +236,7 @@ export function RegisterForm({ contact, today, kind, onKind, initialResult, init
       <div className={s.saveSub} aria-live="polite">
         {!result ? 'Elige el resultado para ver qué pasa con este cliente'
           : result === 'correo_incorrecto' && !keepsNext ? 'Corrige el correo en Contactos. Elige cuándo llamarle para que no se quede sin seguimiento'
+          : keepsQuote ? 'Su cotización sigue abierta: se queda en Cotización · 75 % y en tus Oportunidades'
           : outcomeText(result)}
       </div>
     </div>

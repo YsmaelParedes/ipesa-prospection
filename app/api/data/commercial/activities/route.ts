@@ -140,12 +140,19 @@ export async function POST(req: NextRequest) {
   }
 
   const supabase = getServerSupabase()
+  // Una plática más no baja de Cotización (la cotización sigue abierta en Oportunidades)
+  let status = d.status ?? null
+  if (status === 'contactado') {
+    const { data: current } = await supabase.from('contacts').select('commercial_status')
+      .eq('id', d.contact_id).eq('store_id', ctx.storeId).maybeSingle()
+    if (current?.commercial_status === 'cotizacion') status = null
+  }
   const { data: activity, error } = await supabase.rpc('log_commercial_activity', {
     p_store: ctx.storeId, p_actor: ctx.uid, p_contact: d.contact_id,
     p_kind: d.kind, p_result: d.kind === 'nota' ? null : d.result, p_note: d.note ?? null,
     p_quote: d.quote_amount ?? null, p_sale: d.sale_amount ?? null,
     p_next_action: d.next_action ?? null, p_next_at: d.next_action_at ?? null,
-    p_status: d.status ?? null, p_claim: true,
+    p_status: status, p_claim: true,
   })
   if (error) {
     if (quoteFile) await removeQuoteFile(quoteFile.path)

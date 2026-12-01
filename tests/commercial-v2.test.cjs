@@ -108,3 +108,13 @@ test('acumulado: los días hábiles son de lunes a sábado', () => {
   // addMonths topa el día al último del mes destino
   assert.equal(c.addMonths('2026-03-31', -1), '2026-02-28')
 })
+
+test('una plática más no baja de Cotización; vender o perderla sí la mueve', () => {
+  assert.equal(c.statusAfter('contactado', 'cotizacion'), null)
+  assert.equal(c.statusAfter('respondio', 'cotizacion'), null)
+  assert.equal(c.statusAfter('contactado', 'nuevo'), 'contactado')
+  assert.equal(c.statusAfter('venta', 'cotizacion'), 'cliente')
+  assert.equal(c.statusAfter('no_interesado', 'cotizacion'), 'no_interesado')
+  assert.equal(c.statusAfter('no_contesta', 'cotizacion'), null)
+  assert.ok(c.LOST_STATUSES.has('no_interesado') && !c.LOST_STATUSES.has('contactado'))
+})

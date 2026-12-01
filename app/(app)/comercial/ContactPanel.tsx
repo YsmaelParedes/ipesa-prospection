@@ -10,7 +10,7 @@ import type { CommercialEvent } from '@/lib/commercialChanges'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FollowupDateDialog } from '@/components/FollowupDateDialog'
 import {
-  KIND_LABELS, NO_ANSWER_LIMIT, STAGE_PROBABILITY, resultLabel,
+  KIND_LABELS, LOST_STATUSES, NO_ANSWER_LIMIT, STAGE_PROBABILITY, resultLabel,
   type ActivityKind, type CommercialContact, type ResultChoice,
 } from '@/lib/commercial'
 import { fmtPhone, normalizePhone, waMeLink } from '@/lib/phone'
@@ -113,9 +113,14 @@ export function ContactPanel({ contactId, initial, today, variant, readonly, waM
     return () => window.removeEventListener('keydown', h)
   }, [variant, onClose])
 
+  // Cotización sin resultado (como la cuenta Desempeño): la última, sin venta después y sin darla por perdida
+  const lastQuote = history?.find(a => a.quote_amount)
+  const openQuote = contact?.commercial_status === 'cotizacion' || (!!lastQuote && !!contact
+    && !LOST_STATUSES.has(contact.commercial_status) && !history?.some(a => a.sale_amount && a.created_at >= lastQuote.created_at))
+
   async function closeFollowUp() {
-    // Una cotización abierta no se cierra sin decir cómo terminó (si no, se queda en Oportunidades)
-    if (contact?.commercial_status === 'cotizacion') { setCloseChoice('venta'); setCloseAsk(true); return }
+    // Una cotización abierta no se cierra sin decir cómo terminó (si no, sigue «Abierta» en Oportunidades y en Desempeño)
+    if (openQuote) { setCloseChoice('venta'); setCloseAsk(true); return }
     setClosing(true); setError('')
     try {
       const r = await apiFetch('/api/data/commercial/close-followup', {
@@ -137,9 +142,8 @@ export function ContactPanel({ contactId, initial, today, variant, readonly, waM
   function chooseClose() {
     setCloseAsk(false)
     if (closeChoice === 'abierta') { setDateOpen(true); return }
-    const lastQuote = history?.find(a => a.quote_amount)?.quote_amount
     setFormResult(closeChoice === 'venta' ? 'venta' : 'no_interesado')
-    setFormAmount(closeChoice === 'venta' && lastQuote ? Number(lastQuote) : undefined)
+    setFormAmount(closeChoice === 'venta' && lastQuote?.quote_amount ? Number(lastQuote.quote_amount) : undefined)
     setTimeout(() => formRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 0)
   }
 
@@ -266,8 +270,13 @@ export function ContactPanel({ contactId, initial, today, variant, readonly, waM
           )}
           {!contact.next_action_at && contact.commercial_status !== 'depurar' && !readonly && canClose && contact.last_activity_at && (
             <div className={s.nextBox}>
-              <span>Sin próximo seguimiento{contact.commercial_status === 'cotizacion' ? ': su cotización sigue abierta' : ''}</span>
-              <button type="button" className={`${s.nextClose} ${s.press}`} style={{ marginLeft: 'auto' }} onClick={() => setDateOpen(true)}>Poner fecha</button>
+              <span>Sin próximo seguimiento{openQuote ? ': su cotización sigue abierta' : ''}</span>
+              <span className={s.nextActs}>
+                <button type="button" className={`${s.nextClose} ${s.press}`} onClick={() => setDateOpen(true)}>Poner fecha</button>
+                {openQuote && (
+                  <button type="button" className={`${s.nextClose} ${s.press}`} onClick={() => { setCloseChoice('venta'); setCloseAsk(true) }}>¿Cómo terminó?</button>
+                )}
+              </span>
             </div>
           )}
 
@@ -370,7 +379,7 @@ export function ContactPanel({ contactId, initial, today, variant, readonly, waM
                 ))}
               </div>
             }>
-            <p>{bizName(contact)} está en Oportunidades. Para sacarla de ahí, di cómo terminó.</p>
+            <p>{bizName(contact)} tiene una cotización{lastQuote?.quote_amount ? ` de ${money(Number(lastQuote.quote_amount))}` : ''} sin resultado. Para cerrarla, di cómo terminó.</p>
           </ConfirmDialog>
           <ConfirmDialog open={!!fixing} tone="warn" icon={PencilLine} title="Corregir el monto"
             confirmLabel="Corregir" busyLabel="Guardando…" busy={busy} error={dlgError} focusField

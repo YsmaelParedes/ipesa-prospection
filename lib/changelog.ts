@@ -36,6 +36,16 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.82.0',
+    date: '1 de diciembre, 2026',
+    title: 'Cotizaciones que no se quedan abiertas',
+    items: [
+      'Registrar «Contactado» con un cliente que ya tiene cotización ya no lo regresa a Contactado: sigue en Cotización y en tus Oportunidades hasta que se vende o se pierde.',
+      'Al cerrar el seguimiento de un cliente con una cotización sin resultado, te pregunta cómo terminó. Así deja de salir «Abierta» en Reportes › Desempeño.',
+      'Si ya cerraste el seguimiento y su cotización sigue abierta, la ficha muestra «¿Cómo terminó?» para cerrarla.',
+    ],
+  },
+  {
     version: '1.81.1',
     date: '1 de diciembre, 2026',
     title: 'Cerrar seguimiento',

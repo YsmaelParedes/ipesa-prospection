@@ -21,6 +21,8 @@ export const STATUS_INFO: Record<CommercialStatus, { label: string; color: strin
   no_interesado: { label: 'No interesado',     color: 'var(--muted)',         bg: 'var(--paper-2)' },
   depurar:       { label: 'Número incorrecto', color: 'var(--danger)',        bg: 'var(--danger-soft)' },
 }
+/** Cliente perdido: su cotización cuenta como «Perdida» en Desempeño. */
+export const LOST_STATUSES: ReadonlySet<string> = new Set(['no_interesado', 'depurar'])
 /** Los que se pueden elegir a mano (sin "interes", que ya no se usa). */
 export const STATUS_CHOICES = ['nuevo', 'contactado', 'cotizacion', 'cliente', 'no_interesado', 'depurar'] as const
 export const statusInfo = (s: string | null | undefined) => STATUS_INFO[s as CommercialStatus] ?? STATUS_INFO.nuevo
@@ -109,6 +111,16 @@ export function addDays(isoDate: string, days: number): string {
   const d = new Date(`${isoDate}T12:00:00Z`)
   d.setUTCDate(d.getUTCDate() + days)
   return d.toISOString().slice(0, 10)
+}
+
+/**
+ * Estado al que pasa el contacto al registrar un resultado (null = no cambia).
+ * Una plática más no baja de Cotización: la cotización sigue abierta (en
+ * Oportunidades) hasta que se vende o se pierde.
+ */
+export function statusAfter(result: CallResult, current: string | null | undefined): CommercialStatus | null {
+  const next = RESULT_RULES[result].status
+  return current === 'cotizacion' && next === 'contactado' ? null : next
 }
 
 /** Lo que sugiere el resultado: estado, próxima acción y su fecha (el vendedor puede cambiarlas). */

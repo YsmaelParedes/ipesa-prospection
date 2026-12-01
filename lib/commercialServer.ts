@@ -1,6 +1,6 @@
 import { getServerSupabase, getUserNameMap, type StoreContext } from './supabase-server'
 import { PLAN_FEATURE_REQUIRED, planOf } from './stores'
-import { parseGoalsConfig, type GoalsConfig } from './commercial'
+import { LOST_STATUSES, parseGoalsConfig, type GoalsConfig } from './commercial'
 import { fetchPaged } from './paged'
 
 export const COMMERCIAL_COLUMNS =
@@ -86,7 +86,6 @@ export async function withOwnerNames<T extends Record<string, unknown>>(storeId:
 export type QuoteOutcome = 'abierta' | 'ganada' | 'perdida'
 type QuotedRow = { id: string; contact_id: string | null; created_at: string }
 type OutcomeContact = { id: string; name: string; company: string | null; commercial_status: string }
-const LOST_STATUSES = new Set(['no_interesado', 'depurar'])
 
 /**
  * Cómo terminó cada cotización registrada (Reportes › Desempeño: tarjeta y detalle).
