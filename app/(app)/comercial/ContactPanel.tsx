@@ -123,7 +123,10 @@ export function ContactPanel({ contactId, initial, today, variant, readonly, waM
       })
       const d = await r.json().catch(() => ({}))
       if (!r.ok || !d.contact) { setError(d.error || 'No se pudo cerrar el seguimiento'); return }
-      onSaved(d.contact)
+      // La ficha de computadora se queda abierta: se refleja ya el cierre y luego se recarga
+      setDetail(prev => prev ? { ...prev, contact: { ...prev.contact, ...d.contact } } : prev)
+      onSaved(d.contact, 'seguimiento cerrado')
+      load()
     } catch {
       setError('Sin conexión. Intenta de nuevo.')
     } finally {

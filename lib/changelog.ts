@@ -36,6 +36,14 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.81.1',
+    date: '1 de diciembre, 2026',
+    title: 'Cerrar seguimiento',
+    items: [
+      'En computadora, «Cerrar seguimiento» ya se ve al momento: el cliente sale de Pendientes y su ficha dice «Sin próximo seguimiento». Antes la ficha seguía igual y parecía que no se había cerrado.',
+    ],
+  },
+  {
     version: '1.81.0',
     date: '30 de noviembre, 2026',
     title: 'Campañas por zona',
