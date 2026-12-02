@@ -63,14 +63,6 @@ test('cumplimiento: cada indicador topado en 100 % y por días hábiles del mes'
   assert.equal(c.workDaysUntil('2026-10-23'), 20)
 })
 
-test('Hoy: vencidos, de hoy y prospectos nuevos sin importar la dirección', () => {
-  const base = { commercial_status: 'nuevo', last_activity_at: null, address: 'SIN NUMERO' }
-  assert.equal(c.bucketOf({ ...base, next_action_at: null }, '2026-10-23'), 'nuevo')
-  assert.equal(c.bucketOf({ ...base, next_action_at: '2026-10-20' }, '2026-10-23'), 'vencido')
-  assert.equal(c.bucketOf({ ...base, next_action_at: '2026-10-23' }, '2026-10-23'), 'hoy')
-  assert.equal(c.bucketOf({ ...base, commercial_status: 'depurar', next_action_at: null }, '2026-10-23'), 'depurar')
-})
-
 test('acumulado: la semana va de lunes a domingo y el mes es natural', () => {
   // 1 de noviembre de 2026 es domingo: su semana empieza el lunes 26 de octubre
   assert.equal(c.startOfWeek('2026-11-01'), '2026-10-26')

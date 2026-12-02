@@ -125,37 +125,6 @@ export type CommercialContact = {
   no_answer_streak: number; created_at: string
 }
 
-export type Bucket = 'vencido' | 'hoy' | 'nuevo' | 'programado' | 'sin_fecha' | 'depurar'
-export type BucketFields = Pick<CommercialContact, 'commercial_status' | 'next_action_at' | 'last_activity_at' | 'address'>
-
-/** Dónde cae el contacto hoy. Un contacto con fecha siempre sigue su fecha; uno nunca trabajado es prospecto nuevo. */
-export function bucketOf(c: BucketFields, today: string): Bucket {
-  if (c.commercial_status === 'depurar') return 'depurar'
-  if (c.next_action_at) return c.next_action_at < today ? 'vencido' : c.next_action_at === today ? 'hoy' : 'programado'
-  if (!c.last_activity_at) return 'nuevo'
-  return 'sin_fecha'
-}
-export const inQueue = (b: Bucket) => b === 'vencido' || b === 'hoy' || b === 'nuevo'
-
-const BUCKET_RANK: Record<Bucket, number> = { vencido: 0, hoy: 1, nuevo: 2, programado: 3, sin_fecha: 4, depurar: 5 }
-
-/**
- * Orden de la cola: vencidos, hoy, nuevos. Dentro de cada grupo: los que no
- * contestan al final y, antes, la prioridad alta.
- */
-export function queueCompare(today: string) {
-  return (a: BucketFields & Pick<CommercialContact, 'no_answer_streak' | 'created_at'> & { priority?: string | null }, b: typeof a) => {
-    const ra = BUCKET_RANK[bucketOf(a, today)], rb = BUCKET_RANK[bucketOf(b, today)]
-    if (ra !== rb) return ra - rb
-    const la = a.no_answer_streak >= NO_ANSWER_LIMIT ? 1 : 0, lb = b.no_answer_streak >= NO_ANSWER_LIMIT ? 1 : 0
-    if (la !== lb) return la - lb
-    const pa = priorityInfo(a.priority).rank, pb = priorityInfo(b.priority).rank
-    if (pa !== pb) return pa - pb
-    if (a.next_action_at && b.next_action_at && a.next_action_at !== b.next_action_at) return a.next_action_at < b.next_action_at ? -1 : 1
-    return String(a.created_at).localeCompare(String(b.created_at))
-  }
-}
-
 // ── Metas y control diario ────────────────────────────────────────────────
 export const GOAL_KEYS = ['calls', 'effective', 'quotes', 'followups', 'sales'] as const
 export type GoalKey = typeof GOAL_KEYS[number]
