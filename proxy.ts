@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { SESSION_COOKIE_OPTIONS } from '@/lib/sessionCookie'
+import { MFA_PAGE, aalOf, needsMfa } from '@/lib/aal'
+import { safeNext } from '@/lib/safeNext'
 
 /**
  * Proxy (antes "middleware", renombrado en Next.js 16).
@@ -20,6 +22,10 @@ const PUBLIC_PATHS    = ['/inicio', '/login', '/registro', '/recuperar', '/resta
 const PUBLIC_PREFIXES = ['/invitacion/', '/auth/', '/inicio/', '/cotizacion/']
 // Con sesión no tiene sentido verlas: se manda al panel
 const GUEST_ONLY      = ['/login', '/registro', '/recuperar']
+// Con la verificación activada pero sin el código solo se ve el sitio público
+// y los enlaces de los correos (/auth/confirm); lo demás manda a verificarse
+const MFA_FREE_PATHS    = ['/inicio', '/terminos', '/privacidad', '/robots.txt', '/sitemap.xml', '/og']
+const MFA_FREE_PREFIXES = ['/auth/', '/inicio/', '/cotizacion/']
 
 // ── Límite de peticiones en memoria para /api/* ─────────────────────────────
 // Por instancia (Vercel reutiliza instancias, así que frena ráfagas). Lo
@@ -141,6 +147,23 @@ export async function proxy(request: NextRequest) {
     url.pathname = '/login'
     url.search = ''
     url.searchParams.set('next', pathname + request.nextUrl.search)
+    return NextResponse.redirect(url)
+  }
+  // Verificación en dos pasos (lib/aal.ts): quien la activó y aún no escribe
+  // el código solo puede ir a verificarse, salir o ver el sitio público. Quien
+  // no la tiene ve en MFA_PAGE la invitación a activarla.
+  if (pathname === MFA_PAGE) {
+    // Ya verificada (con su app activada): sigue a donde iba
+    if (aalOf(session.access_token) !== 'aal2' || !session.user?.factors?.some(f => f.status === 'verified')) return response
+    return NextResponse.redirect(new URL(safeNext(request.nextUrl.searchParams.get('next')), request.url))
+  }
+  if (needsMfa(session.user?.factors, session.access_token) && !MFA_FREE_PATHS.includes(pathname) && !MFA_FREE_PREFIXES.some(p => pathname.startsWith(p))) {
+    const url = request.nextUrl.clone()
+    url.pathname = MFA_PAGE
+    url.search = ''
+    // Desde /login (p. ej. una petición rechazada) se conserva a dónde iba
+    const target = GUEST_ONLY.includes(pathname) ? safeNext(request.nextUrl.searchParams.get('next')) : pathname + request.nextUrl.search
+    if (target !== '/') url.searchParams.set('next', target)
     return NextResponse.redirect(url)
   }
   if (GUEST_ONLY.includes(pathname)) {

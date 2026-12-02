@@ -1420,6 +1420,18 @@ a { color: inherit; text-decoration: none; }
 .auth-alert.info { background: var(--c-cyan-soft); color: var(--info-ink); border: 1px solid var(--info-line); }
 
 .auth-alt { margin: 24px 0 0; padding-top: 20px; box-shadow: 0 -1px 0 var(--line); text-align: center; font-size: 14px; color: var(--ink-3); }
+/* Verificación en dos pasos: pasos, QR (siempre sobre blanco para que la cámara lo lea) y la clave para escribirla a mano */
+.mfa-why { list-style: none; margin: 0 0 20px; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.mfa-why li { display: grid; grid-template-columns: 16px 1fr; gap: 10px; }
+.mfa-why svg { margin-top: 3px; color: var(--success); }
+.mfa-skip { width: 100%; justify-content: center; min-height: 44px; }
+.mfa-steps { margin: 0 0 12px; padding-left: 20px; font-size: 14px; line-height: 1.55; color: var(--ink-2); display: flex; flex-direction: column; gap: 6px; }
+.mfa-steps strong { color: var(--ink); }
+.mfa-qr { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 0 0 16px; }
+.mfa-qr img { display: block; padding: 10px; border-radius: var(--radius); background: #fff; box-shadow: 0 0 0 1px var(--line); }
+.mfa-key { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; width: 100%; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--paper); font-size: 12.5px; color: var(--ink-3); }
+.mfa-key svg { color: var(--success); }
+.mfa-key code { grid-column: 1 / -1; font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--ink); letter-spacing: .04em; overflow-wrap: anywhere; }
 .auth-check { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); cursor: pointer; }
 .auth-check input { margin-top: 2px; flex-shrink: 0; }
 /* Cloudflare Turnstile: casi siempre invisible; si pide interacción, se centra */

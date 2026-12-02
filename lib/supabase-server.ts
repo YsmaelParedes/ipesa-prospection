@@ -4,6 +4,7 @@ import { createServerClient } from '@supabase/ssr'
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import { SESSION_COOKIE_OPTIONS } from './sessionCookie'
+import { needsMfa } from './aal'
 import {
   PLAN_FEATURE_REQUIRED, audienceUsers, effectiveModules, effectivePlan, isStoreAdminRole, mainAdminOf, normalizeModules, planOf, storeAccess,
   type PlanFeature, type PlanId, type StoreAccess, type StoreModule, type StoreModules, type StoreRole, type StoreStatus,
@@ -82,7 +83,15 @@ const tokenKey = (token: string) => createHash('sha256').update(token).digest('b
 // usa para obtener el token (y renovarlo si venció), nunca para confiar en él.
 // Con { fresh: true } se valida otra vez aunque haya una validación reciente
 // (cambiar contraseña o nombre).
-export async function getSessionUser(opts: { fresh?: boolean } = {}): Promise<User | null> {
+// Verificación en dos pasos (lib/aal.ts): quien la activó y aún no escribe el
+// código en esta sesión cuenta como sin sesión, salvo con { anyLevel: true },
+// que solo usan las rutas para verificarse (/api/auth/mfa).
+export async function getSessionUser(opts: { fresh?: boolean; anyLevel?: boolean } = {}): Promise<User | null> {
+  const user = await validatedUser(opts)
+  return user && (opts.anyLevel || !needsMfa(user.user.factors, user.token)) ? user.user : null
+}
+
+async function validatedUser(opts: { fresh?: boolean }): Promise<{ user: User; token: string } | null> {
   try {
     const client = await getAuthClient()
     const { data: { session } } = await client.auth.getSession()
@@ -95,8 +104,8 @@ export async function getSessionUser(opts: { fresh?: boolean } = {}): Promise<Us
       const { data: { user }, error } = await measure('auth', () => client.auth.getUser(token))
       return error || !user ? null : user
     }
-    if (expiresIn <= 0) return await load()
-    return await remember(userCache, key, Math.min(SESSION_USER_TTL, expiresIn), load)
+    const user = expiresIn <= 0 ? await load() : await remember(userCache, key, Math.min(SESSION_USER_TTL, expiresIn), load)
+    return user ? { user, token } : null
   } catch {
     return null
   }
@@ -250,7 +259,7 @@ export async function resolveStoreContext(user: User): Promise<StoreContext | nu
 }
 
 // ─── Respuestas estándar ─────────────────────────────────────────────────────
-type ErrorCode = 'UNAUTHENTICATED' | 'NO_STORE' | 'FORBIDDEN' | 'MODULE_DISABLED' | 'STORE_READONLY' | 'PLAN_ADMIN_ONLY' | 'PLAN_FEATURE'
+type ErrorCode = 'UNAUTHENTICATED' | 'MFA_REQUIRED' | 'NO_STORE' | 'FORBIDDEN' | 'MODULE_DISABLED' | 'STORE_READONLY' | 'PLAN_ADMIN_ONLY' | 'PLAN_FEATURE'
 
 function errorResponse(status: number, code: ErrorCode, error: string) {
   return Response.json({ error, code }, { status })
@@ -264,9 +273,16 @@ export function forbiddenResponse(message = 'Sin permisos de administrador') {
   return errorResponse(403, 'FORBIDDEN', message)
 }
 
+/** Sin sesión: 401. Con la contraseña pero sin el código de su app (lib/aal.ts): 401 MFA_REQUIRED, el navegador manda a verificarse. */
+async function noSessionResponse() {
+  return (await getSessionUser({ anyLevel: true }))
+    ? errorResponse(401, 'MFA_REQUIRED', 'Escribe el código de tu app de autenticación para continuar')
+    : unauthorizedResponse()
+}
+
 /** Exige sesión (sin tienda): registro de tienda, aceptar invitación, push. */
 export async function requireUser(): Promise<User | Response> {
-  return (await getSessionUser()) ?? unauthorizedResponse()
+  return (await getSessionUser()) ?? await noSessionResponse()
 }
 
 export type RequireStoreOptions = {
@@ -287,7 +303,7 @@ export type RequireStoreOptions = {
  */
 export async function requireStore(opts: RequireStoreOptions = {}): Promise<StoreContext | Response> {
   const user = await getSessionUser()
-  if (!user) return unauthorizedResponse()
+  if (!user) return await noSessionResponse()
   let ctx: StoreContext | null
   try {
     ctx = await measure('store', () => resolveStoreContext(user))

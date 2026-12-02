@@ -39,8 +39,10 @@ function LoginForm() {
       const data = await res.json().catch(() => ({}))
       if (data.code === 'EMAIL_NOT_CONFIRMED') { setUnconfirmed(email.trim().toLowerCase()); turnstile.current?.reset(); return }
       if (!res.ok) { setError(data.error || 'No pudimos iniciar sesión.'); turnstile.current?.reset(); return }
-      // Sin ?next=, al inicio
-      window.location.href = nextParam ? safeNext(nextParam) : safeNext(data.home)
+      // Sin ?next=, al inicio. Antes pasa por la verificación en dos pasos: pide el
+      // código a quien la activó y se la recomienda a quien no (se puede saltar)
+      const target = nextParam ? safeNext(nextParam) : safeNext(data.home)
+      window.location.href = `/verificacion?next=${encodeURIComponent(target)}`
     } catch {
       setError('Error de conexión. Intenta de nuevo.')
     } finally {

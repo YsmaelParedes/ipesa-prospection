@@ -156,6 +156,16 @@ export const CUENTA: Record<string, DocContent> = {
         ),
       },
       {
+        id: 'dos-pasos', title: 'Verificación en dos pasos',
+        body: (
+          <>
+            <p>Te la recomendamos para todo tu equipo: además de tu contraseña, al entrar escribes un código de 6 números de una app de autenticación en tu celular, como Google Authenticator o Microsoft Authenticator. Así nadie entra a tu tienda aunque sepa tu contraseña.</p>
+            <p>Actívala al iniciar sesión o en <Where>Configuración › Seguridad</Where>: escaneas un código QR con la app y escribes el código que te muestra. Desde entonces te lo pedimos cada vez que inicias sesión.</p>
+            <p>¿Perdiste o cambiaste de celular? Un administrador de tu tienda la restablece en <Where>Configuración › Equipo</Where> y vuelves a activarla con tu celular nuevo. Si eres el administrador principal, escríbenos a <a href={`mailto:${EMAILS.soporte}`}>{EMAILS.soporte}</a>.</p>
+          </>
+        ),
+      },
+      {
         id: 'descargar', title: 'Descarga toda tu información',
         body: <p>En <Where>Configuración › General</Where> un administrador descarga en Excel tus contactos, actividades comerciales, pendientes de agenda y cotizaciones. También si un día decides irte.</p>,
       },

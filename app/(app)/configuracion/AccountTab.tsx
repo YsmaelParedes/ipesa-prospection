@@ -1,12 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PasswordField } from '@/components/AuthUI'
 import { BRAND_MARK } from '@/lib/brand'
 import { invalidateSession, type Session } from '@/lib/profile'
 import { ROLE_LABELS } from '@/lib/stores'
 import { signOut } from '@/lib/signOut'
-import { Card, CardFoot, Ico, Row, api, cx, send, useToast } from './ui'
+import { Card, CardFoot, Ico, Note, Row, api, cx, send, useToast } from './ui'
+import { Sk } from '@/components/Skeleton'
 import s from './configuracion.module.css'
 
 /** Tu cuenta → Perfil: nombre, correo y las tiendas a las que tienes acceso. */
@@ -79,6 +80,9 @@ export function SecurityTab() {
   const [confirm, setConfirm] = useState('')
   const [busy, setBusy]       = useState(false)
   const [error, setError]     = useState('')
+  // Verificación en dos pasos: activada o no (se activa en /verificacion)
+  const [mfa, setMfa] = useState<{ enrolled: boolean } | null>(null)
+  useEffect(() => { api<{ enrolled: boolean }>('/api/auth/mfa').then(setMfa, () => {}) }, [])
 
   const change = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -114,6 +118,21 @@ export function SecurityTab() {
             {busy ? 'Cambiando…' : 'Cambiar contraseña'}
           </button>
         </CardFoot>
+      </Card>
+
+      <Card title="Verificación en dos pasos" description="Además de tu contraseña, un código de tu celular al iniciar sesión.">
+        <div className={s.cardBody}>
+          {!mfa ? <Sk h={46} r={8} /> : mfa.enrolled ? (
+            <Note kind="ok">Activada. Al iniciar sesión te pedimos el código de tu app de autenticación. Si cambias de celular, pide a un administrador de tu tienda que la restablezca.</Note>
+          ) : (
+            <Note kind="warn">No está activada. Te la recomendamos: así nadie entra a tu tienda aunque sepa tu contraseña.</Note>
+          )}
+        </div>
+        {mfa && !mfa.enrolled && (
+          <CardFoot>
+            <a className="btn btn-primary" href={`/verificacion?activar=1&next=${encodeURIComponent('/configuracion?tab=seguridad')}`}>Activar</a>
+          </CardFoot>
+        )}
       </Card>
 
       <Card>

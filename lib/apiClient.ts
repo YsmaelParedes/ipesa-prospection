@@ -105,7 +105,9 @@ async function checkAccess(response: Response) {
   if (response.status === 401) {
     clearQueryCache()
     invalidateSession(false)
-    if (typeof window !== 'undefined') window.location.replace('/login?next=' + encodeURIComponent(window.location.pathname))
+    // Activó la verificación en dos pasos y esta sesión aún no tiene el código
+    const mfa = (await response.clone().json().catch(() => null))?.code === 'MFA_REQUIRED'
+    if (typeof window !== 'undefined') window.location.replace((mfa ? '/verificacion' : '/login') + '?next=' + encodeURIComponent(window.location.pathname))
   } else if (response.status === 403) invalidateSession(false)
 }
 

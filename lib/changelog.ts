@@ -36,6 +36,16 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.84.0',
+    date: '1 de diciembre, 2026',
+    title: 'Verificación en dos pasos',
+    items: [
+      'Protege tu cuenta: además de tu contraseña, al entrar escribes un código de 6 números de una app de autenticación en tu celular, como Google Authenticator o Microsoft Authenticator. Te la recomendamos para todo tu equipo.',
+      'Actívala al iniciar sesión o en Configuración › Seguridad: escaneas un código QR con la app y listo.',
+      '¿Alguien perdió o cambió de celular? Un administrador la restablece en Configuración › Equipo.',
+    ],
+  },
+  {
     version: '1.83.0',
     date: '1 de diciembre, 2026',
     title: 'La app se mantiene al día sola',

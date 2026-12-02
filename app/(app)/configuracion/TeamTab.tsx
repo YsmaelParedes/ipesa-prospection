@@ -13,6 +13,7 @@ import s from './configuracion.module.css'
 import { MembersSkeleton } from './SettingsSkeleton'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useUpgradeDialog } from '@/components/UpgradeDialog'
+import { KeyRound } from 'lucide-react'
 
 type Member = {
   user_id: string; email: string; display_name: string; role: StoreRole; status: 'active' | 'disabled' | string
@@ -52,6 +53,10 @@ export function TeamTab({ store }: { store: ClientStore }) {
   const [actionError, setActionError] = useState('')
   const [actionBusy, setActionBusy] = useState(false)
   const [inviteOpen, setInviteOpen] = useState(false)
+  // Restablecer la verificación en dos pasos de quien perdió su celular
+  const [mfaFor, setMfaFor] = useState<Member | null>(null)
+  const [mfaBusy, setMfaBusy] = useState(false)
+  const [mfaError, setMfaError] = useState('')
   const upgrade = useUpgradeDialog()
   const linkRef = useRef<HTMLDivElement>(null)
 
@@ -127,6 +132,19 @@ export function TeamTab({ store }: { store: ClientStore }) {
       setActionError((err as Error).message)
     } finally {
       setActionBusy(false)
+    }
+  }
+
+  const resetMfa = async (m: Member) => {
+    setMfaBusy(true); setMfaError('')
+    try {
+      await api('/api/store/members/mfa', send('POST', { userId: m.user_id }))
+      showToast(`Listo: ${m.display_name || m.email} ya puede entrar con su contraseña`)
+      setMfaFor(null)
+    } catch (err) {
+      setMfaError((err as Error).message)
+    } finally {
+      setMfaBusy(false)
     }
   }
 
@@ -251,6 +269,8 @@ export function TeamTab({ store }: { store: ClientStore }) {
                             : act(m.user_id, () => api('/api/store/members', send('PATCH', { userId: m.user_id, status: off ? 'active' : 'disabled' })), off ? 'Acceso reactivado' : 'Acceso desactivado')}>
                           {off ? 'Reactivar' : 'Desactivar'}
                         </button>
+                        <button className="icon-btn" title="Restablecer verificación en dos pasos" aria-label={`Restablecer la verificación en dos pasos de ${name}`}
+                          onClick={() => { setMfaError(''); setMfaFor(m) }}><KeyRound /></button>
                         <button className="icon-btn icon-btn-delete" title="Quitar del equipo" aria-label={`Quitar a ${name}`} onClick={() => askAction(m, 'remove')}><Ico.trash /></button>
                       </>
                     )}
@@ -317,6 +337,12 @@ export function TeamTab({ store }: { store: ClientStore }) {
           </ConfirmDialog>
         )
       })()}
+      <ConfirmDialog open={!!mfaFor} tone="warn" icon={KeyRound} busy={mfaBusy} error={mfaError}
+        title={`¿Restablecer la verificación de ${mfaFor ? (mfaFor.display_name || mfaFor.email) : ''}?`}
+        confirmLabel="Restablecer" busyLabel="Restableciendo…"
+        onConfirm={() => { if (mfaFor) resetMfa(mfaFor) }} onCancel={() => { if (!mfaBusy) setMfaFor(null) }}>
+        Úsalo si perdió o cambió de celular. Podrá entrar con su contraseña y volver a activar la verificación con su celular nuevo.
+      </ConfirmDialog>
       {toast}
       {upgrade.dialog}
     </>
