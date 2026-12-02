@@ -9,7 +9,7 @@
  * decide_quote de la base repiten estas reglas al enviar o decidir una
  * cotización; tests/followup-db.test.cjs revisa que coincidan.
  */
-import { EMAIL_RESULT_CHOICES, RESULT_RULES, addDays, isCallResult, isEffective, type CallResult, type CommercialStatus } from './commercial'
+import { LOST_STATUSES, RESULT_RULES, addDays, isCallResult, isEffective, resultChoicesFor, type CallResult, type CommercialStatus } from './commercial'
 
 /** Cómo está el seguimiento de un cliente (sus columnas en contacts). */
 export type FollowupState = {
@@ -29,11 +29,27 @@ export type HistoryActivity = {
   next_action: string | null; next_action_at: string | null; created_at: string
 }
 
-/** Estado al que pasa el cliente con ese resultado (null = se queda en el que tiene). */
+/** Qué tan lejos va el avance; No interesado y Número incorrecto quedan fuera del camino. */
+const RANK: Record<string, number> = { nuevo: 0, contactado: 1, interes: 1, cotizacion: 2, cliente: 3 }
+
+/**
+ * Avance al que llega el cliente con ese resultado (null = se queda en el que
+ * tiene). El avance solo sube: una plática no baja de Cotización (la cotización
+ * sigue abierta hasta que se vende o se pierde) y ni una plática ni otra
+ * cotización le quitan lo de Cliente. Solo No interesado y Número incorrecto
+ * lo bajan.
+ */
 function statusAfter(result: CallResult, current: string | null | undefined): CommercialStatus | null {
   const next = RESULT_RULES[result].status
-  // Una plática más no baja de Cotización: la cotización sigue abierta hasta que se vende o se pierde
-  return current === 'cotizacion' && next === 'contactado' ? null : next
+  if (!next || LOST_STATUSES.has(next)) return next
+  return RANK[next] > (RANK[current ?? ''] ?? -1) ? next : null
+}
+
+/** Lo que se dice cuando el resultado ya no lo sube (sigue en el avance que tenía). */
+function staysText(result: CallResult, current: string): string | null {
+  if (current === 'cotizacion' && result !== 'cotizacion') return 'Su cotización sigue abierta: se queda en Cotización · 75 % y en tus Oportunidades'
+  if (current === 'cliente') return result === 'venta' ? 'Sigue como Cliente. Te recordamos ofrecer recompra' : 'Sigue como Cliente'
+  return null
 }
 
 function outcomeText(result: CallResult): string {
@@ -70,15 +86,14 @@ export function previewStep(current: Current, result: CallResult, today: string)
   // Si no tenía fecha, se pide una: si no, el cliente se quedaría sin seguimiento
   const keepsNext = result === 'correo_incorrecto' && !!current.next_action_at
   const status = statusAfter(result, current.commercial_status)
-  const keepsQuote = rule.status !== status && current.commercial_status === 'cotizacion'
+  const stays = rule.status && !status ? staysText(result, current.commercial_status) : null
   return {
     status,
     needsDate: result !== 'numero_equivocado' && !keepsNext,
     suggestedAt: rule.days === null ? (rule.pickDate ? addDays(today, 1) : null) : addDays(today, rule.days),
     outcome: result === 'correo_incorrecto' && !keepsNext
       ? 'Corrige el correo en Contactos. Elige cuándo llamarle para que no se quede sin seguimiento'
-      : keepsQuote ? 'Su cotización sigue abierta: se queda en Cotización · 75 % y en tus Oportunidades'
-      : outcomeText(result),
+      : stays ?? outcomeText(result),
   }
 }
 
@@ -96,13 +111,12 @@ export function followupStep(current: Current, reg: Registration, today: string)
   }
   const result = reg.result
   if (!result || !isCallResult(result)) return { ok: false, error: 'Elige el resultado' }
-  // Los resultados de un correo solo valen para un correo, y un correo solo lleva los suyos
-  const emailResult = (EMAIL_RESULT_CHOICES as readonly string[]).includes(result)
-  const emailOnly = emailResult && result !== 'cotizacion' && result !== 'venta' && result !== 'no_interesado'
-  if (reg.kind === 'correo' ? !emailResult : emailOnly) return { ok: false, error: 'Ese resultado no corresponde al tipo de actividad' }
+  // Solo los que se ofrecen para ese tipo («Interés» y «Reprogramar» quedan en el historial)
+  if (!(resultChoicesFor(reg.kind) as readonly string[]).includes(result)) return { ok: false, error: 'Ese resultado no corresponde al tipo de actividad' }
 
   const preview = previewStep(current, result, today)
   if (preview.needsDate && !reg.nextAt) return { ok: false, error: 'Elige cuándo volver a contactar' }
+  if (preview.needsDate && reg.nextAt && reg.nextAt < today) return { ok: false, error: 'Elige hoy o una fecha posterior' }
   const keepsNext = !preview.needsDate && result === 'correo_incorrecto'
   return {
     ok: true,
@@ -119,7 +133,7 @@ const NEW_CONTACT: FollowupState = {
   last_activity_at: null, last_result: null, last_note: null, no_answer_streak: 0,
 }
 
-/** Una actividad ya registrada aplicada al cliente: lo mismo que hace la base al guardarla. */
+/** Una actividad ya registrada aplicada al cliente: el mismo paso que al registrarla. */
 function applyActivity(state: FollowupState, a: HistoryActivity): FollowupState {
   const s = { ...state }
   if (a.note?.trim()) s.last_note = a.note.trim()
@@ -128,7 +142,7 @@ function applyActivity(state: FollowupState, a: HistoryActivity): FollowupState 
   s.next_action_at = a.next_action_at
   s.last_activity_at = a.created_at
   if (a.result) s.last_result = a.result
-  const status = isCallResult(a.result) ? RESULT_RULES[a.result].status : null
+  const status = isCallResult(a.result) ? statusAfter(a.result, s.commercial_status) : null
   if (status) s.commercial_status = status
   s.no_answer_streak = a.result === 'no_contesta' ? s.no_answer_streak + 1
     : a.result === null || a.result === 'enviado' || a.result === 'correo_incorrecto' ? s.no_answer_streak : 0

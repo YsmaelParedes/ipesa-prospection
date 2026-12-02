@@ -40,9 +40,21 @@ test('una plática más no baja de Cotización; vender o perderla sí la mueve',
   assert.equal(previewStep(at('nuevo'), 'contactado', TODAY).status, 'contactado')
 })
 
-test('hoy: a un Cliente lo bajan una plática o una cotización', () => {
-  assert.equal(previewStep(at('cliente'), 'contactado', TODAY).status, 'contactado')
-  assert.equal(previewStep(at('cliente'), 'cotizacion', TODAY).status, 'cotizacion')
+test('el avance solo sube: ni una plática ni otra cotización le quitan lo de Cliente', () => {
+  const p = r => previewStep(at('cliente'), r, TODAY)
+  for (const r of ['contactado', 'respondio', 'interes', 'cotizacion', 'venta']) assert.equal(p(r).status, null, r)
+  assert.equal(p('contactado').outcome, 'Sigue como Cliente')
+  assert.equal(p('cotizacion').outcome, 'Sigue como Cliente')
+  assert.match(p('venta').outcome, /^Sigue como Cliente. Te recordamos ofrecer recompra/)
+  // Solo perderlo o un número incorrecto lo bajan
+  assert.equal(p('no_interesado').status, 'no_interesado')
+  assert.equal(p('numero_equivocado').status, 'depurar')
+  // Quien estaba fuera del camino vuelve a subir
+  assert.equal(previewStep(at('no_interesado'), 'contactado', TODAY).status, 'contactado')
+  assert.equal(previewStep(at('depurar'), 'cotizacion', TODAY).status, 'cotizacion')
+  // Otra cotización a quien ya está en Cotización: sigue ahí, con su texto de siempre
+  assert.equal(previewStep(at('cotizacion'), 'cotizacion', TODAY).status, null)
+  assert.match(previewStep(at('cotizacion'), 'cotizacion', TODAY).outcome, /Oportunidades/)
 })
 
 test('qué resultados piden fecha', () => {
@@ -76,9 +88,21 @@ test('registrar: revisa lo elegido y decide lo que se guarda', () => {
   assert.equal(step(at('nuevo'), { kind: 'correo', result: 'venta', nextAt: TODAY }).ok, true)
 })
 
-test('hoy: se aceptan fechas pasadas y resultados que ya no se ofrecen', () => {
-  assert.equal(followupStep(at('nuevo'), { kind: 'llamada', result: 'contactado', nextAt: '2026-10-01' }, TODAY).ok, true)
-  assert.equal(followupStep(at('nuevo'), { kind: 'llamada', result: 'interes', nextAt: TODAY }, TODAY).ok, true)
+test('no se registran fechas pasadas ni resultados que ya no se ofrecen', () => {
+  assert.deepEqual(followupStep(at('nuevo'), { kind: 'llamada', result: 'contactado', nextAt: '2026-10-22' }, TODAY),
+    { ok: false, error: 'Elige hoy o una fecha posterior' })
+  assert.equal(followupStep(at('nuevo'), { kind: 'llamada', result: 'contactado', nextAt: TODAY }, TODAY).ok, true)
+  // Sin fecha que elegir no hay nada que revisar
+  assert.equal(followupStep(at('nuevo'), { kind: 'llamada', result: 'numero_equivocado', nextAt: '2026-10-01' }, TODAY).ok, true)
+  for (const r of ['interes', 'reprogramar']) {
+    assert.deepEqual(followupStep(at('nuevo'), { kind: 'llamada', result: r, nextAt: TODAY }, TODAY),
+      { ok: false, error: 'Ese resultado no corresponde al tipo de actividad' })
+  }
+})
+
+test('registrar a un Cliente no lo baja ni le cambia la acción sugerida', () => {
+  assert.deepEqual(followupStep(at('cliente'), { kind: 'whatsapp', result: 'cotizacion', nextAt: '2026-10-25' }, TODAY),
+    { ok: true, step: { status: null, nextAction: 'Confirmar la cotización', nextAt: '2026-10-25' } })
 })
 
 test('estado del cliente a partir de su historial (para borrar actividades viejas)', () => {
@@ -101,8 +125,10 @@ test('estado del cliente a partir de su historial (para borrar actividades vieja
   assert.equal(s.last_note, 'Pidió catálogo')
   assert.equal(s.last_activity_at, '2026-11-22T10:00:00Z')
   assert.equal(s.next_action_at, '2026-11-25')
-  // Hoy, al repetir el historial una plática sí baja de Cotización
-  assert.equal(replayHistory([act('cotizacion'), act('contactado')]).commercial_status, 'contactado')
+  // Al repetir el historial vale el mismo paso: una plática no baja de Cotización ni de Cliente
+  assert.equal(replayHistory([act('cotizacion'), act('contactado')]).commercial_status, 'cotizacion')
+  assert.equal(replayHistory([act('venta'), act('contactado'), act('cotizacion')]).commercial_status, 'cliente')
+  assert.equal(replayHistory([act('venta'), act('no_interesado')]).commercial_status, 'no_interesado')
 })
 
 test('teléfono corregido: vuelve a la lista de hoy', () => {

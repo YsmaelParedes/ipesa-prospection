@@ -108,9 +108,9 @@ export function RegisterForm({ contact, today, kind, onKind, initialResult, init
     const value = amount.trim() ? Number(amount.replace(/[,$\s]/g, '')) : null
     if (value !== null && (!Number.isFinite(value) || value < 0)) { setError('El monto no es válido'); return }
     if (asksAmount && !value) { setError(result === 'venta' ? 'Escribe el monto de la venta' : 'Escribe el monto de la cotización'); return }
+    // Las mismas revisiones que hace el servidor, para avisar sin esperar
     const checked = followupStep(contact, { kind, result, note, nextAt: nextAt || null }, today)
     if (!checked.ok) { setError(checked.error); return }
-    const { step } = checked
     setSaving(true); setError('')
     try {
       const attach = result === 'cotizacion' ? file : null
@@ -124,9 +124,8 @@ export function RegisterForm({ contact, today, kind, onKind, initialResult, init
           note: note.trim() || null,
           quote_amount: result === 'cotizacion' ? value : null,
           sale_amount: result === 'venta' ? value : null,
-          next_action: step.nextAction,
-          next_action_at: step.nextAt,
-          status: step.status,
+          // El avance y la próxima acción los decide el servidor con el mismo paso
+          next_action_at: needsDate ? nextAt : null,
         }),
       })
       const d = await r.json().catch(() => ({}))

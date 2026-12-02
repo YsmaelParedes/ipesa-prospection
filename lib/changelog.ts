@@ -36,6 +36,16 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.84.1',
+    date: '1 de diciembre, 2026',
+    title: 'El avance de tus clientes ya no baja solo',
+    items: [
+      'Un Cliente sigue siendo Cliente aunque le vuelvas a llamar o le mandes otra cotización. Antes, registrar «Contactado» o «Cotización enviada» lo regresaba de avance. Solo «No interesado» y «Número incorrecto» lo mueven hacia atrás.',
+      'Al borrar la última actividad de un cliente, una plática ya no lo saca de Cotización: su cotización sigue abierta.',
+      'La fecha para volver a contactar siempre es hoy o después.',
+    ],
+  },
+  {
     version: '1.84.0',
     date: '1 de diciembre, 2026',
     title: 'Verificación en dos pasos',

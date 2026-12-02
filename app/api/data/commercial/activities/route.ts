@@ -3,7 +3,8 @@ import { storeDays } from '@/lib/storeActivity'
 import { getServerSupabase, getUserNameMap, requireStore } from '@/lib/supabase-server'
 import { isUUID, jsonError, parseFields, readJson, rpcUserError, serverError, type Schema } from '@/lib/validation'
 import { ACTIVITY_COLUMNS, COMMERCIAL_COLUMNS, activityClient, getVisibleContact, liveContactIds } from '@/lib/commercialServer'
-import { ACTIVITY_KINDS, COMMERCIAL_STATUSES, EMAIL_RESULT_CHOICES, RESULTS } from '@/lib/commercial'
+import { ACTIVITY_KINDS, RESULTS } from '@/lib/commercial'
+import { followupStep } from '@/lib/followup'
 import { addDaysIso, type SendVia } from '@/lib/quotes'
 import { clientFromContact, getQuoteSettings, storeToday } from '@/lib/quotesServer'
 import { insertUploadedQuote, removeQuoteFile, verifyQuoteFile, type QuoteFile } from '@/lib/quoteFilesServer'
@@ -103,15 +104,15 @@ const ACTIVITY_SCHEMA: Schema = {
   note:           { type: 'text', max: 2000, nullable: true, label: 'Nota' },
   quote_amount:   { type: 'number', min: 0, max: 1_000_000_000, nullable: true, label: 'Monto cotizado' },
   sale_amount:    { type: 'number', min: 0, max: 1_000_000_000, nullable: true, label: 'Monto vendido' },
-  next_action:    { type: 'text', max: 200, nullable: true, label: 'Próxima acción' },
+  // La fecha que eligió el vendedor; el avance y la próxima acción los decide el paso del seguimiento
   next_action_at: { type: 'date', nullable: true, label: 'Fecha de la próxima acción' },
-  status:         { type: 'enum', values: COMMERCIAL_STATUSES, nullable: true, label: 'Estado' },
 }
 
 /**
  * POST /api/data/commercial/activities — registra una llamada, WhatsApp,
  * visita, correo o nota y actualiza el contacto en la misma transacción. Quien
- * registra una llamada, WhatsApp o visita se queda con el contacto.
+ * registra una llamada, WhatsApp o visita se queda con el contacto. A qué
+ * avance llega y su próxima acción salen de lib/followup.ts, no del navegador.
  */
 export async function POST(req: NextRequest) {
   const ctx = await requireStore({ write: true })
@@ -122,12 +123,17 @@ export async function POST(req: NextRequest) {
   const parsed = parseFields(body, ACTIVITY_SCHEMA)
   if (!parsed.ok) return jsonError(parsed.error)
   const d = parsed.data
-  if (d.kind !== 'nota' && !d.result) return jsonError('Elige el resultado')
-  if (d.kind === 'nota' && !d.note) return jsonError('Escribe la nota')
-  // Los resultados de un correo solo valen para un correo, y un correo solo lleva los suyos
-  const emailResult = (EMAIL_RESULT_CHOICES as readonly unknown[]).includes(d.result)
-  const emailOnly = emailResult && d.result !== 'cotizacion' && d.result !== 'venta' && d.result !== 'no_interesado'
-  if (d.kind !== 'nota' && (d.kind === 'correo' ? !emailResult : emailOnly)) return jsonError('Ese resultado no corresponde al tipo de actividad')
+
+  const supabase = getServerSupabase()
+  const { data: current, error: readError } = await supabase.from('contacts').select('commercial_status, next_action, next_action_at')
+    .eq('id', d.contact_id).eq('store_id', ctx.storeId).maybeSingle()
+  if (readError) return serverError('POST /api/data/commercial/activities', readError, 'No se pudo leer el contacto')
+  if (!current) return jsonError('Contacto no encontrado', 404)
+  const checked = followupStep(current, {
+    kind: d.kind as string, result: d.result as string | null, note: d.note as string | null, nextAt: d.next_action_at as string | null,
+  }, storeDays(ctx).today)
+  if (!checked.ok) return jsonError(checked.error)
+  const { step } = checked
 
   // «Cotización enviada» con su PDF o foto: el archivo se revisa antes de registrar nada
   const rawFile = body.quote_file && typeof body.quote_file === 'object' ? body.quote_file as { path?: unknown; name?: unknown } : null
@@ -139,20 +145,12 @@ export async function POST(req: NextRequest) {
     quoteFile = checked.file
   }
 
-  const supabase = getServerSupabase()
-  // Una plática más no baja de Cotización (la cotización sigue abierta en Oportunidades)
-  let status = d.status ?? null
-  if (status === 'contactado') {
-    const { data: current } = await supabase.from('contacts').select('commercial_status')
-      .eq('id', d.contact_id).eq('store_id', ctx.storeId).maybeSingle()
-    if (current?.commercial_status === 'cotizacion') status = null
-  }
   const { data: activity, error } = await supabase.rpc('log_commercial_activity', {
     p_store: ctx.storeId, p_actor: ctx.uid, p_contact: d.contact_id,
     p_kind: d.kind, p_result: d.kind === 'nota' ? null : d.result, p_note: d.note ?? null,
     p_quote: d.quote_amount ?? null, p_sale: d.sale_amount ?? null,
-    p_next_action: d.next_action ?? null, p_next_at: d.next_action_at ?? null,
-    p_status: status, p_claim: true,
+    p_next_action: step.nextAction, p_next_at: step.nextAt,
+    p_status: step.status, p_claim: true,
   })
   if (error) {
     if (quoteFile) await removeQuoteFile(quoteFile.path)
