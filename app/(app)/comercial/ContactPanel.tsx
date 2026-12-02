@@ -7,6 +7,7 @@ import { useSession } from '@/lib/profile'
 import { useQueryEffect } from '@/lib/useCachedQuery'
 import { notifyDataChanged } from '@/lib/crmEvents'
 import type { CommercialEvent } from '@/lib/commercialChanges'
+import { mayEditFollowup } from '@/lib/followup'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FollowupDateDialog } from '@/components/FollowupDateDialog'
 import {
@@ -198,8 +199,8 @@ export function ContactPanel({ contactId, initial, today, variant, readonly, waM
   const addr = addressOf(contact)
   const mine = !!uid && contact.owner_id === uid
   const ownerLabel = !contact.owner_id ? 'Sin asignar' : mine ? 'Tuyo' : contact.owner_name ? `De ${contact.owner_name}` : null
-  // Cerrar el seguimiento: su responsable o un administrador (el servidor también lo revisa)
-  const canClose = isAdmin || !contact.owner_id || mine
+  // Cerrar el seguimiento o cambiarle la fecha: la misma regla que revisa el servidor
+  const canClose = mayEditFollowup({ uid, isAdmin }, contact.owner_id)
   // Actividades y cambios (fecha, montos, borrados) juntos, lo más nuevo arriba
   const lines = [
     ...(history ?? []).map(a => ({ at: a.created_at, act: a as Activity | undefined, ev: undefined as CommercialEvent | undefined })),

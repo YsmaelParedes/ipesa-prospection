@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSupabase, requireStore } from '@/lib/supabase-server'
 import { isUUID, jsonError, readJson, rpcUserError, serverError } from '@/lib/validation'
 import { COMMERCIAL_COLUMNS } from '@/lib/commercialServer'
-import { amountDetail, deletedDetail, stateFromHistory, type HistoryActivity } from '@/lib/commercialChanges'
+import { amountDetail, deletedDetail } from '@/lib/commercialChanges'
+import { replayHistory, type HistoryActivity } from '@/lib/followup'
 
 type Ctx = { params: Promise<{ id: string }> }
 type Row = HistoryActivity & {
@@ -80,7 +81,7 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
         .eq('store_id', ctx.storeId).eq('contact_id', a.contact_id).neq('id', a.id)
         .order('created_at', { ascending: true }).order('id', { ascending: true }).limit(2000)
       if (error) throw error
-      restore = stateFromHistory((rest ?? []) as HistoryActivity[])
+      restore = replayHistory((rest ?? []) as HistoryActivity[])
     }
 
     const { error } = await supabase.rpc('commercial_delete_last_activity', {

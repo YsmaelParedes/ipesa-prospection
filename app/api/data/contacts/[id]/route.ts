@@ -3,27 +3,17 @@ import { ensureZone } from '@/lib/zonesServer'
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSupabase, requireStore, type StoreContext } from '@/lib/supabase-server'
 import { storeDays } from '@/lib/storeActivity'
-import { isEffective } from '@/lib/commercial'
+import { afterPhoneFix } from '@/lib/followup'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 import { CONTACT_COLUMNS, duplicateContactMessage, linkWhatsAppMessages, parseContact } from '@/lib/contacts'
 
 type Ctx = { params: Promise<{ id: string }> }
 
-/**
- * Lo que cambia en el sistema comercial cuando a un contacto con «Número
- * incorrecto» le corrigen el teléfono: sale de ese estado y queda para
- * llamarle hoy (Contactado si ya hubo una conversación; si no, Prospecto).
- */
+/** Le corrigieron el teléfono a un contacto con «Número incorrecto»: cómo queda su seguimiento. */
 async function reopenAfterPhoneFix(ctx: StoreContext, contactId: string) {
   const { data } = await getServerSupabase().from('commercial_activities').select('result')
     .eq('store_id', ctx.storeId).eq('contact_id', contactId).not('result', 'is', null)
-  const talked = (data ?? []).some(a => isEffective(a.result as string))
-  return {
-    commercial_status: talked ? 'contactado' : 'nuevo',
-    next_action: 'Llamar al número corregido',
-    next_action_at: storeDays(ctx).today,
-    no_answer_streak: 0,
-  }
+  return afterPhoneFix((data ?? []).map(a => a.result as string | null), storeDays(ctx).today)
 }
 
 async function GETImpl(_req: NextRequest, { params }: Ctx) {

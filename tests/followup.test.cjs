@@ -1,0 +1,121 @@
+require('./register-typescript.cjs')
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const { previewStep, followupStep, replayHistory, afterPhoneFix, mayEditFollowup } = require('../lib/followup.ts')
+
+// El paso del seguimiento: qué le pasa a un cliente al registrar, al borrar una
+// actividad vieja y al corregirle el teléfono. Lo usan el formulario y el servidor.
+const TODAY = '2026-10-23'
+const at = (status, next_action = null, next_action_at = null) => ({ commercial_status: status, next_action, next_action_at })
+
+test('cada resultado sugiere su fecha', () => {
+  const p = r => previewStep(at('nuevo'), r, TODAY)
+  assert.equal(p('no_contesta').suggestedAt, '2026-10-24')
+  assert.equal(p('cotizacion').suggestedAt, '2026-10-25')
+  assert.equal(p('no_interesado').suggestedAt, '2027-01-21')
+  assert.equal(p('numero_equivocado').suggestedAt, null)
+  assert.equal(p('reprogramar').suggestedAt, '2026-10-24')
+  assert.equal(previewStep(at('nuevo'), 'enviado', '2026-11-07').suggestedAt, '2026-11-10')
+})
+
+test('cada resultado mueve al cliente y lo dice', () => {
+  const p = r => previewStep(at('nuevo'), r, TODAY)
+  assert.equal(p('cotizacion').status, 'cotizacion')
+  assert.equal(p('venta').status, 'cliente')
+  assert.equal(p('respondio').status, 'contactado')
+  assert.equal(p('no_contesta').status, null)
+  assert.equal(p('numero_equivocado').status, 'depurar')
+  assert.match(p('cotizacion').outcome, /75 %/)
+  assert.match(p('no_interesado').outcome, /90 días/)
+})
+
+test('una plática más no baja de Cotización; vender o perderla sí la mueve', () => {
+  const p = r => previewStep(at('cotizacion'), r, TODAY)
+  assert.equal(p('contactado').status, null)
+  assert.equal(p('respondio').status, null)
+  assert.match(p('contactado').outcome, /sigue abierta/)
+  assert.equal(p('venta').status, 'cliente')
+  assert.equal(p('no_interesado').status, 'no_interesado')
+  assert.equal(p('no_contesta').status, null)
+  assert.equal(previewStep(at('nuevo'), 'contactado', TODAY).status, 'contactado')
+})
+
+test('hoy: a un Cliente lo bajan una plática o una cotización', () => {
+  assert.equal(previewStep(at('cliente'), 'contactado', TODAY).status, 'contactado')
+  assert.equal(previewStep(at('cliente'), 'cotizacion', TODAY).status, 'cotizacion')
+})
+
+test('qué resultados piden fecha', () => {
+  assert.equal(previewStep(at('nuevo'), 'numero_equivocado', TODAY).needsDate, false)
+  assert.equal(previewStep(at('nuevo'), 'contactado', TODAY).needsDate, true)
+  // Un correo incorrecto conserva el seguimiento que tenía; sin seguimiento, pide fecha
+  const kept = previewStep(at('contactado', 'Llamar', '2026-10-30'), 'correo_incorrecto', TODAY)
+  assert.equal(kept.needsDate, false)
+  assert.equal(kept.status, null)
+  const none = previewStep(at('contactado'), 'correo_incorrecto', TODAY)
+  assert.equal(none.needsDate, true)
+  assert.match(none.outcome, /Elige cuándo llamarle/)
+})
+
+test('registrar: revisa lo elegido y decide lo que se guarda', () => {
+  const step = (current, reg) => followupStep(current, reg, TODAY)
+  assert.deepEqual(step(at('nuevo'), { kind: 'llamada', result: 'cotizacion', nextAt: '2026-10-25' }),
+    { ok: true, step: { status: 'cotizacion', nextAction: 'Confirmar la cotización', nextAt: '2026-10-25' } })
+  assert.deepEqual(step(at('nuevo'), { kind: 'llamada', result: 'numero_equivocado' }),
+    { ok: true, step: { status: 'depurar', nextAction: null, nextAt: null } })
+  assert.deepEqual(step(at('contactado', 'Llamar', '2026-10-30'), { kind: 'correo', result: 'correo_incorrecto' }),
+    { ok: true, step: { status: null, nextAction: 'Llamar', nextAt: '2026-10-30' } })
+  // Una nota no mueve el seguimiento y necesita texto
+  assert.deepEqual(step(at('nuevo'), { kind: 'nota', note: 'Pidió catálogo' }), { ok: true, step: { status: null, nextAction: null, nextAt: null } })
+  assert.deepEqual(step(at('nuevo'), { kind: 'nota', note: '  ' }), { ok: false, error: 'Escribe la nota' })
+  assert.deepEqual(step(at('nuevo'), { kind: 'llamada' }), { ok: false, error: 'Elige el resultado' })
+  assert.deepEqual(step(at('nuevo'), { kind: 'llamada', result: 'contactado' }), { ok: false, error: 'Elige cuándo volver a contactar' })
+  // Los resultados de un correo solo valen para un correo
+  assert.equal(step(at('nuevo'), { kind: 'llamada', result: 'enviado', nextAt: TODAY }).ok, false)
+  assert.equal(step(at('nuevo'), { kind: 'correo', result: 'contactado', nextAt: TODAY }).ok, false)
+  assert.equal(step(at('nuevo'), { kind: 'correo', result: 'venta', nextAt: TODAY }).ok, true)
+})
+
+test('hoy: se aceptan fechas pasadas y resultados que ya no se ofrecen', () => {
+  assert.equal(followupStep(at('nuevo'), { kind: 'llamada', result: 'contactado', nextAt: '2026-10-01' }, TODAY).ok, true)
+  assert.equal(followupStep(at('nuevo'), { kind: 'llamada', result: 'interes', nextAt: TODAY }, TODAY).ok, true)
+})
+
+test('estado del cliente a partir de su historial (para borrar actividades viejas)', () => {
+  // Sin actividades vuelve a Prospecto, sin seguimiento
+  assert.deepEqual(replayHistory([]), {
+    commercial_status: 'nuevo', next_action: null, next_action_at: null,
+    last_activity_at: null, last_result: null, last_note: null, no_answer_streak: 0,
+  })
+  const act = (result, extra = {}) => ({ kind: 'llamada', result, note: null, next_action: 'Volver a llamar', next_action_at: '2026-11-25', created_at: '2026-11-20T10:00:00Z', ...extra })
+  const s = replayHistory([
+    act('contactado', { next_action: 'Dar seguimiento', next_action_at: '2026-11-23', note: 'Le interesa' }),
+    act('no_contesta', { created_at: '2026-11-21T10:00:00Z' }),
+    act('no_contesta', { created_at: '2026-11-22T10:00:00Z' }),
+    { kind: 'nota', result: null, note: 'Pidió catálogo', next_action: null, next_action_at: null, created_at: '2026-11-22T12:00:00Z' },
+  ])
+  // «Sin contacto» no cambia el estado; la nota no cuenta como contacto pero sí es la última nota
+  assert.equal(s.commercial_status, 'contactado')
+  assert.equal(s.no_answer_streak, 2)
+  assert.equal(s.last_result, 'no_contesta')
+  assert.equal(s.last_note, 'Pidió catálogo')
+  assert.equal(s.last_activity_at, '2026-11-22T10:00:00Z')
+  assert.equal(s.next_action_at, '2026-11-25')
+  // Hoy, al repetir el historial una plática sí baja de Cotización
+  assert.equal(replayHistory([act('cotizacion'), act('contactado')]).commercial_status, 'contactado')
+})
+
+test('teléfono corregido: vuelve a la lista de hoy', () => {
+  assert.deepEqual(afterPhoneFix(['no_contesta', 'contactado', null], '2026-11-30'),
+    { commercial_status: 'contactado', next_action: 'Llamar al número corregido', next_action_at: '2026-11-30', no_answer_streak: 0 })
+  assert.equal(afterPhoneFix(['no_contesta', 'numero_equivocado'], '2026-11-30').commercial_status, 'nuevo')
+  assert.equal(afterPhoneFix([], '2026-11-30').commercial_status, 'nuevo')
+})
+
+test('quién puede cambiar el seguimiento', () => {
+  assert.equal(mayEditFollowup({ uid: 'ana', isAdmin: false }, 'ana'), true)
+  assert.equal(mayEditFollowup({ uid: 'ana', isAdmin: false }, 'luis'), false)
+  assert.equal(mayEditFollowup({ uid: 'ana', isAdmin: false }, null), true)
+  assert.equal(mayEditFollowup({ uid: 'ana', isAdmin: true }, 'luis'), true)
+  assert.equal(mayEditFollowup({ uid: null, isAdmin: false }, 'luis'), false)
+})

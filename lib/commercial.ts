@@ -113,45 +113,7 @@ export function addDays(isoDate: string, days: number): string {
   return d.toISOString().slice(0, 10)
 }
 
-/**
- * Estado al que pasa el contacto al registrar un resultado (null = no cambia).
- * Una plática más no baja de Cotización: la cotización sigue abierta (en
- * Oportunidades) hasta que se vende o se pierde.
- */
-export function statusAfter(result: CallResult, current: string | null | undefined): CommercialStatus | null {
-  const next = RESULT_RULES[result].status
-  return current === 'cotizacion' && next === 'contactado' ? null : next
-}
-
-/** Lo que sugiere el resultado: estado, próxima acción y su fecha (el vendedor puede cambiarlas). */
-export function suggestNext(result: CallResult, today: string) {
-  const rule = RESULT_RULES[result]
-  return {
-    status: rule.status,
-    nextAction: rule.action,
-    nextAt: rule.days === null ? (rule.pickDate ? addDays(today, 1) : null) : addDays(today, rule.days),
-  }
-}
-
-/**
- * Qué va a pasar al guardar, en palabras del vendedor. `opportunities`: la
- * tienda tiene la pestaña Oportunidades (hoy todos los planes).
- */
-export function outcomeText(result: CallResult, { opportunities = true }: { opportunities?: boolean } = {}): string {
-  switch (result) {
-    case 'no_contesta':       return 'Vuelve a aparecer en tu lista en la fecha que elijas'
-    case 'contactado':        return 'Pasa a Contactado · 50 %'
-    case 'interes':           return 'Pasa a Contactado · 50 %'
-    case 'cotizacion':        return opportunities ? 'Pasa a Cotización · 75 % y aparece en tus Oportunidades' : 'Pasa a Cotización · 75 %'
-    case 'venta':             return 'Pasa a Cliente. Te recordamos ofrecer recompra'
-    case 'reprogramar':       return 'Vuelve en la fecha que elijas'
-    case 'no_interesado':     return 'Sale de tu lista y vuelve en 90 días'
-    case 'numero_equivocado': return 'Sale de la lista para corregir el número'
-    case 'enviado':           return 'Vuelve a tu lista para ver si respondió'
-    case 'respondio':         return 'Pasa a Contactado · 50 %'
-    case 'correo_incorrecto': return 'Corrige el correo en Contactos. Su próxima acción no cambia'
-  }
-}
+// Qué le pasa al cliente con cada resultado (estado, próxima acción, borrar, teléfono corregido): lib/followup.ts
 
 export type CommercialContact = {
   id: string; name: string; phone: string | null; email: string | null; company: string | null

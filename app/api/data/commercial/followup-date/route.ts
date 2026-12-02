@@ -4,6 +4,7 @@ import { isUUID, jsonError, readJson, rpcUserError, serverError } from '@/lib/va
 import { COMMERCIAL_COLUMNS } from '@/lib/commercialServer'
 import { storeDays } from '@/lib/storeActivity'
 import { followupDetail } from '@/lib/commercialChanges'
+import { mayEditFollowup } from '@/lib/followup'
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest) {
     .select('id, owner_id, next_action, next_action_at').eq('id', contactId).eq('store_id', ctx.storeId).maybeSingle()
   if (findError) return serverError('POST /api/data/commercial/followup-date', findError, 'No se pudo leer el contacto')
   if (!contact) return jsonError('Contacto no encontrado', 404)
-  if (!ctx.isAdmin && contact.owner_id && contact.owner_id !== ctx.uid) {
+  if (!mayEditFollowup(ctx, contact.owner_id)) {
     return jsonError('Este contacto lo trabaja otra persona del equipo', 403)
   }
 

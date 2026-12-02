@@ -4,10 +4,8 @@ import { useRef, useState } from 'react'
 import { apiFetch } from '@/lib/apiClient'
 import { QUOTE_FILE_ACCEPT, quoteFileProblem } from '@/lib/quoteFiles'
 import { uploadQuoteFile } from '@/lib/quoteUpload'
-import {
-  RESULT_RULES, addDays, outcomeText, resultChoicesFor, statusAfter, suggestNext,
-  type CommercialContact, type ResultChoice,
-} from '@/lib/commercial'
+import { RESULT_RULES, addDays, resultChoicesFor, type CommercialContact, type ResultChoice } from '@/lib/commercial'
+import { followupStep, previewStep } from '@/lib/followup'
 import { fmtDay } from './ui'
 import s from './comercial.module.css'
 import {
@@ -37,8 +35,7 @@ function ResultIcon({ result }: { result: ResultChoice }) {
 }
 
 /** Fecha sugerida y atajos: "En 2 días · sáb 25", "Mañana", "En 1 semana". */
-function dateChoices(result: ResultChoice, today: string): { value: string; label: string }[] {
-  const suggested = suggestNext(result, today).nextAt
+function dateChoices(suggested: string | null, result: ResultChoice, today: string): { value: string; label: string }[] {
   const out: { value: string; label: string }[] = []
   const add = (value: string, label: string) => { if (!out.some(o => o.value === value)) out.push({ value, label }) }
   if (suggested) {
@@ -78,7 +75,7 @@ export function RegisterForm({ contact, today, kind, onKind, initialResult, init
   const result = picked && choicesForKind.includes(picked) ? picked : null
   const [amount, setAmount] = useState(initialAmount && initialAmount > 0 ? String(initialAmount) : '')
   const [note, setNote] = useState('')
-  const [nextAt, setNextAt] = useState(initialResult ? suggestNext(initialResult, today).nextAt ?? '' : '')
+  const [nextAt, setNextAt] = useState(initialResult ? previewStep(contact, initialResult, today).suggestedAt ?? '' : '')
   const [picking, setPicking] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -86,16 +83,11 @@ export function RegisterForm({ contact, today, kind, onKind, initialResult, init
   const [file, setFile] = useState<File | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const noteRef = useRef<HTMLTextAreaElement>(null)
-  const rule = result ? RESULT_RULES[result] : null
   const asksAmount = result === 'cotizacion' || result === 'venta'
-  const choices = result ? dateChoices(result, today) : []
-  // Un correo incorrecto no cambia el seguimiento (el teléfono puede servir).
-  // Si no tenía fecha, se pide una: si no, el cliente se quedaría sin seguimiento
-  const keepsNext = result === 'correo_incorrecto' && !!contact.next_action_at
-  const needsDate = !!result && result !== 'numero_equivocado' && !keepsNext
-  // Con una cotización abierta, «Contactado» no la baja: sigue en Oportunidades
-  const status = result ? statusAfter(result, contact.commercial_status) : null
-  const keepsQuote = !!rule && rule.status !== status && contact.commercial_status === 'cotizacion'
+  // Qué le pasa al cliente con ese resultado: lo mismo que decide el servidor
+  const preview = result ? previewStep(contact, result, today) : null
+  const needsDate = !!preview?.needsDate
+  const choices = result && preview ? dateChoices(preview.suggestedAt, result, today) : []
 
   function chooseKind(k: Kind) {
     onKind(k)
@@ -104,7 +96,7 @@ export function RegisterForm({ contact, today, kind, onKind, initialResult, init
 
   function pick(r: ResultChoice) {
     setPicked(r)
-    setNextAt(suggestNext(r, today).nextAt ?? '')
+    setNextAt(previewStep(contact, r, today).suggestedAt ?? '')
     setPicking(false)
     setError('')
     if (r !== 'cotizacion' && r !== 'venta') setAmount('')
@@ -116,7 +108,9 @@ export function RegisterForm({ contact, today, kind, onKind, initialResult, init
     const value = amount.trim() ? Number(amount.replace(/[,$\s]/g, '')) : null
     if (value !== null && (!Number.isFinite(value) || value < 0)) { setError('El monto no es válido'); return }
     if (asksAmount && !value) { setError(result === 'venta' ? 'Escribe el monto de la venta' : 'Escribe el monto de la cotización'); return }
-    if (needsDate && !nextAt) { setError('Elige cuándo volver a contactar'); return }
+    const checked = followupStep(contact, { kind, result, note, nextAt: nextAt || null }, today)
+    if (!checked.ok) { setError(checked.error); return }
+    const { step } = checked
     setSaving(true); setError('')
     try {
       const attach = result === 'cotizacion' ? file : null
@@ -130,9 +124,9 @@ export function RegisterForm({ contact, today, kind, onKind, initialResult, init
           note: note.trim() || null,
           quote_amount: result === 'cotizacion' ? value : null,
           sale_amount: result === 'venta' ? value : null,
-          next_action: needsDate ? rule?.action ?? 'Dar seguimiento' : keepsNext ? contact.next_action : null,
-          next_action_at: needsDate ? nextAt : keepsNext ? contact.next_action_at : null,
-          status,
+          next_action: step.nextAction,
+          next_action_at: step.nextAt,
+          status: step.status,
         }),
       })
       const d = await r.json().catch(() => ({}))
@@ -234,10 +228,7 @@ export function RegisterForm({ contact, today, kind, onKind, initialResult, init
         {saving ? 'Guardando…' : nextName ? <>Guardar y seguir con {nextName}<ArrowRight size={16} aria-hidden="true" /></> : 'Guardar'}
       </button>
       <div className={s.saveSub} aria-live="polite">
-        {!result ? 'Elige el resultado para ver qué pasa con este cliente'
-          : result === 'correo_incorrecto' && !keepsNext ? 'Corrige el correo en Contactos. Elige cuándo llamarle para que no se quede sin seguimiento'
-          : keepsQuote ? 'Su cotización sigue abierta: se queda en Cotización · 75 % y en tus Oportunidades'
-          : outcomeText(result)}
+        {preview ? preview.outcome : 'Elige el resultado para ver qué pasa con este cliente'}
       </div>
     </div>
   )

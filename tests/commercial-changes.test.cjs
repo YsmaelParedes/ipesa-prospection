@@ -1,7 +1,7 @@
 require('./register-typescript.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { dayShort, followupDetail, amountDetail, deletedDetail, stateFromHistory } = require('../lib/commercialChanges.ts')
+const { dayShort, followupDetail, amountDetail, deletedDetail } = require('../lib/commercialChanges.ts')
 const { zoneKey } = require('../lib/zonesServer.ts')
 
 test('fechas cortas para el historial', () => {
@@ -30,28 +30,6 @@ test('corregir un monto y borrar una actividad', () => {
     'Borró «WhatsApp · Cotización enviada · $32,500» del 20 nov')
   assert.equal(deletedDetail({ kind: 'nota', result: null, quote_amount: null, sale_amount: null, created_at: '2026-11-20T21:25:00Z' }),
     'Borró «Nota» del 20 nov')
-})
-
-test('estado del cliente a partir de su historial (para borrar actividades viejas)', () => {
-  // Sin actividades vuelve a Prospecto, sin seguimiento
-  assert.deepEqual(stateFromHistory([]), {
-    commercial_status: 'nuevo', next_action: null, next_action_at: null,
-    last_activity_at: null, last_result: null, last_note: null, no_answer_streak: 0,
-  })
-  const act = (result, extra = {}) => ({ kind: 'llamada', result, note: null, next_action: 'Volver a llamar', next_action_at: '2026-11-25', created_at: '2026-11-20T10:00:00Z', ...extra })
-  const s = stateFromHistory([
-    act('contactado', { next_action: 'Dar seguimiento', next_action_at: '2026-11-23', note: 'Le interesa' }),
-    act('no_contesta', { created_at: '2026-11-21T10:00:00Z' }),
-    act('no_contesta', { created_at: '2026-11-22T10:00:00Z' }),
-    { kind: 'nota', result: null, note: 'Pidió catálogo', next_action: null, next_action_at: null, created_at: '2026-11-22T12:00:00Z' },
-  ])
-  // «Sin contacto» no cambia el estado; la nota no cuenta como contacto pero sí es la última nota
-  assert.equal(s.commercial_status, 'contactado')
-  assert.equal(s.no_answer_streak, 2)
-  assert.equal(s.last_result, 'no_contesta')
-  assert.equal(s.last_note, 'Pidió catálogo')
-  assert.equal(s.last_activity_at, '2026-11-22T10:00:00Z')
-  assert.equal(s.next_action_at, '2026-11-25')
 })
 
 test('zonas iguales aunque cambien mayúsculas, acentos o espacios', () => {

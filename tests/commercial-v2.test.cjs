@@ -12,19 +12,10 @@ test('un solo avance: Prospecto → Contactado → Cotización → Cliente', () 
   assert.equal(c.STAGE_PROBABILITY.cotizacion, 0.75)
 })
 
-test('los 6 resultados con su fecha sugerida y su avance', () => {
+test('los 6 resultados y sus nombres (qué le pasa al cliente: followup.test.cjs)', () => {
   assert.deepEqual([...c.RESULT_CHOICES], ['no_contesta', 'contactado', 'cotizacion', 'venta', 'no_interesado', 'numero_equivocado'])
-  const today = '2026-10-23'
-  assert.deepEqual(c.suggestNext('no_contesta', today), { status: null, nextAction: 'Volver a llamar', nextAt: '2026-10-24' })
-  assert.equal(c.suggestNext('cotizacion', today).nextAt, '2026-10-25')
-  assert.equal(c.suggestNext('cotizacion', today).status, 'cotizacion')
-  assert.equal(c.suggestNext('venta', today).status, 'cliente')
-  assert.equal(c.suggestNext('no_interesado', today).nextAt, '2027-01-21')
-  assert.equal(c.suggestNext('numero_equivocado', today).nextAt, null)
   assert.equal(c.RESULT_RULES.no_contesta.label, 'Sin contacto')
   assert.equal(c.RESULT_RULES.numero_equivocado.label, 'Número incorrecto')
-  assert.match(c.outcomeText('cotizacion'), /75 %/)
-  assert.match(c.outcomeText('no_interesado'), /90 días/)
 })
 
 test('contacto efectivo y conteos del día', () => {
@@ -45,10 +36,6 @@ test('correo: sus resultados, contacto efectivo y conteo aparte', () => {
   assert.equal(c.isEffective('enviado'), false)
   assert.equal(c.isEffective('correo_incorrecto'), false)
   assert.equal(c.isEffective('respondio'), true)
-  // Un correo incorrecto no marca el teléfono ni cambia el seguimiento
-  assert.equal(c.RESULT_RULES.correo_incorrecto.status, null)
-  assert.equal(c.suggestNext('enviado', '2026-11-07').nextAt, '2026-11-10')
-  assert.equal(c.suggestNext('respondio', '2026-11-07').status, 'contactado')
   const counts = c.countActivities([
     { kind: 'correo', result: 'enviado', is_followup: false, quote_amount: null, sale_amount: null },
     { kind: 'correo', result: 'respondio', is_followup: true, quote_amount: null, sale_amount: null },
@@ -109,12 +96,6 @@ test('acumulado: los días hábiles son de lunes a sábado', () => {
   assert.equal(c.addMonths('2026-03-31', -1), '2026-02-28')
 })
 
-test('una plática más no baja de Cotización; vender o perderla sí la mueve', () => {
-  assert.equal(c.statusAfter('contactado', 'cotizacion'), null)
-  assert.equal(c.statusAfter('respondio', 'cotizacion'), null)
-  assert.equal(c.statusAfter('contactado', 'nuevo'), 'contactado')
-  assert.equal(c.statusAfter('venta', 'cotizacion'), 'cliente')
-  assert.equal(c.statusAfter('no_interesado', 'cotizacion'), 'no_interesado')
-  assert.equal(c.statusAfter('no_contesta', 'cotizacion'), null)
+test('perdidos: No interesado y Número incorrecto', () => {
   assert.ok(c.LOST_STATUSES.has('no_interesado') && !c.LOST_STATUSES.has('contactado'))
 })

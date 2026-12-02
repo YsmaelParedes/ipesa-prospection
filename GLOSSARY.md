@@ -16,6 +16,28 @@ _Avoid_: cliente, lead, prospecto (como nombre de la entidad)
 El tipo de contacto (pintor, ferretería, hotel…) con el que la tienda agrupa a su base.
 _Avoid_: categoría, giro
 
+## Sistema Comercial
+
+**Avance**:
+Dónde va un contacto con la tienda: Prospecto, Contactado, Cotización o Cliente, o fuera del camino como No interesado o Número incorrecto. Solo sube: una plática o una cotización nunca bajan a un Cliente ni a quien tiene una cotización abierta; solo No interesado y Número incorrecto lo mueven hacia atrás.
+_Avoid_: etapa, estado comercial, pipeline, embudo
+
+**Resultado**:
+Cómo le fue al vendedor en una actividad (Sin contacto, Contactado, Cotización enviada, Venta, No interesado, Número incorrecto; en un correo, Enviado, Respondió o Correo incorrecto).
+_Avoid_: respuesta, desenlace
+
+**Seguimiento**:
+La próxima acción con un contacto y su fecha; es lo que lo pone en la lista de Hoy.
+_Avoid_: recordatorio (los recordatorios son aparte), tarea, pendiente
+
+**Paso del seguimiento**:
+Lo que le pasa a un contacto al registrar un resultado: a qué avance llega, cuál es su siguiente acción y cuándo. Borrar una actividad deshace su paso.
+_Avoid_: transición, flujo
+
+**Responsable**:
+La persona del equipo que trabaja a un contacto; solo ella o un administrador cambia su seguimiento, y uno sin responsable lo puede tomar cualquiera.
+_Avoid_: dueño, asignado, vendedor (como dueño del contacto)
+
 ## WhatsApp
 
 **Salida de WhatsApp**:

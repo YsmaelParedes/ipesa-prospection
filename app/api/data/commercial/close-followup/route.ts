@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSupabase, requireStore } from '@/lib/supabase-server'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 import { COMMERCIAL_COLUMNS, getVisibleContact } from '@/lib/commercialServer'
+import { mayEditFollowup } from '@/lib/followup'
 
 /**
  * POST /api/data/commercial/close-followup { contact_id }
@@ -18,8 +19,7 @@ export async function POST(req: NextRequest) {
   if (!isUUID(contactId)) return jsonError('Contacto inválido')
   const contact = await getVisibleContact(ctx, contactId)
   if (!contact) return jsonError('Contacto no encontrado', 404)
-  // Solo su responsable (o un administrador) cierra su seguimiento; uno sin asignar, cualquiera
-  if (!ctx.isAdmin && contact.owner_id && contact.owner_id !== ctx.uid) {
+  if (!mayEditFollowup(ctx, contact.owner_id)) {
     return jsonError('Este contacto lo trabaja otra persona del equipo', 403)
   }
 
