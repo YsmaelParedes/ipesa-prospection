@@ -152,6 +152,8 @@ export async function openStripeCheckout(ctx: StoreContext, plan: PaidPlanId, or
       billing_address_collection: 'auto', phone_number_collection: { enabled: false },
       automatic_tax: { enabled: true }, allow_promotion_codes: false,
       payment_method_collection: 'always', submit_type: 'auto',
+      // Siempre en español (dice «IVA», no «VAT»), igual que el portal de facturación.
+      locale: 'es-419',
       // El pago se abre desde la app web (antes decía mobile_app, de la plantilla de Stripe).
       // integration_identifier solo agrupa las sesiones en los reportes de Stripe.
       integration_identifier: 'hosted_mobile_app_0002', origin_context: 'web',

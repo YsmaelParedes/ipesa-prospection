@@ -36,6 +36,14 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.84.2',
+    date: '2 de diciembre, 2026',
+    title: 'La página de pago, siempre en español',
+    items: [
+      'Al contratar o cambiar de plan, la página de pago se muestra en español aunque tu navegador esté en otro idioma. El impuesto aparece como «IVA» y ya viene incluido en el precio.',
+    ],
+  },
+  {
     version: '1.84.1',
     date: '1 de diciembre, 2026',
     title: 'El avance de tus clientes ya no baja solo',
