@@ -1,27 +1,21 @@
 /**
- * Fórmulas mientras carga: los renglones de color de app/(app)/formulas/page.tsx
- * (muestra, código, nombre y base) y la página completa.
+ * Fórmulas mientras carga: las tarjetas del abanico de app/(app)/formulas/page.tsx
+ * (código de la tarjeta y su tira de tonos) y la página completa.
  */
 import { Search } from 'lucide-react'
-import { Loading, SkCircle, SkText, skRows, skWidth } from '@/components/Skeleton'
+import { Loading, Sk, SkText, skRows } from '@/components/Skeleton'
 
-const ROW: React.CSSProperties = {
-  padding: '10px 12px', borderRadius: 6, border: '1px solid var(--line)', background: 'var(--card)',
-  display: 'flex', alignItems: 'center', gap: 8,
-}
-
-/** Colores de la lista (izquierda). */
-export function FormulaRowsSkeleton({ rows = 9 }: { rows?: number }) {
+/** Tarjetas del abanico (izquierda). */
+export function FormulaCardsSkeleton({ cards = 4 }: { cards?: number }) {
   return (
-    <Loading label="Cargando colores…" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      {skRows(rows, i => (
-        <div key={i} style={ROW}>
-          <SkCircle size={22} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 13.5 }}><SkText w={skWidth(i, 0.4)} /></div>
-            <div style={{ fontSize: 12 }}><SkText w={skWidth(i + 3, 0.7)} /></div>
+    <Loading label="Cargando colores…" className="formulas-cards-sk">
+      {skRows(cards, i => (
+        <div key={i} className="formulas-family">
+          <div className="formulas-family-head">
+            <h3 style={{ width: 64 }}><SkText w="100%" /></h3>
+            <span style={{ width: 52 }}><SkText w="100%" /></span>
           </div>
-          <span style={{ fontSize: 11 }}><SkText w={44} /></span>
+          <Sk h="var(--formulas-chip-h)" r={8} />
         </div>
       ))}
     </Loading>
@@ -34,24 +28,25 @@ export function FormulasPageSkeleton() {
     <>
       <div className="section-head">
         <h2>Fórmulas</h2>
-        <SkText w={220} inline />
+      </div>
+      <div className="formulas-toolbar">
+        <div className="formulas-catalog"><Sk h={44} r={6} /></div>
+        <div className="formulas-search">
+          <Search size={18} strokeWidth={2} aria-hidden="true" style={{ color: 'var(--muted)', flexShrink: 0 }} />
+          <input placeholder="Código, tarjeta o nombre, ej. N185" aria-label="Buscar color" disabled />
+        </div>
+        <span className="formulas-meta"><SkText w={96} inline /></span>
       </div>
       <div className="formulas-grid">
-        <div className="panel formulas-list" style={{ padding: 16 }}>
-          <div className="formulas-search" style={{ marginBottom: 12 }}>
-            <Search size={16} style={{ color: 'var(--muted)', flexShrink: 0 }} />
-            <input placeholder="Buscar por nombre o código (ej. AB238-1, 001-1, Red Planet)…" aria-label="Buscar color" disabled />
-          </div>
-          <div style={{ fontSize: 11.5, marginBottom: 8 }}><SkText w={120} /></div>
-          <FormulaRowsSkeleton />
-        </div>
-        <div className="panel formulas-detail-panel-empty" style={{ padding: 20, minHeight: 400 }}>
-          <div className="formulas-detail-empty" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 360, color: 'var(--muted)', fontSize: 13.5, textAlign: 'center' }}>
-            Selecciona un color de la lista para ver su fórmula convertida a mL.
-          </div>
+        <section className="formulas-cards" aria-label="Tarjetas del abanico">
+          <FormulaCardsSkeleton />
+        </section>
+        <div className="formulas-side is-empty">
+          <aside className="panel formulas-detail" aria-label="Fórmula del color">
+            <div className="formulas-detail-empty">Elige un tono de una tarjeta para ver su fórmula en mL.</div>
+          </aside>
         </div>
       </div>
     </>
   )
 }
-

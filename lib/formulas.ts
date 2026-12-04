@@ -70,15 +70,54 @@ export function normalize(s: string): string {
   return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()
 }
 
-export function searchColors(colors: FormulaColor[], query: string, limit = 60): FormulaColor[] {
+/** Tarjeta del abanico de un color: "N185-5" → "N185", "001-3" → "001". */
+export function familyCode(colorCode: string): string {
+  const i = colorCode.lastIndexOf('-')
+  return i > 0 ? colorCode.slice(0, i) : colorCode
+}
+
+type Family = { code: string; colors: FormulaColor[] }
+
+const familiesCache = new Map<string, Family[]>()
+
+/** Las tarjetas del catálogo en el orden del PDF (los tonos de una tarjeta vienen juntos). */
+function familiesOf(catalog: FormulaCatalog): Family[] {
+  const cached = familiesCache.get(catalog.id)
+  if (cached) return cached
+  const families: Family[] = []
+  const byCode = new Map<string, Family>()
+  for (const color of catalog.colors) {
+    const code = familyCode(color.code)
+    let family = byCode.get(code)
+    if (!family) {
+      family = { code, colors: [] }
+      byCode.set(code, family)
+      families.push(family)
+    }
+    family.colors.push(color)
+  }
+  familiesCache.set(catalog.id, families)
+  return families
+}
+
+export type FamilyMatch = { code: string; colors: (FormulaColor & { match: boolean })[] }
+
+/**
+ * Tarjetas con al menos un tono que coincide con la búsqueda, cada una completa:
+ * `match` dice qué tonos coinciden (la pantalla deja tenues los demás).
+ * `total` cuenta todas las tarjetas que coinciden, aunque solo vengan `limit`.
+ */
+export function searchFamilies(catalog: FormulaCatalog, query: string, limit = 12): { total: number; families: FamilyMatch[] } {
   const q = normalize(query)
-  if (!q) return colors.slice(0, limit)
-  const out: FormulaColor[] = []
-  for (const c of colors) {
-    if (normalize(`${c.code} ${c.name}`).includes(q)) {
-      out.push(c)
-      if (out.length >= limit) break
+  const families: FamilyMatch[] = []
+  let total = 0
+  for (const family of familiesOf(catalog)) {
+    const matches = family.colors.map(c => !q || normalize(`${c.code} ${c.name}`).includes(q))
+    if (!matches.includes(true)) continue
+    total++
+    if (families.length < limit) {
+      families.push({ code: family.code, colors: family.colors.map((c, i) => ({ ...c, match: matches[i] })) })
     }
   }
-  return out
+  return { total, families }
 }

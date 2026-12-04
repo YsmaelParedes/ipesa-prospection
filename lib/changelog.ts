@@ -36,12 +36,24 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.87.0',
+    date: '3 de diciembre, 2026',
+    title: 'Fórmulas como en el abanico',
+    module: 'formulas',
+    items: [
+      'Los colores se ven por tarjetas, como en el abanico: cada tarjeta (por ejemplo N185) muestra sus tonos juntos, del más claro al más oscuro. Toca un tono para ver su fórmula.',
+      'Al buscar aparecen las tarjetas que tienen ese color, y los demás tonos de la tarjeta se ven más tenues para que no pierdas la referencia.',
+      'La ficha del color muestra la base en grande, cuánto pesa cada colorante en la fórmula y un botón para copiar la fórmula y mandarla por WhatsApp o pegarla donde la necesites.',
+      'El catálogo se elige en un solo selector arriba, junto al buscador.',
+    ],
+  },
+  {
     version: '1.86.0',
     date: '3 de diciembre, 2026',
     title: 'Fórmulas de Vini+ con el abanico INFINITE 2000',
     module: 'formulas',
     items: [
-      'En Fórmulas hay un catálogo nuevo: Vini+ con los 1,278 colores del abanico INFINITE 2000, cada uno con su muestra de color. Cámbiate de catálogo con las pestañas de arriba.',
+      'En Fórmulas hay un catálogo nuevo: Vini+ con los 1,278 colores del abanico INFINITE 2000, cada uno con su muestra de color. Cámbiate de catálogo con el selector de arriba.',
     ],
   },
   {
