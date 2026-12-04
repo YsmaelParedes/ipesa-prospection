@@ -1,0 +1,113 @@
+/* Primeros pasos: abajo a la derecha (computadora); en el celular, arriba de la
+   barra de abajo y, abierto, una hoja que sube desde abajo. */
+
+.panel {
+  position: fixed; right: 28px; bottom: 28px; z-index: 26;
+  width: 344px; max-height: calc(100vh - 120px); overflow-y: auto;
+  background: var(--card); border: 1px solid var(--line-strong); border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  animation: rise .2s cubic-bezier(.2, .8, .2, 1);
+}
+.panel::before { content: ""; display: block; height: 3px; background: var(--spectrum); }
+
+.head { padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--line); }
+.headRow { display: flex; align-items: center; gap: 10px; }
+.headText { flex: 1; min-width: 0; }
+.headText h2 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
+.headText p { margin: 1px 0 0; font-size: 12.5px; color: var(--muted); }
+.minBtn {
+  width: 32px; height: 32px; padding: 0; flex-shrink: 0; border-radius: 6px;
+  border: 1px solid var(--line-strong); background: var(--card); color: var(--ink-2);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.minBtn:hover { background: var(--paper); }
+
+.bar { height: 6px; border-radius: 3px; background: var(--paper-2); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 3px; background: var(--brand); transition: width .3s ease; }
+
+.list { list-style: none; margin: 0; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 2px; }
+.row { display: flex; align-items: center; gap: 10px; padding: 8px; }
+.num {
+  width: 24px; height: 24px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%;
+  border: 1.5px solid var(--line-strong); color: var(--muted);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 12px; font-weight: 800;
+}
+.numDone { border: none; background: var(--success-fill); color: #fff; }
+.numCurrent { border: none; background: var(--brand); color: #fff; }
+.title { font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.titleDone { font-size: 13.5px; font-weight: 600; color: var(--muted); text-decoration: line-through; }
+
+.current { display: flex; gap: 10px; padding: 10px 8px 12px; border-radius: 8px; background: var(--brand-softer); border: 1px solid var(--brand-soft); }
+.currentBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.currentBody strong { font-size: 13.5px; font-weight: 800; line-height: 24px; color: var(--ink); }
+.currentBody > span { font-size: 12.5px; line-height: 1.45; color: var(--ink-3); }
+.currentActions { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.currentActions small { font-size: 12px; color: var(--muted); }
+.go {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 8px;
+  background: var(--inv); color: var(--on-inv); font-size: 13px; font-weight: 700; text-decoration: none;
+  transition: background .15s;
+}
+.go:hover { background: var(--inv-hover); color: var(--on-inv); }
+
+/* Minimizado */
+.mini {
+  position: fixed; right: 28px; bottom: 28px; z-index: 26;
+  display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px 0 10px;
+  border-radius: 8px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink);
+  box-shadow: var(--shadow-lg); cursor: pointer; text-align: left;
+  animation: rise .2s cubic-bezier(.2, .8, .2, 1);
+}
+.mini:hover { border-color: var(--brand); }
+.ring { width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.ring span {
+  width: 22px; height: 22px; border-radius: 50%; background: var(--card);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 11px; font-weight: 800;
+}
+.miniText { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.miniText strong { font-size: 13.5px; font-weight: 800; }
+.miniText small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phone { display: none; }
+.miniChevron { margin-left: 6px; color: var(--ink-3); flex-shrink: 0; }
+
+/* Terminado */
+.panelDone { width: 344px; }
+.done { padding: 22px 20px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.doneBadge { width: 48px; height: 48px; border-radius: 50%; background: var(--success-soft); color: var(--success); display: flex; align-items: center; justify-content: center; }
+.doneTitle { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
+.doneText { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-3); }
+.doneActions { display: flex; gap: 8px; margin-top: 8px; }
+
+.scrim { display: none; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes shade { from { opacity: 0; } to { opacity: 1; } }
+
+@media (max-width: 960px) {
+  .mini {
+    left: 12px; right: 12px; bottom: max(95px, calc(env(safe-area-inset-bottom) + 83px));
+    padding: 0 12px 0 10px;
+  }
+  .mini.withFab { right: 84px; }
+  .miniText { flex: 1; }
+  .desk { display: none; }
+  .phone { display: block; }
+
+  .scrim { display: block; position: fixed; inset: 0; z-index: 64; background: var(--scrim); animation: shade .18s ease; }
+  .panel {
+    left: 0; right: 0; bottom: 0; width: auto; z-index: 65; max-height: 85vh;
+    border-radius: 12px 12px 0 0; border-bottom: none;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .panelDone { left: 12px; right: 12px; bottom: max(95px, calc(env(safe-area-inset-bottom) + 83px)); border-radius: 12px; border-bottom: 1px solid var(--line-strong); }
+  .minBtn { width: 44px; height: 44px; }
+  .row { padding: 10px 8px; }
+  .title, .titleDone, .currentBody strong { font-size: 14px; }
+  .go { height: 44px; padding: 0 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel, .mini { animation: none; }
+}

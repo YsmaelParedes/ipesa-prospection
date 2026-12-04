@@ -36,6 +36,16 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.85.0',
+    date: '3 de diciembre, 2026',
+    title: 'Primeros pasos, abajo a la derecha',
+    items: [
+      'Un recuadro de «Primeros pasos» te acompaña abajo a la derecha con lo principal para empezar: agregar tus clientes, registrar tu primera llamada, hacer tu primera cotización y más.',
+      'Cada paso se palomea solo cuando lo haces. Puedes minimizarlo y desaparece al terminar todos.',
+      'Los vendedores tienen sus propios pasos: llamar, programar un recordatorio y cotizar.',
+    ],
+  },
+  {
     version: '1.84.2',
     date: '2 de diciembre, 2026',
     title: 'La página de pago, siempre en español',

@@ -12,6 +12,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { BrandLogo } from '@/components/Brand'
 import GlobalSearch from '@/components/GlobalSearch'
 import { QuickCreateFab, QuickCreateHost, QuickCreateMenu } from '@/components/QuickCreate'
+import { FirstStepsWidget } from '@/components/FirstStepsWidget'
 import { BASE_MENU, MENU_ICONS, SideMenu, noClickRing, rememberMenu, useRememberedMenu, type MenuBadge } from '@/components/SideMenu'
 import { APP_NAME } from '@/lib/brand'
 import { invalidateSession, useSession } from '@/lib/profile'
@@ -601,6 +602,9 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
       {/* ── Crear (celular) y formularios de alta compartidos ── */}
       {showFab && <QuickCreateFab kind={FAB_ROUTES[pathname]} />}
       <QuickCreateHost />
+
+      {/* ── Primeros pasos: abajo a la derecha hasta terminarlos ── */}
+      {!session?.litroBlocked && <FirstStepsWidget fab={showFab} />}
 
       {/* Vendedores: sin seleccionar/copiar/imprimir y con marca de agua (administradores, sin restricción) */}
       <CopyGuard

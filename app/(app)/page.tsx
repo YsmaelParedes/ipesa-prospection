@@ -41,36 +41,6 @@ function trendOf(t: Trend | undefined, unit: 'count' | 'pts' = 'count'): { up: b
 const toIsoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const money = (n: number) => `$${Math.round(n).toLocaleString('es-MX')}`
 
-const FIRST_STEPS = [
-  { id: 'wa',    href: '/configuracion?tab=whatsapp', title: 'Conecta tu WhatsApp',    text: 'Atiende a tus clientes desde el número de tu tienda.' },
-  { id: 'cli',   href: '/contactos',                  title: 'Agrega tus clientes',     text: 'Uno por uno o importa tu lista de Excel.' },
-  { id: 'team',  href: '/configuracion?tab=equipo',   title: 'Invita a tu equipo',      text: 'Cada vendedor entra con su propio acceso.' },
-  { id: 'com',   href: '/comercial',                  title: 'Haz tu primera llamada', text: 'Anota el resultado y la próxima fecha de cada cliente.' },
-]
-
-function FirstSteps({ whatsapp }: { whatsapp: boolean }) {
-  const steps = FIRST_STEPS.filter(st => whatsapp || st.id !== 'wa')
-  return (
-    <section className="first-steps">
-      <div className="first-steps-head">
-        <div>
-          <h2>Primeros pasos</h2>
-          <p>Deja lista tu tienda en unos minutos. Este cuadro desaparece cuando registres tu primer cliente.</p>
-        </div>
-      </div>
-      <div className="first-steps-grid">
-        {steps.map((st, i) => (
-          <Link key={st.id} href={st.href} className="first-step">
-            <span className="first-step-num">{i + 1}</span>
-            <strong>{st.title}</strong>
-            <span>{st.text}</span>
-          </Link>
-        ))}
-      </div>
-    </section>
-  )
-}
-
 export default function DashboardPage() {
   const router  = useRouter()
   const session = useSession()
@@ -153,11 +123,6 @@ export default function DashboardPage() {
       {/* Litro: chats de WhatsApp que esperan y equipo en espera (ofrecen Cubeta); al terminar la prueba, una sola vez, qué cambió */}
       <LitroHints />
       <TrialEndedDialog />
-
-      {/* Tienda nueva: guía de arranque para quien la administra */}
-      {session?.isAdmin && session.store && (m.totalContacts ?? 0) === 0 && (
-        <FirstSteps whatsapp={session.store.modules.whatsapp} />
-      )}
 
       {/* ── Para hoy: lo que tiene pendientes va primero (un cliente esperando en WhatsApp, lo más urgente) ── */}
       <div className="today-grid">
