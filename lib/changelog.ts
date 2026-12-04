@@ -36,6 +36,15 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.86.0',
+    date: '3 de diciembre, 2026',
+    title: 'Fórmulas de Vini+ con el abanico INFINITE 2000',
+    module: 'formulas',
+    items: [
+      'En Fórmulas hay un catálogo nuevo: Vini+ con los 1,278 colores del abanico INFINITE 2000, cada uno con su muestra de color. Cámbiate de catálogo con las pestañas de arriba.',
+    ],
+  },
+  {
     version: '1.85.1',
     date: '3 de diciembre, 2026',
     title: 'WhatsApp en Configuración, más corto',

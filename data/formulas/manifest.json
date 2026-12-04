@@ -22,5 +22,11 @@
     "productLine": "Vintek",
     "fandeck": "INFINITE 2000",
     "file": "vintek-infinite-2000.json"
+  },
+  {
+    "id": "vini-plus-infinite-2000",
+    "productLine": "Vini+",
+    "fandeck": "INFINITE 2000",
+    "file": "vini-plus-infinite-2000.json"
   }
 ]
