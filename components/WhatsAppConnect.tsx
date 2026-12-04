@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { ChevronRight } from 'lucide-react'
 import { apiFetch } from '@/lib/apiClient'
 import { WaIcon } from '@/components/WhatsAppUI'
 import { invalidateSession } from '@/lib/profile'
@@ -48,6 +49,16 @@ const MODES: { id: Mode; title: string; text: string }[] = [
   { id: 'new', title: 'Es un número nuevo', text: 'Sin WhatsApp, o que ya borraste de la app. Te llega un código por SMS o llamada.' },
 ]
 
+// Versión corta para Configuración: una línea por opción y por paso
+const MODES_SHORT: Record<Mode, string> = {
+  app: 'Lo sigues usando en tu celular',
+  new: 'Te llega un código por SMS o llamada',
+}
+const STEPS_SHORT: Record<Mode, string[]> = {
+  app: ['Toca «Conectar»', 'Entra con tu Facebook', 'Confirma en tu celular'],
+  new: ['Toca «Conectar»', 'Entra con tu Facebook', 'Escribe el código que te llega'],
+}
+
 const STEPS: Record<Mode, { title: string; text: string }[]> = {
   app: [
     { title: 'Toca «Conectar con WhatsApp»', text: 'Se abre una ventana de Meta, la empresa de WhatsApp.' },
@@ -65,9 +76,10 @@ const STEPS: Record<Mode, { title: string; text: string }[]> = {
  * Alta de WhatsApp en unos clics (Embedded Signup): abre la ventana de Meta,
  * espera el código y los ids de la cuenta, y el servidor termina la conexión
  * (ver lib/whatsappSignup.ts). Si algo falla después de Meta, «Intentar otra
- * vez» retoma sin volver a abrir la ventana.
+ * vez» retoma sin volver a abrir la ventana. `compact`: una sola tarjeta corta
+ * (Configuración); la versión grande es la presentación en WhatsApp y Campañas.
  */
-export function WhatsAppConnect() {
+export function WhatsAppConnect({ compact = false }: { compact?: boolean }) {
   const router = useRouter()
   const [setup, setSetup] = useState<Setup | null>(null)
   const [sdkReady, setSdkReady] = useState(false)
@@ -173,6 +185,91 @@ export function WhatsAppConnect() {
   const needsRules = !!setup && !pending && !unavailable
   const showRules = needsRules && (rulesOpen ?? true) && phase !== 'meta'
 
+  const choice = (
+    <fieldset className="wa-connect-choice" disabled={phase === 'meta'}>
+      <legend>¿El número de tu tienda ya tiene WhatsApp Business?</legend>
+      {MODES.map(m => (
+        <label key={m.id} className="wa-connect-option">
+          <input type="radio" name="wa-connect-mode" value={m.id} checked={mode === m.id} onChange={() => setMode(m.id)} />
+          <span className="wa-connect-radio" aria-hidden="true" />
+          <span><strong>{m.title}</strong>{compact ? MODES_SHORT[m.id] : m.text}</span>
+        </label>
+      ))}
+    </fieldset>
+  )
+
+  const messages = (
+    <>
+      {phase === 'cancelled' && (
+        <p className="wa-connect-msg" role="status">No terminaste la conexión. No se guardó nada; puedes intentarlo cuando quieras.</p>
+      )}
+      {error && <p className="wa-connect-msg wa-connect-err" role="alert">{error}</p>}
+      {pending && <p className="wa-connect-msg" role="status">Tu conexión con Meta quedó a medias. Termínala sin volver a pasar por Meta.</p>}
+      {unavailable && <p className="wa-connect-msg">Por ahora no se puede conectar desde aquí. Escríbenos a soporte y lo resolvemos.</p>}
+    </>
+  )
+
+  const actions = pending ? (
+    <>
+      <button type="button" className="btn btn-primary wa-connect-btn" onClick={resume}>Terminar la conexión</button>
+      <button type="button" className="wa-connect-link" onClick={openMeta} disabled={!sdkReady}>Empezar otra vez en Meta</button>
+    </>
+  ) : (
+    <button ref={connectRef} type="button" className="btn btn-primary wa-connect-btn" onClick={openMeta}
+      disabled={!sdkReady || !!unavailable || phase === 'meta' || !ack}>
+      <WaIcon.whatsapp size={18} />
+      {phase === 'meta' ? 'Termina en la ventana de Meta…' : !setup || (!sdkReady && !unavailable && !error) ? 'Preparando…' : phase === 'error' ? 'Intentar otra vez' : 'Conectar con WhatsApp'}
+    </button>
+  )
+
+  const rulesLine = needsRules && (ack ? (
+    <p className="wa-connect-ack">
+      <WaIcon.check size={15} />
+      Leíste los avisos de Meta ·
+      <button ref={rulesBtnRef} type="button" className="wa-connect-link" onClick={() => setRulesOpen(true)} disabled={phase === 'meta'}>Volver a leerlos</button>
+    </p>
+  ) : (
+    <p className="wa-connect-ack">
+      Para conectar, lee los avisos de Meta ·
+      <button ref={rulesBtnRef} type="button" className="wa-connect-link" onClick={() => setRulesOpen(true)} disabled={phase === 'meta'}>Leer avisos</button>
+    </p>
+  ))
+
+  const rulesDialog = showRules && (
+    <WhatsAppRulesDialog accepted={ack} onAccept={() => closeRules(true)} onClose={() => closeRules(false)} />
+  )
+
+  if (compact) {
+    return (
+      <section className="wa-compact">
+        <div className="wa-compact-head">
+          <span className="wa-offer-ico"><WaIcon.whatsapp size={20} /></span>
+          <div>
+            <h2>Conecta el WhatsApp de tu tienda <span className="wa-compact-badge">Incluido en Cubeta</span></h2>
+            <p>Tus clientes te escriben al número de siempre y tu equipo responde desde Matices. Traemos tus chats de los últimos 6 meses.</p>
+          </div>
+        </div>
+        {choice}
+        <ol className="wa-compact-steps">
+          {STEPS_SHORT[mode].map((st, i) => (
+            <li key={st}>
+              {i > 0 && <ChevronRight size={14} aria-hidden="true" className="wa-compact-sep" />}
+              <span className="wa-offer-num">{i + 1}</span>{st}
+            </li>
+          ))}
+        </ol>
+        <div className="wa-compact-msgs">{messages}</div>
+        <div className="wa-compact-foot">
+          {actions}
+          {rulesLine}
+          <span className="wa-compact-time">Unos 5 min · mejor en computadora</span>
+        </div>
+        <p className="wa-connect-note">Ten a la mano tu Facebook y el celular con el número. Responderle a tus clientes no cuesta; si les escribes tú primero con plantillas, Meta te cobra aparte.</p>
+        {rulesDialog}
+      </section>
+    )
+  }
+
   return (
     <div className="wa-offer">
       <section className="wa-offer-hero wa-connect-hero">
@@ -189,16 +286,7 @@ export function WhatsAppConnect() {
 
         <div className="wa-connect-steps">
           <h3>Así se conecta <small>· unos 5 minutos</small></h3>
-          <fieldset className="wa-connect-choice" disabled={phase === 'meta'}>
-            <legend>¿El número de tu tienda ya tiene WhatsApp Business?</legend>
-            {MODES.map(m => (
-              <label key={m.id} className="wa-connect-option">
-                <input type="radio" name="wa-connect-mode" value={m.id} checked={mode === m.id} onChange={() => setMode(m.id)} />
-                <span className="wa-connect-radio" aria-hidden="true" />
-                <span><strong>{m.title}</strong>{m.text}</span>
-              </label>
-            ))}
-          </fieldset>
+          {choice}
           <ol>
             {STEPS[mode].map((st, i) => (
               <li key={st.title}><span className="wa-offer-num">{i + 1}</span><span><strong>{st.title}</strong>{st.text}</span></li>
@@ -207,44 +295,15 @@ export function WhatsAppConnect() {
           </ol>
 
           <div className="wa-connect-foot">
-            {phase === 'cancelled' && (
-              <p className="wa-connect-msg" role="status">No terminaste la conexión. No se guardó nada; puedes intentarlo cuando quieras.</p>
-            )}
-            {error && <p className="wa-connect-msg wa-connect-err" role="alert">{error}</p>}
-            {pending ? (
-              <>
-                <p className="wa-connect-msg" role="status">Tu conexión con Meta quedó a medias. Termínala sin volver a pasar por Meta.</p>
-                <button type="button" className="btn btn-primary wa-connect-btn" onClick={resume}>Terminar la conexión</button>
-                <button type="button" className="wa-connect-link" onClick={openMeta} disabled={!sdkReady}>Empezar otra vez en Meta</button>
-              </>
-            ) : (
-              <button ref={connectRef} type="button" className="btn btn-primary wa-connect-btn" onClick={openMeta}
-                disabled={!sdkReady || !!unavailable || phase === 'meta' || !ack}>
-                <WaIcon.whatsapp size={18} />
-                {phase === 'meta' ? 'Termina en la ventana de Meta…' : !setup || (!sdkReady && !unavailable && !error) ? 'Preparando…' : phase === 'error' ? 'Intentar otra vez' : 'Conectar con WhatsApp'}
-              </button>
-            )}
-            {unavailable && <p className="wa-connect-msg">Por ahora no se puede conectar desde aquí. Escríbenos a soporte y lo resolvemos.</p>}
-            {needsRules && (ack ? (
-              <p className="wa-connect-ack">
-                <WaIcon.check size={15} />
-                Leíste los avisos de Meta ·
-                <button ref={rulesBtnRef} type="button" className="wa-connect-link" onClick={() => setRulesOpen(true)} disabled={phase === 'meta'}>Volver a leerlos</button>
-              </p>
-            ) : (
-              <p className="wa-connect-ack">
-                Para conectar, lee los avisos de Meta ·
-                <button ref={rulesBtnRef} type="button" className="wa-connect-link" onClick={() => setRulesOpen(true)} disabled={phase === 'meta'}>Leer avisos</button>
-              </p>
-            ))}
+            {messages}
+            {actions}
+            {rulesLine}
             <p className="wa-connect-note">Ten a la mano tu Facebook y el celular con el número. Responderle a tus clientes no cuesta; si les escribes tú primero con plantillas, Meta te cobra aparte. Te recomendamos hacerlo en computadora.</p>
           </div>
         </div>
       </section>
 
-      {showRules && (
-        <WhatsAppRulesDialog accepted={ack} onAccept={() => closeRules(true)} onClose={() => closeRules(false)} />
-      )}
+      {rulesDialog}
     </div>
   )
 }

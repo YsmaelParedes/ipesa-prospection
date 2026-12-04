@@ -36,6 +36,14 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.85.1',
+    date: '3 de diciembre, 2026',
+    title: 'WhatsApp en Configuración, más corto',
+    items: [
+      'En Configuración › WhatsApp, conectar el número de tu tienda ahora cabe en una sola tarjeta: eliges si ya usas WhatsApp Business, ves los tres pasos y conectas.',
+    ],
+  },
+  {
     version: '1.85.0',
     date: '3 de diciembre, 2026',
     title: 'Primeros pasos, abajo a la derecha',

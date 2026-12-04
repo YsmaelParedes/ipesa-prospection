@@ -1925,6 +1925,35 @@ a { color: inherit; text-decoration: none; }
 .wa-connect-radio { flex: 0 0 18px; height: 18px; margin-top: 1px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--line-strong, #D9D9DB); background: var(--card); transition: border-color 150ms ease-out, border-width 150ms ease-out; }
 .wa-connect-option:has(input:checked) .wa-connect-radio { border: 5px solid var(--wa-strong); }
 @media (max-width: 520px) { .wa-connect-choice { grid-template-columns: 1fr; } }
+/* Alta de WhatsApp en Configuración: una sola tarjeta corta */
+.wa-compact { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; }
+.wa-compact-head { display: flex; gap: 12px; align-items: flex-start; }
+.wa-compact-head .wa-offer-ico { width: 40px; height: 40px; }
+.wa-compact-head h2 { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-family: var(--font-display); font-size: 18px; line-height: 1.25; letter-spacing: -0.01em; color: var(--ink); }
+.wa-compact-head p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-3); text-wrap: pretty; }
+.wa-compact-badge { padding: 3px 8px; border-radius: 6px; background: var(--wa-soft); color: var(--wa-ink); font-family: var(--font-body, inherit); font-size: 12px; font-weight: 700; letter-spacing: 0; }
+.wa-compact .wa-connect-choice { margin: 0; }
+.wa-compact .wa-connect-option { align-items: center; }
+.wa-compact .wa-connect-radio { margin-top: 0; }
+.wa-compact-steps { list-style: none; margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--paper); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.wa-compact-steps li { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+.wa-compact-steps .wa-offer-num { width: 22px; height: 22px; font-size: 12px; }
+.wa-compact-sep { color: var(--muted); margin-right: 2px; }
+.wa-compact-msgs { display: flex; flex-direction: column; gap: 8px; }
+.wa-compact-msgs:empty { display: none; }
+.wa-compact-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.wa-compact-foot .wa-connect-btn { min-height: 44px; font-size: 15px; padding: 0 20px; }
+.wa-compact-foot .wa-connect-ack { justify-content: flex-start; }
+.wa-compact-time { margin-left: auto; font-size: 12.5px; color: var(--muted); }
+.wa-compact > .wa-connect-note { margin-top: -6px; }
+@media (max-width: 640px) {
+  .wa-compact { padding: 18px 16px; }
+  .wa-compact-foot { flex-direction: column; align-items: stretch; }
+  .wa-compact-foot .wa-connect-ack { justify-content: center; }
+  .wa-compact-time { margin-left: 0; text-align: center; }
+  .wa-compact-steps { flex-direction: column; align-items: flex-start; }
+  .wa-compact-sep { display: none; }
+}
 @media (max-width: 960px) {
   .wa-connect-steps { padding: 18px 16px; }
   .wa-connect-finishing { padding: 24px 20px; margin-top: 8px; }

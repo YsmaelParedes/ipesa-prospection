@@ -111,7 +111,7 @@ function Settings() {
         {tab === 'catalogos' && <CatalogsTab canEdit={isAdmin} />}
         {tab === 'cotizaciones' && <QuotesTab readonly={store.access === 'readonly'} />}
         {tab === 'equipo'    && <TeamTab store={store} />}
-        {tab === 'whatsapp'  && (store.modules.whatsapp ? <WhatsAppTab /> : <WhatsAppOffer />)}
+        {tab === 'whatsapp'  && (store.modules.whatsapp ? <WhatsAppTab /> : <WhatsAppOffer compact />)}
         {tab === 'plan'      && <PlanTab store={store} />}
       </div>
     </div>

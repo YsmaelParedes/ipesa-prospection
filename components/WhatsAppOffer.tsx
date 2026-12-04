@@ -30,8 +30,9 @@ const SAMPLE = [
  * Cubeta: el administrador conecta su número él mismo en unos clics
  * (WhatsAppConnect). En Litro se ofrece Cubeta (el botón abre el aviso con el
  * pago); quien no es administrador espera a que alguien lo conecte.
+ * `compact`: en Configuración el alta sale en una sola tarjeta corta.
  */
-export function WhatsAppOffer() {
+export function WhatsAppOffer({ compact = false }: { compact?: boolean } = {}) {
   const session = useSession()
   const upgrade = useUpgradeDialog()
   const store = session?.store
@@ -40,7 +41,7 @@ export function WhatsAppOffer() {
   useLockSeen(canRequest && store && !inPlan ? 'whatsapp' : null)
 
   // Alta en unos clics: el administrador conecta el número él mismo
-  if (store?.whatsappSignup && inPlan && canRequest) return <WhatsAppConnect />
+  if (store?.whatsappSignup && inPlan && canRequest) return <WhatsAppConnect compact={compact} />
 
   if (!canRequest) {
     return (
