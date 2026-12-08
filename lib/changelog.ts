@@ -36,6 +36,15 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.87.1',
+    date: '7 de diciembre, 2026',
+    title: 'Avisos bloqueados: cómo permitirlos en tu equipo',
+    items: [
+      'Si tu equipo bloqueó los avisos, Configuración › Avisos te dice paso a paso dónde permitirlos según tu equipo: Mac con la app en el Dock, Safari, Chrome, iPhone o Android.',
+      'Si tocas «Activar avisos» y siguen bloqueados, ahora te lo dice en pantalla. Cuando vuelves después de permitirlos, se nota solo y ya puedes activarlos.',
+    ],
+  },
+  {
     version: '1.87.0',
     date: '3 de diciembre, 2026',
     title: 'Fórmulas como en el abanico',

@@ -75,6 +75,9 @@
 .noteWarn { background: var(--warning-soft); color: var(--warning-ink); border-color: var(--warning-line); }
 .noteDanger { background: var(--danger-soft); color: var(--danger-ink); border-color: var(--danger-line); }
 .noteOk { background: var(--success-soft); color: var(--success-ink); border-color: var(--success-line); }
+.noteSteps { margin: 6px 0 0; padding-left: 20px; list-style: decimal; }
+.noteSteps li + li { margin-top: 2px; }
+.noteExtra { margin: 8px 0 0; }
 .error { margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--danger); }
 .empty { margin: 12px 0; padding: 18px 14px; border-radius: 8px; background: var(--paper); text-align: center; font-size: 13px; color: var(--muted); }
 

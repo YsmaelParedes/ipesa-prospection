@@ -6,10 +6,11 @@ import { useQueryEffect } from '@/lib/useCachedQuery'
 import { apiFetch } from '@/lib/apiClient'
 
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSession } from '@/lib/profile'
 import { SkText } from '@/components/Skeleton'
 import { currentSubscription, disableDevicePush, enableDevicePush, pushSupport, testDevicePush } from '@/lib/pushClient'
+import { blockedPushHelp, currentPushDevice } from '@/lib/pushHelp'
 import { Card, Note, Row, cx } from './ui'
 import s from './configuracion.module.css'
 
@@ -62,13 +63,36 @@ export function NotificationsPanel() {
     }
   }
 
-  // Al activarlos se manda una prueba: así se ve de inmediato que todo funciona
+  // Al activarlos se manda una prueba: así se ve de inmediato que todo funciona.
+  // Con el permiso negado el navegador responde «no» sin preguntar: se dice en
+  // pantalla, porque si no el botón parece no hacer nada.
   const enable = () => run(async () => {
     const permission = await enableDevicePush(whatsapp)
-    if (permission !== 'granted') { setStatus(permission === 'denied' ? 'blocked' : 'off'); return }
+    if (permission === 'denied') {
+      setStatus('blocked')
+      setError('Los avisos siguen bloqueados en este equipo. Sigue los pasos de arriba para permitirlos.')
+      return
+    }
+    if (permission !== 'granted') { setStatus('off'); return }
     setStatus('on')
     await test()
   })
+
+  // Al volver de los ajustes del equipo se revisa otra vez el permiso
+  useEffect(() => {
+    if (status !== 'blocked') return
+    const recheck = () => {
+      if (document.visibilityState !== 'visible' || Notification.permission === 'denied') return
+      setStatus('off')
+      setError('')
+    }
+    window.addEventListener('focus', recheck)
+    document.addEventListener('visibilitychange', recheck)
+    return () => {
+      window.removeEventListener('focus', recheck)
+      document.removeEventListener('visibilitychange', recheck)
+    }
+  }, [status])
 
   const disable = () => run(async () => {
     await disableDevicePush(userId)
@@ -88,6 +112,7 @@ export function NotificationsPanel() {
   }
 
   const on = status === 'on'
+  const help = status === 'blocked' ? blockedPushHelp(currentPushDevice()) : null
 
   if (status === 'ios-install') return (
     <Note kind="info">
@@ -121,10 +146,13 @@ export function NotificationsPanel() {
           </Row>
         )}
       </Card>
-      {status === 'blocked' && (
+      {help && (
         <Note kind="warn">
-          Este navegador tiene bloqueados los avisos de la app. Permítelos en el candado junto a la dirección
-          (en la app instalada: Ajustes del celular → Notificaciones) y vuelve a tocar «Activar avisos».
+          Este equipo tiene bloqueados los avisos de Matices y ya no vuelve a preguntar. Para permitirlos:
+          <ol className={s.noteSteps}>
+            {help.steps.map(step => <li key={step}>{step}</li>)}
+          </ol>
+          {help.extra && <p className={s.noteExtra}>{help.extra}</p>}
         </Note>
       )}
       {error && <Note kind="danger">{error}</Note>}
