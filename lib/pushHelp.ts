@@ -22,24 +22,25 @@ export function blockedPushHelp(d: PushDevice): BlockedHelp {
   const mac     = !ios && /Macintosh|Mac OS X/.test(d.ua)
   const safari  = /Safari\//.test(d.ua) && !/Chrome|Chromium|CriOS|FxiOS|Firefox|Edg|OPR/.test(d.ua)
 
+  // Nombres como los usa Apple en español de Latinoamérica («Configuración», no «Ajustes»)
   if (ios) return {
     steps: [
-      'Abre la app Ajustes del iPhone o iPad.',
+      'Abre la app Configuración del iPhone o iPad.',
       'Entra a Notificaciones › Matices y activa «Permitir notificaciones».',
       'Vuelve a Matices y toca «Activar avisos».',
     ],
   }
   if (mac && safari && d.standalone) return {
     steps: [
-      'Abre el menú Apple › Ajustes del Sistema › Notificaciones.',
-      'Elige «Matices» en la lista y activa «Permitir notificaciones».',
+      'En la barra de menús haz clic en Matices › Configuración › Privacidad y permite las notificaciones.',
+      'Abre el menú Apple › Configuración del Sistema › Notificaciones, elige «Matices» y activa «Permitir notificaciones».',
       'Cierra Matices (Cmd + Q), vuelve a abrirla y toca «Activar avisos».',
     ],
-    extra: 'Si Matices no aparece en la lista, borra la app de la carpeta Aplicaciones de tu usuario y vuelve a agregarla desde Safari con Archivo › Agregar al Dock.',
+    extra: 'Si en Privacidad no aparecen las notificaciones, borra la app Matices y vuelve a agregarla desde Safari: botón Compartir › Agregar al Dock.',
   }
   if (mac && safari) return {
     steps: [
-      'En la barra de menús abre Safari › Ajustes › Sitios web.',
+      'En la barra de menús abre Safari › Configuración › Sitios web.',
       `Elige Notificaciones y cambia ${d.host} a «Permitir».`,
       'Recarga la página y toca «Activar avisos».',
     ],

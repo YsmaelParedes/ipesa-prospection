@@ -11,16 +11,17 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebK
 const device = (ua, more = {}) => ({ ua, platform: 'MacIntel', maxTouchPoints: 0, standalone: false, host: 'www.matices.app', ...more })
 const text = help => help.steps.join(' ')
 
-test('Mac con la app de Safari en el Dock: Ajustes del Sistema › Notificaciones', () => {
+test('Mac con la app de Safari en el Dock: Privacidad de la app y Configuración del Sistema', () => {
   const help = blockedPushHelp(device(SAFARI_MAC, { standalone: true }))
-  assert.match(text(help), /Ajustes del Sistema › Notificaciones/)
+  assert.match(text(help), /Matices › Configuración › Privacidad/)
+  assert.match(text(help), /Configuración del Sistema › Notificaciones/)
   assert.match(text(help), /Cmd \+ Q/)
-  assert.match(help.extra, /Agregar al Dock/)
+  assert.match(help.extra, /Compartir › Agregar al Dock/)
 })
 
-test('Mac en Safari (navegador): Safari › Ajustes › Sitios web, con el dominio', () => {
+test('Mac en Safari (navegador): Safari › Configuración › Sitios web, con el dominio', () => {
   const help = blockedPushHelp(device(SAFARI_MAC))
-  assert.match(text(help), /Safari › Ajustes › Sitios web/)
+  assert.match(text(help), /Safari › Configuración › Sitios web/)
   assert.match(text(help), /www\.matices\.app/)
   assert.equal(help.extra, undefined)
 })

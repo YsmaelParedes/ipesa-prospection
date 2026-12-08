@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { SiGmail } from '@icons-pack/react-simple-icons'
+import { Building2, Laptop, Mail, Monitor } from 'lucide-react'
 import { useSession } from '@/lib/profile'
 import s from './comercial.module.css'
 
@@ -18,22 +20,58 @@ function emailOf(raw: string | null | undefined): string {
 }
 
 const enc = encodeURIComponent
+const mailtoHref = (to: string, su: string) => `mailto:${to}?subject=${enc(su)}`
+
+type Os = 'mac' | 'windows' | 'other'
+function deviceOs(): Os {
+  const ua = navigator.userAgent
+  return /Macintosh|Mac OS X/.test(ua) ? 'mac' : /Windows/.test(ua) ? 'windows' : 'other'
+}
+const DEVICE: Record<Os, string> = { mac: 'tu Mac', windows: 'Windows', other: 'tu computadora' }
+
+type Option = {
+  key: OptionKey
+  label: string
+  sub: string
+  /** Cómo se nombra en «Se abrió con …». */
+  said: string
+  icon: ReactNode
+  cls: string
+  /** Solo la app de la computadora: cómo hacer que sea Outlook. */
+  tip?: string
+  href: (to: string, su: string) => string
+}
+const KEYS = ['gmail', 'outlook', 'office', 'app'] as const
+type OptionKey = typeof KEYS[number]
+
 /**
- * Con qué se abre el correo. «Outlook u otro programa» es el programa de correo
- * predeterminado de la computadora (Outlook de escritorio, Mail de la Mac…):
- * sirve para cuentas de la tienda en cualquier proveedor, como IONOS o GoDaddy.
+ * Con qué se abre el correo. «App de correo» es un enlace mailto: abre la app
+ * PREDETERMINADA de la computadora (en Mac suele ser Mail, aunque Outlook esté
+ * instalado), por eso se llama así y lleva cómo cambiarla. Sirve para cuentas
+ * de la tienda en cualquier proveedor, como IONOS o GoDaddy. Las rutas de
+ * ajustes van como las nombran Apple y Microsoft en español de Latinoamérica.
  */
-const OPTIONS = [
-  { key: 'app', label: 'Outlook u otro programa', sub: 'El programa de correo de esta computadora', badge: '@', cls: s.mailApp,
-    href: (to: string, su: string) => `mailto:${to}?subject=${enc(su)}` },
-  { key: 'gmail', label: 'Gmail', sub: 'En el navegador', badge: 'G', cls: s.mailG,
-    href: (to: string, su: string) => `https://mail.google.com/mail/?view=cm&fs=1&to=${enc(to)}&su=${enc(su)}` },
-  { key: 'outlook', label: 'Outlook.com o Hotmail', sub: 'Cuenta personal, en el navegador', badge: 'O', cls: s.mailO,
-    href: (to: string, su: string) => `https://outlook.live.com/mail/0/deeplink/compose?to=${enc(to)}&subject=${enc(su)}` },
-  { key: 'office', label: 'Outlook de Microsoft 365', sub: 'Cuenta de empresa, en el navegador', badge: 'O', cls: s.mailO,
-    href: (to: string, su: string) => `https://outlook.office.com/mail/deeplink/compose?to=${enc(to)}&subject=${enc(su)}` },
-] as const
-type OptionKey = typeof OPTIONS[number]['key']
+function mailOptions(os: Os): Option[] {
+  const AppIcon = os === 'mac' ? Laptop : Monitor
+  return [
+    { key: 'gmail', label: 'Gmail', sub: 'En el navegador', said: 'Gmail', cls: s.mailG,
+      icon: <SiGmail color="default" title="" aria-hidden />,
+      href: (to, su) => `https://mail.google.com/mail/?view=cm&fs=1&to=${enc(to)}&su=${enc(su)}` },
+    { key: 'outlook', label: 'Hotmail u Outlook.com', sub: 'Cuenta personal, en el navegador', said: 'Hotmail u Outlook.com', cls: s.mailO,
+      icon: <Mail aria-hidden />,
+      href: (to, su) => `https://outlook.live.com/mail/0/deeplink/compose?to=${enc(to)}&subject=${enc(su)}` },
+    { key: 'office', label: 'Outlook de empresa', sub: 'Microsoft 365, en el navegador', said: 'Outlook de empresa', cls: s.mailO,
+      icon: <Building2 aria-hidden />,
+      href: (to, su) => `https://outlook.office.com/mail/deeplink/compose?to=${enc(to)}&subject=${enc(su)}` },
+    { key: 'app', label: `App de correo de ${DEVICE[os]}`, said: `la app de correo de ${DEVICE[os]}`, cls: s.mailApp,
+      sub: os === 'mac' ? 'La predeterminada (normalmente Mail)' : 'La que tengas como predeterminada',
+      icon: <AppIcon aria-hidden />,
+      tip: os === 'mac' ? '¿Quieres que abra Outlook? En Mail › Configuración › General, elige Outlook en «Aplicación de correo predeterminado».'
+        : os === 'windows' ? '¿Quieres que abra Outlook? En Configuración › Aplicaciones › Aplicaciones predeterminadas, elige Outlook.'
+        : undefined,
+      href: mailtoHref },
+  ]
+}
 
 /** La opción que eligió esta persona en esta computadora (se abre directo la próxima vez). */
 const PREF_KEY = (uid: string) => `matices:correo:${uid}`
@@ -41,7 +79,7 @@ function readPref(uid: string | undefined): OptionKey | null {
   if (!uid) return null
   try {
     const v = localStorage.getItem(PREF_KEY(uid))
-    return OPTIONS.some(o => o.key === v) ? (v as OptionKey) : null
+    return KEYS.some(k => k === v) ? (v as OptionKey) : null
   } catch { return null }
 }
 function savePref(uid: string | undefined, key: OptionKey) {
@@ -71,7 +109,7 @@ function useDesktopPointer(): boolean {
  * con el asunto puesto, desde la cuenta del propio vendedor (Matices no envía
  * nada). Si el contacto tiene un correo válido ya va como destinatario; si no,
  * el vendedor lo escribe. En el celular abre su app de correo; en computadora
- * deja elegir el programa de correo, Gmail u Outlook en el navegador. La
+ * deja elegir Gmail u Outlook en el navegador o la app de correo predeterminada. La
  * elección se recuerda por persona y computadora: la próxima vez abre directo
  * y un aviso breve deja cambiarla. Al abrir, onOpen() deja la ficha lista
  * para registrar el correo.
@@ -115,21 +153,26 @@ export function EmailButton({ email: raw, store, client, className, label, child
     if (open) { close(); return }
     const pref = readPref(uid)
     if (!pref) { setOpen(true); return }
-    const o = OPTIONS.find(x => x.key === pref)!
+    const o = mailOptions(deviceOs()).find(x => x.key === pref)!
     openOption(o.key, o.href(email, subject))
     setNotice(o.key)
     onOpen()
   }
 
+  // Se mide el menú ya dibujado: abre abajo del botón o arriba si no cabe
+  useLayoutEffect(() => {
+    if (!open) { setPos(null); return }
+    const r = btnRef.current?.getBoundingClientRect()
+    const m = menuRef.current
+    if (!r || !m) return
+    const W = m.offsetWidth, H = m.offsetHeight, M = 8
+    const left = Math.min(Math.max(M, r.left + r.width / 2 - W / 2), window.innerWidth - W - M)
+    const below = r.bottom + 6
+    setPos({ top: below + H > window.innerHeight ? Math.max(M, r.top - 6 - H) : below, left })
+  }, [open, email])
+
   useEffect(() => {
     if (!open) return
-    const r = btnRef.current?.getBoundingClientRect()
-    if (r) {
-      const W = 240, M = 8, H = email ? 330 : 354
-      const left = Math.min(Math.max(M, r.left + r.width / 2 - W / 2), window.innerWidth - W - M)
-      const below = r.bottom + 6
-      setPos({ top: below + H > window.innerHeight ? Math.max(M, r.top - 6 - H) : below, left })
-    }
     const t = setTimeout(() => { setShown(true); menuRef.current?.querySelector<HTMLElement>('[role=menuitem]')?.focus({ preventScroll: true }) }, 0)
     const outside = (e: PointerEvent) => {
       const n = e.target as Node
@@ -149,7 +192,7 @@ export function EmailButton({ email: raw, store, client, className, label, child
 
   if (!desktop) {
     return (
-      <a href={OPTIONS[0].href(email, subject)} className={className} aria-label={label}
+      <a href={mailtoHref(email, subject)} className={className} aria-label={label}
         onClick={e => { e.stopPropagation(); onOpen() }}>{children}</a>
     )
   }
@@ -164,6 +207,9 @@ export function EmailButton({ email: raw, store, client, className, label, child
     else if (e.key === 'Tab') close()
   }
 
+  // Solo en computadora y ya en el navegador (el menú y el aviso no se dibujan en el servidor)
+  const options = open || notice ? mailOptions(deviceOs()) : []
+
   return (
     <>
       <button ref={btnRef} type="button" className={className} aria-label={label} aria-haspopup="menu" aria-expanded={open}
@@ -174,28 +220,30 @@ export function EmailButton({ email: raw, store, client, className, label, child
       {notice && !open && btnRef.current && createPortal(
         <div className={s.mailNotice} role="status" onClick={e => e.stopPropagation()}
           style={{ top: btnRef.current.getBoundingClientRect().bottom + 6, left: Math.max(8, btnRef.current.getBoundingClientRect().left) }}>
-          Se abrió con {OPTIONS.find(o => o.key === notice)?.label}.
+          Se abrió con {options.find(o => o.key === notice)?.said}.
           <button type="button" onClick={() => { setNotice(null); setOpen(true) }}>Cambiar</button>
         </div>,
         document.body,
       )}
-      {open && pos && createPortal(
-        <div ref={menuRef} role="menu" aria-label="Abrir el correo con" className={`${s.mailMenu} ${shown ? s.mailMenuShown : ''}`}
-          style={{ top: pos.top, left: pos.left }} onKeyDown={onMenuKey} onClick={e => e.stopPropagation()}>
-          <p className={s.mailMenuHead}>Abrir con</p>
+      {open && createPortal(
+        <div ref={menuRef} role="menu" aria-label="Abrir el correo con" className={`${s.mailMenu} ${shown && pos ? s.mailMenuShown : ''}`}
+          style={pos ? { top: pos.top, left: pos.left } : { top: 0, left: 0, visibility: 'hidden' }}
+          onKeyDown={onMenuKey} onClick={e => e.stopPropagation()}>
+          <p className={s.mailMenuHead}>Abrir el correo con</p>
           {!email && <p className={s.mailMenuNote}>Sin correo guardado: lo escribes al abrir.</p>}
-          {OPTIONS.map(o => (
-            <a key={o.key} role="menuitem" href={o.href(email, subject)} className={`${s.mailOpt} ${s.press}`}
-              {...(o.key === 'app' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
-              onClick={() => { savePref(uid, o.key); close(); onOpen() }}>
-              <span className={`${s.mailBadge} ${o.cls}`} aria-hidden="true">{o.badge}</span>
-              <span><b>{o.label}</b><small>{o.sub}</small></span>
-            </a>
+          {options.map(o => (
+            <div key={o.key}>
+              {o.key === 'app' && <hr className={s.mailSep} />}
+              <a role="menuitem" href={o.href(email, subject)} className={`${s.mailOpt} ${s.press}`}
+                {...(o.key === 'app' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                onClick={() => { savePref(uid, o.key); close(); onOpen() }}>
+                <span className={`${s.mailBadge} ${o.cls}`} aria-hidden="true">{o.icon}</span>
+                <span><b>{o.label}</b><small>{o.sub}</small></span>
+              </a>
+              {o.tip && <p className={s.mailTip}>{o.tip}</p>}
+            </div>
           ))}
-          <p className={s.mailMenuFoot}>
-            La próxima vez se abre directo con la que elijas. ¿Usas Outlook en la computadora? Ponlo como tu programa de correo
-            predeterminado (en Windows: Configuración › Aplicaciones › Aplicaciones predeterminadas).
-          </p>
+          <p className={s.mailMenuFoot}>La próxima vez se abre directo con la que elijas.</p>
         </div>,
         document.body,
       )}

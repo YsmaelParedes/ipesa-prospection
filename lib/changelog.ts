@@ -38,10 +38,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.87.1',
     date: '7 de diciembre, 2026',
-    title: 'Avisos bloqueados: cómo permitirlos en tu equipo',
+    title: 'Avisos bloqueados y menú de Correo más claro',
     items: [
       'Si tu equipo bloqueó los avisos, Configuración › Avisos te dice paso a paso dónde permitirlos según tu equipo: Mac con la app en el Dock, Safari, Chrome, iPhone o Android.',
       'Si tocas «Activar avisos» y siguen bloqueados, ahora te lo dice en pantalla. Cuando vuelves después de permitirlos, se nota solo y ya puedes activarlos.',
+      'En la computadora, el menú del botón Correo es más claro: Gmail, Hotmail u Outlook.com y Outlook de empresa se abren en el navegador, y «App de correo» abre la que tu computadora tenga como predeterminada (en Mac suele ser Mail). Ahí mismo te dice cómo cambiarla a Outlook.',
     ],
   },
   {

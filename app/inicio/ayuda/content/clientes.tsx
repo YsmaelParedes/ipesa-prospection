@@ -145,7 +145,7 @@ export const CLIENTES: Record<string, DocContent> = {
       },
       {
         id: 'bloqueados', title: 'Si no llegan',
-        body: <p>Si tu equipo tiene bloqueados los avisos, ya no vuelve a preguntar: hay que permitirlos en sus ajustes. En <Where>Configuración › Avisos</Where> aparecen los pasos para tu equipo (en Mac con la app agregada al Dock: Ajustes del Sistema › Notificaciones › Matices). Después vuelve a tocar <Btn>Activar avisos</Btn>. Funciona en Chrome, Edge y Safari actualizados (en iPhone, iOS 16.4 o más reciente).</p>,
+        body: <p>Si tu equipo tiene bloqueados los avisos, ya no vuelve a preguntar: hay que permitirlos en sus ajustes. En <Where>Configuración › Avisos</Where> aparecen los pasos para tu equipo (en Mac con la app agregada al Dock: Matices › Configuración › Privacidad, y Configuración del Sistema › Notificaciones › Matices). Después vuelve a tocar <Btn>Activar avisos</Btn>. Funciona en Chrome, Edge y Safari actualizados (en iPhone, iOS 16.4 o más reciente).</p>,
       },
     ],
   },
