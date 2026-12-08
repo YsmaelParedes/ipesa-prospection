@@ -41,7 +41,9 @@ function config(provider: MailProvider): ProviderConfig | null {
   const [id, secret] = provider === 'google'
     ? [process.env.GOOGLE_OAUTH_CLIENT_ID, process.env.GOOGLE_OAUTH_CLIENT_SECRET]
     : [process.env.MICROSOFT_OAUTH_CLIENT_ID, process.env.MICROSOFT_OAUTH_CLIENT_SECRET]
-  return id && secret ? { clientId: id, clientSecret: secret } : null
+  // Sin espacios ni saltos de línea que se cuelan al pegarlos en Vercel
+  const clientId = id?.trim(), clientSecret = secret?.trim()
+  return clientId && clientSecret ? { clientId, clientSecret } : null
 }
 
 export const isConfigured = (provider: MailProvider) => !!config(provider)
@@ -128,7 +130,7 @@ async function tokenRequest(provider: MailProvider, body: Record<string, string>
   if (!res.ok || typeof data.access_token !== 'string') {
     // invalid_grant: el acceso se revocó, venció o cambió la contraseña → hay que volver a conectar
     const code = typeof data.error === 'string' ? data.error : `http_${res.status}`
-    throw new OAuthError(`El proveedor rechazó el acceso (${code})`, code, res.status >= 500 ? 502 : 400)
+    throw new OAuthError(`El proveedor rechazó el acceso (${code}${providerDetail(data)})`, code, res.status >= 500 ? 502 : 400)
   }
   return {
     accessToken: data.access_token,
@@ -137,6 +139,18 @@ async function tokenRequest(provider: MailProvider, body: Record<string, string>
     scope: typeof data.scope === 'string' ? data.scope : '',
     idToken: typeof data.id_token === 'string' ? data.id_token : null,
   }
+}
+
+/**
+ * El motivo exacto para el aviso de errores (nunca llega a la pantalla):
+ * Microsoft da un número AADSTS (7000215 = secreto equivocado, 7000222 =
+ * secreto vencido); Google, una frase corta.
+ */
+function providerDetail(data: Record<string, unknown>): string {
+  const ms = Array.isArray(data.error_codes) ? Number(data.error_codes[0]) : NaN
+  if (Number.isInteger(ms) && ms > 0) return ` · AADSTS${ms}`
+  const text = typeof data.error_description === 'string' ? data.error_description.replace(/[^\w .,:'-]/g, '').trim().slice(0, 80) : ''
+  return text ? ` · ${text}` : ''
 }
 
 export function exchangeCode(provider: MailProvider, code: string, verifier: string, origin: string): Promise<TokenSet> {
