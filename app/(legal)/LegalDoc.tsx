@@ -3,16 +3,19 @@ import s from './legal.module.css'
 
 export type LegalSection = { id: string; title: string; body: React.ReactNode }
 
-/** Documento legal con índice lateral y resumen en lenguaje sencillo. */
-export function LegalDoc({ kicker, title, summary, sections }: {
-  kicker: string; title: string; summary: React.ReactNode[]; sections: LegalSection[]
+/**
+ * Documento legal con índice lateral y resumen en lenguaje sencillo.
+ * `updatedAt` permite que un documento lleve su propia fecha (por omisión, LEGAL.updatedAt).
+ */
+export function LegalDoc({ kicker, title, summary, sections, updatedAt = LEGAL.updatedAt }: {
+  kicker: string; title: string; summary: React.ReactNode[]; sections: LegalSection[]; updatedAt?: string
 }) {
   return (
     <main className={s.main}>
       <div className={s.hero}>
         <span className={s.kicker}>{kicker}</span>
         <h1>{title}</h1>
-        <p className={s.updated}>Última actualización: {LEGAL.updatedAt}</p>
+        <p className={s.updated}>Última actualización: {updatedAt}</p>
       </div>
       <div className={s.layout}>
         <aside className={s.toc} aria-label="Contenido">

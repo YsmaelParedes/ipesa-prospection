@@ -53,6 +53,7 @@ const sections: LegalSection[] = [
           <li><strong>Datos técnicos y de uso:</strong> dirección IP, tipo de navegador, fechas de acceso y registros de actividad necesarios para la seguridad del servicio.</li>
           <li><strong>Datos de pago:</strong> si contratas un plan de paga, Stripe recibe los datos de tu tarjeta directamente; nosotros solo conocemos el estado de tu suscripción, el plan y las fechas de cobro.</li>
           <li><strong>Datos de facturación:</strong> los que nos compartas si pides factura (por ejemplo, razón social y RFC).</li>
+          <li><strong>Correo conectado:</strong> solo si conectas tu cuenta de Gmail u Outlook, los datos que se explican en «Si conectas tu correo de Gmail u Outlook».</li>
         </ul>
         <p>No solicitamos datos personales sensibles.</p>
       </>
@@ -66,7 +67,7 @@ const sections: LegalSection[] = [
         <p><strong>Finalidades necesarias</strong> para prestarte el servicio:</p>
         <ul>
           <li>Crear y administrar tu cuenta y la de tu tienda, y verificar tu identidad al iniciar sesión.</li>
-          <li>Prestar las funciones de la plataforma: contactos, oportunidades, recordatorios, fórmulas y notificaciones (y, en las tiendas que lo tienen conectado, WhatsApp y campañas).</li>
+          <li>Prestar las funciones de la plataforma: contactos, oportunidades, recordatorios, fórmulas y notificaciones (y, en las tiendas que lo tienen conectado, WhatsApp y campañas; y, si conectas tu correo, tu bandeja de Gmail u Outlook).</li>
           <li>Proteger la seguridad del servicio, prevenir fraudes y accesos no autorizados.</li>
           <li>Atender solicitudes de soporte y enviarte avisos sobre tu cuenta (activación, vencimientos y cambios del servicio).</li>
           <li>Facturar y gestionar el cobro del plan contratado.</li>
@@ -74,6 +75,59 @@ const sections: LegalSection[] = [
         </ul>
         <p><strong>Finalidades adicionales</strong> que no son necesarias para el servicio: enviarte novedades, encuestas de satisfacción y promociones de {LEGAL.product}.</p>
         <p>Si no quieres que usemos tus datos para las finalidades adicionales, escríbenos a <ContactEmail kind="privacidad" />. Tu negativa no afecta el servicio.</p>
+      </>
+    ),
+  },
+  {
+    id: 'correo',
+    title: 'Si conectas tu correo de Gmail u Outlook',
+    body: (
+      <>
+        <p>
+          Puedes conectar a {LEGAL.product} tu cuenta de Gmail (Google) o de Outlook (Microsoft) para leer, enviar,
+          responder, buscar y archivar tus correos desde la plataforma. Conectarla es opcional: la conecta cada persona
+          con su propia cuenta y solo después de autorizarlo en la ventana de Google o de Microsoft.
+        </p>
+        <p>
+          <strong>Qué información recibimos:</strong> tu nombre y tu dirección de correo; los mensajes de tu buzón con
+          sus datos (remitente, destinatarios, asunto, fecha, contenido, etiquetas o carpetas y archivos adjuntos), y el
+          permiso de acceso que Google o Microsoft nos entrega para actuar en tu nombre.
+        </p>
+        <p>
+          <strong>Para qué la usamos:</strong> únicamente para mostrarte tu bandeja dentro de {LEGAL.product} y hacer lo
+          que tú le pidas: enviar, responder, buscar, archivar, etiquetar o marcar como leídos tus correos, y relacionarlos
+          con tus contactos.
+        </p>
+        <p><strong>Lo que no hacemos con tus correos:</strong></p>
+        <ul>
+          <li>No los vendemos ni los usamos para publicidad.</li>
+          <li>No los usamos para entrenar modelos de inteligencia artificial.</li>
+          <li>
+            Nadie de nuestro equipo los lee, salvo que nos lo pidas expresamente para un mensaje concreto (por ejemplo,
+            en una solicitud de soporte), que sea necesario por seguridad (como investigar un abuso) o que lo exija la ley.
+          </li>
+          <li>
+            No los compartimos con nadie, salvo con los proveedores que necesitamos para operar el servicio (ver «Con
+            quién compartimos tus datos»), por seguridad o por obligación legal.
+          </li>
+        </ul>
+        <p>
+          <strong>Uso limitado de los datos de Google:</strong> el uso que hace {LEGAL.product} de la información que
+          recibe de las API de Google, y su transferencia a cualquier otra aplicación, se apega a la{' '}
+          <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">
+            Política de datos de usuario de los servicios de API de Google
+          </a>, incluidos los requisitos de Uso limitado (Limited Use).
+        </p>
+        <p>
+          <strong>Cómo la protegemos:</strong> guardamos cifrado el permiso de acceso a tu correo, y los mensajes que
+          guardemos para mostrarte tu bandeja con rapidez se protegen igual que el resto de tu información.
+        </p>
+        <p>
+          <strong>Cómo desconectarla:</strong> puedes desconectar tu correo en cualquier momento desde {LEGAL.product}, o
+          quitarnos el acceso desde la configuración de seguridad de tu cuenta de Google o de Microsoft. Al desconectarlo
+          dejamos de acceder a tu correo y, en un plazo máximo de 30 días, eliminamos el permiso de acceso y los mensajes
+          que tengamos guardados de esa cuenta.
+        </p>
       </>
     ),
   },
@@ -166,7 +220,7 @@ const sections: LegalSection[] = [
         <ul>
           <li>Conexiones cifradas (HTTPS) en todo el servicio.</li>
           <li>Separación de la información por tienda: ninguna tienda puede consultar los datos de otra.</li>
-          <li>Credenciales de integraciones, como el token de WhatsApp, cifradas con AES-256.</li>
+          <li>Credenciales de integraciones, como el token de WhatsApp o el acceso a tu correo de Gmail u Outlook, cifradas con AES-256.</li>
           <li>Accesos por roles y la posibilidad de desactivar usuarios en cualquier momento.</li>
         </ul>
         <p>Ningún sistema es infalible; si detectamos una vulneración que afecte de forma significativa tus derechos, te lo informaremos sin demora.</p>
@@ -216,9 +270,11 @@ export default function PrivacyPage() {
         'Usamos tus datos solo para darte el servicio, protegerlo y cobrar el plan.',
         'Los clientes que registra tu tienda son de tu tienda; nosotros solo los procesamos para ti.',
         'No vendemos datos y no usamos cookies de publicidad.',
+        'Si conectas tu Gmail u Outlook, usamos tus correos solo para mostrártelos y enviarlos desde la plataforma.',
         <>Puedes ejercer tus derechos ARCO escribiendo a <ContactEmail key="email" kind="privacidad" />.</>,
       ]}
       sections={sections}
+      updatedAt="7 de diciembre de 2026"
     />
   )
 }
