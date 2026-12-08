@@ -4,6 +4,8 @@ import { reportError } from '@/lib/errorReport'
 import { siteOrigin } from '@/lib/invitations'
 import { runRetention } from '@/lib/storeRetention'
 import { runTrialNotices } from '@/lib/trialNotices'
+import { cleanupMailFiles } from '@/lib/mail/files'
+import { cleanupMailJobs } from '@/lib/mail/jobs'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -11,7 +13,8 @@ export const maxDuration = 300
 /**
  * Eliminación de tiendas inactivas (lib/storeRetention.ts): avisos a 30 y 7
  * días y eliminación al vencer. Además, los correos del fin de la prueba de
- * Cubeta (lib/trialNotices.ts). Lo llama el cron diario de Vercel
+ * Cubeta (lib/trialNotices.ts) y los adjuntos de Correo que quedaron sueltos
+ * (lib/mail/files.ts). Lo llama el cron diario de Vercel
  * (vercel.json: 15:00 UTC = 9:00 en el centro de México).
  * ?dry=1 responde qué haría sin enviar correos ni cambiar nada.
  */
@@ -26,9 +29,11 @@ export async function GET(req: NextRequest) {
     const origin = siteOrigin(req.nextUrl.origin)
     // Los avisos de la prueba no dependen de la limpieza: si uno falla, el otro sigue
     const [retention, trial] = await Promise.allSettled([runRetention({ origin, dryRun }), runTrialNotices({ origin, dryRun })])
+    const mailFiles = dryRun ? 0 : await cleanupMailFiles().catch(error => { console.error('[cron/retention] correo', error?.message ?? error); return 0 })
+    if (!dryRun) await cleanupMailJobs().catch(error => console.error('[cron/retention] programados', error?.message ?? error))
     const result = retention.status === 'fulfilled' ? retention.value : null
     const trialResult = trial.status === 'fulfilled' ? trial.value : null
-    console.log('[cron/retention]', JSON.stringify({ ...result, trial: trialResult }))
+    console.log('[cron/retention]', JSON.stringify({ ...result, trial: trialResult, mailFiles }))
     const errors = [
       ...(retention.status === 'rejected' ? [`retención: ${retention.reason instanceof Error ? retention.reason.message : String(retention.reason)}`] : result?.errors ?? []),
       ...(trial.status === 'rejected' ? [`prueba: ${trial.reason instanceof Error ? trial.reason.message : String(trial.reason)}`] : trialResult?.errors ?? []),

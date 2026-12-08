@@ -10,7 +10,7 @@
  * plataforma.
  *
  * Lo que solo existe en algunas tiendas lleva `module` (en la entrada o en el
- * renglón): WhatsApp, Campañas o Fórmulas. changelogFor() lo oculta a las
+ * renglón): WhatsApp, Campañas, Fórmulas o Correo. changelogFor() lo oculta a las
  * tiendas que no lo tienen.
  *
  * Versionado semántico MAYOR.MENOR.CORRECCIÓN:
@@ -21,7 +21,10 @@
  */
 import type { StoreModule } from './stores'
 
-type Item = string | { text: string; module: StoreModule }
+/** Módulo de la tienda o Correo (que depende del plan y, mientras se prueba, de la tienda). */
+type ChangelogModule = StoreModule | 'mail'
+
+type Item = string | { text: string; module: ChangelogModule }
 
 export type ChangelogEntry = {
   version: string
@@ -29,12 +32,28 @@ export type ChangelogEntry = {
   title: string
   items: Item[]
   /** La entrada completa solo aplica a tiendas con este módulo. */
-  module?: StoreModule
+  module?: ChangelogModule
 }
 
 export type VisibleEntry = { version: string; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.88.0',
+    date: '8 de diciembre, 2026',
+    title: 'Correo: tu Gmail u Outlook dentro de Matices',
+    module: 'mail',
+    items: [
+      'Nueva sección Correo: conecta tu Gmail o tu Outlook y lee, responde y reenvía sin salir de Matices. Cada quien conecta su propia cuenta y nadie más del equipo la ve.',
+      'Si conectas Gmail, la pantalla se ve como Gmail: Recibidos con Principal, Promociones, Social y Notificaciones, estrellas, etiquetas y la ventana de Redactar abajo a la derecha. Si conectas Outlook, se ve como Outlook: Prioritarios y Otros, carpetas, categorías, marcas y el panel de lectura.',
+      'Lo que estás escribiendo sigue abierto aunque te cambies de sección, se guarda solo como borrador y puedes adjuntar archivos. Al enviar tienes unos segundos para deshacerlo.',
+      'Programa un correo para que salga más tarde y pospón una conversación para que vuelva a Recibidos cuando la necesites.',
+      'Búsqueda avanzada por remitente, destinatario, asunto, fechas y adjuntos, y el filtro «Solo de mis Contactos».',
+      'Cuando quien te escribe está en tus Contactos lo ves al momento, abres su ficha y, desde el mismo correo, le haces una cotización o un recordatorio en Agenda.',
+      'En la ficha de cada contacto aparecen sus últimos correos contigo, y el botón Correo del Sistema Comercial puede escribir desde Matices.',
+      'En Configuración de Correo: firma, tiempo para deshacer el envío, pestañas, respuesta automática para vacaciones, combinaciones de teclas y avisos de correo nuevo en tus dispositivos.',
+    ],
+  },
   {
     version: '1.87.1',
     date: '7 de diciembre, 2026',
@@ -1266,8 +1285,8 @@ export const CHANGELOG: ChangelogEntry[] = [
 export const CURRENT_VERSION = CHANGELOG[0].version
 
 /** Las notas que le tocan a una tienda: sin lo de módulos que no tiene. */
-export function changelogFor(modules: Partial<Record<StoreModule, boolean>> | null | undefined): VisibleEntry[] {
-  const has = (m?: StoreModule) => !m || !!modules?.[m]
+export function changelogFor(modules: Partial<Record<ChangelogModule, boolean>> | null | undefined): VisibleEntry[] {
+  const has = (m?: ChangelogModule) => !m || !!modules?.[m]
   return CHANGELOG
     .filter(e => has(e.module))
     .map(e => ({

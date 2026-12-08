@@ -3,8 +3,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { SiGmail } from '@icons-pack/react-simple-icons'
-import { Building2, Laptop, Mail, Monitor } from 'lucide-react'
+import { Building2, Laptop, Mail, Monitor, PenLine } from 'lucide-react'
 import { useSession } from '@/lib/profile'
+import { useMailAccount } from '@/lib/mail/client'
+import { openCompose } from '@/lib/mail/composeStore'
+import { PROVIDER_LABEL } from '@/lib/mailAccess'
 import s from './comercial.module.css'
 
 // Sin espacios ni caracteres que rompan el enlace (?, &, #, comas): uno solo
@@ -41,7 +44,7 @@ type Option = {
   tip?: string
   href: (to: string, su: string) => string
 }
-const KEYS = ['gmail', 'outlook', 'office', 'app'] as const
+const KEYS = ['gmail', 'outlook', 'office', 'app', 'matices'] as const
 type OptionKey = typeof KEYS[number]
 
 /**
@@ -130,6 +133,8 @@ export function EmailButton({ email: raw, store, client, className, label, child
   const subject = mailSubject(store, client)
   const desktop = useDesktopPointer()
   const uid = useSession()?.user.id
+  // Con su Gmail u Outlook conectado en Correo, también se puede escribir sin salir de Matices
+  const connected = useMailAccount().data?.account ?? null
   const [open, setOpen] = useState(false)
   // Después de abrir directo con la opción guardada: «Se abrió con … · Cambiar»
   const [notice, setNotice] = useState<OptionKey | null>(null)
@@ -149,10 +154,13 @@ export function EmailButton({ email: raw, store, client, className, label, child
     return () => clearTimeout(t)
   }, [notice])
 
+  const writeInMatices = () => openCompose({ to: email ? [{ name: client, email }] : [], subject, focus: email ? 'text' : 'to' })
+
   function press() {
     if (open) { close(); return }
     const pref = readPref(uid)
-    if (!pref) { setOpen(true); return }
+    if (!pref || (pref === 'matices' && !connected)) { setOpen(true); return }
+    if (pref === 'matices') { writeInMatices(); setNotice('matices'); onOpen(); return }
     const o = mailOptions(deviceOs()).find(x => x.key === pref)!
     openOption(o.key, o.href(email, subject))
     setNotice(o.key)
@@ -220,7 +228,7 @@ export function EmailButton({ email: raw, store, client, className, label, child
       {notice && !open && btnRef.current && createPortal(
         <div className={s.mailNotice} role="status" onClick={e => e.stopPropagation()}
           style={{ top: btnRef.current.getBoundingClientRect().bottom + 6, left: Math.max(8, btnRef.current.getBoundingClientRect().left) }}>
-          Se abrió con {options.find(o => o.key === notice)?.said}.
+          Se abrió con {notice === 'matices' ? 'Correo de Matices' : options.find(o => o.key === notice)?.said}.
           <button type="button" onClick={() => { setNotice(null); setOpen(true) }}>Cambiar</button>
         </div>,
         document.body,
@@ -231,6 +239,16 @@ export function EmailButton({ email: raw, store, client, className, label, child
           onKeyDown={onMenuKey} onClick={e => e.stopPropagation()}>
           <p className={s.mailMenuHead}>Abrir el correo con</p>
           {!email && <p className={s.mailMenuNote}>Sin correo guardado: lo escribes al abrir.</p>}
+          {connected && (
+            <>
+              <button type="button" role="menuitem" className={`${s.mailOpt} ${s.press}`} style={{ border: 0, background: 'transparent', font: 'inherit', cursor: 'pointer' }}
+                onClick={() => { savePref(uid, 'matices'); close(); writeInMatices(); onOpen() }}>
+                <span className={`${s.mailBadge} ${s.mailApp}`} aria-hidden="true"><PenLine /></span>
+                <span><b>Escribir desde Matices</b><small>Con tu {PROVIDER_LABEL[connected.provider]} conectado</small></span>
+              </button>
+              <hr className={s.mailSep} />
+            </>
+          )}
           {options.map(o => (
             <div key={o.key}>
               {o.key === 'app' && <hr className={s.mailSep} />}

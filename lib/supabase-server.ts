@@ -121,7 +121,7 @@ export async function forgetSessionUser() {
 
 // ─── Tiendas ─────────────────────────────────────────────────────────────────
 export const STORE_COLUMNS =
-  'id, slug, name, phone, email, address, city, state, logo_path, timezone, status, plan, trial_ends_at, paid_until, modules, onboarding_completed_at, whatsapp_requested_at, created_at, stripe_customer_id, stripe_subscription_id, subscription_status, current_period_end, cancel_at_period_end'
+  'id, slug, name, phone, email, address, city, state, logo_path, timezone, status, plan, trial_ends_at, paid_until, modules, onboarding_completed_at, whatsapp_requested_at, created_at, stripe_customer_id, stripe_subscription_id, subscription_status, current_period_end, cancel_at_period_end, mail_pilot'
 
 export type StoreRow = {
   id: string; slug: string; name: string
@@ -137,6 +137,8 @@ export type StoreRow = {
   subscription_status: string | null
   current_period_end: string | null
   cancel_at_period_end: boolean
+  /** Prueba Correo antes que las demás y puede conectar Gmail (lib/mailAccess.ts) */
+  mail_pilot: boolean
 }
 
 export type Membership = { storeId: string; role: StoreRole; store: StoreRow }

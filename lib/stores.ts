@@ -88,6 +88,7 @@ export const ROLE_LABELS: Record<StoreRole, string> = {
  *  · campaigns: incluye Campañas (siempre encima de WhatsApp conectado).
  *  · paid: se cobra con Stripe.
  *  · reports: sección Reportes (Equipo hoy, Desempeño, Mi avance) y su Excel.
+ *  · mail: sección Correo (Gmail u Outlook de cada persona).
  * Dos planes a la venta: Litro (gratis, para trabajar solo) y Cubeta (de
  * paga, con equipo y WhatsApp). Oportunidades viene en los dos.
  * Interno = la tienda propia (IPESA): cortesía con todo, se asigna a mano en la base.
@@ -104,20 +105,23 @@ export type PlanDef = {
   /** Metas propias para cada vendedor (si no, todos usan la meta de la tienda). */
   sellerGoals: boolean
   reports: boolean
+  /** Sección Correo: cada persona conecta su Gmail u Outlook (lib/mailAccess.ts). */
+  mail: boolean
 }
 /** Funciones del plan que una ruta puede exigir con requireStore({ feature }). */
-export type PlanFeature = 'salesTeam' | 'sellerGoals' | 'reports'
+export type PlanFeature = 'salesTeam' | 'sellerGoals' | 'reports' | 'mail'
 /** Lo que se le dice a quien intenta usarlas sin tenerlas en su plan. */
 export const PLAN_FEATURE_REQUIRED: Record<PlanFeature, string> = {
   salesTeam: 'El reparto de clientes y las metas del equipo vienen en el plan Cubeta.',
   sellerGoals: 'Las metas propias para cada vendedor vienen en el plan Cubeta.',
   reports: 'Reportes viene en el plan Cubeta.',
+  mail: 'Correo viene en el plan Cubeta.',
 }
 
 export const PLANS: Record<PlanId, PlanDef> = {
-  litro:   { label: 'Litro',   maxUsers: 1,  allowAdmins: false, maxContacts: 200,  maxProducts: 200,  whatsapp: false, campaigns: false, paid: false, salesTeam: false, sellerGoals: false, reports: false },
-  cubeta:  { label: 'Cubeta',  maxUsers: 10, allowAdmins: true,  maxContacts: null, maxProducts: null, whatsapp: true,  campaigns: true,  paid: true,  salesTeam: true,  sellerGoals: true,  reports: true },
-  interno: { label: 'Interno', maxUsers: 50, allowAdmins: true,  maxContacts: null, maxProducts: null, whatsapp: true,  campaigns: true,  paid: false, salesTeam: true,  sellerGoals: true,  reports: true },
+  litro:   { label: 'Litro',   maxUsers: 1,  allowAdmins: false, maxContacts: 200,  maxProducts: 200,  whatsapp: false, campaigns: false, paid: false, salesTeam: false, sellerGoals: false, reports: false, mail: false },
+  cubeta:  { label: 'Cubeta',  maxUsers: 10, allowAdmins: true,  maxContacts: null, maxProducts: null, whatsapp: true,  campaigns: true,  paid: true,  salesTeam: true,  sellerGoals: true,  reports: true,  mail: true },
+  interno: { label: 'Interno', maxUsers: 50, allowAdmins: true,  maxContacts: null, maxProducts: null, whatsapp: true,  campaigns: true,  paid: false, salesTeam: true,  sellerGoals: true,  reports: true,  mail: true },
 }
 /** Planes que se venden (en orden), sin la cortesía interna. */
 export const PUBLIC_PLANS = ['litro', 'cubeta'] as const satisfies readonly PlanId[]

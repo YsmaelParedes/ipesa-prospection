@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { configureWebPush } from '@/lib/push'
 import { authorizeCron, sendDueReminders } from '@/lib/reminderPush'
 import { reportError } from '@/lib/errorReport'
+import { runMailJobs } from '@/lib/mail/jobs'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +23,16 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const result = await sendDueReminders()
+    // Correo (programados, pospuestos y avisos de correo nuevo) no depende de los recordatorios: si uno falla, el otro sigue
+    const [reminders, mail] = await Promise.allSettled([sendDueReminders(), runMailJobs()])
+    if (mail.status === 'rejected') {
+      console.error('[cron/reminders] correo', mail.reason instanceof Error ? mail.reason.message : mail.reason)
+      reportError({ source: 'cron', context: 'cron/reminders:mail', error: mail.reason })
+    } else if (mail.value.sent || mail.value.failed || mail.value.woke || mail.value.notified) {
+      console.log('[cron/reminders] correo', JSON.stringify(mail.value))
+    }
+    if (reminders.status === 'rejected') throw reminders.reason
+    const result = reminders.value
     if (result.due) console.log('[cron/reminders]', JSON.stringify(result))
     return NextResponse.json(result)
   } catch (error: any) {

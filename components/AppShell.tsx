@@ -5,7 +5,7 @@ import { apiFetch } from '@/lib/apiClient'
 
 import { Suspense, useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react'
 import Link from '@/components/CachedLink'
-import { useQueryEffect } from '@/lib/useCachedQuery'
+import { useCachedQuery, useQueryEffect } from '@/lib/useCachedQuery'
 import QueryBoundary from '@/components/QueryBoundary'
 import SessionScope from '@/components/SessionScope'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -13,6 +13,10 @@ import { BrandLogo } from '@/components/Brand'
 import GlobalSearch from '@/components/GlobalSearch'
 import { QuickCreateFab, QuickCreateHost, QuickCreateMenu } from '@/components/QuickCreate'
 import { FirstStepsWidget } from '@/components/FirstStepsWidget'
+import { ComposeDock } from '@/components/mail/ComposeDock'
+import { useMailAccount } from '@/lib/mail/client'
+import { useComposeState } from '@/lib/mail/composeStore'
+import type { MailCounts } from '@/lib/mail/types'
 import { BASE_MENU, MENU_ICONS, SideMenu, noClickRing, rememberMenu, useRememberedMenu, type MenuBadge } from '@/components/SideMenu'
 import { APP_NAME } from '@/lib/brand'
 import { invalidateSession, useSession } from '@/lib/profile'
@@ -66,10 +70,10 @@ const BOTTOM: { id: MenuPageId; label: string; paths: MenuPageId[] }[] = [
 const BOTTOM_ICONS = { inicio: MENU_ICONS.home, conversaciones: MENU_ICONS.whatsapp, contactos: MENU_ICONS.contacts, hoy: MENU_ICONS.commercial, agenda: MENU_ICONS.calendar } as Record<MenuPageId, React.ComponentType<IconProps>>
 
 /** Todas las pantallas: el título de una que no está en el menú de esta persona. */
-const FULL_MENU = menuFor({ isAdmin: true, modules: null, reports: true })
+const FULL_MENU = menuFor({ isAdmin: true, modules: null, reports: true, mail: true })
 
 // Páginas tipo "app" que ocupan exactamente el alto de la pantalla
-const FILL_ROUTES = ['/whatsapp']
+const FILL_ROUTES = ['/whatsapp', '/correo']
 // Botón flotante (celular): qué crea en cada pantalla (en Inicio, a elegir)
 const FAB_ROUTES: Record<string, 'contact' | 'reminder' | undefined> = {
   '/': undefined, '/contactos': 'contact', '/comercial': 'contact', '/recordatorios': 'reminder',
@@ -135,7 +139,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   // Las novedades no se abren solas: solo con el botón de la versión
   const closeWhatsNew = () => setWhatsNewOpen(false)
   // Novedades: solo lo que aplica a esta tienda (sin lo de módulos que no tiene)
-  const notes = changelogFor(session?.store?.modules)
+  const notes = changelogFor(session?.store ? { ...session.store.modules, mail: !!session.store.mail?.section } : null)
 
   /* Cerrar el menú lateral y la campana al navegar */
   const tab = search.get('tab')
@@ -180,6 +184,13 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
     const base = document.title.replace(/^\(\d+\+?\)\s*/, '')
     document.title = waUnread > 0 ? `(${waUnread > 99 ? '99+' : waUnread}) ${base}` : base
   }, [waUnread, pathname])
+
+  /* Correo: sin leer en Recibidos (solo con una cuenta conectada) */
+  const mailAccount  = useMailAccount()
+  const mailCounts   = useCachedQuery<MailCounts>(mailAccount.data?.account ? '/api/email/counts' : null)
+  const mailUnread   = mailCounts.data?.inbox ?? 0
+  // Con una ventana de redactar abierta, «Primeros pasos» se quita para no taparla
+  const composing    = useComposeState().windows.length > 0
 
   /* Sistema Comercial: los pendientes de hoy (número de «Hoy» en el menú) */
   const loadCommercialDue = useCallback(() => {
@@ -314,11 +325,12 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   // Menú según los módulos activos de la tienda (mientras carga, todo visible).
   // WhatsApp apagado se le muestra al administrador como "Por activar" para ofrecerlo.
   const waOff        = !!store && !store.modules.whatsapp
-  const entries      = menuFor({ isAdmin: !!session?.isAdmin, modules: store?.modules ?? null, reports: store?.reports ?? true })
+  const mailOn       = !!store?.mail?.section
+  const entries      = menuFor({ isAdmin: !!session?.isAdmin, modules: store?.modules ?? null, reports: store?.reports ?? true, mail: mailOn })
   const active       = pageAt(entries, pathname, tab)
   const titlePage    = active ?? pageAt(FULL_MENU, pathname, tab)
   useEffect(() => {
-    if (session && store) rememberMenu({ isAdmin: !!session.isAdmin, modules: store.modules, reports: store.reports })
+    if (session && store) rememberMenu({ isAdmin: !!session.isAdmin, modules: store.modules, reports: store.reports, mail: !!store.mail?.section })
   }, [session, store])
   const pages        = menuPages(entries)
   const readonly     = store?.access === 'readonly'
@@ -337,6 +349,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
     id === 'conversaciones' && waUnread > 0 ? { n: waUnread, cls: waLocked ? 'lock' : 'wa' }
     : id === 'agenda' && dueCount > 0 ? { n: dueCount, cls: 'due' }
     : id === 'hoy' && commercialDue > 0 ? { n: commercialDue, cls: 'due' }
+    : id === 'correo' && mailUnread > 0 ? { n: mailUnread, cls: 'due' }
     : null
   // En Cubeta, mientras no esté conectado: "Por activar". Sin el plan que lo incluye (Litro), un candado
   const waTag = store ? whatsappPendingTag(store) : null
@@ -603,8 +616,11 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
       {showFab && <QuickCreateFab kind={FAB_ROUTES[pathname]} />}
       <QuickCreateHost />
 
+      {/* ── Correo: ventanas de redactar que siguen abiertas en todas las secciones ── */}
+      {mailOn && <ComposeDock />}
+
       {/* ── Primeros pasos: abajo a la derecha hasta terminarlos ── */}
-      {!session?.litroBlocked && <FirstStepsWidget fab={showFab} />}
+      {!session?.litroBlocked && !composing && <FirstStepsWidget fab={showFab} />}
 
       {/* Vendedores: sin seleccionar/copiar/imprimir y con marca de agua (administradores, sin restricción) */}
       <CopyGuard

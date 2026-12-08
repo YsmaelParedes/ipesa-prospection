@@ -32,6 +32,7 @@ import { WhatsAppIcon } from '@/components/icons'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { ClientQuotesList, useClientQuotes } from '@/components/ClientQuotes'
 import { QuoteStartDialog } from '@/components/QuoteStartDialog'
+import { ContactMail } from '@/components/ContactMail'
 import { LoadFailed } from '@/components/LoadFailed'
 import { Sk } from '@/components/Skeleton'
 import { ContactsPageSkeleton, ContactsTableSkeleton } from '@/components/skeletons/ContactsSkeleton'
@@ -664,6 +665,9 @@ function ContactDetail({ contact: c, readonly, canDelete, waModule, onClose, onU
               </div>
               {/* Al subirla se queda aquí: la lista de cotizaciones se actualiza sola */}
               {quoteOpen && <QuoteStartDialog client={{ id: c.id, name: c.company?.trim() || c.name }} onClose={() => setQuoteOpen(false)} onUploaded={() => {}} />}
+
+              {/* Correos con esta persona en el Gmail u Outlook de quien la ve (sección Correo) */}
+              <ContactMail contact={{ id: c.id, name: c.name, email: c.email ?? null }} />
 
               {waModule && phone.length === 10 && <ContactWhatsApp contact={c} readonly={readonly} onUpdated={onUpdated} />}
 

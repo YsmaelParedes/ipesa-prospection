@@ -24,6 +24,15 @@ export function queryPolicy(path: string): QueryPolicy | null {
     const sp = new URL(path, 'https://local').searchParams
     if (sp.get('all') === '1' && sp.get('fields') === 'lite') return { staleTime: 600_000, maxAge: 1_800_000 }
   }
+  // Correo: lo que se ve se lee en vivo de Gmail u Outlook; al volver a una carpeta o
+  // conversación se muestra lo de antes mientras llega lo nuevo. Recibidos se revisa cada minuto.
+  if (p === '/api/email/account') return { ...normal, staleTime: 60_000 }
+  if (p === '/api/email/counts') return { staleTime: 20_000, maxAge: 600_000, poll: 60_000 }
+  if (p === '/api/email/messages') return { staleTime: 20_000, maxAge: 600_000, poll: 60_000 }
+  if (p.startsWith('/api/email/threads/')) return { staleTime: 30_000, maxAge: 600_000 }
+  if (p === '/api/email/suggest') return { staleTime: 60_000, maxAge: 300_000 }
+  if (p === '/api/email/labels' || p === '/api/email/autoreply') return { staleTime: 60_000, maxAge: 600_000 }
+  if (p.startsWith('/api/email/contact/')) return { staleTime: 60_000, maxAge: 600_000 }
   if (p.startsWith('/api/data/') || p === '/api/store' || p.startsWith('/api/store/') || p === '/api/stores') return normal
   return null
 }
@@ -36,6 +45,9 @@ export function queryPolicy(path: string): QueryPolicy | null {
 export const CAMPAIGN_SENT_RESOURCES = ['/api/data/dashboard', '/api/data/contacts', '/api/data/commercial']
 
 export function mutationResources(path: string): string[] {
+  // Guardar un borrador mientras se escribe no cambia nada de lo que se ve (no se recargan las listas cada vez)
+  if (path.startsWith('/api/email/drafts') || path.startsWith('/api/email/uploads')) return []
+  if (path.startsWith('/api/email/')) return ['/api/email/']
   if (path.startsWith('/api/whatsapp/campaigns/send')) return ['/api/whatsapp/']
   // La foto de una plantilla solo cambia esa foto (no hace falta recargar contactos)
   if (path.startsWith('/api/whatsapp/template-image')) return ['/api/whatsapp/template-image']

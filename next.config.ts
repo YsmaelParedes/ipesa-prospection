@@ -16,7 +16,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://graph.facebook.com https://*.facebook.com",
   // Cloudflare Turnstile (captcha) y el SDK de Meta (ventana para conectar WhatsApp)
-  "frame-src https://challenges.cloudflare.com https://*.facebook.com",
+  // 'self': el cuerpo de cada correo se muestra en un recuadro aislado (/api/email/frame)
+  "frame-src 'self' https://challenges.cloudflare.com https://*.facebook.com",
   // Imágenes de encabezado de plantillas guardadas en Supabase Storage (y las del SDK de Meta)
   "img-src 'self' data: blob: https://*.supabase.co https://*.facebook.com https://*.fbcdn.net",
   // Audio/video de WhatsApp: llegan por el proxy autenticado /api/whatsapp/media
@@ -97,8 +98,9 @@ const nextConfig: NextConfig = {
   // vercel.json y dos CSP distintas se aplicaban a la vez).
   async headers() {
     return [
-      { source: '/(.*)', headers: securityHeaders },
-      { source: '/api/:path*', headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
+      // El cuerpo de un correo y sus adjuntos llevan sus propias cabeceras (más estrictas): ver sus rutas
+      { source: '/((?!api/email/(?:frame|attachments)/).*)', headers: securityHeaders },
+      { source: '/api/((?!email/(?:frame|attachments)/).*)', headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
       {
         source: '/sw.js',
         headers: [

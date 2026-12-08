@@ -10,10 +10,10 @@
  */
 import type { StoreModules } from './stores'
 
-export type MenuIcon = 'home' | 'whatsapp' | 'contacts' | 'commercial' | 'sales' | 'chart' | 'calendar' | 'formulas' | 'settings'
+export type MenuIcon = 'home' | 'whatsapp' | 'mail' | 'contacts' | 'commercial' | 'sales' | 'chart' | 'calendar' | 'formulas' | 'settings'
 
 export type MenuPageId =
-  | 'inicio' | 'conversaciones' | 'campanas' | 'plantillas' | 'contactos' | 'hoy' | 'cartera' | 'oportunidades'
+  | 'inicio' | 'conversaciones' | 'campanas' | 'plantillas' | 'correo' | 'contactos' | 'hoy' | 'cartera' | 'oportunidades'
   | 'cotizaciones' | 'productos' | 'reportes' | 'agenda' | 'formulas' | 'configuracion'
 
 export type MenuPage = {
@@ -43,6 +43,8 @@ export type MenuAccess = {
   modules: StoreModules | null
   /** Reportes incluidos en su plan. */
   reports: boolean
+  /** Sección Correo (Cubeta; mientras se prueba, solo algunas tiendas). */
+  mail?: boolean
 }
 
 const single = (id: MenuPageId, label: string, path: string, subtitle: string): MenuPage => ({ id, label, path, title: label, subtitle })
@@ -54,7 +56,7 @@ export const CONFIG_PAGE = single('configuracion', 'Configuración', '/configura
  * los grupos y al final las herramientas. Así lo suelto no se mueve al abrir
  * un grupo.
  */
-export function menuFor({ isAdmin, modules, reports }: MenuAccess): MenuEntry[] {
+export function menuFor({ isAdmin, modules, reports, mail = false }: MenuAccess): MenuEntry[] {
   const group = (id: MenuGroupId, label: string, icon: MenuIcon, pages: Omit<MenuPage, 'title' | 'subtitle'>[]): MenuEntry =>
     ({ kind: 'group', id, label, icon, pages: pages.map(p => ({ ...p, title: p.label, subtitle: label })) })
   const page = (icon: MenuIcon, p: MenuPage): MenuEntry => ({ kind: 'page', icon, page: p })
@@ -84,6 +86,8 @@ export function menuFor({ isAdmin, modules, reports }: MenuAccess): MenuEntry[] 
       : whatsapp
         ? [page('whatsapp', { id: 'conversaciones', label: 'WhatsApp', path: '/whatsapp', title: 'WhatsApp', subtitle: 'Conversaciones con tus clientes' })]
         : []),
+    // El Gmail o el Outlook de cada persona
+    ...(mail ? [page('mail', single('correo', 'Correo', '/correo', 'Tu Gmail u Outlook'))] : []),
     group('comercial', 'Sistema Comercial', 'commercial', [
       { id: 'hoy', label: 'Hoy', path: '/comercial' },
       { id: 'cartera', label: 'Cartera', path: '/comercial', tab: 'cartera' },

@@ -15,6 +15,7 @@ import { SettingsPageSkeleton } from '@/app/(app)/configuracion/SettingsSkeleton
 import { QuoteEditorSkeleton, QuotesPageSkeleton } from '@/app/(app)/cotizaciones/Skeletons'
 import { ProductSkeleton, ProductsPageSkeleton } from '@/app/(app)/productos/Skeletons'
 import { ReportesPageSkeleton } from '@/app/(app)/reportes/Skeletons'
+import { CorreoPageSkeleton } from '@/app/(app)/correo/Skeletons'
 
 export function RouteSkeleton({ pathname, tab }: { pathname: string; /** ?tab=: cuál de las pantallas de la sección */ tab?: string | null }) {
   const is = (base: string) => pathname === base || pathname.startsWith(`${base}/`)
@@ -27,6 +28,7 @@ export function RouteSkeleton({ pathname, tab }: { pathname: string; /** ?tab=: 
   if (is('/reportes')) return <ReportesPageSkeleton tab={tab} />
   if (is('/recordatorios')) return <AgendaPageSkeleton />
   if (is('/whatsapp')) return <WhatsAppPageSkeleton />
+  if (is('/correo')) return <CorreoPageSkeleton />
   if (is('/campanas')) return <CampaignsPageSkeleton />
   if (is('/plantillas')) return <TemplatesPageSkeleton />
   if (is('/configuracion')) return <SettingsPageSkeleton />

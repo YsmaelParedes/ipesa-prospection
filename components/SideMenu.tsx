@@ -4,12 +4,12 @@ import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react'
 import Link from '@/components/CachedLink'
 import { WhatsAppIcon } from '@/components/icons'
 import { groupOf, menuFor, pageHref, type MenuAccess, type MenuEntry, type MenuIcon, type MenuPage, type MenuPageId } from '@/lib/menu'
-import { Activity, Briefcase, CalendarCheck, ChartColumn, ChevronDown, FlaskConical, House, Lock, Settings, Users } from 'lucide-react'
+import { Activity, Briefcase, CalendarCheck, ChartColumn, ChevronDown, FlaskConical, House, Lock, Mail, Settings, Users } from 'lucide-react'
 
 type IconProps = { className?: string }
 
 export const MENU_ICONS: Record<MenuIcon, React.ComponentType<IconProps>> = {
-  home: House, whatsapp: WhatsAppIcon, contacts: Users, commercial: Activity, sales: Briefcase,
+  home: House, whatsapp: WhatsAppIcon, mail: Mail, contacts: Users, commercial: Activity, sales: Briefcase,
   chart: ChartColumn, calendar: CalendarCheck, formulas: FlaskConical, settings: Settings,
 }
 
@@ -52,7 +52,7 @@ export function useRememberedMenu(): { entries: MenuEntry[]; known: boolean } {
   useLayoutEffect(() => {
     try {
       const a = JSON.parse(window.localStorage.getItem(ACCESS_KEY) ?? 'null') as MenuAccess | null
-      if (a && typeof a.isAdmin === 'boolean') setMenu({ entries: menuFor({ isAdmin: a.isAdmin, modules: a.modules ?? null, reports: !!a.reports }), known: true })
+      if (a && typeof a.isAdmin === 'boolean') setMenu({ entries: menuFor({ isAdmin: a.isAdmin, modules: a.modules ?? null, reports: !!a.reports, mail: !!a.mail }), known: true })
     } catch {}
   }, [])
   return menu
