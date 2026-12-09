@@ -75,6 +75,8 @@ export function menuFor({ isAdmin, modules, reports, mail = false }: MenuAccess)
     page('calendar', single('agenda', 'Agenda', '/recordatorios', 'Recordatorios y seguimientos')),
     page('contacts', single('contactos', 'Contactos', '/contactos', 'Tu base de clientes')),
     divider('grupos'),
+    // El Gmail o el Outlook de cada persona (arriba de WhatsApp)
+    ...(mail ? [page('mail', single('correo', 'Correo', '/correo', 'Tu Gmail u Outlook'))] : []),
     ...(campaigns || templates
       ? [group('whatsapp', 'WhatsApp', 'whatsapp', [
         { id: 'conversaciones', label: 'Conversaciones', path: '/whatsapp' },
@@ -86,8 +88,6 @@ export function menuFor({ isAdmin, modules, reports, mail = false }: MenuAccess)
       : whatsapp
         ? [page('whatsapp', { id: 'conversaciones', label: 'WhatsApp', path: '/whatsapp', title: 'WhatsApp', subtitle: 'Conversaciones con tus clientes' })]
         : []),
-    // El Gmail o el Outlook de cada persona
-    ...(mail ? [page('mail', single('correo', 'Correo', '/correo', 'Tu Gmail u Outlook'))] : []),
     group('comercial', 'Sistema Comercial', 'commercial', [
       { id: 'hoy', label: 'Hoy', path: '/comercial' },
       { id: 'cartera', label: 'Cartera', path: '/comercial', tab: 'cartera' },

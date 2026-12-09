@@ -39,6 +39,15 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.88.1',
+    date: '8 de diciembre, 2026',
+    title: 'Correo, más a la mano',
+    module: 'mail',
+    items: [
+      'Correo ahora aparece en el menú arriba de WhatsApp.',
+    ],
+  },
+  {
     version: '1.88.0',
     date: '8 de diciembre, 2026',
     title: 'Correo: tu Gmail u Outlook dentro de Matices',

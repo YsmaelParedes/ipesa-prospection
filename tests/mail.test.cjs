@@ -29,12 +29,18 @@ test('Correo solo en Cubeta (o Interno) y, mientras se prueba, en las tiendas ma
   assert.deepEqual(mailAccess({ plan: 'litro', mail_pilot: true }), { section: false, google: false, microsoft: false })
 })
 
-test('menú: Correo después de WhatsApp solo si la tienda lo tiene', () => {
+test('menú: Correo arriba de WhatsApp solo si la tienda lo tiene', () => {
   const ALL = { whatsapp: true, campaigns: true, formulas: true }
   const labels = access => menuPages(menuFor(access)).map(p => p.label)
   assert.equal(labels({ isAdmin: true, modules: ALL, reports: true }).includes('Correo'), false)
+  // Vendedor: WhatsApp es una sola pantalla
   const withMail = labels({ isAdmin: false, modules: ALL, reports: true, mail: true })
-  assert.equal(withMail.indexOf('Correo'), withMail.indexOf('WhatsApp') + 1)
+  assert.equal(withMail.indexOf('Correo'), withMail.indexOf('WhatsApp') - 1)
+  // Admin: WhatsApp es un grupo (Conversaciones, Campañas, Plantillas)
+  const admin = menuFor({ isAdmin: true, modules: ALL, reports: true, mail: true })
+  const mailAt = admin.findIndex(e => e.kind === 'page' && e.page?.id === 'correo')
+  const waAt = admin.findIndex(e => e.kind === 'group' && e.id === 'whatsapp')
+  assert.ok(mailAt >= 0 && waAt === mailAt + 1, `Correo en ${mailAt}, WhatsApp en ${waAt}`)
   assert.equal(pageAt(menuFor({ isAdmin: false, modules: ALL, reports: true, mail: true }), '/correo', null).id, 'correo')
 })
 
