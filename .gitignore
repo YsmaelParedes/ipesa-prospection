@@ -44,3 +44,4 @@ next-env.d.ts
 .claude/settings.local.json
 supabase/.temp/
 /.deepsec/
+/.amplify/
