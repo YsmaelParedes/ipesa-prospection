@@ -1,46 +1,18 @@
 require('./register-typescript.cjs')
-const { test, before, after } = require('node:test')
+const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const { PGlite } = require('@electric-sql/pglite')
+const { useTestDb, uuid, IDS } = require('./test-db.cjs')
 const { searchWords } = require('../lib/contactSearch.ts')
 
 // La bandeja filtra y busca en la base sobre TODOS los chats (whatsapp_thread_list):
 // «Sin contacto» y la búsqueda ya no se limitan a los más recientes, y la
 // búsqueda no distingue acentos ni mayúsculas.
-const STORE = '11111111-1111-4111-8111-111111111111'
-const OTHER = '22222222-2222-4222-8222-222222222222'
-const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
-let db
+const { STORE, OTHER } = IDS
 
-before(async () => {
-  db = await PGlite.create()
-  await db.exec(`
-    create role anon; create role authenticated; create role service_role bypassrls;
-    grant usage on schema public to service_role, anon, authenticated;
-    create table public.contacts (
-      id uuid primary key, store_id uuid not null, name varchar not null, company varchar, email text, phone varchar,
-      segment varchar, acquisition_channel text, zone text,
-      owner_id uuid, commercial_status text, next_action text, next_action_at date, last_activity_at timestamptz,
-      no_answer_streak smallint default 0, created_at timestamp default now(),
-      -- La misma columna que en producción
-      search_text text generated always as (translate(lower(coalesce(name, '') || ' ' || coalesce(company, '') || ' ' || coalesce(email, '')
-        || ' ' || coalesce(segment, '') || ' ' || coalesce(acquisition_channel, '') || ' ' || coalesce(zone, '')),
-        'áéíóúüñàèìòù', 'aeiouunaeiou')) stored
-    );
-    create table public.whatsapp_thread_state (
-      store_id uuid not null, phone text not null, last_body text, last_direction text, last_status text,
-      last_media_type text, last_template text, last_at timestamptz not null, unread integer not null default 0,
-      last_inbound_at timestamptz, profile_name text, contact_id uuid, primary key (store_id, phone));
-    create view public.whatsapp_threads as
-      select phone, last_body, last_direction, last_status, last_media_type, last_template,
-             last_at, unread, last_inbound_at, profile_name, contact_id, store_id
-      from public.whatsapp_thread_state;
-  `)
-  await db.exec(fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261115035026_same_today_and_inbox_search.sql'), 'utf8'))
-  await db.exec('grant select on all tables in schema public to service_role;')
-
+const t = useTestDb({ seed })
+async function seed(db) {
+  await db.addStore(STORE)
+  await db.addStore(OTHER)
   // 150 chats, uno por minuto (el 1 es el más reciente). Contactos para los pares;
   // el 140 (viejo) no es contacto, y algunos especiales abajo.
   for (let i = 1; i <= 150; i++) {
@@ -57,17 +29,15 @@ before(async () => {
   await db.query(`update public.whatsapp_thread_state set contact_id = $1 where phone = '2220000007'`, [uuid(7)])
   // Otra tienda con el mismo número: no cuenta
   await db.query(`insert into public.whatsapp_thread_state (store_id, phone, last_at) values ($1, '2220000001', now())`, [OTHER])
-})
-after(async () => { await db?.close() })
+}
 
-async function list(opts = {}) {
-  await db.exec('set role service_role')
-  try {
-    const { rows } = await db.query('select phone from public.whatsapp_thread_list($1, $2, $3, $4, $5, $6, $7)', [
+function list(opts = {}) {
+  return t.asRole('service_role', async () => {
+    const rows = await t.all('select phone from public.whatsapp_thread_list($1, $2, $3, $4, $5, $6, $7)', [
       STORE, opts.unread ?? false, opts.unknown ?? false, opts.q ? searchWords(opts.q) : [], opts.digits ?? null, opts.before ?? null, opts.limit ?? 101,
     ])
     return rows.map(r => Number(r.phone.slice(-5)))
-  } finally { await db.exec('reset role') }
+  })
 }
 
 test('sin filtros: los más recientes primero y con tope', async () => {
@@ -98,18 +68,12 @@ test('por número y solo sin leer', async () => {
 })
 
 test('paginación: antes de cierta fecha', async () => {
-  await db.exec('set role service_role')
-  try {
-    const { rows: [fifth] } = await db.query(`select last_at from public.whatsapp_thread_state where store_id = $1 and phone = '2220000005'`, [STORE])
-    assert.deepEqual(await list({ before: fifth.last_at, limit: 3 }), [6, 7, 8])
-  } finally { await db.exec('reset role') }
+  const fifth = await t.one(`select last_at from public.whatsapp_thread_state where store_id = $1 and phone = '2220000005'`, [STORE])
+  assert.deepEqual(await list({ before: fifth.last_at, limit: 3 }), [6, 7, 8])
 })
 
 test('solo el servidor (service_role) puede llamarla', async () => {
   for (const role of ['authenticated', 'anon']) {
-    await db.exec(`set role ${role}`)
-    try {
-      await assert.rejects(db.query('select * from public.whatsapp_thread_list($1)', [STORE]), /permission denied/)
-    } finally { await db.exec('reset role') }
+    await t.asRole(role, () => assert.rejects(t.query('select * from public.whatsapp_thread_list($1)', [STORE]), /permission denied/))
   }
 })

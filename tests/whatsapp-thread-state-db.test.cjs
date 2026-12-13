@@ -1,8 +1,6 @@
-const { test, before, after } = require('node:test')
+const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const { PGlite } = require('@electric-sql/pglite')
+const { useTestDb } = require('./test-db.cjs')
 
 // La tabla whatsapp_thread_state (mantenida por triggers) debe dar exactamente lo
 // mismo que la vista original, que recalculaba todo en cada consulta.
@@ -20,37 +18,28 @@ const REFERENCE_VIEW = `
     store_id
   FROM whatsapp_messages m WHERE m.archived_number IS NULL ORDER BY store_id, phone, created_at DESC;`
 
-let db, seq = 0, seed = 42
+let seq = 0, seed = 42
 const rand = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n }
 const pick = a => a[rand(a.length)]
 // Fechas únicas y crecientes (con algunas viejas) para que "el último" no empate
 const when = () => new Date(Date.UTC(2026, 10, 1) + (++seq) * 60_000 - (rand(5) === 0 ? 86_400_000 * 30 : 0)).toISOString()
 
-before(async () => {
-  db = await PGlite.create()
-  await db.exec(`
-    create role anon; create role authenticated; create role service_role bypassrls;
-    create table public.stores (id uuid primary key);
-    create table public.contacts (id uuid primary key, store_id uuid not null references stores(id) on delete cascade, unique (store_id, id));
-    create table public.whatsapp_messages (
-      id uuid primary key default gen_random_uuid(), contact_id uuid, phone text not null,
-      direction text not null check (direction in ('inbound','outbound')), body text, wa_message_id text,
-      status text not null default 'sent', template_name text, created_at timestamptz not null default now(),
-      read_at timestamptz, media_type text, profile_name text, archived_number text,
-      store_id uuid not null references stores(id) on delete cascade,
-      foreign key (store_id, contact_id) references contacts(store_id, id) on delete set null (contact_id)
-    );
-    insert into stores values ('${STORES[0]}'), ('${STORES[1]}');
-    insert into contacts values ('${CONTACTS[0]}', '${STORES[0]}'), ('${CONTACTS[1]}', '${STORES[0]}');
-  `)
-  // Mensajes previos a la migración: la carga inicial debe cubrirlos
-  for (let i = 0; i < 25; i++) await insertOne()
-  await db.exec(REFERENCE_VIEW)
-  await db.exec(fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261113032150_whatsapp_thread_state.sql'), 'utf8'))
-  await db.exec('create table public.store_whatsapp (store_id uuid primary key)')
-  await db.exec(fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261114163642_whatsapp_previous_number.sql'), 'utf8'))
+// La base hasta antes de whatsapp_thread_state: los mensajes previos a la
+// migración deben quedar cubiertos por su carga inicial.
+let db
+const t = useTestDb({
+  until: '20261113032150',
+  seed: async base => {
+    db = base.db
+    for (const s of STORES) await base.addStore(s)
+    for (const c of CONTACTS) await addContact(c)
+    for (let i = 0; i < 25; i++) await insertOne()
+    await base.migrateRest()
+    await db.exec(REFERENCE_VIEW)
+  },
 })
-after(() => db?.close())
+
+const addContact = id => db.query(`insert into contacts (id, store_id, name) values ($1, $2, 'Contacto')`, [id, STORES[0]])
 
 async function insertOne(store = pick(STORES)) {
   const inbound = rand(2) === 0
@@ -76,7 +65,7 @@ const OPS = [
   ['borrar un contacto (deja contact_id en null)', async () => {
     const id = pick(CONTACTS)
     await db.query(`delete from contacts where id = $1`, [id])
-    await db.query(`insert into contacts values ($1, $2)`, [id, STORES[0]])
+    await addContact(id)
   }],
   ['borrar un mensaje', () => db.query(`delete from whatsapp_messages where id = (select id from whatsapp_messages order by created_at desc limit 1)`)],
   ['cambiar de número (archiva los chats de la tienda)', () => db.query(`update whatsapp_messages set archived_number = 'número anterior' where store_id = $1 and archived_number is null`, [pick(STORES)])],

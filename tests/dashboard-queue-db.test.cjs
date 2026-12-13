@@ -1,43 +1,24 @@
-require('./register-typescript.cjs')
-const { test, before, after } = require('node:test')
+const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const { PGlite } = require('@electric-sql/pglite')
+const { useTestDb, uuid, IDS } = require('./test-db.cjs')
 
 // La cola del Inicio (dashboard_queue) debe contar con la MISMA regla que
 // Comercial › Hoy (app/api/data/commercial/route.ts):
 //   pendientes = fecha de hoy o vencida, míos o sin asignar, sin «Número incorrecto»
 //   nuevos     = sin fecha ni actividad, en «Prospecto», con teléfono, míos o sin asignar
-const STORE = '11111111-1111-4111-8111-111111111111'
-const OTHER = '22222222-2222-4222-8222-222222222222'
-const ME = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-const SELLER = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+const { STORE, OTHER } = IDS
+const ME = IDS.ADMIN
+const SELLER = IDS.ANA
 const TODAY = '2026-11-03'
-let db, rows
+let rows
 
-const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
-
-before(async () => {
-  db = await PGlite.create()
-  await db.exec(`
-    create role anon; create role authenticated; create role service_role bypassrls;
-    grant usage on schema public to service_role, anon, authenticated;
-    create table public.contacts (
-      id uuid primary key, store_id uuid not null, name text not null, company text, owner_id uuid, phone text,
-      commercial_status text not null default 'nuevo', next_action text, next_action_at date,
-      last_activity_at timestamptz, no_answer_streak smallint not null default 0, created_at timestamp not null,
-      search_text text
-    );
-    -- La bandeja (solo para que la migración cree su función; se prueba en otro archivo)
-    create table public.whatsapp_thread_state (store_id uuid, phone text, last_at timestamptz, unread int, profile_name text, contact_id uuid);
-    create view public.whatsapp_threads as select * from public.whatsapp_thread_state;
-  `)
-  // La versión original (permisos) y la de la fase 2 (la regla de Hoy)
-  await db.exec(fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261103160000_dashboard_queue.sql'), 'utf8'))
-  await db.exec(fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261115035026_same_today_and_inbox_search.sql'), 'utf8'))
-  await db.exec('grant select on all tables in schema public to service_role;')
-
+const t = useTestDb({ seed })
+async function seed(db) {
+  for (const store of [STORE, OTHER]) {
+    await db.addStore(store)
+    await db.addMember(store, ME, { role: 'admin' })
+    await db.addMember(store, SELLER)
+  }
   // Mezcla determinista de todos los casos: fechas pasadas, hoy y futuras, sin
   // fecha con y sin actividad, depurar, sin teléfono, dueños y tiendas.
   const dates = [null, '2026-10-20', '2026-11-01', TODAY, '2026-11-05', '2026-12-01']
@@ -67,8 +48,7 @@ before(async () => {
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
       [r.id, r.store_id, r.name, r.company, r.owner_id, r.phone, r.commercial_status, r.next_action, r.next_action_at, r.last_activity_at, r.no_answer_streak, r.created_at])
   }
-})
-after(async () => { await db?.close() })
+}
 
 const byId = (a, b) => a.id.localeCompare(b.id)
 
@@ -92,13 +72,8 @@ function expected(unowned) {
   }
 }
 
-async function actual(unowned, role = 'service_role', top = 5) {
-  await db.exec(`set role ${role}`)
-  try {
-    const { rows: [r] } = await db.query('select public.dashboard_queue($1, $2, $3, $4, 3, $5) as q', [STORE, ME, unowned, TODAY, top])
-    return r.q
-  } finally { await db.exec('reset role') }
-}
+const actual = (unowned, role = 'service_role', top = 5) =>
+  t.asRole(role, async () => (await t.one('select public.dashboard_queue($1, $2, $3, $4, 3, $5) as q', [STORE, ME, unowned, TODAY, top])).q)
 
 for (const unowned of [false, true]) {
   test(`el Inicio cuenta igual que Comercial › Hoy (${unowned ? 'con' : 'sin'} contactos sin responsable)`, async () => {
@@ -126,11 +101,8 @@ test('la lista corta completa con nuevos cuando hay pocos pendientes', async () 
 })
 
 test('sin contactos: ceros y listas vacías', async () => {
-  await db.exec('set role service_role')
-  try {
-    const { rows: [r] } = await db.query('select public.dashboard_queue($1, $2, true, $3) as q', [uuid(999999), ME, TODAY])
-    assert.deepEqual(r.q, { count: 0, overdue: 0, fresh: 0, top: [], upcoming: [] })
-  } finally { await db.exec('reset role') }
+  const q = await t.asRole('service_role', async () => (await t.one('select public.dashboard_queue($1, $2, true, $3) as q', [uuid(999999), ME, TODAY])).q)
+  assert.deepEqual(q, { count: 0, overdue: 0, fresh: 0, top: [], upcoming: [] })
 })
 
 test('solo el servidor (service_role) puede llamarla', async () => {
