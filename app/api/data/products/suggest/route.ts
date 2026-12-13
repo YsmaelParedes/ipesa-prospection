@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSupabase, requireStore } from '@/lib/supabase-server'
 import { isUUID, jsonError, serverError } from '@/lib/validation'
-import { mainListOf, netPrice, priceIn } from '@/lib/products'
+import { lineFromProduct, mainListOf } from '@/lib/products'
 import { PRODUCT_COLUMNS, getPriceLists, productToClient, type ProductRow } from '@/lib/productsServer'
 
 /**
@@ -37,11 +37,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       products: rows.map(r => {
         const p = productToClient(r, false)
-        const { price, fallback } = priceIn(p, list?.id, main?.id)
-        return {
-          id: p.id, name: p.name, unit: p.unit, sku: p.sku, kind: p.kind, stock: p.stock, tax_rate: p.tax_rate,
-          price, net: price === null ? null : netPrice(price, p.tax_rate), fallback,
-        }
+        return { id: p.id, name: p.name, unit: p.unit, sku: p.sku, kind: p.kind, stock: p.stock, ...lineFromProduct(p, list?.id, main?.id) }
       }),
       list: list ? { id: list.id, name: list.name } : null,
       main: main ? { id: main.id, name: main.name } : null,

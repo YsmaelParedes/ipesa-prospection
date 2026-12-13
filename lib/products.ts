@@ -94,6 +94,18 @@ export function priceIn(p: Pick<Product, 'prices'>, listId: string | null | unde
   return typeof main === 'number' ? { price: main, fallback: !!listId && listId !== mainId } : { price: null, fallback: false }
 }
 
+/**
+ * Un producto del catálogo en un renglón de cotización, con la lista de la
+ * cotización: su precio con IVA, el precio sin IVA que entra al renglón, su
+ * IVA y si el precio es de la principal.
+ */
+export function lineFromProduct(
+  p: Pick<Product, 'prices' | 'tax_rate'>, listId: string | null | undefined, mainId: string | null | undefined,
+): { price: number | null; net: number | null; tax_rate: number; fallback: boolean } {
+  const { price, fallback } = priceIn(p, listId, mainId)
+  return { price, net: price === null ? null : netPrice(price, p.tax_rate), tax_rate: p.tax_rate, fallback }
+}
+
 /** Ganancia y margen de un precio contra el costo (los dos con IVA), como en el punto de venta. */
 export function marginOf(price: number | null | undefined, cost: number | null | undefined): { gain: number; pct: number } | null {
   if (!price || price <= 0 || cost === null || cost === undefined) return null

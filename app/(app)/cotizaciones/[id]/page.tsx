@@ -14,7 +14,7 @@ import { useCachedQuery } from '@/lib/useCachedQuery'
 import { fmtPhone } from '@/lib/phone'
 import { findContacts, type IndexContact } from '@/lib/searchIndex'
 import {
-  UNIT_SUGGESTIONS, addDaysIso, computeTotals, fmtMoney, folioLabel, isFilled, lineTotal,
+  UNIT_SUGGESTIONS, addDaysIso, fmtMoney, folioLabel, isFilled, lineTotal, quoteTotals,
   type QuoteDoc, type QuoteSettings, type QuoteStore,
 } from '@/lib/quotes'
 import { mainListOf, quoteUnit, type PriceList } from '@/lib/products'
@@ -54,6 +54,9 @@ const newKey = () => `i${++keySeq}`
 const blankItem = (): ItemDraft => ({ key: newKey(), description: '', quantity: '1', unit: '', price: '' })
 const num = (v: string) => { const n = Number(String(v).replace(/[$,\s]/g, '')); return Number.isFinite(n) && n > 0 ? n : 0 }
 const numText = (n: number) => (n ? String(n) : '')
+/** El precio de un producto del catálogo en un renglón (null: no tiene precio en ninguna lista). */
+const priceOfHit = (h: ProductHit): Pick<ItemDraft, 'price' | 'fallback'> | null =>
+  h.net === null ? null : { price: numText(h.net), fallback: h.fallback }
 
 function draftOf(q: Quote): Draft {
   return {
@@ -260,7 +263,7 @@ export default function QuoteEditorPage() {
   const photo = uploaded && quote?.file?.mime !== 'application/pdf'
   const decided = status === 'accepted' || status === 'rejected'
   const locked = storeReadonly || decided
-  const totals = computeTotals(doc.items.filter(isFilled), doc.discount_kind, doc.discount_value, doc.tax_rate)
+  const totals = quoteTotals(doc)
   const mine = !quote || quote.created_by === session?.user.id
   const canDelete = !!quote && !storeReadonly && (isAdmin || (mine && status === 'draft'))
   const taxOptions = [...new Set([settings.taxRate, ...(draft.tax_rate ? [draft.tax_rate] : [])])]
@@ -286,7 +289,8 @@ export default function QuoteEditorPage() {
         ...dr,
         items: dr.items.map(it => {
           const hit = it.product_id ? byId.get(it.product_id) : undefined
-          return hit && hit.net !== null ? { ...it, price: numText(hit.net), fallback: hit.fallback } : it
+          const priced = hit && priceOfHit(hit)
+          return priced ? { ...it, ...priced } : it
         }),
       }))
     } catch { /* sin conexión: los precios se quedan como estaban */ }
@@ -706,8 +710,8 @@ function ItemRow({ item, index, locked, canRemove, catalog, onChange, onRemove }
     if (o.type === 'product') {
       const h = o.hit
       onChange({
-        description: h.name, unit: quoteUnit(h.unit) || item.unit, price: h.net === null ? item.price : numText(h.net),
-        product_id: h.id, fallback: h.fallback,
+        description: h.name, unit: quoteUnit(h.unit) || item.unit, product_id: h.id,
+        ...(priceOfHit(h) ?? { price: item.price, fallback: h.fallback }),
       })
     } else {
       const sg = o.sg

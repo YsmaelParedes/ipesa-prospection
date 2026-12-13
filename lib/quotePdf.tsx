@@ -7,7 +7,7 @@ import path from 'node:path'
 import { Document, Font, Image, Link, Page, Rect, StyleSheet, Svg, Text, View, renderToBuffer } from '@react-pdf/renderer'
 import { APP_NAME } from './brand'
 import {
-  QUOTE_BRAND, computeTotals, fmtLongDate, fmtMoney, fmtQty, folioLabel, isFilled, lineTotal, storeAddressLines,
+  QUOTE_BRAND, fmtLongDate, fmtMoney, fmtQty, folioLabel, quoteSummary, storeAddressLines,
   type QuoteDoc, type QuoteStore,
 } from './quotes'
 
@@ -85,10 +85,8 @@ async function loadLogo(url: string | null, origin: string): Promise<Logo | null
 }
 
 function QuotePdf({ doc, store, logo }: { doc: QuoteDoc; store: QuoteStore; logo: Logo | null }) {
-  const items = doc.items.filter(isFilled)
-  const t = computeTotals(items, doc.discount_kind, doc.discount_value, doc.tax_rate)
+  const { lines, totals: t, discountLabel, taxLines, noTax } = quoteSummary(doc)
   const contact = [store.email, store.phone].filter(Boolean) as string[]
-  const discountLabel = doc.discount_kind === 'percent' && doc.discount_value > 0 ? `Descuento (${fmtQty(doc.discount_value)} %)` : 'Descuento'
   return (
     <Document title={`Cotización ${folioLabel(doc.folio)} · ${store.name}`} author={store.name} creator={APP_NAME} producer={APP_NAME} language="es-MX">
       <Page size="LETTER" style={st.page}>
@@ -132,21 +130,21 @@ function QuotePdf({ doc, store, logo }: { doc: QuoteDoc; store: QuoteStore; logo
           <Text style={[st.thText, st.cPrice]}>Precio unitario</Text>
           <Text style={[st.thText, st.cSub]}>Subtotal</Text>
         </View>
-        {items.map((it, i) => (
+        {lines.map(({ item: it, total }, i) => (
           <View key={i} style={st.tr} wrap={false}>
             <Text style={st.cDesc}>{it.description || '—'}</Text>
             <Text style={st.cQty}>{fmtQty(it.quantity)}{it.unit ? ` ${it.unit}` : ''}</Text>
             <Text style={[st.cPrice, { color: C.muted }]}>{fmtMoney(it.price)}</Text>
-            <Text style={st.cSub}>{fmtMoney(lineTotal(it))}</Text>
+            <Text style={st.cSub}>{fmtMoney(total)}</Text>
           </View>
         ))}
 
         <View style={st.totals} wrap={false}>
           <View style={st.tRow}><Text>Subtotal</Text><Text>{fmtMoney(t.subtotal)}</Text></View>
           <View style={st.tRow}><Text>{discountLabel}</Text><Text>{t.discount > 0 ? `-${fmtMoney(t.discount)}` : fmtMoney(0)}</Text></View>
-          {doc.tax_rate > 0 && <View style={st.tRow}><Text>IVA {fmtQty(doc.tax_rate)} %</Text><Text>{fmtMoney(t.tax)}</Text></View>}
+          {taxLines.map(l => <View key={l.label} style={st.tRow}><Text>{l.label}</Text><Text>{fmtMoney(l.amount)}</Text></View>)}
           <View style={st.tTotal}><Text style={st.tTotalText}>Total</Text><Text style={st.tTotalText}>{fmtMoney(t.total)}</Text></View>
-          {doc.tax_rate === 0 && <Text style={{ fontSize: 8, color: C.faint, marginTop: 4, textAlign: 'right' }}>Precios sin IVA</Text>}
+          {noTax && <Text style={{ fontSize: 8, color: C.faint, marginTop: 4, textAlign: 'right' }}>Precios sin IVA</Text>}
         </View>
 
         {doc.notes.trim() ? (

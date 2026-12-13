@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { Check, MessageCircle, Plus, RotateCcw, X } from 'lucide-react'
 import { QuoteSheet } from '@/components/QuoteSheet'
 import {
-  addDaysIso, computeTotals, fmtMoney, isFilled, lineTotal, whatsappMessage, type QuoteDoc, type QuoteItem,
+  addDaysIso, fmtMoney, lineTotal, quoteTotals, whatsappMessage, type QuoteDoc, type QuoteItem,
 } from '@/lib/quotes'
 import { todayISO } from '@/lib/commercial'
 import {
@@ -53,7 +53,7 @@ export function QuoteDemo() {
 
   const items: QuoteItem[] = rows.map(r => ({ description: r.description, quantity: num(r.quantity), unit: r.unit, price: num(r.price) }))
   const taxRate = withTax ? 16 : 0
-  const total = computeTotals(items.filter(isFilled), 'percent', discount, taxRate).total
+  const total = quoteTotals({ items, discount_kind: 'percent', discount_value: discount, tax_rate: taxRate }).total
   const ready = client.trim() !== '' && total > 0
   const suggestions = SAMPLE_SUGGESTIONS.filter(sg => !rows.some(r => r.description === sg.description))
   const doc: QuoteDoc = {

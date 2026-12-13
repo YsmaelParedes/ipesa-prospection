@@ -155,6 +155,41 @@ export function computeTotals(
   return { subtotal: sub / 100, discount: disc / 100, tax: tax / 100, total: (sub - disc + tax) / 100 }
 }
 
+/** Lo que define los totales de una cotización. */
+export type QuotePricing = Pick<QuoteDoc, 'items' | 'discount_kind' | 'discount_value' | 'tax_rate'>
+
+/**
+ * Totales de una cotización (solo cuentan los renglones llenos): lo mismo en
+ * el editor, la hoja, el PDF y lo que se guarda.
+ */
+export const quoteTotals = (q: QuotePricing): Totals =>
+  computeTotals(q.items.filter(isFilled), q.discount_kind, q.discount_value, q.tax_rate)
+
+/** Lo que dibujan la hoja y el PDF: renglones, totales y sus etiquetas. */
+export type QuoteSummary = {
+  /** Los renglones que se ven (los llenos), con su importe. */
+  lines: { item: QuoteItem; total: number }[]
+  totals: Totals
+  discountLabel: string
+  /** Renglones de IVA en los totales (ninguno en una cotización sin IVA). */
+  taxLines: { label: string; amount: number }[]
+  /** La cotización es sin IVA: al pie va «Precios sin IVA». */
+  noTax: boolean
+}
+
+export function quoteSummary(q: QuotePricing): QuoteSummary {
+  const items = q.items.filter(isFilled)
+  const totals = computeTotals(items, q.discount_kind, q.discount_value, q.tax_rate)
+  const noTax = !(q.tax_rate > 0)
+  return {
+    lines: items.map(item => ({ item, total: lineTotal(item) })),
+    totals,
+    discountLabel: q.discount_kind === 'percent' && q.discount_value > 0 ? `Descuento (${fmtQty(q.discount_value)} %)` : 'Descuento',
+    taxLines: noTax ? [] : [{ label: `IVA ${fmtQty(q.tax_rate)} %`, amount: totals.tax }],
+    noTax,
+  }
+}
+
 export function displayStatus(status: QuoteStatus, validUntil: string, today: string): QuoteDisplayStatus {
   return status === 'sent' && validUntil < today ? 'expired' : status
 }

@@ -5,16 +5,14 @@
  * el otro). En un espacio angosto (celular) se acomoda en una columna.
  */
 import {
-  QUOTE_BRAND, computeTotals, fmtLongDate, fmtMoney, fmtQty, folioLabel, isFilled, lineTotal, storeAddressLines,
+  QUOTE_BRAND, fmtLongDate, fmtMoney, fmtQty, folioLabel, quoteSummary, storeAddressLines,
   type QuoteDoc, type QuoteStore,
 } from '@/lib/quotes'
 import { BrandLogo } from '@/components/Brand'
 import s from './QuoteSheet.module.css'
 
 export function QuoteSheet({ doc, store, className }: { doc: QuoteDoc; store: QuoteStore; className?: string }) {
-  const items = doc.items.filter(isFilled)
-  const t = computeTotals(items, doc.discount_kind, doc.discount_value, doc.tax_rate)
-  const discountLabel = doc.discount_kind === 'percent' && doc.discount_value > 0 ? `Descuento (${fmtQty(doc.discount_value)} %)` : 'Descuento'
+  const { lines, totals: t, discountLabel, taxLines, noTax } = quoteSummary(doc)
   const contact = [store.email, store.phone].filter(Boolean) as string[]
 
   return (
@@ -62,14 +60,14 @@ export function QuoteSheet({ doc, store, className }: { doc: QuoteDoc; store: Qu
             <span role="columnheader" className={s.cPrice}>Precio unitario</span>
             <span role="columnheader" className={s.cSub}>Subtotal</span>
           </div>
-          {items.length === 0 ? (
+          {lines.length === 0 ? (
             <div className={s.emptyRow} role="row"><span role="cell">Agrega productos para verlos aquí</span></div>
-          ) : items.map((it, i) => (
+          ) : lines.map(({ item: it, total }, i) => (
             <div key={i} className={s.tr} role="row">
               <span role="cell" className={s.cDesc}>{it.description || '—'}</span>
               <span role="cell" className={s.cQty}>{fmtQty(it.quantity)}{it.unit ? ` ${it.unit}` : ''}</span>
               <span role="cell" className={s.cPrice}><span className={s.x}>× </span>{fmtMoney(it.price)}</span>
-              <span role="cell" className={s.cSub}>{fmtMoney(lineTotal(it))}</span>
+              <span role="cell" className={s.cSub}>{fmtMoney(total)}</span>
             </div>
           ))}
         </div>
@@ -77,9 +75,9 @@ export function QuoteSheet({ doc, store, className }: { doc: QuoteDoc; store: Qu
         <div className={s.totals}>
           <div><span>Subtotal</span><span>{fmtMoney(t.subtotal)}</span></div>
           <div><span>{discountLabel}</span><span>{t.discount > 0 ? `-${fmtMoney(t.discount)}` : fmtMoney(0)}</span></div>
-          {doc.tax_rate > 0 && <div><span>IVA {fmtQty(doc.tax_rate)} %</span><span>{fmtMoney(t.tax)}</span></div>}
+          {taxLines.map(l => <div key={l.label}><span>{l.label}</span><span>{fmtMoney(l.amount)}</span></div>)}
           <div className={s.total}><span>Total</span><span>{fmtMoney(t.total)}</span></div>
-          {doc.tax_rate === 0 && <p className={s.noTax}>Precios sin IVA</p>}
+          {noTax && <p className={s.noTax}>Precios sin IVA</p>}
         </div>
 
         {doc.notes.trim() && (

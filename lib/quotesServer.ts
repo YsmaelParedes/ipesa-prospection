@@ -8,7 +8,7 @@ import { todayISO } from './commercial'
 import { fmtPhone } from './phone'
 import { parseFields, type Schema } from './validation'
 import {
-  MAX_TOTAL, computeTotals, displayStatus, isFilled, parseItems, parseQuoteSettings,
+  MAX_TOTAL, displayStatus, parseItems, parseQuoteSettings, quoteTotals,
   type QuoteDoc, type QuoteItem, type QuoteSettings, type QuoteStatus, type QuoteStore, type SendVia,
 } from './quotes'
 
@@ -134,7 +134,7 @@ export function parseQuoteInput(body: Record<string, unknown>): { ok: true; data
 
 /** Totales que se guardan, a partir de la cotización ya con los cambios. */
 export function totalsFor(q: Pick<QuoteRow, 'items' | 'discount_kind'> & { discount_value: number | string; tax_rate: number | string }) {
-  const t = computeTotals(q.items.filter(isFilled), q.discount_kind, Number(q.discount_value), Number(q.tax_rate))
+  const t = quoteTotals({ items: q.items, discount_kind: q.discount_kind, discount_value: Number(q.discount_value), tax_rate: Number(q.tax_rate) })
   return t.total > MAX_TOTAL ? null : t
 }
 
