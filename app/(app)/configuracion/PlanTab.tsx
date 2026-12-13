@@ -7,7 +7,7 @@ import { CHECKOUT_PLAN_KEY, startCheckout } from '@/lib/checkout'
 import type { ClientStore } from '@/lib/profile'
 import { invalidateSession } from '@/lib/profile'
 import { useCachedQuery } from '@/lib/useCachedQuery'
-import { fmtMoney, formatPlanPrice, monthlyEquivalent, monthsSaved, type PlanInterval, type PlanPrice } from '@/lib/billing'
+import { fmtMoney, formatPlanPrice, monthlyEquivalent, monthsSaved, type PlanInterval, type PriceResponse } from '@/lib/billing'
 import { PLAN_COPY, type MainFeature, type SpotlightFeature } from '@/lib/planFeatures'
 import { clearPlanIntent, readPlanIntent, type PlanIntent } from '@/lib/planIntent'
 import { PlanIcon } from '@/components/PlanIcon'
@@ -23,8 +23,6 @@ export const STATUS_BADGE: Record<string, string> = {
 }
 
 type Usage = { contacts: number; members: number; products?: number }
-type PriceMap = Partial<Record<PaidPlanId, PlanPrice>>
-type Prices = { available: boolean; prices: PriceMap; annual?: PriceMap }
 
 const fmtCount = (n: number) => n.toLocaleString('es-MX')
 /** Función principal: el nombre destacado y abajo qué es, como en el sitio. */
@@ -56,7 +54,7 @@ export function PlanTab({ store }: { store: ClientStore }) {
   const params = useSearchParams()
   const justPaid = params.get('pago') === 'ok'
   const { data: usage } = useCachedQuery<Usage>('/api/billing/usage')
-  const { data: priceData } = useCachedQuery<Prices>('/api/billing/prices')
+  const { data: priceData } = useCachedQuery<PriceResponse>('/api/billing/prices')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [intent, setIntent] = useState<PlanIntent | null>(null)
@@ -97,7 +95,7 @@ export function PlanTab({ store }: { store: ClientStore }) {
   const readonly = store.access === 'readonly'
   const trialEnd = store.trialEndsAt
   const courtesy = store.plan === 'interno' || (!paying && !trialEnd && store.plan !== 'litro')
-  const monthly = priceData?.prices ?? {}
+  const monthly = priceData?.monthly ?? {}
   const annual = priceData?.annual ?? {}
   const canPay = !!priceData?.available
   const hasAnnual = PUBLIC_PLANS.some(id => id !== 'litro' && annual[id])

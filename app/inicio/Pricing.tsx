@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { fmtMoney, monthlyEquivalent, monthsSaved, formatPlanPrice, type PlanInterval, type PriceTable } from '@/lib/billing'
+import { fmtMoney, monthlyEquivalent, monthsSaved, formatPlanPrice, type PlanInterval, type PriceResponse, type PriceTable } from '@/lib/billing'
 import { PLAN_COMPARE, PLAN_COPY } from '@/lib/planFeatures'
 import { PAID_PLAN, PLANS, PUBLIC_PLANS, TRIAL_DAYS } from '@/lib/stores'
 import { EVENTS, trackAttrs } from '@/lib/analytics'
@@ -32,7 +32,7 @@ function usePrices(initial: PriceTable | null): PriceTable | null {
     let alive = true
     fetch('/api/billing/prices')
       .then(r => r.json())
-      .then(d => { if (alive) setTable({ monthly: d.prices ?? {}, annual: d.annual ?? {} }) })
+      .then((d: Partial<PriceResponse>) => { if (alive) setTable({ monthly: d.monthly ?? {}, annual: d.annual ?? {} }) })
       .catch(() => { if (alive) setTable({ monthly: {}, annual: {} }) })
     return () => { alive = false }
   }, [initial])

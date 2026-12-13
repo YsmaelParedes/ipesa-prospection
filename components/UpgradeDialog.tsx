@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Lock, MessageCircle, Package, PaintBucket, TrendingUp, Users, X, type LucideIcon } from 'lucide-react'
 import { EVENTS, track } from '@/lib/analytics'
-import { fmtMoney, monthsSaved, type PlanInterval, type PlanPrice } from '@/lib/billing'
+import { fmtMoney, monthsSaved, type PlanInterval, type PriceResponse } from '@/lib/billing'
 import { startCheckout } from '@/lib/checkout'
 import { useSession } from '@/lib/profile'
 import { LOCKS, cubetaAlso, type LockedFeature } from '@/lib/upgrade'
@@ -12,7 +12,6 @@ import { useCachedQuery } from '@/lib/useCachedQuery'
 import { PAID_PLAN } from '@/lib/stores'
 import s from './Upgrade.module.css'
 
-type Prices = { available: boolean; prices: Partial<Record<string, PlanPrice>>; annual?: Partial<Record<string, PlanPrice>> }
 
 const ICONS: Record<LockedFeature, LucideIcon> = {
   equipo: Users, whatsapp: MessageCircle, reportes: TrendingUp, contactos: Lock, productos: Package, prueba: PaintBucket,
@@ -27,7 +26,7 @@ const ICONS: Record<LockedFeature, LucideIcon> = {
  */
 export function UpgradeDialog({ feature, onClose }: { feature: LockedFeature; onClose: () => void }) {
   const session = useSession()
-  const { data } = useCachedQuery<Prices>('/api/billing/prices')
+  const { data } = useCachedQuery<PriceResponse>('/api/billing/prices')
   const [period, setPeriod] = useState<PlanInterval>('month')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -39,7 +38,7 @@ export function UpgradeDialog({ feature, onClose }: { feature: LockedFeature; on
   const lock = LOCKS[feature]
   const Icon = ICONS[feature]
   const isAdmin = !!session?.isAdmin
-  const monthly = data?.prices?.[PAID_PLAN]
+  const monthly = data?.monthly?.[PAID_PLAN]
   const annual = data?.annual?.[PAID_PLAN]
   const saved = monthsSaved(monthly, annual)
   const canPay = !!data?.available && !!monthly && isAdmin

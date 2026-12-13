@@ -3,11 +3,9 @@
 import { BarChart3, Download, Lock, Target, Users } from 'lucide-react'
 import { useLockSeen, useUpgradeDialog } from '@/components/UpgradeDialog'
 import { useCachedQuery } from '@/lib/useCachedQuery'
-import { fmtMoney, type PlanPrice } from '@/lib/billing'
+import { fmtMoney, type PriceResponse } from '@/lib/billing'
 import { ANNUAL_FREE_MONTHS, PAID_PLAN } from '@/lib/planCatalog'
 import s from './Upgrade.module.css'
-
-type Prices = { prices: Partial<Record<string, PlanPrice>>; annual?: Partial<Record<string, PlanPrice>> }
 
 const PANELS = {
   reportes: {
@@ -35,8 +33,8 @@ const PANELS = {
 export function LockedPanel({ feature }: { feature: 'reportes' }) {
   const p = PANELS[feature]
   const upgrade = useUpgradeDialog()
-  const { data } = useCachedQuery<Prices>('/api/billing/prices')
-  const monthly = data?.prices?.[PAID_PLAN]
+  const { data } = useCachedQuery<PriceResponse>('/api/billing/prices')
+  const monthly = data?.monthly?.[PAID_PLAN]
   const annual = data?.annual?.[PAID_PLAN]
   useLockSeen(feature)
 

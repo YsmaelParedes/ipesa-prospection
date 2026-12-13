@@ -87,6 +87,8 @@ export type PlanPrice = { amount: number; currency: string; interval: string }
 export type PublicPrices = Partial<Record<PaidPlanId, PlanPrice>>
 /** Mensual y anual de cada plan (el anual puede faltar si aún no se crea en Stripe). */
 export type PriceTable = { monthly: PublicPrices; annual: PublicPrices }
+/** Respuesta de /api/billing/prices: la tabla y si Stripe ya tiene el mensual (si no, «Disponible pronto»). */
+export type PriceResponse = PriceTable & { available: boolean }
 
 /** Lo que equivale al mes un precio anual, en pesos enteros (el monto exacto va en «Pagas $8,990 al año»). */
 export const monthlyEquivalent = (p: PlanPrice): PlanPrice => ({ ...p, amount: Math.round(p.amount / 12), interval: 'month' })
