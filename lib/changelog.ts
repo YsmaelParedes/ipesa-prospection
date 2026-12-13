@@ -39,6 +39,52 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.95.0',
+    date: '13 de diciembre, 2026',
+    title: 'Campañas: nadie se queda fuera',
+    module: 'campaigns',
+    items: [
+      'Quien te escribió en las últimas 24 horas recibe la campaña hoy, aunque ya hayas llegado al límite de Meta del día.',
+      'Si Meta pide esperar con alguien o se llega al límite a mitad del envío, esas personas quedan pendientes para mandarles después, en lugar de perderse.',
+      'Al terminar un envío ves aparte a quienes se omitieron; ya no se cuentan como no enviados.',
+      'El inicio de Campañas muestra todas las campañas con personas pendientes, no solo la última.',
+    ],
+  },
+  {
+    version: '1.94.0',
+    date: '13 de diciembre, 2026',
+    title: 'Contactos en Excel: más completos y fáciles de volver a subir',
+    items: [
+      'La copia completa de tus datos ahora incluye la zona y el tipo de línea de cada contacto.',
+      'Al volver a subir un Excel que descargaste de Matices, cada columna se reconoce sola: «Tipo de línea» ya no se toma como Segmento.',
+      'Puedes importar contactos aunque los encabezados no estén en la primera fila del archivo.',
+      'Los teléfonos salen igual en todas las descargas: a 10 dígitos.',
+    ],
+  },
+  {
+    version: '1.93.0',
+    date: '13 de diciembre, 2026',
+    title: 'Comercial: las cotizaciones abiertas cuentan igual en todas partes',
+    items: [
+      'Oportunidades ahora incluye a los clientes que pidieron otra cotización y todavía no compran, y en Hoy ves el monto de esa cotización.',
+      'Si editas una cotización que ya enviaste, Oportunidades y Reportes toman el total nuevo.',
+      'Al registrar una venta, aunque no anotes el monto, la cotización de ese cliente queda cerrada.',
+      'Un contacto sin teléfono cuyo seguimiento ya toca aparece solo en Pendientes, ya no también en Para visita.',
+      'En Reportes › Mi avance ya no cuentan las cotizaciones vencidas, igual que en Cotizaciones.',
+      'En el Inicio, la gráfica por persona se llama «Actividades por persona» y ya no junta a dos personas con el mismo nombre; en sus resultados, «Interés» cuenta como Contactado, igual que en Equipo hoy.',
+    ],
+  },
+  {
+    version: '1.92.0',
+    date: '13 de diciembre, 2026',
+    title: 'Cotizaciones: cada producto con su IVA',
+    items: [
+      'Cada producto de tu catálogo se cotiza con su propio IVA: un producto exento o con IVA del 8 % sale a su precio de lista aunque la cotización lleve IVA del 16 %.',
+      'Si una cotización tiene productos con distinto IVA, la hoja y el PDF muestran el IVA de cada tasa por separado.',
+      'Lo que escribes a mano lleva el IVA que eliges para la cotización, y una cotización sin IVA sigue sin cobrarlo.',
+    ],
+  },
+  {
     version: '1.91.1',
     date: '13 de diciembre, 2026',
     title: 'Reportes: los clientes se abren sin salir',
