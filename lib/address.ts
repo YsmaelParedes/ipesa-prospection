@@ -24,29 +24,6 @@ export function cleanAddress(raw: string | null | undefined): string {
 
 const parts = (address: string) => address.split(',').map(p => p.trim()).filter(Boolean)
 const NUMBER_PART = /^(#\s*)?(\d+\s*[a-z]?(\s*-\s*\d+)?|s\/?n)$/i
-const CP = /\bc\.?\s?p\.?\s*\d{5}/gi
-// Números que son parte del nombre de la calle, no de la casa: "Calle 36 Pte.", "C. 16 de Septiembre"
-const STREET_NAME_NUMBER = /\b\d{1,3}\s*[a-z]?\s*(pte|poniente|ote|oriente|sur|nte|norte)\b\.?|\b\d{1,2}\s+de\s+\p{L}+/giu
-
-/**
- * ¿Tiene calle y número real? "0", "S/N", solo el código postal o solo el
- * número del nombre de la calle no cuentan. En la forma ordenada el número es
- * la segunda parte.
- */
-export function hasStreetNumber(raw: string | null | undefined): boolean {
-  const address = cleanAddress(raw)
-  if (address.length < 6 || !/\p{L}{3,}/u.test(address)) return false
-  const p = parts(address)
-  if (p.length >= 3 && NUMBER_PART.test(p[1])) {
-    const n = p[1].replace(/^#\s*/, '')
-    return !/^s\/?n$/i.test(n) && Number.parseInt(n, 10) > 0
-  }
-  // El código postal va marcado "CP" o al inicio de una parte ("…, 72490 Heroica Puebla"); un
-  // número de casa también puede tener 5 dígitos ("17 Sur 13928")
-  const rest = p.map(x => x.replace(CP_PART, ' ')).join(', ')
-    .replace(CP, ' ').replace(/\bs\/?n\b/gi, ' ').replace(STREET_NAME_NUMBER, ' calle ')
-  return /[\p{L}.]\s*(#|no\.?|núm\.?|n°)?\s*0*[1-9]\d{0,5}/u.test(rest)
-}
 
 const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s(])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase())
 const CP_PART = /^(c\.?\s?p\.?\s*)?\d{5}\b/i

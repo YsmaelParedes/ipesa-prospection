@@ -73,8 +73,6 @@ export function useComposeState(): State {
   return useSyncExternalStore(subscribe, () => state, () => state)
 }
 
-export const composeState = () => state
-
 export function setInlineCompose(inline: boolean) {
   if (state.inline !== inline) set({ inline })
 }

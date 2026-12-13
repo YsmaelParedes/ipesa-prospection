@@ -72,9 +72,3 @@ function rank<T>(list: T[], scoreOf: (item: T) => number | null, limit: number):
 export function searchContacts(list: IndexContact[], q: string, limit = 6): IndexContact[] {
   return rank(list, c => score(c.name, `${c.company ?? ''} ${c.email ?? ''}`, c.phone, q), limit)
 }
-
-export function findContactByPhone(list: IndexContact[], phone: string): IndexContact | null {
-  const p = normalizePhone(phone)
-  if (p.length !== 10) return null
-  return list.find(c => normalizePhone(c.phone) === p) ?? null
-}

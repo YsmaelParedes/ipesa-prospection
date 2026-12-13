@@ -3,7 +3,7 @@
 import { forwardRef, type ComponentProps } from 'react'
 import { SiWhatsapp } from '@icons-pack/react-simple-icons'
 import {
-  ClipboardList, Phone, Mail, Handshake, MessageCircle, Image, Mic, Video, FileText, Sticker,
+  ClipboardList, Phone, Mail, Handshake, MessageCircle,
   type LucideIcon, type LucideProps,
 } from 'lucide-react'
 
@@ -23,13 +23,4 @@ export const REMINDER_TYPE_ICONS: Record<string, LucideIcon> = {
   email: Mail,
   whatsapp: MessageCircle,
   meeting: Handshake,
-}
-
-/** Icono de cada tipo de archivo de WhatsApp. */
-export const MEDIA_TYPE_ICONS: Record<string, LucideIcon> = {
-  image: Image,
-  audio: Mic,
-  video: Video,
-  document: FileText,
-  sticker: Sticker,
 }
