@@ -30,6 +30,10 @@ test('sin zona guardada usa la de México; con otra zona, sus propios días', ()
   assert.equal(tj.today, '2026-07-14')
   assert.equal(tj.startOf('2026-07-14'), '2026-07-14T07:00:00.000Z')
   assert.deepEqual(tj.days('2026-07-01', '2026-07-31'), { from: '2026-07-01T07:00:00.000Z', to: '2026-08-01T07:00:00.000Z' })
+  // El día de una actividad es el de la tienda, y empieza justo en startOf
+  assert.equal(tj.dayOf('2026-07-15T06:30:00Z'), '2026-07-14')
+  assert.equal(tj.dayOf(tj.startOf('2026-07-14')), '2026-07-14')
+  assert.equal(tj.dayOf('2026-07-14T06:59:59Z'), '2026-07-13')
 })
 
 beforeEach(() => h.reset())

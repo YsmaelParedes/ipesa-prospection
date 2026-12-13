@@ -7,7 +7,6 @@ import { quoteOutcomes } from '@/lib/openQuoteServer'
 import { boardMembers, teamGoalsOf } from '@/lib/scoreboard'
 import { firstSaleCount, contactPlaces, placeOptions, rank, reportActivities } from '@/lib/reportsServer'
 import { bucketLabel, bucketName, bucketStart, effectiveBucket, effectiveGroup, parseFilters, rangeDays, resolveRange } from '@/lib/reports'
-import { dayInZone } from '@/lib/datetime'
 import {
   GOAL_KEYS, addDays, compliance, countActivities, goalsFor, workDaysBetween, type ActivityForCount, type Goals,
 } from '@/lib/commercial'
@@ -63,8 +62,7 @@ export async function GET(req: NextRequest) {
     ])
     if (store.error) throw store.error
 
-    const tz = calendar.timeZone
-    const dayOf = new Map(rows.map(r => [r.id, dayInZone(r.created_at, tz)]))
+    const dayOf = new Map(rows.map(r => [r.id, calendar.dayOf(r.created_at)]))
     const current = rows.filter(r => dayOf.get(r.id)! >= from)
     const previous = rows.filter(r => dayOf.get(r.id)! <= prevEnd)
 

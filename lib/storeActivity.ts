@@ -9,7 +9,7 @@ import { getServerSupabase, getTestUserIds, type StoreContext } from './supabase
 import { fetchPaged } from './paged'
 import { addDays, todayISO } from './commercial'
 import { zonedDayStart } from './commercialServer'
-import { DEFAULT_TZ } from './datetime'
+import { DEFAULT_TZ, dayInZone } from './datetime'
 
 /** Un rango de instantes: desde `from` (incluido) hasta `to` (excluido). */
 export type InstantRange = { from: string; to: string }
@@ -20,6 +20,8 @@ export type StoreDays = {
   today: string
   /** Instante en que empieza ese día (AAAA-MM-DD) en la tienda. */
   startOf(isoDate: string): string
+  /** El día de la tienda (AAAA-MM-DD) en que cae un instante, como `created_at`. */
+  dayOf(instant: string): string
   /** De un día a otro, ambos incluidos. */
   days(fromIsoDate: string, toIsoDate: string): InstantRange
   /** Instante en que empieza el mes de hoy (0), el anterior (-1)… */
@@ -34,6 +36,7 @@ export function storeDays(ctx: { store: { timezone?: string | null } }, now = ne
     timeZone,
     today,
     startOf,
+    dayOf: instant => dayInZone(instant, timeZone),
     days: (from, to) => ({ from: startOf(from), to: startOf(addDays(to, 1)) }),
     monthStart: (offset = 0) => {
       const [y, m] = today.split('-').map(Number)
