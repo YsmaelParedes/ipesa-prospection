@@ -44,7 +44,8 @@ export async function loadTodayList(ctx: StoreContext, today: string, f: TodayFi
   const untouched = () => narrowed(supabase.from('contacts').select(COMMERCIAL_COLUMNS, { count: 'exact' })
     .eq('store_id', ctx.storeId).is('last_activity_at', null), f)
   const freshOf = () => untouched().is('next_action_at', null).eq('commercial_status', 'nuevo').not('phone', 'is', null)
-  const visitOf = () => untouched().is('phone', null)
+  // Si ya le toca hoy (o antes) va en Pendientes, no en las dos listas
+  const visitOf = () => untouched().is('phone', null).or(`next_action_at.is.null,next_action_at.gt.${today},commercial_status.eq.depurar`)
 
   const [due, fresh, freshMine, visit, visitMine] = await Promise.all([
     narrowed(dueToday(ctx, today, COMMERCIAL_COLUMNS), f)
