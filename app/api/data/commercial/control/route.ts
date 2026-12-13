@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, getStoreMembers, getTestUserIds, requireStore } from '@/lib/supabase-server'
+import { getServerSupabase, getStoreMembers, getTestUserIds, requireFeature, requireStore } from '@/lib/supabase-server'
 import { storeDays } from '@/lib/storeActivity'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
-import { hasSellerGoals, sellerGoalsRequired, storeGoals } from '@/lib/commercialServer'
+import { hasSellerGoals, storeGoals } from '@/lib/commercialServer'
 import { placeOptions, reportActivities } from '@/lib/reportsServer'
 import { parseFilters } from '@/lib/reports'
 import {
@@ -87,7 +87,8 @@ export async function PATCH(req: NextRequest) {
   if (!body) return jsonError('Cuerpo de solicitud inválido')
   const userId = body.user_id ?? null
   if (userId !== null && !isUUID(userId)) return jsonError('Persona inválida')
-  if (userId !== null && !hasSellerGoals(ctx)) return sellerGoalsRequired()
+  const denied = userId !== null && requireFeature(ctx, 'sellerGoals')
+  if (denied) return denied
   const reset = body.reset === true
   if (!reset) {
     for (const k of GOAL_KEYS) {

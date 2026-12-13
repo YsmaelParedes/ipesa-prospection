@@ -325,10 +325,16 @@ export async function requireStore(opts: RequireStoreOptions = {}): Promise<Stor
     return errorResponse(402, 'STORE_READONLY',
       'Tu tienda está en modo solo lectura: está suspendida o cancelada.')
   }
-  if (opts.feature && !planOf(ctx.plan)[opts.feature]) {
-    return errorResponse(403, 'PLAN_FEATURE', PLAN_FEATURE_REQUIRED[opts.feature])
-  }
-  return ctx
+  return (opts.feature && requireFeature(ctx, opts.feature)) || ctx
+}
+
+/**
+ * La misma revisión de plan que requireStore({ feature }), para cuando solo una
+ * parte de la petición la necesita (p. ej. metas de un vendedor y no de la
+ * tienda). null si el plan la incluye; si no, el 403 PLAN_FEATURE listo para retornar.
+ */
+export function requireFeature(ctx: Pick<StoreContext, 'plan'>, feature: PlanFeature): Response | null {
+  return planOf(ctx.plan)[feature] ? null : errorResponse(403, 'PLAN_FEATURE', PLAN_FEATURE_REQUIRED[feature])
 }
 
 // ─── Equipo de la tienda (nombres para mostrar responsables) ─────────────────

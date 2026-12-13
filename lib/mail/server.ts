@@ -5,7 +5,7 @@
  */
 import { NextResponse } from 'next/server'
 import { getServerSupabase, requireStore, type StoreContext } from '../supabase-server'
-import { mailAccess } from '../mailAccess'
+import { mailAccess, type MailAccess } from '../mailAccess'
 import { getMailAccount, type MailAccountRow } from './account'
 import { GmailClient } from './gmail'
 import { MailApiError } from './http'
@@ -18,21 +18,33 @@ export type MailContext = { ctx: StoreContext; account: MailAccountRow; client: 
 export const mailJsonError = (error: string, status: number, code?: string) =>
   NextResponse.json(code ? { error, code } : { error }, { status })
 
-/** Tienda con Correo (sin exigir cuenta conectada): conectar, ver si hay cuenta. */
-export async function requireMailStore(opts: { write?: boolean } = {}): Promise<StoreContext | Response> {
+/**
+ * La tienda y lo que puede usar de Correo, calculado una sola vez: sin Correo
+ * en el plan, el 403 PLAN_FEATURE de requireStore; con el plan pero aún sin
+ * abrirse para la tienda (lib/mailAccess.ts), MAIL_UNAVAILABLE.
+ */
+async function mailStore(opts: { write?: boolean }): Promise<{ ctx: StoreContext; access: MailAccess } | Response> {
   const ctx = await requireStore({ feature: 'mail', write: opts.write })
   if (ctx instanceof Response) return ctx
-  if (!mailAccess({ plan: ctx.plan, mail_pilot: ctx.store.mail_pilot }).section) return mailJsonError('Correo todavía no está disponible para tu tienda', 403, 'MAIL_UNAVAILABLE')
-  return ctx
+  const access = mailAccess({ plan: ctx.plan, mail_pilot: ctx.store.mail_pilot })
+  if (!access.section) return mailJsonError('Correo todavía no está disponible para tu tienda', 403, 'MAIL_UNAVAILABLE')
+  return { ctx, access }
+}
+
+/** Tienda con Correo (sin exigir cuenta conectada): conectar, ver si hay cuenta. */
+export async function requireMailStore(opts: { write?: boolean } = {}): Promise<StoreContext | Response> {
+  const store = await mailStore(opts)
+  return store instanceof Response ? store : store.ctx
 }
 
 export async function requireMail(opts: { write?: boolean } = {}): Promise<MailContext | Response> {
-  const ctx = await requireMailStore(opts)
-  if (ctx instanceof Response) return ctx
+  const store = await mailStore(opts)
+  if (store instanceof Response) return store
+  const { ctx, access } = store
   const account = await getMailAccount(ctx.uid).catch(() => null)
   if (!account) return mailJsonError('Conecta tu correo para usar esta sección', 404, 'MAIL_NOT_CONNECTED')
-  // Gmail solo en las tiendas que lo tienen permitido (lib/mailAccess.ts)
-  if (!mailAccess({ plan: ctx.plan, mail_pilot: ctx.store.mail_pilot })[account.provider]) return mailJsonError('Tu tienda todavía no puede usar Gmail en Matices', 403, 'MAIL_UNAVAILABLE')
+  // Gmail solo en las tiendas que lo tienen permitido
+  if (!access[account.provider]) return mailJsonError('Tu tienda todavía no puede usar Gmail en Matices', 403, 'MAIL_UNAVAILABLE')
   const client = account.provider === 'google' ? new GmailClient(account) : new OutlookClient(account)
   return { ctx, account, client }
 }

@@ -1,5 +1,5 @@
 import { getServerSupabase, getUserNameMap, type StoreContext } from './supabase-server'
-import { PLAN_FEATURE_REQUIRED, planOf } from './stores'
+import { planOf } from './stores'
 import { parseGoalsConfig, type GoalsConfig } from './commercial'
 
 export const COMMERCIAL_COLUMNS =
@@ -40,11 +40,6 @@ export const hasSellerGoals = (ctx: StoreContext) => planOf(ctx.plan).sellerGoal
 export function storeGoals(ctx: StoreContext, raw: unknown): GoalsConfig {
   const cfg = parseGoalsConfig(raw)
   return hasSellerGoals(ctx) ? cfg : { ...cfg, byUser: {} }
-}
-
-/** Para una comprobación que depende de la petición (las rutas enteras usan requireStore({ feature })). */
-export function sellerGoalsRequired(): Response {
-  return Response.json({ error: PLAN_FEATURE_REQUIRED.sellerGoals, code: 'PLAN_FEATURE' }, { status: 403 })
 }
 
 /**
