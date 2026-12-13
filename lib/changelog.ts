@@ -39,6 +39,18 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.89.0',
+    date: '12 de diciembre, 2026',
+    title: 'Cada contacto con su propia página',
+    items: [
+      'Al abrir un contacto ya no sale un panel a un lado: se abre su página, que usa toda la pantalla y te deja ver todo sin tener que bajar.',
+      'Arriba están su nombre y los botones para Llamar, escribirle, Cotizar y Dar seguimiento.',
+      'Abajo, en columnas: sus datos (con «¿Tiene WhatsApp?»), su Sistema Comercial con la última nota y sus cotizaciones.',
+      { text: 'Su conversación de WhatsApp ocupa su propia columna, con más mensajes a la vista.', module: 'whatsapp' },
+      'Con «Contactos» arriba o con el botón Atrás regresas a la lista donde ibas, con la misma búsqueda y filtros.',
+    ],
+  },
+  {
     version: '1.88.1',
     date: '8 de diciembre, 2026',
     title: 'Correo, más a la mano',

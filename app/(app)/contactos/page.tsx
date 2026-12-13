@@ -8,17 +8,11 @@ import { cachedQueryData, apiFetch, batchQueryChanges } from '@/lib/apiClient'
 
 
 import { Suspense, useEffect, useState, useCallback, useMemo, useRef } from 'react'
-import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Avatar, TipoChip, CanalChip, FilterDropdown, fmtDateLong, fmtPhone, normalizePhone, segmentColor } from '@/components/CrmUI'
-import { waMeLink } from '@/lib/phone'
-import { StatusChip, fmtDay } from '@/components/CommercialUI'
+import { Avatar, TipoChip, CanalChip, FilterDropdown, fmtDateLong, normalizePhone } from '@/components/CrmUI'
 import { Select, toOptions } from '@/components/Select'
-import { ZoneField } from '@/components/ZoneField'
-import { phoneDigits } from '@/components/ContactFormModal'
 import { useSession } from '@/lib/profile'
 import { dayInZone } from '@/lib/datetime'
-import { useCatalogs } from '@/lib/catalogs'
 import { notifyDataChanged, openQuickCreate, useDataChanged } from '@/lib/crmEvents'
 import { normText } from '@/lib/searchIndex'
 import { PHONE_FILTERS, PHONE_FILTER_LABELS, phoneKind, type PhoneFilter } from '@/lib/lineType'
@@ -27,29 +21,22 @@ import { useWhatsAppCampaignQuota, CampaignQuotaNote, isOverQuota } from '@/comp
 import { useCampaignSend, CampaignConfirmPanel, CampaignProgressPanel, CampaignResultsPanel } from '@/components/WhatsAppCampaignSend'
 import { campaignLabelFor } from '@/lib/campaignKinds'
 import type { ChosenContact } from '@/lib/campaignAudience'
-import { MessageText, StatusTicks, WindowBadge, fmtTime, mediaCaption } from '@/components/WhatsAppUI'
 import { WhatsAppIcon } from '@/components/icons'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { ClientQuotesList, useClientQuotes } from '@/components/ClientQuotes'
-import { QuoteStartDialog } from '@/components/QuoteStartDialog'
-import { ContactMail } from '@/components/ContactMail'
 import { LoadFailed } from '@/components/LoadFailed'
 import { Sk } from '@/components/Skeleton'
 import { ContactsPageSkeleton, ContactsTableSkeleton } from '@/components/skeletons/ContactsSkeleton'
-import { MiniThreadSkeleton } from '@/components/skeletons/WhatsAppSkeleton'
-import { X, Phone, Mail, Plus, Upload, Download, ChevronRight, Check, SquarePen, Trash2, Search, Send, TriangleAlert, UserRound } from 'lucide-react'
+import { ContactPage, ContactPageSkeleton, PhoneCell, DELETE_NOTE } from './ContactPage'
+import { X, Plus, Upload, Download, ChevronRight, Check, Trash2, Search, Send, TriangleAlert, UserRound } from 'lucide-react'
 
 /* ── Iconos (Lucide + logo de WhatsApp) ── */
 const Ico = {
   close:    () => <X size={18} />,
-  phone:    () => <Phone size={14} />,
-  mail:     () => <Mail size={14} />,
   plus:     () => <Plus size={14} strokeWidth={2.4} />,
   upload:   () => <Upload size={14} />,
   download: () => <Download size={14} />,
   chevron:  () => <ChevronRight size={14} style={{ color: 'var(--muted-2)' }} />,
   check:    () => <Check size={14} strokeWidth={2.4} style={{ color: 'var(--warning-fill)' }} />,
-  edit:     () => <SquarePen size={14} />,
   trash:    () => <Trash2 size={14} />,
   xmark:    () => <X size={13} strokeWidth={2.5} />,
   search:   () => <Search size={16} style={{ color: 'var(--muted)' }} />,
@@ -65,9 +52,6 @@ const CAMPO_LABELS: Record<string, string> = {
   name: 'Nombre', phone: 'Teléfono', email: 'Correo', company: 'Empresa',
   address: 'Dirección', postal_code: 'C.P.', segment: 'Segmento', acquisition_channel: 'Canal',
 }
-
-/** Lo que pasa al eliminar contactos (su historial comercial sigue contando en los reportes). */
-const DELETE_NOTE = 'Sus llamadas, cotizaciones y ventas se quedan en tus números y reportes. El contacto no se puede recuperar.'
 
 /** Contactos por página y lo más que se vuelve a pedir de una vez al refrescar. */
 const PAGE = 50
@@ -127,7 +111,12 @@ function ContactosContent() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [loadError, setLoadError]     = useState('')
   useDataReady(loading, 'contactos')
+  // El contacto abierto (su página) sale de la dirección: ?id=…
   const [selected, setSelected]       = useState<any | null>(null)
+  const [closingId, setClosingId]     = useState<string | null>(null)
+  const [deepFailed, setDeepFailed]   = useState<string | null>(null)
+  const openedHere = useRef<string | null>(null)   // el que se abrió desde la lista: «Contactos» regresa con back()
+  const listScroll = useRef(0)       // dónde iba la lista, para regresar al mismo lugar
   const [showImport, setShowImport]   = useState(false)
   const [showExport, setShowExport]   = useState(false)
   const [toast, setToast]             = useState('')
@@ -182,17 +171,45 @@ function ContactosContent() {
   /* ?q= desde el buscador global */
   useEffect(() => { if (urlQuery !== null) setSearch(urlQuery) }, [urlQuery])
 
-  /* Abrir la ficha indicada en la URL (?id=…), p. ej. desde el buscador o la bandeja de WhatsApp */
+  /* La página del contacto: con ?id=… en la dirección (desde la lista, el buscador o la bandeja de WhatsApp) */
+  const contactId = deepId && deepId !== closingId ? deepId : null
+  const shown = contactId && selected?.id === contactId ? selected : null
   useQueryEffect(() => {
-    if (!deepId || loading) return
-    const found = contacts.find(c => c.id === deepId)
+    if (!contactId || selected?.id === contactId || loading) return
+    const found = contacts.find(c => c.id === contactId)
     if (found) { setSelected(found); return }
-    apiFetch(`/api/data/contacts/${deepId}`).then(r => (r.ok ? r.json() : null)).then(c => { if (c?.id) setSelected(c) }).catch(() => {})
-  }, [deepId, loading, contacts])
+    setDeepFailed(null)
+    apiFetch(`/api/data/contacts/${contactId}`).then(r => (r.ok ? r.json() : null))
+      .then(c => { if (c?.id) setSelected(c); else setDeepFailed(contactId) })
+      .catch(() => setDeepFailed(contactId))
+  }, [contactId, selected?.id, loading, contacts])
+
+  // Sin ?id= (también con el botón Atrás del navegador) se ve la lista
+  useEffect(() => {
+    if (deepId) return
+    setSelected(null); setClosingId(null); setDeepFailed(null); openedHere.current = null
+  }, [deepId])
+
+  // La página del contacto empieza arriba; al regresar, la lista vuelve a donde iba
+  useEffect(() => {
+    if (contactId) { window.scrollTo(0, 0); return }
+    if (listScroll.current) { window.scrollTo(0, listScroll.current); listScroll.current = 0 }
+  }, [contactId])
+
+  const openContact = (c: any) => {
+    listScroll.current = window.scrollY
+    openedHere.current = c.id
+    setSelected(c)
+    router.push(`/contactos?id=${encodeURIComponent(c.id)}`, { scroll: false })
+  }
 
   const closeDetail = () => {
-    setSelected(null)
-    if (deepId) router.replace('/contactos', { scroll: false })
+    if (!deepId) { setSelected(null); return }
+    setClosingId(deepId)
+    // Abierto desde la lista: Atrás deja el historial como estaba; si no (buscador, enlace), a la lista
+    if (openedHere.current === deepId) router.back()
+    else router.replace('/contactos', { scroll: false })
+    openedHere.current = null
   }
 
   // Opciones de los filtros y sus conteos: de toda la base (no solo lo cargado)
@@ -266,7 +283,7 @@ function ContactosContent() {
       if (r?.ok) chunk.forEach(id => deleted.add(id))
     }
     setContacts(prev => prev.filter(c => !deleted.has(c.id)))
-    if (selected && deleted.has(selected.id)) closeDetail()
+    if (shown && deleted.has(shown.id)) closeDetail()
     clearSelection()
     setBulkDeleting(false)
     if (deleted.size) notifyDataChanged('contact')
@@ -278,6 +295,7 @@ function ContactosContent() {
 
   return (
     <>
+      <div hidden={!!contactId}>
       <PlanLimitHint kind="contacts" used={baseTotal} />
       <div className="section-head">
         {someChecked ? (
@@ -398,7 +416,7 @@ function ContactosContent() {
                 const isChecked = checkedIds.has(c.id)
                 return (
                   <tr key={c.id}
-                    onClick={e => { if (someChecked) toggleCheck(c.id, idx, e.shiftKey); else setSelected(c) }}
+                    onClick={e => { if (someChecked) toggleCheck(c.id, idx, e.shiftKey); else openContact(c) }}
                     style={{ background: isChecked ? 'var(--brand-softer)' : undefined, userSelect: 'none' }}>
                     {canManage && (
                       <td className="check-cell" onClick={e => { e.stopPropagation(); toggleCheck(c.id, idx, e.shiftKey) }}>
@@ -441,10 +459,12 @@ function ContactosContent() {
         </div>
       )}
 
-      {selected && (
-        <ContactDetail
-          key={selected.id}
-          contact={selected}
+      </div>
+
+      {contactId && (shown ? (
+        <ContactPage
+          key={shown.id}
+          contact={shown}
           readonly={readonly}
           canDelete={canManage}
           waModule={waModule}
@@ -462,7 +482,13 @@ function ContactosContent() {
             showToast('Contacto eliminado')
           }}
         />
-      )}
+      ) : deepFailed === contactId ? (
+        <div className="empty-state">
+          No se pudo abrir este contacto. <button type="button" className="link-btn" onClick={closeDetail}>Volver a Contactos</button>
+        </div>
+      ) : (
+        <ContactPageSkeleton onBack={closeDetail} />
+      ))}
 
       {showImport && (
         <ImportModal
@@ -492,334 +518,6 @@ function ContactosContent() {
         </div>
       )}
     </>
-  )
-}
-
-/* ── Ficha del contacto ── */
-function ContactDetail({ contact: c, readonly, canDelete, waModule, onClose, onUpdated, onDeleted }: {
-  contact: any; readonly: boolean; canDelete: boolean; waModule: boolean
-  onClose: () => void
-  onUpdated: (c: any) => void; onDeleted: (id: string) => void
-}) {
-  const { segments, canales, zones } = useCatalogs()
-  const timezone = useSession()?.store?.timezone
-  const [editing, setEditing]     = useState(false)
-  const [confirmDel, setConfirmDel] = useState(false)
-  const [saving, setSaving]       = useState(false)
-  const [deleting, setDeleting]   = useState(false)
-  const [deleteError, setDeleteError] = useState('')
-  const [editForm, setEditForm]   = useState({
-    name: c.name || '', phone: normalizePhone(c.phone), email: c.email || '',
-    company: c.company || '', segment: c.segment || '',
-    acquisition_channel: c.acquisition_channel || '',
-    address: c.address || '', postal_code: c.postal_code || '', colonia: c.colonia || '', zone: c.zone || '',
-  })
-  const [saveError, setSaveError] = useState('')
-  const [quoteOpen, setQuoteOpen] = useState(false)
-  const phone = normalizePhone(c.phone)
-  const quotes = useClientQuotes(c.id)
-
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.modal')) onClose() }
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
-  }, [onClose])
-
-  const upd = (k: keyof typeof editForm, v: string) => setEditForm(f => ({ ...f, [k]: v }))
-  const phoneErr = editForm.phone.length > 0 && editForm.phone.length < 10
-  // Segmento y canal: obligatorios si el contacto ya los tenía (no se pueden borrar);
-  // a uno viejo sin ellos se le puede corregir el teléfono sin llenarlos
-  const needSegment = segments.length > 0 && !!c.segment
-  const needCanal = canales.length > 0 && !!c.acquisition_channel
-  // Sin teléfono queda "Para visita": entonces necesita dirección
-  const canSaveEdit = editForm.name.trim() && (editForm.phone.length === 10 || (editForm.phone.length === 0 && editForm.address.trim()))
-    && (!needSegment || !!editForm.segment) && (!needCanal || !!editForm.acquisition_channel)
-  const opt = (list: string[], current: string) => current && !list.includes(current) ? [current, ...list] : list
-
-  const handleSave = async () => {
-    setSaving(true); setSaveError('')
-    const r = await apiFetch(`/api/data/contacts/${c.id}`, {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...editForm, phone: editForm.phone ? normalizePhone(editForm.phone) : null, zone: editForm.zone.trim() || null }),
-    })
-    if (r.ok) {
-      const updated = await r.json()
-      onUpdated(Array.isArray(updated) ? updated[0] : updated)
-      setEditing(false)
-    } else {
-      const d = await r.json().catch(() => ({}))
-      setSaveError(d.error || 'Error al guardar los cambios')
-    }
-    setSaving(false)
-  }
-
-  const handleDelete = async () => {
-    setDeleting(true); setDeleteError('')
-    try {
-      const r = await apiFetch(`/api/data/contacts/${c.id}`, { method: 'DELETE' })
-      if (r.ok) { onDeleted(c.id); return }
-      const d = await r.json().catch(() => ({}))
-      setDeleteError(d.error || 'No se pudo eliminar. Intenta de nuevo.')
-    } catch {
-      setDeleteError('Sin conexión. Intenta de nuevo.')
-    }
-    setDeleting(false)
-  }
-
-
-  return (
-    <>
-      <div className="scrim" onClick={onClose} />
-      <aside className="detail" aria-label={`Contacto ${c.name}`}>
-        <div className="detail-head">
-          <button className="detail-close" onClick={onClose} aria-label="Cerrar"><Ico.close /></button>
-          <div className="detail-kicker">Contacto</div>
-          <div className="detail-title">{c.name}</div>
-          <div className="detail-meta">
-            {c.segment && <TipoChip value={c.segment} small />}
-            {c.acquisition_channel && <CanalChip value={c.acquisition_channel} small />}
-            <span className="cell-muted">Cliente desde {fmtDateLong(dayInZone(c.created_at, timezone))}</span>
-          </div>
-        </div>
-
-        <div className="detail-body">
-          {editing ? (
-            <div className="detail-section">
-              <h4>Editar contacto</h4>
-              <div className="field">
-                <label>Nombre *</label>
-                <input value={editForm.name} onChange={e => upd('name', e.target.value)} maxLength={200} />
-              </div>
-              <div className="field-row">
-                <div className="field">
-                  <label>Celular * <span className="label-muted">(10 dígitos)</span></label>
-                  <input value={editForm.phone} onChange={e => upd('phone', phoneDigits(e.target.value))} maxLength={10} inputMode="numeric"
-                    style={phoneErr ? { borderColor: 'var(--danger)' } : undefined} />
-                  {phoneErr && <div className="field-error">Debe tener 10 dígitos</div>}
-                </div>
-                <div className="field">
-                  <label>Correo</label>
-                  <input value={editForm.email} onChange={e => upd('email', e.target.value)} />
-                </div>
-              </div>
-              <div className="field-row">
-                <div className="field">
-                  <label>Segmento{needSegment ? ' *' : ''}</label>
-                  <Select value={editForm.segment} onChange={v => upd('segment', v)} aria-label="Segmento"
-                    options={toOptions(opt(segments, editForm.segment), segmentColor)} placeholder="Elegir segmento" />
-                </div>
-                <div className="field">
-                  <label>¿Cómo nos conoció?{needCanal ? ' *' : ''}</label>
-                  <Select value={editForm.acquisition_channel} onChange={v => upd('acquisition_channel', v)} aria-label="¿Cómo nos conoció?"
-                    options={toOptions(opt(canales, editForm.acquisition_channel))} placeholder="Elegir canal" />
-                </div>
-              </div>
-              <ZoneField id="edit-zone" value={editForm.zone} zones={zones} onChange={v => upd('zone', v)} />
-              <div className="field">
-                <label>Empresa</label>
-                <input value={editForm.company} onChange={e => upd('company', e.target.value)} />
-              </div>
-              <div className="field-row">
-                <div className="field">
-                  <label>Dirección</label>
-                  <input value={editForm.address} onChange={e => upd('address', e.target.value)} maxLength={500} />
-                </div>
-                <div className="field">
-                  <label>C.P.</label>
-                  <input value={editForm.postal_code} onChange={e => upd('postal_code', e.target.value.replace(/\D/g, '').slice(0, 5))} inputMode="numeric" maxLength={5} />
-                </div>
-              </div>
-              <div className="field">
-                <label>Colonia</label>
-                <input value={editForm.colonia} onChange={e => upd('colonia', e.target.value)} maxLength={120} placeholder="Si la dejas vacía, se toma de la dirección" />
-              </div>
-              {saveError && <div className="field-error" style={{ marginBottom: 8 }}>{saveError}</div>}
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button className="btn btn-ghost" onClick={() => setEditing(false)} style={{ flex: 1 }}>Cancelar</button>
-                <button className="btn btn-primary" disabled={!canSaveEdit || saving} onClick={handleSave} style={{ flex: 1 }}>
-                  {saving ? 'Guardando…' : 'Guardar cambios'}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              {/* ── Sistema comercial ── */}
-              <div className="detail-section">
-                <div className="detail-section-head">
-                  <h4>Sistema comercial</h4>
-                  <Link href={`/comercial?id=${c.id}`} className="link-btn">{readonly ? 'Abrir →' : 'Dar seguimiento →'}</Link>
-                </div>
-                <div className="kv-grid">
-                  <div className="kv"><div className="k">Estado</div><div className="v"><StatusChip value={c.commercial_status || 'nuevo'} /></div></div>
-                  <div className="kv"><div className="k">Próxima acción</div><div className="v" style={{ fontSize: 13 }}>{c.next_action_at ? `${c.next_action || 'Dar seguimiento'} · ${fmtDay(c.next_action_at)}` : '—'}</div></div>
-                  {c.last_note && <div className="kv" style={{ gridColumn: '1 / -1' }}><div className="k">Última nota</div><div className="v" style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>{c.last_note}</div></div>}
-                </div>
-              </div>
-
-              <div className="detail-section">
-                <div className="detail-section-head">
-                  <h4>Cotizaciones</h4>
-                  {!readonly && <button type="button" className="link-btn" onClick={() => setQuoteOpen(true)}>Cotizar →</button>}
-                </div>
-                <ClientQuotesList quotes={quotes} />
-              </div>
-              {/* Al subirla se queda aquí: la lista de cotizaciones se actualiza sola */}
-              {quoteOpen && <QuoteStartDialog client={{ id: c.id, name: c.company?.trim() || c.name }} onClose={() => setQuoteOpen(false)} onUploaded={() => {}} />}
-
-              {/* Correos con esta persona en el Gmail u Outlook de quien la ve (sección Correo) */}
-              <ContactMail contact={{ id: c.id, name: c.name, email: c.email ?? null }} />
-
-              {waModule && phone.length === 10 && <ContactWhatsApp contact={c} readonly={readonly} onUpdated={onUpdated} />}
-
-              {phone.length === 10 && <LineTypeField contact={c} readonly={readonly} onUpdated={onUpdated} />}
-
-              <div className="detail-section">
-                <div className="detail-section-head">
-                  <h4>Datos</h4>
-                  {!readonly && <button className="link-btn" onClick={() => { setEditing(true); setConfirmDel(false) }}><Ico.edit /> Editar</button>}
-                </div>
-                <div className="kv-grid">
-                  <div className="kv"><div className="k">Teléfono</div><div className="v">{c.phone ? <PhoneCell contact={c} /> : 'Sin teléfono · para visita'}</div></div>
-                  {c.zone && <div className="kv"><div className="k">Zona</div><div className="v">{c.zone}</div></div>}
-                  <div className="kv"><div className="k">Correo</div><div className="v" style={{ fontSize: 13, wordBreak: 'break-all' }}>{c.email || '—'}</div></div>
-                  <div className="kv"><div className="k">Empresa</div><div className="v">{c.company || '—'}</div></div>
-                  <div className="kv"><div className="k">Canal</div><div className="v">{c.acquisition_channel || '—'}</div></div>
-                  <div className="kv" style={{ gridColumn: '1 / -1' }}><div className="k">Dirección</div><div className="v" style={{ fontSize: 13 }}>{c.address || '—'}{c.postal_code ? ` · C.P. ${c.postal_code}` : ''}</div></div>
-                </div>
-              </div>
-
-              {canDelete && (
-                <>
-                  <button className="link-btn danger" onClick={() => setConfirmDel(true)}><Ico.trash /> Eliminar contacto</button>
-                  <ConfirmDialog open={confirmDel} busy={deleting} error={deleteError}
-                    title={`¿Eliminar a ${c.name}?`} confirmLabel="Eliminar" busyLabel="Eliminando…"
-                    onConfirm={handleDelete} onCancel={() => { setConfirmDel(false); setDeleteError('') }}>
-                    {DELETE_NOTE}
-                  </ConfirmDialog>
-                </>
-              )}
-            </>
-          )}
-        </div>
-
-        {!editing && (
-          <div className="detail-foot">
-            {phone && <a href={`tel:${phone}`} className="btn btn-ghost btn-ghost-call"><Ico.phone /> Llamar</a>}
-            {waModule && phone.length === 10 && (
-              <a href={waMeLink(phone)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-ghost-whatsapp"><Ico.whatsapp /> WhatsApp</a>
-            )}
-            {c.email && <a href={`mailto:${c.email}`} className="btn btn-ghost btn-ghost-mail"><Ico.mail /> Correo</a>}
-          </div>
-        )}
-      </aside>
-    </>
-  )
-}
-
-/* ── WhatsApp dentro de la ficha: últimos mensajes, ventana de 24 h y (con Campañas) si recibe campañas ── */
-function ContactWhatsApp({ contact: c, readonly, onUpdated }: { contact: any; readonly: boolean; onUpdated: (c: any) => void }) {
-  const phone = normalizePhone(c.phone)
-  const [data, setData] = useState<{ messages: any[]; lastInboundAt: string | null } | null>(null)
-  const [saving, setSaving] = useState(false)
-  const campaignsOn = !!useSession()?.store?.modules.campaigns
-
-  useQueryEffect(() => {
-    apiFetch(`/api/whatsapp/conversations/${phone}?preview=1&limit=3`)
-      .then(r => (r.ok ? r.json() : null))
-      .then(d => setData(d ? { messages: d.messages ?? [], lastInboundAt: d.lastInboundAt } : { messages: [], lastInboundAt: null }))
-      .catch(() => setData({ messages: [], lastInboundAt: null }))
-  }, [phone])
-
-  const toggleOptOut = async () => {
-    setSaving(true)
-    try {
-      const r = await apiFetch(`/api/data/contacts/${c.id}`, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wa_opt_out: !c.wa_opt_out }),
-      })
-      if (r.ok) { const d = await r.json(); onUpdated(Array.isArray(d) ? d[0] : d) }
-    } finally { setSaving(false) }
-  }
-
-  return (
-    <div className="detail-section">
-      <div className="detail-section-head">
-        <h4 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>WhatsApp {data && <WindowBadge lastInboundAt={data.lastInboundAt} />}</h4>
-        <Link href={`/whatsapp?phone=${phone}`} className="link-btn"><Ico.whatsapp /> Abrir chat</Link>
-      </div>
-      <div className="wa-mini">
-        {data === null ? (
-          <MiniThreadSkeleton />
-        ) : data.messages.length === 0 ? (
-          <div className="wa-muted-box" style={{ margin: 10 }}>Aún no hay conversación de WhatsApp con este contacto.</div>
-        ) : (
-          <div className="wa-mini-msgs">
-            {data.messages.map(m => (
-              <div key={m.id} className={`wa-msg ${m.direction === 'outbound' ? 'out' : 'in'} ${m.status === 'failed' ? 'failed' : ''}`}>
-                <div className="wa-bubble">
-                  <div className="wa-text"><MessageText text={(m.media_id ? mediaCaption(m.body) || m.body : m.body) || '—'} /></div>
-                  <div className="wa-meta"><span>{fmtTime(m.created_at)}</span>{m.direction === 'outbound' && <StatusTicks status={m.status} />}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        {campaignsOn && (
-          <div className="wa-mini-foot">
-            <label className="wa-check-row" style={{ alignItems: 'center' }}>
-              <input type="checkbox" checked={!c.wa_opt_out} onChange={toggleOptOut} disabled={saving || readonly} />
-              <span>Recibe campañas de WhatsApp</span>
-            </label>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-/* ── Teléfono con su tipo de línea ── */
-function PhoneCell({ contact: c }: { contact: any }) {
-  const kind = phoneKind(c)
-  if (kind === 'sin_telefono') return <span className="cell-muted">Sin teléfono</span>
-  return (
-    <span className="phone-cell">
-      <span className="cell-mono">{fmtPhone(c.phone)}</span>
-      {kind === 'whatsapp' && <span className="line-chip wa" title="Tiene WhatsApp"><Ico.whatsapp />WhatsApp</span>}
-      {kind === 'fijo' && <span className="line-chip fijo" title="No tiene WhatsApp: llámale">Fijo</span>}
-    </span>
-  )
-}
-
-/* ── ¿Tiene WhatsApp? Lo marca quien le llama; los mensajes de WhatsApp lo marcan solos ── */
-function LineTypeField({ contact: c, readonly, onUpdated }: { contact: any; readonly: boolean; onUpdated: (c: any) => void }) {
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-  const current: string | null = c.line_type ?? null
-  const set = async (line_type: string | null) => {
-    if (line_type === current) return
-    setSaving(true); setError('')
-    try {
-      const r = await apiFetch(`/api/data/contacts/${c.id}`, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ line_type }),
-      })
-      if (r.ok) { const d = await r.json(); onUpdated(Array.isArray(d) ? d[0] : d) }
-      else setError('No se pudo guardar. Intenta de nuevo.')
-    } finally { setSaving(false) }
-  }
-  const options: { value: string | null; label: string }[] = [
-    { value: 'whatsapp', label: 'Celular con WhatsApp' },
-    { value: 'fijo', label: 'Fijo / sin WhatsApp' },
-    { value: null, label: 'No sé' },
-  ]
-  return (
-    <div className="detail-section">
-      <div className="detail-section-head"><h4>¿Tiene WhatsApp?</h4></div>
-      <div className="line-seg" role="group" aria-label="Tipo de línea">
-        {options.map(o => (
-          <button key={o.label} type="button" aria-pressed={current === o.value} disabled={readonly || saving} onClick={() => set(o.value)}>{o.label}</button>
-        ))}
-      </div>
-      {error && <div className="field-error" style={{ marginTop: 6 }}>{error}</div>}
-    </div>
   )
 }
 

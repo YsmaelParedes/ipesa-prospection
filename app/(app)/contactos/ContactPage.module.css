@@ -1,0 +1,66 @@
+/* Ficha del contacto como página (1.89.0): encabezado y tres columnas */
+
+.page { display: flex; flex-direction: column; gap: 16px; }
+.page :global(.detail-section) { margin-bottom: 0; }
+.back { align-self: flex-start; font-size: 13px; }
+
+/* Encabezado con la franja de colores, como la ficha de antes */
+.head {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 22px 20px 18px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+}
+.head::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--spectrum); }
+.who { flex: 1; min-width: 220px; }
+.name { margin: 0 0 8px; font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: anywhere; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* Columnas: Datos · Comercial y Cotizaciones · WhatsApp */
+.cols { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.datos { flex: 1 1 260px; max-width: 320px; min-width: 0; }
+.middle { flex: 2 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.cols .wa { flex: 1 1 300px; max-width: 380px; min-width: 0; padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+
+/* Datos: un renglón por dato, con su ícono */
+.rows { display: flex; flex-direction: column; gap: 14px; }
+.row { display: flex; gap: 12px; min-width: 0; }
+.rowIcon { flex-shrink: 0; margin-top: 1px; color: var(--muted); }
+.rowBody { min-width: 0; flex: 1; }
+.k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; margin-bottom: 3px; }
+.v { font-size: 13.5px; color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.lineType { margin-top: 10px; }
+.delete { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* Sistema comercial */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tile { padding: 14px; border-radius: var(--radius); background: var(--paper); min-width: 0; }
+.next { display: flex; align-items: center; gap: 8px; }
+.next svg { flex-shrink: 0; color: var(--muted); }
+.note { margin: 0; font-size: 14px; line-height: 1.55; font-weight: 500; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.noteLabel { margin-top: 16px; }
+
+/* Cotizaciones sin ninguna todavía */
+.empty { display: flex; align-items: center; gap: 10px; padding: 16px; border-radius: var(--radius); border: 1px dashed var(--line-strong); font-size: 13px; color: var(--muted); }
+.empty svg { flex-shrink: 0; }
+
+/* WhatsApp: el chat ocupa la columna */
+.cols .waHead { padding: 16px 18px 12px; margin: 0; }
+.waHead :global(.link-btn) { white-space: nowrap; }
+.cols .waChat { min-height: 300px; max-height: 440px; justify-content: flex-end; }
+.waEmpty { flex: 1; display: grid; place-items: center; align-content: center; gap: 8px; padding: 24px; text-align: center; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.waEmpty svg { color: var(--wa-ink); }
+.cols .waFoot { padding: 14px 18px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; align-items: center; }
+
+/* Editar: el formulario en lugar de las columnas */
+.edit { max-width: 760px; }
+
+@media (max-width: 960px) {
+  .datos, .cols .wa { max-width: none; }
+  .middle { order: -1; }
+}
+@media (max-width: 560px) {
+  .tiles { grid-template-columns: 1fr; }
+  .actions { width: 100%; }
+  .actions > * { flex: 1 1 auto; justify-content: center; }
+}

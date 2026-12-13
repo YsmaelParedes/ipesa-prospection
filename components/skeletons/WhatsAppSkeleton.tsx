@@ -62,9 +62,9 @@ export function ThreadSkeleton() {
 }
 
 /** Últimos mensajes en la ficha de un contacto. */
-export function MiniThreadSkeleton() {
+export function MiniThreadSkeleton({ className }: { className?: string } = {}) {
   return (
-    <Loading label="Cargando mensajes…" className="wa-mini-msgs">
+    <Loading label="Cargando mensajes…" className={`wa-mini-msgs${className ? ` ${className}` : ''}`}>
       <Bubbles count={3} />
     </Loading>
   )

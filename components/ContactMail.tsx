@@ -17,7 +17,7 @@ import s from './ClientQuotes.module.css'
 const EMAIL_RE = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/
 const LIMIT = 5
 
-export function ContactMail({ contact }: { contact: { id: string; name: string; email: string | null } }) {
+export function ContactMail({ contact, className = 'detail-section' }: { contact: { id: string; name: string; email: string | null }; className?: string }) {
   const { data, enabled } = useMailAccount()
   const email = (contact.email ?? '').trim().toLowerCase()
   const account = data?.account ?? null
@@ -26,7 +26,7 @@ export function ContactMail({ contact }: { contact: { id: string; name: string; 
 
   const search = account?.provider === 'google' ? `from:${email} OR to:${email}` : `participants:${email}`
   return (
-    <div className="detail-section">
+    <div className={className}>
       <div className="detail-section-head">
         <h4>Correos</h4>
         {account && <button type="button" className="link-btn" onClick={() => openCompose({ to: [{ name: contact.name, email }], focus: 'text' })}>Escribir →</button>}
