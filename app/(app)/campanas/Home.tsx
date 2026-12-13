@@ -64,7 +64,7 @@ export function CampaignHome({ onStart, onOpen }: { onStart: (start: WizardStart
   // Un envío desde el chat (una sola persona) no es una campaña. Los envíos de la
   // misma plantilla en el mismo día (uno por segmento, por ejemplo) se ven juntos.
   const campaigns = useMemo(() => bundleCampaigns((history.data?.campaigns ?? []).filter(c => c.total > 1 || c.label)), [history.data])
-  const pending = pendingQ.data?.pending[0] ?? null
+  const pending = pendingQ.data?.pending ?? []
   const notConnected = status ? !status.config.connected : false
   const blocked = status?.health?.canSendMessage === 'BLOCKED' || quota?.canSendMessage === 'BLOCKED'
   const notes = status?.health?.healthNotes ?? []
@@ -108,18 +108,21 @@ export function CampaignHome({ onStart, onOpen }: { onStart: (start: WizardStart
         <span>{notes.length ? notes.join(' ') : 'Revisa los avisos en el administrador de WhatsApp. Cuando se resuelva, podrás enviar.'}</span>
       </div></div>
     )
-  } else if (pending) {
-    const n = pending.contactIds.length
-    banner = (
-      <div className={s.banner}>
-        <div className={s.g}>
-          <b>{n === 1 ? 'Falta 1 persona' : `Faltan ${fmt(n)} personas`} por recibir «{templateTitle(pending.template)}»</b>
-          <span>{[pending.label, `${onDay(pending.createdAt)} llegaste al límite del día`].filter(Boolean).join(' · ').replace(/^./, c => c.toUpperCase())}.</span>
+  } else if (pending.length) {
+    // Cada campaña con personas pendientes, la más reciente primero
+    banner = <>{pending.map(p => {
+      const n = p.contactIds.length
+      return (
+        <div key={p.campaignId} className={s.banner}>
+          <div className={s.g}>
+            <b>{n === 1 ? 'Falta 1 persona' : `Faltan ${fmt(n)} personas`} por recibir «{templateTitle(p.template)}»</b>
+            <span>{[p.label, `quedaron pendientes ${onDay(p.createdAt)}`].filter(Boolean).join(' · ').replace(/^./, c => c.toUpperCase())}.</span>
+          </div>
+          <button type="button" className={`btn btn-primary ${s.press}`} onClick={() => onStart({ kind: 'pending', pending: p })}>{n === 1 ? 'Enviar a 1' : `Enviar a los ${fmt(n)}`}</button>
+          <button type="button" className={s.x} aria-label="Descartar lo pendiente" title="Descartar" onClick={() => { setDiscardError(''); setDiscard(p) }}><X aria-hidden="true" /></button>
         </div>
-        <button type="button" className={`btn btn-primary ${s.press}`} onClick={() => onStart({ kind: 'pending', pending })}>{n === 1 ? 'Enviar a 1' : `Enviar a los ${fmt(n)}`}</button>
-        <button type="button" className={s.x} aria-label="Descartar lo pendiente" title="Descartar" onClick={() => { setDiscardError(''); setDiscard(pending) }}><X aria-hidden="true" /></button>
-      </div>
-    )
+      )
+    })}</>
   } else if (lowQuality) {
     banner = (
       <div className={`${s.banner} ${s.warn}`}><AlertTriangle aria-hidden="true" /><div className={s.g}>
@@ -137,7 +140,7 @@ export function CampaignHome({ onStart, onOpen }: { onStart: (start: WizardStart
   }
 
   const loading = history.loading
-  const empty = !loading && !history.error && !campaigns.length && !pending
+  const empty = !loading && !history.error && !campaigns.length && !pending.length
 
   return (
     <>
