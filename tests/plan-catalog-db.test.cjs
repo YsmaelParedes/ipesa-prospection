@@ -7,6 +7,8 @@ const { effectivePlan } = require('../lib/stores.ts')
 
 // Las gemelas en la base de lib/planCatalog.ts: plan_quota() y
 // store_effective_plan(), con el esquema de hoy (todas las migraciones).
+// plan_quota() también topa 'leads' en Litro, pero los leads son archivo (la app
+// ya no los crea; los reemplazó Comercial), así que ese tope no tiene gemela.
 const t = useTestDb()
 const scalar = (sql, params) => t.scalar(sql, params)
 

@@ -1,16 +1,16 @@
-require('./register-typescript.cjs')
+const { loadIsolated } = require('./register-typescript.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const Module = require('node:module')
-const original = Module._load
+
 let credentials = null, failure = false
-Module._load = function (id, ...args) {
-  if (id === './storeWhatsApp') return { getStoreWhatsAppCreds: async () => { if (failure) throw new Error('database unavailable'); return credentials } }
-  if (id === './whatsappQuota') return { getMessagingLimit: async () => ({ limit: 250 }), uniqueRecipientsOutsideWindow24h: async () => 12 }
-  return original.call(this, id, ...args)
-}
-const { getDashboardWhatsAppUsage } = require('../lib/dashboardWhatsApp.ts')
-Module._load = original
+const isolated = loadIsolated('lib/dashboardWhatsApp.ts', {
+  mocks: {
+    './storeWhatsApp': { getStoreWhatsAppCreds: async () => { if (failure) throw new Error('database unavailable'); return credentials } },
+    './whatsappQuota': { getMessagingLimit: async () => ({ limit: 250 }), uniqueRecipientsOutsideWindow24h: async () => 12 },
+  },
+})
+// El resultado nace en otro contexto: se copia para compararlo por valor
+const getDashboardWhatsAppUsage = async id => structuredClone(await isolated.getDashboardWhatsAppUsage(id))
 
 test('an unconnected store has unknown usage, not an outage or a zero balance', async () => {
   credentials = null; failure = false
