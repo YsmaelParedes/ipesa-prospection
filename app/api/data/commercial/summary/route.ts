@@ -4,6 +4,7 @@ import { storeDays } from '@/lib/storeActivity'
 import { jsonError, serverError } from '@/lib/validation'
 import { storeGoals } from '@/lib/commercialServer'
 import { quoteOutcomes } from '@/lib/openQuoteServer'
+import { boardMembers, teamGoalsOf } from '@/lib/scoreboard'
 import { firstSaleCount, contactPlaces, placeOptions, rank, reportActivities } from '@/lib/reportsServer'
 import { bucketLabel, bucketName, bucketStart, effectiveBucket, effectiveGroup, parseFilters, rangeDays, resolveRange } from '@/lib/reports'
 import { dayInZone } from '@/lib/datetime'
@@ -70,10 +71,9 @@ export async function GET(req: NextRequest) {
     // Vendedores: el administrador ve a quien vende (o a los elegidos); el vendedor, a sí mismo
     const cfg = storeGoals(ctx, store.data?.commercial_goals)
     const chosen = ctx.isAdmin && f.sellers.length ? new Set(f.sellers) : null
-    const team = members.filter(m => m.status === 'active' && !tests.has(m.user_id))
-    const people = team
-      .filter(m => ctx.isAdmin ? (!chosen || chosen.has(m.user_id)) : m.user_id === ctx.uid)
-      .filter(m => !ctx.isAdmin || chosen || m.role === 'employee' || current.some(r => r.user_id === m.user_id))
+    const board = boardMembers(members, { tests, rows: current, chosen, viewer: ctx })
+    const team = board.team
+    const people = board.people
       .map(m => {
         const goals = goalsFor(cfg, m.user_id)
         const counts = countActivities(current.filter(r => r.user_id === m.user_id))
@@ -87,10 +87,7 @@ export async function GET(req: NextRequest) {
       .sort((a, b) => b.compliance - a.compliance)
 
     // Meta: la suma de las metas de quienes se están viendo
-    const teamGoals = people.reduce((acc, p) => {
-      for (const k of GOAL_KEYS) acc[k] += goalsFor(cfg, p.user_id)[k]
-      return acc
-    }, { calls: 0, effective: 0, quotes: 0, followups: 0, sales: 0 } as Goals)
+    const teamGoals = teamGoalsOf(cfg, people)
     const totals = countActivities(current)
     const before = countActivities(previous)
 

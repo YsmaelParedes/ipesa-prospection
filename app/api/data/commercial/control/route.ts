@@ -6,15 +6,11 @@ import { hasSellerGoals, sellerGoalsRequired, storeGoals } from '@/lib/commercia
 import { placeOptions, reportActivities } from '@/lib/reportsServer'
 import { parseFilters } from '@/lib/reports'
 import {
-  EMAIL_RESULT_CHOICES, GOAL_KEYS, RESULT_CHOICES, RESULT_RULES, compliance, countActivities, goalsFor, parseGoals,
-  parseGoalsConfig, type ActivityForCount, type Goals,
+  GOAL_KEYS, compliance, countActivities, goalsFor, parseGoals, parseGoalsConfig, type ActivityForCount,
 } from '@/lib/commercial'
+import { boardMembers, resultBreakdown, teamGoalsOf } from '@/lib/scoreboard'
 
 type Row = ActivityForCount & { user_id: string | null; contact_id: string | null; created_at: string }
-
-const byResult = (rows: Row[]) => [...new Set([...RESULT_CHOICES, ...EMAIL_RESULT_CHOICES])]
-  .map(r => ({ result: r, label: RESULT_RULES[r].label, count: rows.filter(x => x.kind !== 'nota' && (x.result === r || (r === 'contactado' && x.result === 'interes'))).length }))
-  .filter(x => x.count > 0)
 
 /**
  * GET /api/data/commercial/control?sellers=&zone=&segment= — Reportes › Equipo
@@ -46,10 +42,9 @@ export async function GET(req: NextRequest) {
 
     const cfg = storeGoals(ctx, store.data?.commercial_goals)
     const chosen = f.sellers.length ? new Set(f.sellers) : null
-    const team = members.filter(m => m.status === 'active' && !tests.has(m.user_id))
     // Vendedores: los empleados y quien tenga actividad hoy (o los elegidos)
-    const people = team
-      .filter(m => chosen ? chosen.has(m.user_id) : m.role === 'employee' || rows.some(r => r.user_id === m.user_id))
+    const { team, people: shown } = boardMembers(members, { tests, rows, chosen, viewer: ctx })
+    const people = shown
       .map(m => {
         const goals = goalsFor(cfg, m.user_id)
         const day = countActivities(rows.filter(r => r.user_id === m.user_id))
@@ -57,10 +52,7 @@ export async function GET(req: NextRequest) {
       })
       .sort((a, b) => b.dayCompliance - a.dayCompliance)
 
-    const teamGoals = people.reduce((acc, p) => {
-      for (const k of GOAL_KEYS) acc[k] += p.goals[k]
-      return acc
-    }, { calls: 0, effective: 0, quotes: 0, followups: 0, sales: 0 } as Goals)
+    const teamGoals = teamGoalsOf(cfg, people)
     const day = countActivities(rows)
 
     return NextResponse.json({
@@ -70,7 +62,7 @@ export async function GET(req: NextRequest) {
       sellerGoals: hasSellerGoals(ctx),
       people,
       team: { day, goals: teamGoals, compliance: compliance(day, teamGoals) },
-      byResult: byResult(rows),
+      byResult: resultBreakdown(rows),
       options: {
         sellers: team.map(m => ({ id: m.user_id, name: m.display_name })).sort((a, b) => a.name.localeCompare(b.name, 'es')),
         ...options,

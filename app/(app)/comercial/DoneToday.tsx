@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import { apiFetch } from '@/lib/apiClient'
-import { KIND_LABELS, isEffective, resultLabel, type ActivityKind } from '@/lib/commercial'
+import { GOAL_KEYS, GOAL_METRICS, KIND_LABELS, resultLabel, type ActivityKind, type GoalKey } from '@/lib/commercial'
 import { Ico, money } from './ui'
 import s from './comercial.module.css'
 import { DoneRowsSkeleton } from './Skeletons'
 import { SkText } from '@/components/Skeleton'
 
-export type Metric = 'calls' | 'effective' | 'quotes' | 'followups' | 'sales'
+export type Metric = GoalKey
 
 type Activity = {
   /** null si el contacto se borró (contact_name ya lo dice) */
@@ -16,14 +16,9 @@ type Activity = {
   note: string | null; quote_amount: number | null; sale_amount: number | null; is_followup: boolean; created_at: string
 }
 
-/** Las mismas reglas que las metas del día (countActivities): las notas no cuentan. */
-const METRICS: { key: Metric; label: string; test: (a: Activity) => boolean }[] = [
-  { key: 'calls', label: 'Llamadas', test: a => a.kind === 'llamada' },
-  { key: 'effective', label: 'Efectivos', test: a => isEffective(a.result) },
-  { key: 'quotes', label: 'Cotizaciones', test: a => a.result === 'cotizacion' },
-  { key: 'followups', label: 'Seguimientos', test: a => a.is_followup },
-  { key: 'sales', label: 'Ventas', test: a => a.result === 'venta' },
-]
+const LABELS: Record<Metric, string> = { calls: 'Llamadas', effective: 'Efectivos', quotes: 'Cotizaciones', followups: 'Seguimientos', sales: 'Ventas' }
+/** Las mismas reglas que las metas del día (GOAL_METRICS): las notas no cuentan. */
+const METRICS = GOAL_KEYS.map(key => ({ key, label: LABELS[key], test: GOAL_METRICS[key] }))
 
 const hour = (iso: string) => new Date(iso).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
 

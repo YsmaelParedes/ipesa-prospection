@@ -228,6 +228,18 @@ export type ActivityForCount ={ kind: string; result: string | null; is_followup
 /** emails: correos registrados (no tienen meta). */
 export type DayCounts = Goals & { quoted: number; sold: number; emails: number }
 
+/**
+ * Qué actividad cuenta para cada meta (las notas nunca cuentan). La usan los
+ * conteos (countActivities) y «Lo que hiciste hoy», para que siempre cuadren.
+ */
+export const GOAL_METRICS: Record<GoalKey, (a: Pick<ActivityForCount, 'kind' | 'result' | 'is_followup'>) => boolean> = {
+  calls: a => a.kind === 'llamada',
+  effective: a => isEffective(a.result),
+  quotes: a => a.result === 'cotizacion',
+  followups: a => a.is_followup,
+  sales: a => a.result === 'venta',
+}
+
 /** Lo que cuenta para las metas. Las notas no cuentan como contacto. */
 export function countActivities(list: ActivityForCount[]): DayCounts {
   const c: DayCounts = { calls: 0, effective: 0, quotes: 0, followups: 0, sales: 0, quoted: 0, sold: 0, emails: 0 }
@@ -235,12 +247,8 @@ export function countActivities(list: ActivityForCount[]): DayCounts {
     c.quoted += Number(a.quote_amount) || 0
     c.sold += Number(a.sale_amount) || 0
     if (a.kind === 'nota') continue
-    if (a.kind === 'llamada') c.calls++
     if (a.kind === 'correo') c.emails++
-    if (isEffective(a.result)) c.effective++
-    if (a.result === 'cotizacion') c.quotes++
-    if (a.result === 'venta') c.sales++
-    if (a.is_followup) c.followups++
+    for (const k of GOAL_KEYS) if (GOAL_METRICS[k](a)) c[k]++
   }
   return c
 }
