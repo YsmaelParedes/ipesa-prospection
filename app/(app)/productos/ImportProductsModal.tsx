@@ -8,9 +8,10 @@ import { notifyDataChanged } from '@/lib/crmEvents'
 import { useCachedQuery } from '@/lib/useCachedQuery'
 import { fmtMoney } from '@/lib/quotes'
 import {
-  IMPORT_CHUNK, IMPORT_FIELDS, PRODUCT_MAX, buildImport, guessMapping, headerRowIndex, normText, priceColumnsOf,
+  IMPORT_CHUNK, IMPORT_FIELDS, PRODUCT_MAX, buildImport, guessMapping, normText, priceColumnsOf,
   type ImportField, type ImportPlan, type PriceList,
 } from '@/lib/products'
+import { readSheet, SHEET_MAX_BYTES } from '@/lib/sheetFile'
 import { Select, toOptions } from '@/components/Select'
 import { useUpgradeDialog } from '@/components/UpgradeDialog'
 import { fmtCount } from './ui'
@@ -58,33 +59,12 @@ export function ImportProductsModal({ onClose }: { onClose: () => void }) {
 
   async function parseFile(f: File) {
     setError('')
-    if (f.size > 10 * 1024 * 1024) { setError('El archivo pasa de 10 MB.'); return }
+    if (f.size > SHEET_MAX_BYTES) { setError('El archivo pasa de 10 MB.'); return }
     try {
-      let hdrs: string[] = []
-      let data: Row[] = []
-      let sheet = ''
-      if (/\.(xlsx|xls)$/i.test(f.name)) {
-        const XLSX = await import('xlsx')
-        const wb = XLSX.read(await f.arrayBuffer())
-        sheet = wb.SheetNames[0]
-        const grid = XLSX.utils.sheet_to_json(wb.Sheets[sheet], { header: 1, defval: '' }) as unknown[][]
-        // Los encabezados no siempre están en la fila 1 (Pulpos deja dos vacías arriba)
-        const at = Math.max(0, headerRowIndex(grid))
-        hdrs = (grid[at] ?? []).map(h => String(h ?? '').trim())
-        data = grid.slice(at + 1).map(r => Object.fromEntries(hdrs.map((h, i) => [h, r[i] ?? ''])))
-      } else {
-        const Papa = (await import('papaparse')).default
-        const parsed = await new Promise<{ data: Row[]; fields: string[] }>((resolve, reject) => Papa.parse<Row>(f, {
-          header: true, skipEmptyLines: true,
-          complete: res => resolve({ data: res.data, fields: res.meta.fields ?? [] }), error: reject,
-        }))
-        hdrs = parsed.fields.map(h => h.trim())
-        data = parsed.data
-      }
-      data = data.filter(r => Object.values(r).some(v => String(v ?? '').trim() !== ''))
-      if (!hdrs.filter(Boolean).length || !data.length) { setError('El archivo no tiene filas de productos.'); return }
+      const { headers: hdrs, rows: data, sheet } = await readSheet(f)
+      if (!hdrs.length || !data.length) { setError('El archivo no tiene filas de productos.'); return }
       setFile({ name: f.name, sheet })
-      setHeaders(hdrs.filter(Boolean)); setRows(data)
+      setHeaders(hdrs); setRows(data)
       setMapping(guessMapping(hdrs)); setPriceCols(priceColumnsOf(hdrs))
       setStep('map')
     } catch {

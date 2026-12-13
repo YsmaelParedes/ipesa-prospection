@@ -5,7 +5,7 @@
  * puras: navegador y pruebas (tests/contact-sheet.test.cjs).
  */
 import { EMAIL_PATTERN, textMax } from './contactSchema'
-import { normalizePhone } from './phone'
+import { normalizePhone, sheetPhone } from './phone'
 import { PHONE_FILTER_LABELS, phoneKind } from './lineType'
 import { statusInfo } from './commercial'
 import { dayInZone } from './datetime'
@@ -32,7 +32,7 @@ const BOTH = ['backup', 'list'] as const
 /** Las columnas, en el orden en que se descargan. */
 const COLUMNS: readonly Column[] = [
   { header: 'Nombre',           in: BOTH,       say: 'nombre',            value: c => c.name || '' },
-  { header: 'Teléfono',         in: BOTH,       say: 'teléfono',          value: c => normalizePhone(c.phone) },
+  { header: 'Teléfono',         in: BOTH,       say: 'teléfono',          value: c => sheetPhone(c.phone) },
   { header: 'Tipo de línea',    in: BOTH,       say: 'tipo de línea',     value: c => PHONE_FILTER_LABELS[phoneKind(c as { phone: string | null; line_type?: string | null })] },
   { header: 'Para SMS (52+)',   in: ['list'],   say: 'teléfono para SMS', value: c => (c.phone ? `52${normalizePhone(c.phone)}` : '') },
   { header: 'Correo',           in: BOTH,       say: 'correo',            value: c => c.email || '' },

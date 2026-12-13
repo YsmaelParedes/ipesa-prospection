@@ -18,6 +18,7 @@ import {
   CONTACT_IMPORT_FIELDS, CONTACT_IMPORT_REQUIRED, buildContactImport, contactSheetRows, contactSheetSummary, guessContactMapping,
   type ContactImport, type ContactMapping,
 } from '@/lib/contactSheet'
+import { readSheet, SHEET_MAX_BYTES } from '@/lib/sheetFile'
 import { PHONE_FILTERS, PHONE_FILTER_LABELS, type PhoneFilter } from '@/lib/lineType'
 import { WhatsAppTemplatePicker, type WhatsAppTemplateSelection } from '@/components/WhatsAppTemplatePicker'
 import { useWhatsAppCampaignQuota, CampaignQuotaNote, isOverQuota } from '@/components/WhatsAppCampaignQuota'
@@ -678,7 +679,7 @@ function WhatsAppCampaignModal({
 function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (summary: string) => void }) {
   type Step = 'drop' | 'map' | 'preview' | 'importing' | 'done'
   const [step, setStep]         = useState<Step>('drop')
-  const [rows, setRows]         = useState<any[]>([])
+  const [rows, setRows]         = useState<Record<string, unknown>[]>([])
   const [headers, setHeaders]   = useState<string[]>([])
   const [mapping, setMapping]   = useState<ContactMapping>({})
   const [progress, setProgress] = useState(0)
@@ -692,33 +693,13 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (summar
 
   const parseFile = async (file: File) => {
     setError('')
-    if (file.size > 10 * 1024 * 1024) { setError('El archivo excede 10 MB.'); return }
-    if (file.name.match(/\.xlsx?$/i)) {
-      try {
-        const XLSX = await import('xlsx')
-        const wb = XLSX.read(await file.arrayBuffer())
-        const ws = wb.Sheets[wb.SheetNames[0]]
-        const data = XLSX.utils.sheet_to_json(ws, { header: 1 }) as any[][]
-        if (data.length < 2) { setError('El archivo no tiene filas de datos.'); return }
-        const hdrs = data[0].map(h => String(h ?? '').trim())
-        const dataRows = data.slice(1).map(row => {
-          const obj: any = {}
-          hdrs.forEach((h, i) => { obj[h] = row[i] ?? '' })
-          return obj
-        }).filter(r => Object.values(r).some(v => v !== ''))
-        setHeaders(hdrs); setRows(dataRows); autoMap(hdrs); setStep('map')
-      } catch { setError('No se pudo leer el archivo Excel.') }
-    } else {
-      const Papa = (await import('papaparse')).default
-      Papa.parse(file, {
-        header: true, skipEmptyLines: true,
-        complete: res => {
-          if (!res.data.length) { setError('El CSV no tiene datos.'); return }
-          const hdrs = Object.keys(res.data[0] as object)
-          setHeaders(hdrs); setRows(res.data as any[]); autoMap(hdrs); setStep('map')
-        },
-        error: () => setError('No se pudo leer el CSV.'),
-      })
+    if (file.size > SHEET_MAX_BYTES) { setError('El archivo excede 10 MB.'); return }
+    try {
+      const { headers: hdrs, rows: data } = await readSheet(file)
+      if (!data.length) { setError('El archivo no tiene filas de datos.'); return }
+      setHeaders(hdrs); setRows(data); autoMap(hdrs); setStep('map')
+    } catch {
+      setError(/\.xlsx?$/i.test(file.name) ? 'No se pudo leer el archivo Excel.' : 'No se pudo leer el CSV.')
     }
   }
 

@@ -65,6 +65,14 @@ export function phoneVariants(raw: string): string[] {
   return [d, `52${d}`, `521${d}`]
 }
 
+/**
+ * Teléfono en una hoja de Excel (todas las descargas): los de México a 10
+ * dígitos, como se importan; uno de otro país, completo con su lada.
+ */
+export function sheetPhone(raw: string | null | undefined): string {
+  return isForeignPhone(raw) ? onlyDigits(raw) : normalizePhone(raw)
+}
+
 /** Formatea teléfono 10 dígitos → XXX XXX XXXX; uno de otro país → +15551234567 */
 export function fmtPhone(phone: string | null | undefined): string {
   if (isForeignPhone(phone)) return `+${onlyDigits(phone)}`

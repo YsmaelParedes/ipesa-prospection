@@ -10,7 +10,7 @@
  *  · downloadCampaignWorkbook / downloadCampaignsWorkbook: resultados de una
  *    campaña o de todas las del periodo (WhatsApp → Resultados).
  */
-import { fmtPhone, normalizePhone } from './phone'
+import { sheetPhone } from './phone'
 import { FAILURE_KINDS, type CampaignBucket, type CampaignDetail, type CampaignRecipient, type CampaignSummary } from './campaignKinds'
 import { dayInZone } from './datetime'
 import { GOAL_KEYS, GOAL_LABELS, KIND_LABELS, resultLabel, type ActivityKind, type DayCounts, type Goals } from './commercial'
@@ -135,7 +135,7 @@ export async function downloadOpportunitiesWorkbook(list: OpportunityRow[], toda
     rows: list.map(o => ({
       'Cliente': o.company?.trim() || o.name,
       'Contacto': o.company?.trim() ? o.name : '',
-      'Teléfono': normalizePhone(o.phone),
+      'Teléfono': sheetPhone(o.phone),
       'Segmento': o.segment ?? '',
       'Zona': o.zone ?? '',
       'Vendedor': o.owner_name ?? 'Sin asignar',
@@ -162,7 +162,7 @@ const campaignRow = (c: CampaignSummary) => ({
   'No entregados': c.failed, 'Respondieron': c.replied,
 })
 const recipientRow = (r: CampaignRecipient) => ({
-  'Nombre': r.name ?? '', 'Teléfono': fmtPhone(r.phone), 'Segmento': r.segment ?? '',
+  'Nombre': r.name ?? '', 'Teléfono': sheetPhone(r.phone), 'Segmento': r.segment ?? '',
   'Estado': CAMPAIGN_STATE[r.bucket], 'Motivo': failReason(r), 'Respondió': r.replied ? 'Sí' : 'No',
   'Enviado': dateTime(r.sentAt), 'Última actualización': dateTime(r.updatedAt),
 })
@@ -257,7 +257,7 @@ export async function downloadStoreWorkbook(slug: string, onStep?: (label: strin
       'Fecha':        q.issued_on || '',
       'Válida hasta': q.valid_until || '',
       'Cliente':      q.client_name || '',
-      'Teléfono':     q.client_phone || '',
+      'Teléfono':     sheetPhone(q.client_phone),
       'Correo':       q.client_email || '',
       'Productos':    q.file_name ? `Archivo subido: ${q.file_name}` : ((q.items ?? []) as QuoteItem[]).filter(isFilled)
         .map(i => [fmtQty(i.quantity), i.unit, i.description, `a ${fmtMoney(i.price)}`].filter(Boolean).join(' ')).join(' | '),

@@ -5,7 +5,8 @@ const XLSX = require('xlsx')
 const { campaignsSheets } = require('../lib/exportData.ts')
 
 // Excel de Resultados de campañas: un resumen por campaña y cada
-// destinatario con su estado y el motivo si no le llegó.
+// destinatario con su estado y el motivo si no le llegó (el teléfono, como en
+// todas las descargas: 10 dígitos).
 const recipient = (fields) => ({
   phone: '2221234567', contactId: null, name: 'Ana', segment: 'Pintor', bucket: 'read',
   sentAt: '2026-11-20T16:00:00Z', updatedAt: '2026-11-20T16:05:00Z', kind: null, error: null,
@@ -30,9 +31,9 @@ test('resumen y destinatarios de varias campañas', () => {
   assert.equal(people.name, 'Destinatarios')
   assert.equal(people.rows.length, 3)
   assert.deepEqual(people.rows.map(r => [r['Campaña'], r['Teléfono'], r['Estado'], r['Motivo'], r['Respondió']]), [
-    ['promo noviembre', '222 123 4567', 'Leído', '', 'Sí'],
-    ['promo noviembre', '222 987 6543', 'No entregado', 'Sin WhatsApp o sin aceptar los términos nuevos', 'No'],
-    ['aviso tienda', '222 123 4567', 'No entregado', 'Error raro de Meta', 'No'],
+    ['promo noviembre', '2221234567', 'Leído', '', 'Sí'],
+    ['promo noviembre', '2229876543', 'No entregado', 'Sin WhatsApp o sin aceptar los términos nuevos', 'No'],
+    ['aviso tienda', '2221234567', 'No entregado', 'Error raro de Meta', 'No'],
   ])
 
   // El archivo se arma y se vuelve a leer igual (un texto que empieza con «=» sigue siendo texto)

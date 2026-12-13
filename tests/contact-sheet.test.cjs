@@ -80,3 +80,19 @@ test('descargar y volver a subir: las columnas se reconocen solas', () => {
     assert.equal(Object.keys(mapping).length, CONTACT_IMPORT_FIELDS.length)
   }
 })
+
+test('archivo: los encabezados pueden no estar en la fila 1 y las filas vacías no cuentan', () => {
+  const { sheetFromGrid } = require('../lib/sheetFile.ts')
+  const sheet = sheetFromGrid([['Clientes de diciembre', '', ''], ['', '', ''], [' Nombre ', 'Teléfono', ''], ['Ana', 2221112233, ''], ['', '', ''], ['Beto', '', 'x']])
+  assert.deepEqual(sheet.headers, ['Nombre', 'Teléfono'])
+  assert.deepEqual(sheet.rows, [{ Nombre: 'Ana', 'Teléfono': 2221112233, '': '' }, { Nombre: 'Beto', 'Teléfono': '', '': 'x' }])
+  assert.deepEqual(guessContactMapping(sheet.headers), { name: 'Nombre', phone: 'Teléfono' })
+})
+
+test('teléfono en cualquier descarga: 10 dígitos; uno de otro país, completo', () => {
+  const { sheetPhone } = require('../lib/phone.ts')
+  assert.equal(sheetPhone('+52 1 222 111 2233'), '2221112233')
+  assert.equal(sheetPhone('222 111 2233'), '2221112233')
+  assert.equal(sheetPhone('15551234567'), '15551234567')
+  assert.equal(sheetPhone(null), '')
+})

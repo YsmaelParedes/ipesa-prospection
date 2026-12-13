@@ -187,16 +187,8 @@ export function listNameOf(header: string): string {
   return (rest.charAt(0).toUpperCase() + rest.slice(1)).slice(0, PRODUCT_MAX.listName)
 }
 
-/**
- * Fila de los encabezados en una hoja: la primera con al menos dos celdas
- * llenas. El Excel de Pulpos deja las dos primeras filas vacías y otros
- * archivos traen un título arriba de la tabla.
- */
-export function headerRowIndex(grid: unknown[][]): number {
-  const filled = (row: unknown[] | undefined) => (row ?? []).filter(v => String(v ?? '').trim() !== '').length
-  const i = grid.findIndex(row => filled(row) >= 2)
-  return i >= 0 ? i : grid.findIndex(row => filled(row) >= 1)
-}
+/** Fila de los encabezados en una hoja (vive en lib/sheetFile, con la lectura del archivo). */
+export { headerRowIndex } from './sheetFile'
 
 /** Las columnas de precio del archivo, cada una con el nombre de lista que se propone. */
 export const priceColumnsOf = (headers: string[]) =>
