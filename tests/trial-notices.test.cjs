@@ -1,32 +1,22 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const vm = require('node:vm')
-const ts = require('typescript')
-require('./register-typescript.cjs')
+const { loadIsolated } = require('./register-typescript.cjs')
 
 // Correos del fin de la prueba de Cubeta (lib/trialNotices.ts): cuál toca y
 // qué dice. Sin base ni Resend: solo las funciones puras.
 function load() {
-  const source = fs.readFileSync(path.join(__dirname, '../lib/trialNotices.ts'), 'utf8')
-  const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText
-  const module = { exports: {} }
-  const mocks = {
-    './brand': require('../lib/brand.ts'),
-    './legal': require('../lib/legal.ts'),
-    './billing': require('../lib/billing.ts'),
-    './stores': require('../lib/stores.ts'),
-    './email': { emailConfigured: () => false, escapeHtml: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'), sendEmail: async () => assert.fail('no envía') },
-    './supabase-server': { getServerSupabase: () => assert.fail('no consulta'), getStoreMembers: async () => [] },
-    './stripe': { getPriceTable: async () => null, stripeConfigured: () => false },
-  }
-  vm.runInNewContext(code, {
-    module, exports: module.exports,
-    require(id) { if (Object.hasOwn(mocks, id)) return mocks[id]; throw new Error(`Unmocked import: ${id}`) },
-    Date, Math, Number, String, Array, Object, Error, JSON, Promise, Intl,
-  }, { filename: 'lib/trialNotices.ts' })
-  return module.exports
+  return loadIsolated('lib/trialNotices.ts', {
+    mocks: {
+      './brand': require('../lib/brand.ts'),
+      './legal': require('../lib/legal.ts'),
+      './billing': require('../lib/billing.ts'),
+      './stores': require('../lib/stores.ts'),
+      './email': { emailConfigured: () => false, escapeHtml: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'), sendEmail: async () => assert.fail('no envía') },
+      './supabase-server': { getServerSupabase: () => assert.fail('no consulta'), getStoreMembers: async () => [] },
+      './stripe': { getPriceTable: async () => null, stripeConfigured: () => false },
+    },
+    globals: { Date, Math, Number, String, Array, Object, Error, JSON, Promise, Intl },
+  })
 }
 
 const { trialNoticeFor, trialNoticeEmail, TRIAL_NOTICE_DAYS } = load()

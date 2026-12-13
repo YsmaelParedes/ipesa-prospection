@@ -1,10 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const vm = require('node:vm')
-const ts = require('typescript')
-require('./register-typescript.cjs')
+const { loadIsolated } = require('./register-typescript.cjs')
 const stores = require('../lib/stores.ts')
 
 // Caché corta de sesión y tienda (lib/supabase-server.ts): cuántas veces se
@@ -38,9 +34,6 @@ function setup({ now = 1_000_000 } = {}) {
     },
   }
   const storesQuery = { select() { return this }, eq() { return this }, maybeSingle: async () => ({ data: { created_by: 'user-token-a' }, error: null }) }
-  const source = fs.readFileSync(path.join(__dirname, '../lib/supabase-server.ts'), 'utf8')
-  const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText
-  const module = { exports: {} }
   const mocks = {
     'node:crypto': require('node:crypto'),
     './serverTiming': { databaseFetch: fetch, measure: (_, fn) => fn() },
@@ -51,13 +44,14 @@ function setup({ now = 1_000_000 } = {}) {
     './aal': { needsMfa: factors => !!factors?.some(f => f.status === 'verified') && state.aal !== 'aal2' },
     './stores': stores,
   }
-  vm.runInNewContext(code, {
-    module, exports: module.exports,
-    require(id) { if (Object.hasOwn(mocks, id)) return mocks[id]; throw new Error(`Unmocked import: ${id}`) },
-    process: { env: { NEXT_PUBLIC_SUPABASE_URL: 'https://x.supabase.co', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_KEY: 'service' } },
-    console: { error() {}, warn() {} }, Date: { now: () => state.now }, Map, Set, Promise, Response, Math, JSON, Object, Array, String, Number, Error,
-  }, { filename: 'lib/supabase-server.ts' })
-  return { api: module.exports, state }
+  const api = loadIsolated('lib/supabase-server.ts', {
+    mocks,
+    globals: {
+      process: { env: { NEXT_PUBLIC_SUPABASE_URL: 'https://x.supabase.co', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_KEY: 'service' } },
+      console: { error() {}, warn() {} }, Date: { now: () => state.now }, Map, Set, Promise, Response, Math, JSON, Object, Array, String, Number, Error,
+    },
+  })
+  return { api, state }
 }
 
 test('una pantalla con varias peticiones a la vez valida la sesión una sola vez', async () => {

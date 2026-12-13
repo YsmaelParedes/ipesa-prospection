@@ -2,17 +2,10 @@
 // PostgREST (lo justo para el envío) y Meta simulado con fetch. Las rutas y
 // lib/ se cargan tal cual; solo se reemplazan supabase-server y errorReport.
 require('./register-typescript.cjs')
-const Module = require('node:module')
 const path = require('node:path')
 
 const ROOT = path.join(__dirname, '..')
 
-// Alias "@/..." de tsconfig
-const resolve = Module._resolveFilename
-Module._resolveFilename = function (request, ...rest) {
-  if (request.startsWith('@/')) request = path.join(ROOT, request.slice(2))
-  return resolve.call(this, request, ...rest)
-}
 function resolveTs(rel) {
   const base = path.join(ROOT, rel)
   return require.resolve(base.endsWith('.ts') ? base : `${base}.ts`)

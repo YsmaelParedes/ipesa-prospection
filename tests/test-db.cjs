@@ -16,6 +16,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const crypto = require('node:crypto')
+const zlib = require('node:zlib')
 const { before, after } = require('node:test')
 const { PGlite } = require('@electric-sql/pglite')
 
@@ -110,7 +111,7 @@ function migration(suffix) {
 }
 
 const cache = new Map()
-/** Copia (tarball) de la base armada, en memoria y en la carpeta temporal. */
+/** Copia (tar) de la base armada: en memoria y, comprimida, en la carpeta temporal. */
 async function snapshot(until) {
   const steps = buildSteps(until)
   const hash = crypto.createHash('sha256')
@@ -119,20 +120,22 @@ async function snapshot(until) {
   const key = hash.digest('hex').slice(0, 16)
   if (cache.has(key)) return cache.get(key)
   const file = path.join(os.tmpdir(), `matices-test-db-${key}.tar.gz`)
-  let blob
+  let tar
   if (fs.existsSync(file)) {
-    blob = new Blob([fs.readFileSync(file)])
+    // gunzip de Node (nativo): mucho más rápido que dejar que PGlite descomprima
+    tar = zlib.gunzipSync(fs.readFileSync(file))
   } else {
     const db = await PGlite.create()
     for (const s of steps) {
       try { await db.exec(s.sql) } catch (e) { await db.close(); throw new Error(`base de prueba: falló ${s.name}: ${e.message}`) }
     }
-    blob = await db.dumpDataDir('gzip')
+    tar = Buffer.from(await (await db.dumpDataDir('none')).arrayBuffer())
     await db.close()
     const tmp = `${file}.${process.pid}.tmp`
-    fs.writeFileSync(tmp, Buffer.from(await blob.arrayBuffer()))
+    fs.writeFileSync(tmp, zlib.gzipSync(tar, { level: 1 }))
     try { fs.renameSync(tmp, file) } catch { fs.rmSync(tmp, { force: true }) }
   }
+  const blob = new Blob([tar])
   cache.set(key, blob)
   return blob
 }

@@ -1,32 +1,19 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const vm = require('node:vm')
-const ts = require('typescript')
 const Stripe = require('stripe')
-require('./register-typescript.cjs')
+const { loadIsolated } = require('./register-typescript.cjs')
 const billing = require('../lib/billing.ts')
 const stores = require('../lib/stores.ts')
 
 // Explicit import allowlist: tests cannot accidentally instantiate real DB or
 // payment clients. Environment contains only dummy signing credentials.
-function load(file, mocks) {
-  const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8')
-  const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText
-  const module = { exports: {} }
-  vm.runInNewContext(code, {
-    module, exports: module.exports,
-    require(id) {
-      if (Object.hasOwn(mocks, id)) return mocks[id]
-      if (id === 'node:crypto') return require(id)
-      throw new Error(`Unmocked import: ${id}`)
-    },
+const load = (file, mocks) => loadIsolated(file, {
+  mocks, real: ['node:crypto'],
+  globals: {
     process: { env: { STRIPE_SECRET_KEY: 'sk_test_dummy', STRIPE_WEBHOOK_SECRET: 'whsec_dummy' } },
     console: { error() {}, warn() {} }, TextDecoder, Date, Set,
-  }, { filename: file })
-  return module.exports
-}
+  },
+})
 function query(result) {
   const chain = { select() { return chain }, eq() { return chain }, is() { return chain },
     single: async () => result, maybeSingle: async () => result,
