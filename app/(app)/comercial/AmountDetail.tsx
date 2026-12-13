@@ -29,13 +29,16 @@ const shortDay = (iso: string) => new Intl.DateTimeFormat('es-MX', { weekday: 's
  * Detalle de «Cotizado» o «Vendido» en Reportes › Desempeño: a qué clientes,
  * quién y cuánto, con los mismos filtros de la pantalla. En el celular es una
  * hoja que sube desde abajo; en computadora, un panel debajo de las tarjetas.
+ * Tocar un cliente abre su ficha encima, sin salir de Reportes.
  */
-export function AmountDetail({ kind, query, title, onClose, onOpen }: {
+export function AmountDetail({ kind, query, title, behind, onClose, onOpen }: {
   kind: AmountKind
   /** Los filtros de Reportes como texto de dirección (filtersQuery). */
   query: string
   /** "Cotizado en noviembre" */
   title: string
+  /** Hay una ficha abierta encima: en el celular la hoja se esconde (sin perder lo elegido) y vuelve al cerrarla. */
+  behind?: boolean
   onClose: () => void
   onOpen: (contactId: string) => void
 }) {
@@ -104,9 +107,7 @@ export function AmountDetail({ kind, query, title, onClose, onOpen }: {
   const noun = quoted ? (list.length === 1 ? 'cotización' : 'cotizaciones') : (list.length === 1 ? 'venta' : 'ventas')
 
   const open = (i: Item) => {
-    if (!i.exists || !i.contact_id) return
-    if (sheet) onClose()
-    onOpen(i.contact_id)
+    if (i.exists && i.contact_id) onOpen(i.contact_id)
   }
 
   const head = (
@@ -174,7 +175,7 @@ export function AmountDetail({ kind, query, title, onClose, onOpen }: {
     )
   }
   return (
-    <div className={`${s.detailLayer} ${shown ? s.detailShown : ''}`}>
+    <div className={`${s.detailLayer} ${shown ? s.detailShown : ''}`} hidden={behind}>
       <div className={s.detailScrim} onClick={onClose} aria-hidden="true" />
       <div ref={boxRef} className={s.detailSheet} style={{ minHeight: minH }} role="dialog" aria-modal="true" aria-labelledby="amount-detail-title" onKeyDown={onKey}>
         <div className={s.detailGrab} aria-hidden="true" />

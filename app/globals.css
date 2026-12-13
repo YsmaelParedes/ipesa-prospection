@@ -788,6 +788,8 @@ a { color: inherit; text-decoration: none; }
   box-shadow: var(--shadow-lg);
   animation: slide 0.24s cubic-bezier(.2,.8,.2,1);
 }
+/* Recibe el foco al abrirse (para Esc y el lector de pantalla), pero no es un control */
+.detail:focus { outline: none; }
 @keyframes slide { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 
 .detail-head {

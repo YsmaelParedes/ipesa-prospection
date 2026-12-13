@@ -1,9 +1,11 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { CalendarDays, ChevronRight, Download } from 'lucide-react'
 import { useCachedQuery } from '@/lib/useCachedQuery'
+import { useSession } from '@/lib/profile'
+import { notifyDataChanged } from '@/lib/crmEvents'
 import { downloadPerformanceWorkbook } from '@/lib/exportData'
 import { GOAL_KEYS, GOAL_LABELS, type DayCounts, type Goals } from '@/lib/commercial'
 import {
@@ -11,7 +13,9 @@ import {
   type GroupBy, type ReportFilters as Filters,
 } from '@/lib/reports'
 import { AmountDetail, type AmountKind } from '../comercial/AmountDetail'
-import { initials } from '../comercial/ui'
+import { ContactPanel } from '../comercial/ContactPanel'
+import { bizName, initials } from '../comercial/ui'
+import { useToast } from '../configuracion/ui'
 import { BarList, Columns, CumulativeLine, Delta, money, pct, toneOf } from './charts'
 import { ReportFilters } from './ReportFilters'
 import { SortTable, type Column } from './SortTable'
@@ -23,6 +27,24 @@ import s from './reportes.module.css'
 const BUCKET_NOUN = { day: 'día', week: 'semana', month: 'mes' } as const
 const BUCKET_HEAD = { day: 'Día', week: 'Semana', month: 'Mes' } as const
 const OUT_OF_PLACE = new Set(['Sin zona', 'Sin segmento', 'Otras'])
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** La lista abierta (?ver=) y la ficha del cliente (?cliente=), como van en la dirección. */
+const SHOWN: Record<string, AmountKind> = { cotizado: 'quoted', vendido: 'sold' }
+const SHOWN_KEY: Record<AmountKind, string> = { quoted: 'cotizado', sold: 'vendido' }
+
+/**
+ * Lo abierto en Desempeño va en la dirección sin recargar: si desde la ficha
+ * se pasa a una cotización o a Contactos, «Atrás» regresa con la lista y la
+ * ficha como estaban.
+ */
+function showInUrl(detail: AmountKind | null, client: string | null) {
+  const qs = new URLSearchParams(window.location.search)
+  if (detail) qs.set('ver', SHOWN_KEY[detail]); else qs.delete('ver')
+  if (detail && client) qs.set('cliente', client); else qs.delete('cliente')
+  const str = qs.toString()
+  window.history.replaceState(null, '', str ? `?${str}` : window.location.pathname)
+}
 
 type GroupRow = { key: string; label: string; counts: DayCounts }
 /** Qué dice cada tabla de «Agrupado por». */
@@ -54,10 +76,15 @@ const goalNote = (d: PerfData) => d.from === d.to ? 'Meta de un día'
 export function DesempenoView({ tabs, filters, onFilters, compact, isAdmin }: {
   tabs: ReactNode; filters: Filters; onFilters: (f: Filters) => void; compact: boolean; isAdmin: boolean
 }) {
-  const router = useRouter()
+  const params = useSearchParams()
+  const session = useSession()
+  const [toast, showToast] = useToast()
   const query = filtersQuery(filters)
   const { data, error } = useCachedQuery<PerfData>(`/api/data/commercial/summary${query ? `?${query}` : ''}`)
-  const [detail, setDetail] = useState<AmountKind | null>(null)
+  const detail = SHOWN[params.get('ver') ?? ''] ?? null
+  const wantedClient = params.get('cliente') ?? ''
+  const client = detail && UUID.test(wantedClient) ? wantedClient : null
+  const setDetail = (d: AmountKind | null) => showInUrl(d, null)
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState('')
   const mine = data?.scope === 'mine'
@@ -93,7 +120,7 @@ export function DesempenoView({ tabs, filters, onFilters, compact, isAdmin }: {
   const cmp = filters.compare
   const t = data.totals, p = data.prev
   const labels = SERIES_LABELS[data.period]
-  const tap = (kind: AmountKind) => setDetail(d => d === kind ? null : kind)
+  const tap = (kind: AmountKind) => setDetail(detail === kind ? null : kind)
   const kpi = (title: string, value: string, delta: React.ReactNode, extra?: { sub?: string; kind?: AmountKind }) => {
     const inner = (
       <>
@@ -165,8 +192,17 @@ export function DesempenoView({ tabs, filters, onFilters, compact, isAdmin }: {
       </section>
       {detail && (
         <AmountDetail kind={detail} query={query} title={`${detail === 'quoted' ? 'Cotizado' : 'Vendido'} · ${rangeLabel(data.period, data, data.today)}`}
-          onClose={() => setDetail(null)} onOpen={id => router.push(`/comercial?id=${id}`)} />
+          behind={!!client} onClose={() => setDetail(null)} onOpen={id => showInUrl(detail, id)} />
       )}
+      {/* La ficha del cliente se abre encima: al cerrarla sigues en el mismo reporte */}
+      {client && (
+        <ContactPanel key={client} contactId={client} today={data.today} variant="overlay"
+          readonly={session?.store?.access === 'readonly'} waModule={!!session?.store?.modules.whatsapp}
+          storeName={session?.store?.name} uid={session?.user.id}
+          onSaved={(c, what = 'guardado') => { showToast(`${bizName(c)}: ${what}`); notifyDataChanged('commercial'); showInUrl(detail, null) }}
+          onClose={() => showInUrl(detail, null)} />
+      )}
+      {toast}
       {cmp && <p className={s.note}>{compareNote(data)}</p>}
 
       {data.series.axis.length > 1 && (

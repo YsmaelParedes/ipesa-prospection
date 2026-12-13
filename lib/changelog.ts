@@ -39,6 +39,15 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.91.1',
+    date: '13 de diciembre, 2026',
+    title: 'Reportes: los clientes se abren sin salir',
+    items: [
+      'En Reportes › Desempeño, al tocar un cliente en «Cotizado» o «Vendido», su ficha se abre encima del reporte. Al cerrarla sigues donde estabas, con la lista abierta.',
+      'Si desde la ficha abres una cotización o el contacto, con el botón Atrás regresas al reporte tal como lo dejaste.',
+    ],
+  },
+  {
     version: '1.91.0',
     date: '12 de diciembre, 2026',
     title: 'Comercial: cada cliente con su propia página',

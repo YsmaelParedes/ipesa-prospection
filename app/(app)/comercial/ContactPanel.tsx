@@ -545,10 +545,17 @@ function FixPhone({ contact, onFixed }: { contact: ListContact; onFixed: (c: Com
 }
 
 function Overlay({ children, onClose, label }: { children: React.ReactNode; onClose?: () => void; label?: string }) {
+  const ref = useRef<HTMLElement>(null)
+  // El foco pasa a la ficha (así Esc la cierra a ella y no lo de atrás) y al cerrarla vuelve a donde estaba
+  useEffect(() => {
+    const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    ref.current?.focus({ preventScroll: true })
+    return () => { if (prev?.isConnected) prev.focus({ preventScroll: true }) }
+  }, [])
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <aside className="detail" role="dialog" aria-modal="true" aria-label={label}>
+      <aside ref={ref} tabIndex={-1} className="detail" role="dialog" aria-modal="true" aria-label={label}>
         <div className="detail-body" style={{ overscrollBehavior: 'contain' }}>{children}</div>
       </aside>
     </>
