@@ -15,7 +15,7 @@ import { fmtPhone } from '@/lib/phone'
 import { findContacts, type IndexContact } from '@/lib/searchIndex'
 import {
   UNIT_SUGGESTIONS, addDaysIso, fmtMoney, folioLabel, isFilled, lineTotal, quoteTotals,
-  type QuoteDoc, type QuoteSettings, type QuoteStore,
+  type QuoteDoc, type QuoteItem, type QuoteSettings, type QuoteStore,
 } from '@/lib/quotes'
 import { mainListOf, quoteUnit, type PriceList } from '@/lib/products'
 import { QuoteSheet } from '@/components/QuoteSheet'
@@ -52,8 +52,19 @@ type Dialog = null | 'send' | 'accept' | 'reject' | 'reopen' | 'delete' | 'conta
 let keySeq = 0
 const newKey = () => `i${++keySeq}`
 const blankItem = (): ItemDraft => ({ key: newKey(), description: '', quantity: '1', unit: '', price: '' })
-const num = (v: string) => { const n = Number(String(v).replace(/[$,\s]/g, '')); return Number.isFinite(n) && n > 0 ? n : 0 }
+/** Número de un campo (vacío o inválido: 0), redondeado como lo guarda el servidor: pesos a centavos, cantidades a milésimas. */
+const num = (v: string, decimals = 2) => {
+  const n = Number(String(v).replace(/[$,\s]/g, ''))
+  if (!Number.isFinite(n) || n <= 0) return 0
+  const f = 10 ** decimals
+  return Math.round((n + Number.EPSILON) * f) / f
+}
 const numText = (n: number) => (n ? String(n) : '')
+/** El renglón como lo guarda el servidor (y como lo dibuja la hoja). */
+const itemOf = (i: ItemDraft): QuoteItem => ({
+  description: i.description, quantity: num(i.quantity, 3), unit: i.unit, price: num(i.price),
+  ...(i.product_id ? { product_id: i.product_id, fallback: !!i.fallback } : {}),
+})
 /** El precio de un producto del catálogo en un renglón (null: no tiene precio en ninguna lista). */
 const priceOfHit = (h: ProductHit): Pick<ItemDraft, 'price' | 'fallback'> | null =>
   h.net === null ? null : { price: numText(h.net), fallback: h.fallback }
@@ -77,17 +88,14 @@ const payloadOf = (d: Draft, uploaded: boolean) => {
   if (uploaded) return { ...client, total: num(d.total), valid_until: d.valid_until }
   return {
     ...client,
-    items: d.items.map(i => ({
-      description: i.description, quantity: num(i.quantity), unit: i.unit, price: num(i.price),
-      ...(i.product_id ? { product_id: i.product_id, fallback: !!i.fallback } : {}),
-    })),
+    items: d.items.map(itemOf),
     discount_kind: d.discount_kind, discount_value: num(d.discount_value), tax_rate: d.tax_rate, notes: d.notes, valid_until: d.valid_until,
     price_list_id: d.price_list_id,
   }
 }
 /** Una cotización nueva se guarda (y toma su folio) hasta que tiene un producto. */
 const hasProduct = (d: Draft | null) =>
-  !!d && d.items.some(i => isFilled({ description: i.description, quantity: num(i.quantity), unit: i.unit, price: num(i.price) }))
+  !!d && d.items.some(i => isFilled(itemOf(i)))
 
 /**
  * Editor de una cotización: el formulario a la izquierda y la hoja en vivo a
@@ -249,7 +257,7 @@ export default function QuoteEditorPage() {
   const doc: QuoteDoc | null = useMemo(() => draft && {
     folio: quote?.folio ?? 0, status: quote?.status ?? 'draft',
     client_name: draft.client_name, client_phone: draft.client_phone, client_email: draft.client_email,
-    items: draft.items.map(i => ({ description: i.description, quantity: num(i.quantity), unit: i.unit, price: num(i.price) })),
+    items: draft.items.map(itemOf),
     discount_kind: draft.discount_kind, discount_value: num(draft.discount_value), tax_rate: draft.tax_rate,
     notes: draft.notes, issued_on: quote?.issued_on ?? today, valid_until: draft.valid_until,
     seller_name: quote?.seller_name ?? session?.user.name ?? null,
@@ -780,7 +788,7 @@ function ItemRow({ item, index, locked, canRemove, catalog, onChange, onRemove }
           // Un precio escrito a mano ya no sigue a la lista de precios
           onChange={e => onChange({ price: e.target.value.replace(/[^\d.]/g, ''), product_id: null, fallback: false })} />
       </span>
-      <span className={s.lineTotal}>{fmtMoney(lineTotal({ quantity: num(item.quantity), price: num(item.price) }))}</span>
+      <span className={s.lineTotal}>{fmtMoney(lineTotal(itemOf(item)))}</span>
       {!locked && canRemove
         ? <button type="button" className={s.remove} onClick={onRemove} aria-label={`Quitar el producto ${n}`}><Trash2 aria-hidden="true" /></button>
         : null}

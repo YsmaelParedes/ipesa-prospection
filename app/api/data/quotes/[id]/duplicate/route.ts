@@ -18,6 +18,8 @@ export async function POST(_req: NextRequest, { params }: Ctx) {
     if (!q) return jsonError('Cotización no encontrada', 404)
     if (q.file_path) return jsonError('Una cotización subida no se puede duplicar', 409)
     const db = getServerSupabase()
+    const totals = totalsFor(q)
+    if (!totals) return jsonError('El total es demasiado grande')
     const [settings, folioRes] = await Promise.all([getQuoteSettings(ctx.storeId), db.rpc('next_quote_folio', { p_store: ctx.storeId })])
     if (folioRes.error) throw folioRes.error
     const today = storeToday(ctx)
@@ -27,7 +29,7 @@ export async function POST(_req: NextRequest, { params }: Ctx) {
       price_list_id: q.price_list_id,
     }
     const { data, error } = await db.from('quotes').insert([{
-      ...row, ...totalsFor(row), store_id: ctx.storeId, folio: folioRes.data, created_by: ctx.uid,
+      ...row, ...totals, store_id: ctx.storeId, folio: folioRes.data, created_by: ctx.uid,
       issued_on: today, valid_until: addDaysIso(today, settings.validDays), share_token: randomToken(16),
     }]).select(QUOTE_COLUMNS).single()
     if (error) throw error
