@@ -15,10 +15,11 @@ import type { CampaignPending } from '@/lib/campaignPending'
 import { fmtPhone } from '@/lib/phone'
 import {
   ALL_CLIENTS, BLOCK_TAG, OUT_WHY, blanksOf, blockedIn, describeFilters, filterOptions, filtersLabel, firstNameOf, fullNames, hasFilters,
-  looksLikeName, matchesFilters, paramsFor, plain, segmentOf, shortNames, templateTitle, variablesOf,
+  looksLikeName, matchesFilters, paramsFor, plain, segmentOf, templateTitle, variablesOf,
   type Filters, type OutReason,
 } from '@/lib/campaignWizard'
 import { afterSend, planSend } from '@/lib/campaignPlan'
+import { shortNames } from '@/lib/campaignKinds'
 import { Bubble, Chat } from '@/components/WhatsAppBubble'
 import { FilterBar } from './AudienceFilters'
 import { WizardSkeleton } from './Skeletons'
@@ -241,6 +242,26 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
     // Lo pendiente y un reintento siguen la misma campaña, salvo que se cambie la plantilla
     const startTemplate = start.kind === 'pending' ? start.pending.template : start.kind === 'retry' ? start.template : null
     if (startTemplate && template.name !== startTemplate && campaignId.current === firstId) campaignId.current = crypto.randomUUID()
+    const savePending = (contactIds: string[]) => apiFetch('/api/whatsapp/campaigns/pending', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        campaignId: campaignId.current, label, template: template.name, language: template.language,
+        category: template.category, headerImageUrl: image.url || undefined, bodyPreview: template.bodyPreview,
+        personalize, bodyParams: selection.bodyParams, contactIds,
+      }),
+    })
+    const dropPending = (id: string) => apiFetch(`/api/whatsapp/campaigns/pending?campaignId=${id}`, { method: 'DELETE' })
+    // Antes de empezar, todos quedan pendientes y el servidor quita a cada quien al
+    // atenderlo: si se cierra la ventana a medio envío, lo pendiente es quien faltaba.
+    // Un reintento puede compartir campaña con un pendiente de antes: ese no se toca.
+    const tracked = start.kind !== 'retry'
+    if (tracked) {
+      try {
+        await savePending([...new Set([...plan.now, ...plan.later, ...plan.held].map(p => p.id))])
+        // Si se cambió la plantilla, lo pendiente de antes ya es parte de esta campaña
+        if (start.kind === 'pending' && campaignId.current !== firstId) await dropPending(firstId)
+      } catch { /* lo pendiente es una ayuda: el envío sigue */ }
+    }
     const targets = today.map(c => ({ id: c.id, name: c.name, phone: c.phone }))
     const results = await send.run(targets, selection, label ?? undefined, campaignId.current)
     // Pendientes: lo que no cupo, quien estaba en pausa, lo que el servidor regresó y,
@@ -248,19 +269,14 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
     const done = afterSend(plan, results, { stoppedByUser: stoppedByUser.current })
     const rest = done.pending
     try {
-      // Lo pendiente de antes ya se atendió (o pasa a la campaña nueva, si se cambió la plantilla)
-      if (!stoppedByUser.current && start.kind === 'pending' && (campaignId.current !== firstId || !rest.length)) {
-        await apiFetch(`/api/whatsapp/campaigns/pending?campaignId=${firstId}`, { method: 'DELETE' })
-      }
-      if (!stoppedByUser.current && rest.length) {
-        await apiFetch('/api/whatsapp/campaigns/pending', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            campaignId: campaignId.current, label, template: template.name, language: template.language,
-            category: template.category, headerImageUrl: image.url || undefined, bodyPreview: template.bodyPreview,
-            personalize, bodyParams: selection.bodyParams, contactIds: rest,
-          }),
-        })
+      if (stoppedByUser.current) {
+        // Al detenerlo tú, una campaña nueva descarta lo que faltaba; un pendiente que
+        // retomaste se queda solo con quienes todavía no la recibieron
+        if (start.kind === 'new') await dropPending(campaignId.current)
+      } else if (rest.length) {
+        await savePending(rest)
+      } else if (tracked) {
+        await dropPending(campaignId.current)
       }
     } catch { /* lo pendiente es una ayuda: el envío ya salió */ }
     setOutcome({

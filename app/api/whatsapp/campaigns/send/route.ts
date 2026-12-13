@@ -5,7 +5,8 @@ import { countTemplateVariables, sanitizeTemplateParam } from '@/lib/whatsapp'
 import { CAMPAIGN_BATCH_SIZE } from '@/lib/whatsappSafety'
 import { uniqueRecipientsOutsideWindow24h } from '@/lib/whatsappQuota'
 import { isMarketing } from '@/lib/campaignPlan'
-import { openOutbox, type TemplateMessage, type TemplateOutcome } from '@/lib/whatsappOutbox'
+import { openOutbox, type SkipReason, type TemplateMessage, type TemplateOutcome } from '@/lib/whatsappOutbox'
+import { settlePending } from '@/lib/campaignPending'
 import { WHATSAPP_NOT_CONNECTED } from '@/lib/storeWhatsApp'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 
@@ -107,6 +108,11 @@ export async function POST(req: NextRequest) {
       ? { id: campaignId, label: typeof campaignLabel === 'string' && campaignLabel.trim() ? campaignLabel.trim().slice(0, 120) : null }
       : null
     const { results, stop } = await outbox.campaign(message, (recipients as { contactId: string }[]).map(r => r.contactId), tag)
+    if (tag) {
+      // Lo pendiente de la campaña ya no incluye a quienes se atendieron en este lote
+      const handled = results.filter(r => r.contactId && !requeued(r.reason)).map(r => r.contactId!)
+      await settlePending(ctx.storeId, tag.id, handled).catch(error => console.error('[campaigns/send] pendientes', error))
+    }
     return NextResponse.json({
       results: results.map(wireOutcome),
       ...(stop ? { stop } : {}),
@@ -122,7 +128,10 @@ export async function POST(req: NextRequest) {
  * la deja pendiente para otro día.
  */
 function wireOutcome({ reason, ...o }: TemplateOutcome) {
-  return { ...o, ...(o.held ? { note: HELD_NOTE } : {}), ...(reason === 'quota' || reason === 'marketing_limit' ? { requeue: true } : {}) }
+  return { ...o, ...(o.held ? { note: HELD_NOTE } : {}), ...(requeued(reason) ? { requeue: true } : {}) }
 }
+
+/** No salió por el límite de Meta o su pausa de marketing: vuelve a lo pendiente. */
+const requeued = (reason: SkipReason | undefined) => reason === 'quota' || reason === 'marketing_limit'
 
 export const GET = withServerTiming(GETImpl)

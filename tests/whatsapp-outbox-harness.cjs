@@ -37,6 +37,7 @@ function query(table) {
     limit(n) { max = n; return q },
     insert(list) { op = 'insert'; rows = list; return q },
     update(p) { op = 'update'; patch = p; return q },
+    delete() { op = 'delete'; return q },
     maybeSingle() { single = true; return q.then(x => x) },
     then(resolve, reject) {
       try {
@@ -49,6 +50,10 @@ function query(table) {
         let hits = table_.filter(r => filters.every(f => f(r)))
         if (op === 'update') {
           hits.forEach(r => Object.assign(r, patch))
+          return Promise.resolve({ data: hits, error: null }).then(resolve, reject)
+        }
+        if (op === 'delete') {
+          db.tables[table] = table_.filter(r => !hits.includes(r))
           return Promise.resolve({ data: hits, error: null }).then(resolve, reject)
         }
         if (order) hits = [...hits].sort((a, b) => (a[order.c] < b[order.c] ? -1 : a[order.c] > b[order.c] ? 1 : 0) * (order.ascending ? 1 : -1))

@@ -90,6 +90,29 @@ export async function savePending(storeId: string, userId: string | null, p: Omi
   if (error) throw error
 }
 
+/**
+ * Quita de lo pendiente de una campaña a quienes ya se atendieron en un lote
+ * (salió, o no se pudo y no se reintenta). Campañas guarda a todos como
+ * pendientes antes de empezar: así, si se cierra la ventana a mitad del envío,
+ * lo pendiente es justo quien faltaba. Sin pendiente guardado (los envíos de
+ * Contactos), no cambia nada.
+ */
+export async function settlePending(storeId: string, campaignId: string, handled: string[]): Promise<void> {
+  if (!handled.length) return
+  const db = getServerSupabase()
+  const { data, error } = await db.from('campaign_pending').select('contact_ids')
+    .eq('store_id', storeId).eq('campaign_id', campaignId).maybeSingle()
+  if (error) throw error
+  const before = ((data as { contact_ids: string[] | null } | null)?.contact_ids ?? [])
+  const done = new Set(handled)
+  const left = before.filter(id => !done.has(id))
+  if (left.length === before.length) return
+  const row = db.from('campaign_pending')
+  const { error: saveError } = await (left.length ? row.update({ contact_ids: left }) : row.delete())
+    .eq('store_id', storeId).eq('campaign_id', campaignId)
+  if (saveError) throw saveError
+}
+
 export async function deletePending(storeId: string, campaignId: string): Promise<void> {
   const { error } = await getServerSupabase().from('campaign_pending').delete().eq('store_id', storeId).eq('campaign_id', campaignId)
   if (error) throw error

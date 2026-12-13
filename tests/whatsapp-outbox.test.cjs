@@ -49,6 +49,31 @@ test('campaña: envía, salta bajas y fijos, y deja todo en el historial con su 
   assert.equal(row.contact_id, ana.id)
 })
 
+test('campaña: lo pendiente guardado pierde a quien se atendió y conserva a quien se reintenta', async () => {
+  await refreshLimit()
+  const ana = h.addContact({ name: 'Ana', phone: '2221112233' })
+  const baja = h.addContact({ name: 'Beto', phone: '2221112244', wa_opt_out: true })
+  const pausa = h.addContact({ name: 'Carla', phone: '2221112255' })
+  const manana = h.addContact({ name: 'Dora', phone: '2221112266' })
+  // Meta pausó el marketing a Carla: vuelve a lo pendiente
+  messages().push({ id: 'old', store_id: h.STORE, phone: '2221112255', direction: 'outbound', template_name: 'x', status: 'failed', error_code: 131049, created_at: new Date().toISOString() })
+  const pending = () => h.db.tables.campaign_pending ?? []
+  h.db.tables.campaign_pending = [{ store_id: h.STORE, campaign_id: CAMPAIGN, contact_ids: [ana.id, baja.id, pausa.id, manana.id] }]
+
+  const batch = await send({ ...base, category: 'MARKETING', recipients: [ana, baja, pausa].map(c => ({ contactId: c.id })), campaignId: CAMPAIGN })
+  assert.equal(batch.body.results.find(r => r.contactId === pausa.id).requeue, true)
+  assert.deepEqual(pending()[0].contact_ids, [pausa.id, manana.id])
+
+  // Ya sin nadie, lo pendiente se borra
+  pending()[0].contact_ids = [manana.id]
+  await send({ ...base, category: 'MARKETING', recipients: [{ contactId: manana.id }], campaignId: CAMPAIGN })
+  assert.deepEqual(pending(), [])
+
+  // Un envío sin pendiente guardado (desde Contactos) no crea nada
+  await send({ ...base, recipients: [{ contactId: ana.id }], campaignId: '44444444-4444-4444-8444-444444444444' })
+  assert.deepEqual(pending(), [])
+})
+
 test('campaña: a quien Meta reportó sin WhatsApp no se le envía', async () => {
   const ana = h.addContact({ phone: '2221112233' })
   messages().push({ id: 'old', store_id: h.STORE, phone: '2221112233', direction: 'outbound', template_name: 'x', status: 'failed', error_message: 'El mensaje no se pudo entregar (el número no tiene WhatsApp o no aceptó los términos recientes).', error_code: 131026, created_at: new Date().toISOString() })
