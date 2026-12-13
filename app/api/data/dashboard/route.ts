@@ -5,6 +5,7 @@ import { getServerSupabase, getUserNameMap, requireStore } from '@/lib/supabase-
 import { serverError } from '@/lib/validation'
 import { storeDays, teamActivities } from '@/lib/storeActivity'
 import { activityClient, liveContactIds } from '@/lib/commercialServer'
+import { dueWhen } from '@/lib/todayList'
 import {
   KIND_LABELS, NO_ANSWER_LIMIT, RESULT_RULES, addDays, countActivities, isCallResult, previousSameDays, resultLabel,
   startOfMonth as startOfMonthDay, type ActivityKind, type CommercialStatus,
@@ -165,7 +166,7 @@ async function GETImpl(req: NextRequest) {
         count: queue.count,
         contacts: queue.top.map(c => ({
           id: c.id, name: bizName(c), status: c.commercial_status, next_action: c.next_action, next_action_at: c.next_action_at,
-          overdue: !!c.next_action_at && c.next_action_at < today, fresh: !c.last_activity_at,
+          overdue: !!c.next_action_at && dueWhen(c.next_action_at, today) === 'late', fresh: !c.last_activity_at,
         })),
       },
       upcoming: upcoming.map(c => ({ id: c.id, name: bizName(c), status: c.commercial_status, next_action: c.next_action, next_action_at: c.next_action_at })),

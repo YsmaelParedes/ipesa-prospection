@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { storeDays } from '@/lib/storeActivity'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { requireStore } from '@/lib/supabase-server'
 import { serverError } from '@/lib/validation'
-import { COMMERCIAL_COLUMNS } from '@/lib/commercialServer'
+import { agendaFollowups } from '@/lib/todayListServer'
 
 const MAX_ITEMS = 500
 
@@ -18,12 +18,7 @@ export async function GET() {
   const today = storeDays(ctx).today
 
   try {
-    const { data, error, count } = await getServerSupabase().from('contacts').select(COMMERCIAL_COLUMNS, { count: 'exact' })
-      .eq('store_id', ctx.storeId)
-      .or(`owner_id.eq.${ctx.uid},and(owner_id.is.null,next_action_at.lte.${today})`)
-      .not('next_action_at', 'is', null).neq('commercial_status', 'depurar')
-      .order('next_action_at', { ascending: true }).order('id', { ascending: true })
-      .limit(MAX_ITEMS)
+    const { data, error, count } = await agendaFollowups(ctx, today, MAX_ITEMS)
     if (error) throw error
     // La lista trae los MAX_ITEMS más próximos; total es cuántos hay en realidad
     return NextResponse.json({ today, followUps: data ?? [], total: count ?? data?.length ?? 0 })

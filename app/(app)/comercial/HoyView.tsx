@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { DoneToday, type Metric } from './DoneToday'
 import { NO_ANSWER_LIMIT, resultLabel, type CommercialContact, type ResultChoice } from '@/lib/commercial'
 import { fmtPhone, normalizePhone, waMeLink } from '@/lib/phone'
+import { dueWhen } from '@/lib/todayList'
 import { ContactPanel, avatarColors } from './ContactPanel'
 import { EmailButton } from './EmailButton'
 import type { Kind } from './RegisterForm'
@@ -64,8 +65,8 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, waMod
     ? [{ key: 'found', title: 'Resultados en toda la base', color: 'var(--ink-3)', items: data.found ?? [] }]
     : sub === 'pend'
       ? [
-          { key: 'late', title: 'Vencidos', color: 'var(--brand)', items: data.due.filter(c => (c.next_action_at ?? '') < today) },
-          { key: 'today', title: 'Para hoy', color: 'var(--warning-fill)', items: data.due.filter(c => c.next_action_at === today) },
+          { key: 'late', title: 'Vencidos', color: 'var(--brand)', items: data.due.filter(c => dueWhen(c.next_action_at ?? '', today) === 'late') },
+          { key: 'today', title: 'Para hoy', color: 'var(--warning-fill)', items: data.due.filter(c => dueWhen(c.next_action_at ?? '', today) === 'today') },
         ]
       : sub === 'nuevos'
         ? split('fresh', data.fresh, data.freshMineTotal, data.freshTotal, 'Sin asignar · el primero que registra se lo queda', 'var(--c-cyan-ink)')

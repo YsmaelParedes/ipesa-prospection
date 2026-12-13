@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import type { NextRequest } from 'next/server'
+import { dueWhen } from './todayList'
 import { getServerSupabase, storeAudience } from './supabase-server'
 import { fetchPaged } from './paged'
 import { sendPushToSubscriptions, type PushPayload, type PushSub } from './push'
@@ -331,10 +332,11 @@ export async function sendMorningAgenda(now = new Date()) {
     const target = { store_id: c.store_id, user_id: c.owner_id }
     if (!aud.canNotify(target)) continue
     const todayLoc = aud.nowFor(c).slice(0, 10)
-    if (c.next_action_at > todayLoc) continue  // en esta zona todavía es de mañana
+    const when = dueWhen(c.next_action_at, todayLoc)
+    if (when === 'later') continue  // en esta zona todavía es de mañana
     followupCount++
     const day = dayOf(c.owner_id)
-    if (c.next_action_at === todayLoc) day.today.push(followupLine(c))
+    if (when === 'today') day.today.push(followupLine(c))
     else {
       day.overdue++
       // Vencido desde ayer cuenta como "nuevo" (sí despierta el aviso)

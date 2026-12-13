@@ -1,5 +1,6 @@
 'use client'
 
+import { dueWhen } from '@/lib/todayList'
 import { useDataReady, useQueryEffect } from '@/lib/useCachedQuery'
 import { cachedQueryData, apiFetch } from '@/lib/apiClient'
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
@@ -278,8 +279,8 @@ export default function AgendaPage() {
     ...coms.map(c => ({ kind: 'com' as const, c, at: new Date(`${c.next_action_at}T00:00`).getTime() })),
   ].sort((a, b) => a.at - b.at)
   const comOn = (pred: (day: string) => boolean) => followF.filter(c => !!c.next_action_at && pred(c.next_action_at))
-  const overdue  = merge(remsF.filter(r => new Date(r.fecha_recordatorio) < now), comOn(d => d < comToday))
-  const todayRem = merge(remsF.filter(r => { const d = new Date(r.fecha_recordatorio); return d >= now && isSameDay(d, now) }), comOn(d => d === comToday))
+  const overdue  = merge(remsF.filter(r => new Date(r.fecha_recordatorio) < now), comOn(d => dueWhen(d, comToday) === 'late'))
+  const todayRem = merge(remsF.filter(r => { const d = new Date(r.fecha_recordatorio); return d >= now && isSameDay(d, now) }), comOn(d => dueWhen(d, comToday) === 'today'))
   const tomorrowRem = merge(remsF.filter(r => isSameDay(new Date(r.fecha_recordatorio), tomorrow)), comOn(d => d === comTomorrow))
   const later    = merge(remsF.filter(r => { const d = new Date(r.fecha_recordatorio); return d >= now && !isSameDay(d, now) && !isSameDay(d, tomorrow) }), comOn(d => d > comTomorrow))
   const doneF    = applyTypeFilter(done)

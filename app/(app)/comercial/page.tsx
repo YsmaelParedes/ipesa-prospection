@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { todayPart } from '@/lib/todayList'
 import { apiFetch, cachedQueryData } from '@/lib/apiClient'
 import { useDataReady, useQueryEffect } from '@/lib/useCachedQuery'
 import { useSession } from '@/lib/profile'
@@ -158,15 +159,15 @@ function ComercialContent() {
   const onSaved = useCallback((c: CommercialContact, what = 'guardado') => {
     setData(d => {
       if (!d) return d
-      // Sigue en Nuevos / Para visita mientras nadie lo trabaje y sea tuyo o sin asignar
-      const untouched = (x: CommercialContact) => !x.last_activity_at && (!x.owner_id || x.owner_id === d.uid)
-      const stays = (x: CommercialContact) => x.next_action_at !== null && x.next_action_at <= d.today && x.commercial_status !== 'depurar'
+      // Se queda en la parte de Hoy que le toca ahora (lib/todayList), o sale
+      const part = todayPart(c, d.uid, d.today)
+      const stays = part === 'pend'
       return {
         ...d,
-        due: stays(c) ? d.due.map(x => x.id === c.id ? { ...x, ...c } : x) : d.due.filter(x => x.id !== c.id),
-        dueTotal: !stays(c) && d.due.some(x => x.id === c.id) ? Math.max(0, d.dueTotal - 1) : d.dueTotal,
-        fresh: d.fresh.filter(x => x.id !== c.id || (untouched(c) && !c.next_action_at)),
-        visit: d.visit.filter(x => x.id !== c.id || untouched(c)),
+        due: stays ? d.due.map(x => x.id === c.id ? { ...x, ...c } : x) : d.due.filter(x => x.id !== c.id),
+        dueTotal: !stays && d.due.some(x => x.id === c.id) ? Math.max(0, d.dueTotal - 1) : d.dueTotal,
+        fresh: d.fresh.filter(x => x.id !== c.id || part === 'fresh'),
+        visit: d.visit.filter(x => x.id !== c.id || part === 'visit'),
         found: d.found && d.found.map(x => x.id === c.id ? { ...x, ...c } : x),
       }
     })

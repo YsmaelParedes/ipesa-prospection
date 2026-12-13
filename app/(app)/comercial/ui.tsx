@@ -4,6 +4,7 @@ import type { CommercialContact, DayCounts, Goals } from '@/lib/commercial'
 import { Select, type SelectOption } from '@/components/Select'
 import { fmtDay } from '@/components/CommercialUI'
 import { moneyText } from '@/lib/commercialChanges'
+import { dueWhen } from '@/lib/todayList'
 import s from './comercial.module.css'
 import { X, ChevronRight, Phone, MessageCircle, MapPin, Mail, Search, Check, User, ArrowRight, Calendar, SquarePen, type LucideIcon } from 'lucide-react'
 
@@ -31,8 +32,9 @@ export type TodayData = {
 /** Cuándo le toca: "Hace 3 días", "Ayer", "Hoy", "30 oct" o "Nuevo". */
 export function whenOf(c: ListContact, today: string): { label: string; tone: 'late' | 'soon' | 'fresh' | 'later' } {
   if (!c.next_action_at) return c.last_activity_at ? { label: 'Sin fecha', tone: 'later' } : { label: 'Nuevo', tone: 'fresh' }
-  if (c.next_action_at === today) return { label: 'Hoy', tone: 'soon' }
-  if (c.next_action_at > today) return { label: fmtDay(c.next_action_at), tone: 'later' }
+  const when = dueWhen(c.next_action_at, today)
+  if (when === 'today') return { label: 'Hoy', tone: 'soon' }
+  if (when === 'later') return { label: fmtDay(c.next_action_at), tone: 'later' }
   const days = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${c.next_action_at}T12:00:00Z`)) / 86_400_000)
   return { label: days === 1 ? 'Ayer' : `Hace ${days} días`, tone: 'late' }
 }

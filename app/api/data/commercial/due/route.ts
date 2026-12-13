@@ -2,7 +2,7 @@ import { withServerTiming } from '@/lib/serverTiming'
 import { NextResponse } from 'next/server'
 import { requireStore } from '@/lib/supabase-server'
 import { storeDays } from '@/lib/storeActivity'
-import { dueToday } from '@/lib/commercialServer'
+import { dueToday } from '@/lib/todayListServer'
 import { serverError } from '@/lib/validation'
 
 /** GET /api/data/commercial/due — cuántos pendientes tienes hoy (número de «Hoy» en el menú). Solo cuenta, no trae filas. */
