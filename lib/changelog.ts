@@ -39,6 +39,15 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.90.0',
+    date: '12 de diciembre, 2026',
+    title: 'Aviso de cotización ya registrada',
+    items: [
+      'En el Sistema Comercial, si registras una «Cotización enviada» y ese cliente ya tiene una con el mismo monto en los últimos 7 días (por ejemplo, la que se registra sola al enviarla desde Cotizaciones), Matices te avisa antes de guardar.',
+      'Puedes registrar solo la llamada, el WhatsApp o la visita, sin monto, o registrarla otra vez si de verdad es otra cotización. Así lo cotizado en Reportes no se cuenta dos veces.',
+    ],
+  },
+  {
     version: '1.89.1',
     date: '12 de diciembre, 2026',
     title: 'Contactos se lee bien en tableta',

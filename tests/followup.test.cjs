@@ -1,7 +1,7 @@
 require('./register-typescript.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { previewStep, followupStep, replayHistory, afterPhoneFix, mayEditFollowup } = require('../lib/followup.ts')
+const { previewStep, followupStep, replayHistory, afterPhoneFix, mayEditFollowup, repeatedQuote, contactOnlyResult } = require('../lib/followup.ts')
 
 // El paso del seguimiento: qué le pasa a un cliente al registrar, al borrar una
 // actividad vieja y al corregirle el teléfono. Lo usan el formulario y el servidor.
@@ -144,4 +144,48 @@ test('quién puede cambiar el seguimiento', () => {
   assert.equal(mayEditFollowup({ uid: 'ana', isAdmin: false }, null), true)
   assert.equal(mayEditFollowup({ uid: 'ana', isAdmin: true }, 'luis'), true)
   assert.equal(mayEditFollowup({ uid: null, isAdmin: false }, 'luis'), false)
+})
+
+// Al enviar una cotización desde Cotizaciones se registra sola; si el vendedor
+// la vuelve a registrar con el mismo monto, se le avisa antes de guardar.
+test('encuentra la cotización ya registrada con el mismo monto en los últimos 7 días', () => {
+  const now = Date.parse('2026-12-12T19:15:00Z')
+  const sent = { id: 'a', quote_amount: 7933.04, created_at: '2026-12-12T19:02:00Z', note: 'Cotización #13' }
+  const history = [
+    { id: 'b', quote_amount: null, created_at: '2026-12-11T10:00:00Z', note: null },
+    sent,
+    { id: 'c', quote_amount: '7933.04', created_at: '2026-11-30T10:00:00Z', note: null },
+  ]
+  assert.equal(repeatedQuote(history, 7933.04, now), sent)
+  // El monto llega como texto desde la base y el vendedor lo escribe con centavos
+  assert.equal(repeatedQuote([{ ...sent, quote_amount: '7933.04' }], 7933.04, now).id, 'a')
+  assert.equal(repeatedQuote(history, 7933.05, now), null, 'otro monto es otra cotización')
+  assert.equal(repeatedQuote(history, 0, now), null)
+  assert.equal(repeatedQuote([], 7933.04, now), null)
+})
+
+test('una cotización de hace más de 7 días ya no cuenta como la misma', () => {
+  const now = Date.parse('2026-12-12T19:15:00Z')
+  const old = [{ quote_amount: 500, created_at: '2026-12-05T19:14:00Z', note: null }]
+  assert.equal(repeatedQuote(old, 500, now), null)
+  assert.equal(repeatedQuote([{ ...old[0], created_at: '2026-12-05T19:16:00Z' }], 500, now)?.quote_amount, 500)
+})
+
+test('con varias, avisa de la más reciente', () => {
+  const now = Date.parse('2026-12-12T19:15:00Z')
+  const list = [
+    { id: 'vieja', quote_amount: 900, created_at: '2026-12-08T10:00:00Z', note: null },
+    { id: 'nueva', quote_amount: 900, created_at: '2026-12-11T10:00:00.5+00:00', note: null },
+  ]
+  assert.equal(repeatedQuote(list, 900, now).id, 'nueva')
+})
+
+test('registrar solo el contacto: Contactado, o Enviado si es un correo', () => {
+  assert.equal(contactOnlyResult('llamada'), 'contactado')
+  assert.equal(contactOnlyResult('whatsapp'), 'contactado')
+  assert.equal(contactOnlyResult('visita'), 'contactado')
+  assert.equal(contactOnlyResult('correo'), 'enviado')
+  // Ninguno vuelve a contar la cotización y la deja abierta
+  assert.equal(previewStep(at('cotizacion'), 'contactado', TODAY).status, null)
+  assert.equal(followupStep(at('cotizacion'), { kind: 'correo', result: contactOnlyResult('correo'), nextAt: '2026-10-25' }, TODAY).ok, true)
 })

@@ -5,8 +5,9 @@ import { apiFetch } from '@/lib/apiClient'
 import { QUOTE_FILE_ACCEPT, quoteFileProblem } from '@/lib/quoteFiles'
 import { uploadQuoteFile } from '@/lib/quoteUpload'
 import { RESULT_RULES, addDays, resultChoicesFor, type CommercialContact, type ResultChoice } from '@/lib/commercial'
-import { followupStep, previewStep } from '@/lib/followup'
-import { fmtDay } from './ui'
+import { contactOnlyResult, followupStep, previewStep, repeatedQuote } from '@/lib/followup'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { bizName, fmtDay, localDay, money } from './ui'
 import s from './comercial.module.css'
 import {
   Phone, MessageCircle, MapPin, Mail, PhoneMissed, Smile, FileText, CircleDollarSign, Hand, TriangleAlert, Send, MailX, Paperclip, X, ArrowRight,
@@ -15,7 +16,15 @@ import {
 
 export type Kind = 'llamada' | 'whatsapp' | 'visita' | 'correo'
 
+/** Una actividad del historial del cliente, para ver si la cotización ya está registrada. */
+export type RecordedActivity = {
+  quote_amount: number | null; note: string | null; created_at: string
+  /** Se registró al enviar una cotización. */
+  sent?: boolean
+}
+
 const KINDS: [Kind, LucideIcon, string][] = [['llamada', Phone, 'Llamada'], ['whatsapp', MessageCircle, 'WhatsApp'], ['visita', MapPin, 'Visita'], ['correo', Mail, 'Correo']]
+const KIND_THE: Record<Kind, string> = { llamada: 'la llamada', whatsapp: 'el WhatsApp', visita: 'la visita', correo: 'el correo' }
 /** hint: lo que pasa al guardar, en corto (debajo de cada resultado). */
 const RESULT_LOOK: Record<ResultChoice, { icon: LucideIcon; bg: string; ink: string; hint: string }> = {
   no_contesta:       { icon: PhoneMissed,      bg: 'var(--paper-2)',      ink: 'var(--muted)',       hint: 'Vuelve mañana' },
@@ -56,8 +65,10 @@ function dateChoices(suggested: string | null, result: ResultChoice, today: stri
  * El tipo solo se elige aquí: no llama ni abre nada (eso lo hacen los botones
  * de la ficha, que de paso lo dejan elegido).
  */
-export function RegisterForm({ contact, today, kind, onKind, initialResult, initialAmount, nextName, onSaved }: {
+export function RegisterForm({ contact, history, today, kind, onKind, initialResult, initialAmount, nextName, onSaved }: {
   contact: CommercialContact
+  /** Sus actividades: si ya tiene esta cotización registrada, se avisa antes de contarla dos veces. */
+  history?: readonly RecordedActivity[]
   today: string
   kind: Kind
   onKind: (k: Kind) => void
@@ -83,6 +94,9 @@ export function RegisterForm({ contact, today, kind, onKind, initialResult, init
   const [file, setFile] = useState<File | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const noteRef = useRef<HTMLTextAreaElement>(null)
+  // La misma cotización (mismo monto, hace poco) ya está registrada: se pregunta antes de guardar
+  const [repeat, setRepeat] = useState<{ found: RecordedActivity; value: number } | null>(null)
+  const [repeatChoice, setRepeatChoice] = useState<'contacto' | 'otra'>('contacto')
   const asksAmount = result === 'cotizacion' || result === 'venta'
   // Qué le pasa al cliente con ese resultado: lo mismo que decide el servidor
   const preview = result ? previewStep(contact, result, today) : null
@@ -111,33 +125,49 @@ export function RegisterForm({ contact, today, kind, onKind, initialResult, init
     // Las mismas revisiones que hace el servidor, para avisar sin esperar
     const checked = followupStep(contact, { kind, result, note, nextAt: nextAt || null }, today)
     if (!checked.ok) { setError(checked.error); return }
+    // Ya registrada (al enviarla desde Cotizaciones o a mano): en Reportes se contaría dos veces
+    const found = result === 'cotizacion' && value ? repeatedQuote(history ?? [], value) : null
+    if (found && value) { setRepeatChoice('contacto'); setRepeat({ found, value }); return }
+    await submit(result, value)
+  }
+
+  /** Guarda con ese resultado; true si se guardó. */
+  async function submit(as: ResultChoice, value: number | null): Promise<boolean> {
     setSaving(true); setError('')
     try {
-      const attach = result === 'cotizacion' ? file : null
+      const attach = as === 'cotizacion' ? file : null
       // El archivo va directo al almacenamiento; la actividad solo lleva su ruta
       const quoteFile = attach ? { path: await uploadQuoteFile(attach), name: attach.name } : null
       const r = await apiFetch('/api/data/commercial/activities', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...(quoteFile ? { quote_file: quoteFile } : {}),
-          contact_id: contact.id, kind, result,
+          contact_id: contact.id, kind, result: as,
           note: note.trim() || null,
-          quote_amount: result === 'cotizacion' ? value : null,
-          sale_amount: result === 'venta' ? value : null,
+          quote_amount: as === 'cotizacion' ? value : null,
+          sale_amount: as === 'venta' ? value : null,
           // El avance y la próxima acción los decide el servidor con el mismo paso
-          next_action_at: needsDate ? nextAt : null,
+          next_action_at: previewStep(contact, as, today).needsDate ? nextAt : null,
         }),
       })
       const d = await r.json().catch(() => ({}))
-      if (!r.ok) { setError(d.error || 'No se pudo guardar'); return }
+      if (!r.ok) { setError(d.error || 'No se pudo guardar'); return false }
       setPicked(null); setAmount(''); setNote(''); setNextAt(''); setFile(null)
       onSaved(d.contact ?? contact, d.quoteError ? 'guardado, pero el archivo no se adjuntó' : quoteFile ? 'cotización guardada con su archivo' : undefined)
+      return true
     } catch (e) {
       const msg = (e as Error).message
       setError(!msg || msg === 'Failed to fetch' ? 'Sin conexión. Intenta de nuevo.' : msg)
+      return false
     } finally {
       setSaving(false)
     }
+  }
+
+  async function saveRepeat() {
+    if (!repeat) return
+    const ok = repeatChoice === 'contacto' ? await submit(contactOnlyResult(kind), null) : await submit('cotizacion', repeat.value)
+    if (ok) setRepeat(null)
   }
 
   return (
@@ -229,6 +259,31 @@ export function RegisterForm({ contact, today, kind, onKind, initialResult, init
       <div className={s.saveSub} aria-live="polite">
         {preview ? preview.outcome : 'Elige el resultado para ver qué pasa con este cliente'}
       </div>
+
+      <ConfirmDialog open={!!repeat} tone="warn" title="Esta cotización ya está registrada"
+        confirmLabel="Guardar" busyLabel="Guardando…" busy={saving} error={repeat ? error : undefined}
+        onConfirm={saveRepeat} onCancel={() => { if (!saving) { setRepeat(null); setError('') } }}
+        field={
+          <div className={s.closePick} role="radiogroup" aria-label="Cómo registrarla">
+            {([
+              ['contacto', `Registrar solo ${KIND_THE[kind]}`,
+                `Queda como ${RESULT_RULES[contactOnlyResult(kind)].label}, sin monto${file ? ' ni archivo' : ''}.${contact.commercial_status === 'cotizacion' ? ' La cotización sigue abierta.' : ''}`],
+              ['otra', 'Registrarla otra vez', 'Es otra cotización con el mismo monto.'],
+            ] as const).map(([k, label, sub]) => (
+              <button key={k} type="button" role="radio" aria-checked={repeatChoice === k} disabled={saving} onClick={() => setRepeatChoice(k)}>
+                <b>{label}</b><small>{sub}</small>
+              </button>
+            ))}
+          </div>
+        }>
+        {repeat && (
+          <p>
+            {bizName(contact)} ya tiene una cotización de {money(repeat.found.quote_amount)} registrada
+            el {fmtDay(localDay(repeat.found.created_at))}{repeat.found.sent ? ' al enviarla' : ''}
+            {repeat.found.note?.trim() ? ` («${repeat.found.note.trim()}»)` : ''}. Si la registras otra vez, en Reportes se cuenta dos veces.
+          </p>
+        )}
+      </ConfirmDialog>
     </div>
   )
 }

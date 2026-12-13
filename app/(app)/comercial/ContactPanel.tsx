@@ -293,6 +293,7 @@ export function ContactPanel({ contactId, initial, today, variant, readonly, waM
                 <p className={s.notice}>Lo trabaja {contact.owner_name}. Si registras una actividad, pasa a ser tuyo.</p>
               )}
               <RegisterForm key={`${contact.id}-${formResult ?? ''}`} contact={contact} today={today} kind={formKind} onKind={setFormKind}
+                history={history?.map(a => ({ ...a, sent: quoteOf.has(a.id) }))}
                 initialResult={formResult} initialAmount={formAmount} nextName={onNext ? nextName : undefined}
                 onSaved={(c, what) => { onSaved(c, what); onRegistered?.(c); if (onNext) onNext(); else load() }} />
             </div>
