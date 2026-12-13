@@ -174,29 +174,8 @@ export function afterPhoneFix(results: (string | null)[], today: string) {
 export const mayEditFollowup = (who: { uid: string | null | undefined; isAdmin: boolean }, ownerId: string | null | undefined) =>
   who.isAdmin || !ownerId || ownerId === who.uid
 
-/** Días en los que otra cotización con el mismo monto se toma como la misma. */
-export const REPEATED_QUOTE_DAYS = 7
-
-type QuoteLike = { quote_amount: number | string | null; created_at: string }
-const cents = (n: number | string | null) => Math.round((Number(n) || 0) * 100)
-
-/**
- * La cotización con ese mismo monto que el cliente ya tiene registrada en los
- * últimos días (la más reciente), o null. Al enviar una cotización desde
- * Cotizaciones se registra sola: si el vendedor la vuelve a registrar al
- * llamar, Reportes la cuenta dos veces. Sirve para avisarle antes de guardar.
- */
-export function repeatedQuote<T extends QuoteLike>(history: readonly T[], amount: number, now = Date.now(), days = REPEATED_QUOTE_DAYS): T | null {
-  const target = cents(amount)
-  if (target <= 0) return null
-  const since = now - days * 86_400_000
-  let found: T | null = null
-  for (const a of history) {
-    if (cents(a.quote_amount) !== target || Date.parse(a.created_at) < since) continue
-    if (!found || Date.parse(a.created_at) > Date.parse(found.created_at)) found = a
-  }
-  return found
-}
+// El aviso de cotización repetida (repeatedQuote) está en lib/openQuote.ts
+export { REPEATED_QUOTE_DAYS, repeatedQuote } from './openQuote'
 
 /** El resultado para registrar solo el contacto, sin volver a contar la cotización. */
 export const contactOnlyResult = (kind: string): 'contactado' | 'enviado' => kind === 'correo' ? 'enviado' : 'contactado'

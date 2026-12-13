@@ -4,7 +4,9 @@ import { storeDays } from '@/lib/storeActivity'
 import { jsonError, serverError } from '@/lib/validation'
 import { parseFilters, resolveRange } from '@/lib/reports'
 import { reportActivities } from '@/lib/reportsServer'
-import { activityClient, liveContactIds, quoteOutcomes, type QuoteOutcome } from '@/lib/commercialServer'
+import { activityClient, liveContactIds } from '@/lib/commercialServer'
+import { quoteOutcomes } from '@/lib/openQuoteServer'
+import type { QuoteOutcome } from '@/lib/openQuote'
 import { fetchPaged } from '@/lib/paged'
 
 type Activity = {

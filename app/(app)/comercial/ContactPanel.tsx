@@ -8,10 +8,11 @@ import { useQueryEffect } from '@/lib/useCachedQuery'
 import { notifyDataChanged } from '@/lib/crmEvents'
 import type { CommercialEvent } from '@/lib/commercialChanges'
 import { mayEditFollowup } from '@/lib/followup'
+import { openQuoteOf } from '@/lib/openQuote'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FollowupDateDialog } from '@/components/FollowupDateDialog'
 import {
-  KIND_LABELS, LOST_STATUSES, NO_ANSWER_LIMIT, STAGE_PROBABILITY, resultLabel,
+  KIND_LABELS, NO_ANSWER_LIMIT, STAGE_PROBABILITY, resultLabel,
   type ActivityKind, type CommercialContact, type ResultChoice,
 } from '@/lib/commercial'
 import { fmtPhone, normalizePhone, waMeLink } from '@/lib/phone'
@@ -125,10 +126,9 @@ export function ContactPanel({ contactId, initial, today, variant, backLabel, re
     return () => window.removeEventListener('keydown', h)
   }, [variant, onClose])
 
-  // Cotización sin resultado (como la cuenta Desempeño): la última, sin venta después y sin darla por perdida
-  const lastQuote = history?.find(a => a.quote_amount)
-  const openQuote = contact?.commercial_status === 'cotizacion' || (!!lastQuote && !!contact
-    && !LOST_STATUSES.has(contact.commercial_status) && !history?.some(a => a.sale_amount && a.created_at >= lastQuote.created_at))
+  // Cotización sin resultado: la misma regla que Oportunidades y Desempeño (lib/openQuote)
+  const quote = contact ? openQuoteOf(contact.commercial_status, history ?? []) : null
+  const openQuote = !!quote?.open
 
   async function closeFollowUp() {
     // Una cotización abierta no se cierra sin decir cómo terminó (si no, sigue «Abierta» en Oportunidades y en Desempeño)
@@ -155,7 +155,7 @@ export function ContactPanel({ contactId, initial, today, variant, backLabel, re
     setCloseAsk(false)
     if (closeChoice === 'abierta') { setDateOpen(true); return }
     setFormResult(closeChoice === 'venta' ? 'venta' : 'no_interesado')
-    setFormAmount(closeChoice === 'venta' && lastQuote?.quote_amount ? Number(lastQuote.quote_amount) : undefined)
+    setFormAmount(closeChoice === 'venta' && quote?.amount ? quote.amount : undefined)
     setTimeout(() => formRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 0)
   }
 
@@ -382,7 +382,7 @@ export function ContactPanel({ contactId, initial, today, variant, backLabel, re
             ))}
           </div>
         }>
-        <p>{bizName(contact)} tiene una cotización{lastQuote?.quote_amount ? ` de ${money(Number(lastQuote.quote_amount))}` : ''} sin resultado. Para cerrarla, di cómo terminó.</p>
+        <p>{bizName(contact)} tiene una cotización{quote?.amount ? ` de ${money(quote.amount)}` : ''} sin resultado. Para cerrarla, di cómo terminó.</p>
       </ConfirmDialog>
       <ConfirmDialog open={!!fixing} tone="warn" icon={PencilLine} title="Corregir el monto"
         confirmLabel="Corregir" busyLabel="Guardando…" busy={busy} error={dlgError} focusField
