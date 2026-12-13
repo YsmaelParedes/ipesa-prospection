@@ -1,11 +1,11 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { useTestDb, uuid, IDS } = require('./test-db.cjs')
+require('./register-typescript.cjs')
+const { todayPart } = require('../lib/todayList.ts')
 
 // La cola del Inicio (dashboard_queue) debe contar con la MISMA regla que
-// Comercial › Hoy (app/api/data/commercial/route.ts):
-//   pendientes = fecha de hoy o vencida, míos o sin asignar, sin «Número incorrecto»
-//   nuevos     = sin fecha ni actividad, en «Prospecto», con teléfono, míos o sin asignar
+// Comercial › Hoy: la de lib/todayList.ts (Pendientes y Nuevos, míos o sin asignar)
 const { STORE, OTHER } = IDS
 const ME = IDS.ADMIN
 const SELLER = IDS.ANA
@@ -52,12 +52,12 @@ async function seed(db) {
 
 const byId = (a, b) => a.id.localeCompare(b.id)
 
-// Comercial › Hoy, escrito en JS a partir de sus consultas
+// Comercial › Hoy según lib/todayList.ts (con o sin los contactos sin responsable)
 function expected(unowned) {
   const mine = rows.filter(r => r.store_id === STORE && (r.owner_id === ME || (unowned && r.owner_id === null)))
-  const due = mine.filter(r => r.next_action_at && r.next_action_at <= TODAY && r.commercial_status !== 'depurar')
+  const due = mine.filter(r => todayPart(r, ME, TODAY) === 'pend')
     .sort((a, b) => a.next_action_at.localeCompare(b.next_action_at) || byId(a, b))
-  const fresh = mine.filter(r => !r.last_activity_at && !r.next_action_at && r.commercial_status === 'nuevo' && r.phone)
+  const fresh = mine.filter(r => todayPart(r, ME, TODAY) === 'fresh')
   // Nuevos: los míos (más recientes primero) y luego los sin asignar (menos intentos, más antiguos)
   const freshMine = fresh.filter(r => r.owner_id).sort((a, b) => b.created_at.localeCompare(a.created_at) || byId(a, b))
   const freshFree = fresh.filter(r => !r.owner_id).sort((a, b) => a.no_answer_streak - b.no_answer_streak || a.created_at.localeCompare(b.created_at) || byId(a, b))
