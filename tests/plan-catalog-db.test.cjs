@@ -35,3 +35,21 @@ test('store_effective_plan() de la base da el mismo plan que effectivePlan(), co
   }
   assert.equal(await scalar("select public.store_effective_plan('galon', null) as plan"), DEFAULT_PLAN)
 })
+
+test('store_retention_protected() protege las suscripciones pagadas y la Cubeta dentro de su gracia, como el catálogo', async () => {
+  const { PAID_SUBSCRIPTION_STATUSES } = require('../lib/planCatalog.ts')
+  const { uuid } = require('./test-db.cjs')
+  const DAY = 24 * 60 * 60 * 1000
+  const now = Date.now()
+  let n = 900
+  const isProtected = async fields => {
+    const id = await t.addStore(uuid(++n), { plan: 'litro', slug: `retencion-${n}`, ...fields })
+    return t.scalar('select public.store_retention_protected(s) as p from public.stores s where s.id = $1', [id])
+  }
+  for (const status of PAID_SUBSCRIPTION_STATUSES) assert.equal(await isProtected({ subscription_status: status }), true, status)
+  for (const status of ['canceled', 'unpaid', 'incomplete_expired', 'paused']) assert.equal(await isProtected({ subscription_status: status }), false, status)
+  const hour = 60 * 60 * 1000
+  assert.equal(await isProtected({ plan: PAID_PLAN, paid_until: new Date(now - PAYMENT_GRACE_DAYS * DAY + hour).toISOString() }), true, 'dentro de la gracia')
+  assert.equal(await isProtected({ plan: PAID_PLAN, paid_until: new Date(now - PAYMENT_GRACE_DAYS * DAY - hour).toISOString() }), false, 'gracia vencida')
+  assert.equal(await isProtected({ plan: 'interno' }), true, 'Interno')
+})
