@@ -1,35 +1,14 @@
 require('./register-typescript.cjs')
-const { test, before, after } = require('node:test')
+const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const { PGlite } = require('@electric-sql/pglite')
+const { useTestDb } = require('./test-db.cjs')
 const { PLANS, PAYMENT_GRACE_DAYS, PAID_PLAN, DEFAULT_PLAN } = require('../lib/planCatalog.ts')
 const { effectivePlan } = require('../lib/stores.ts')
 
 // Las gemelas en la base de lib/planCatalog.ts: plan_quota() y
-// store_effective_plan(), tal como las dejó la última migración que las define.
-const DIR = path.join(__dirname, '../supabase/migrations')
-const MIGRATIONS = fs.readdirSync(DIR).filter(f => f.endsWith('.sql')).sort()
-
-function latestDefinition(name) {
-  const re = new RegExp(`create or replace function public\\.${name}\\([\\s\\S]*?\\$\\$;`, 'gi')
-  for (const file of [...MIGRATIONS].reverse()) {
-    const found = fs.readFileSync(path.join(DIR, file), 'utf8').match(re)
-    if (found) return found.at(-1)
-  }
-  throw new Error(`Ninguna migración define ${name}`)
-}
-
-let db
-before(async () => {
-  db = await PGlite.create()
-  await db.exec(latestDefinition('plan_quota'))
-  await db.exec(latestDefinition('store_effective_plan'))
-})
-after(async () => { await db?.close() })
-
-const scalar = async (sql, params) => Object.values((await db.query(sql, params)).rows[0])[0]
+// store_effective_plan(), con el esquema de hoy (todas las migraciones).
+const t = useTestDb()
+const scalar = (sql, params) => t.scalar(sql, params)
 
 test('plan_quota() de la base pone los mismos límites de contactos y productos que el catálogo', async () => {
   for (const [plan, def] of Object.entries(PLANS)) {
