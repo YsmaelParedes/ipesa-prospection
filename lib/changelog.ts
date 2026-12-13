@@ -39,6 +39,15 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.89.1',
+    date: '12 de diciembre, 2026',
+    title: 'Contactos se lee bien en tableta',
+    items: [
+      'En tableta o con la ventana angosta, la lista de Contactos ya no aprieta el nombre del cliente: se lee completo. Si no caben todas las columnas, desliza la lista de lado.',
+      'En ese tamaño la columna Registro se oculta, igual que en laptops. La fecha sigue en la página del contacto, en «Cliente desde».',
+    ],
+  },
+  {
     version: '1.89.0',
     date: '12 de diciembre, 2026',
     title: 'Cada contacto con su propia página',

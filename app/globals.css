@@ -591,8 +591,8 @@ a { color: inherit; text-decoration: none; }
   overflow-x: auto;
   box-shadow: var(--shadow-sm);
 }
-/* Columnas secundarias: se ocultan en laptops angostas (siguen en la ficha) */
-@media (min-width: 961px) and (max-width: 1280px) { .col-secondary { display: none; } }
+/* Columnas secundarias: se ocultan en tabletas y laptops angostas (siguen en la ficha) */
+@media (min-width: 641px) and (max-width: 1280px) { .col-secondary { display: none; } }
 .table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .table thead th {
   text-align: left;
@@ -615,8 +615,9 @@ a { color: inherit; text-decoration: none; }
 
 .cell-name { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .cell-name > div { min-width: 0; overflow-wrap: anywhere; }
-/* En tabla (computadora) el nombre no puede encogerse a una letra por renglón */
-@media (min-width: 961px) { .contacts-table .cell-name { min-width: 220px; } }
+/* En tabla (tableta y computadora) el nombre no puede encogerse a una letra por renglón;
+   si aun así no cabe todo, la tabla se desplaza de lado (.table-wrap) */
+@media (min-width: 641px) { .contacts-table .cell-name { min-width: 220px; } }
 /* Teléfono con su tipo de línea: WhatsApp (verde) o Fijo (llamar) */
 .phone-cell { display: inline-flex; align-items: center; gap: 8px; }
 .line-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; white-space: nowrap; }
