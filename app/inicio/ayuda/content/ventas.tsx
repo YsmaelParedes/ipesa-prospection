@@ -1,4 +1,5 @@
 import { PLANS } from '@/lib/stores'
+import { QUOTE_BRAND } from '@/lib/quotes'
 import { Btn, DocLink, Note, PlanTag, Terms, Where, type DocContent } from '../_parts'
 
 const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString('es-MX')
@@ -126,7 +127,7 @@ export const VENTAS: Record<string, DocContent> = {
         body: (
           <>
             <p>En <Where>Configuración › Cotizaciones</Where> defines la validez, el IVA, las condiciones de venta y tus datos fiscales (razón social, RFC). El logo es el de tu tienda, en <Where>Configuración › General</Where>.</p>
-            <Note>Una cotización es la propuesta de precios para tu cliente; no es una factura ni un comprobante fiscal (CFDI). En Litro, la hoja lleva al pie «Hecha con Matices».</Note>
+            <Note>Una cotización es la propuesta de precios para tu cliente; no es una factura ni un comprobante fiscal (CFDI). En los dos planes la hoja lleva al pie «{QUOTE_BRAND.lead}{QUOTE_BRAND.name}».</Note>
           </>
         ),
       },

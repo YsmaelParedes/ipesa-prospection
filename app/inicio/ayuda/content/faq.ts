@@ -1,4 +1,5 @@
 import { ANNUAL_FREE_MONTHS, PLANS, TRIAL_DAYS } from '@/lib/planCatalog'
+import { QUOTE_BRAND } from '@/lib/quotes'
 
 /** Preguntas frecuentes (antes en /inicio/preguntas). También van como FAQPage en el HTML. */
 export type FaqGroup = { id: string; title: string; items: { q: string; a: string }[] }
@@ -27,7 +28,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
   {
     id: 'cotizaciones', title: 'Cotizaciones',
     items: [
-      { q: '¿Puedo hacer cotizaciones en Matices?', a: 'Sí, en todos los planes, también en Litro. Armas la cotización con tus productos y precios y la mandas en PDF por WhatsApp o correo. En Litro la hoja lleva al pie «Hecha con Matices».' },
+      { q: '¿Puedo hacer cotizaciones en Matices?', a: `Sí, en todos los planes, también en Litro. Armas la cotización con tus productos y precios y la mandas en PDF por WhatsApp o correo. En los dos planes la hoja lleva al pie «${QUOTE_BRAND.lead}${QUOTE_BRAND.name}».` },
       { q: '¿La cotización es una factura?', a: 'No. Es la propuesta de precios para tu cliente, con tus datos y tus condiciones de venta; no es un comprobante fiscal (CFDI).' },
       { q: '¿Puedo poner mi logo y mis condiciones?', a: 'Sí. En Configuración → Cotizaciones pones tu razón social, RFC, condiciones de venta, los días que vale cada cotización y el IVA. El logo es el de tu tienda.' },
     ],

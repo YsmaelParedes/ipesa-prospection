@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { breadcrumbJsonLd, pageMeta } from '@/lib/site'
 import { JsonLd } from '@/components/JsonLd'
 import { APP_NAME } from '@/lib/brand'
+import { QUOTE_BRAND } from '@/lib/quotes'
 import { Bullets, CtaBand, Ic, MoreLink, PageHero, SectionHead } from '../_ui'
 import { QuoteDemoStage } from '../demos/QuoteDemo'
 import { QuoteListMock, QuoteWhatsAppMock } from './mocks'
@@ -21,7 +22,7 @@ const POINTS = [
   { icon: Ic.store, tone: s.tBrand, title: 'Con los datos de tu tienda', text: 'Tu logo, razón social, RFC y condiciones de venta salen en cada hoja. Los configuras una vez.' },
   { icon: Ic.download, tone: s.tTeal, title: 'PDF tamaño carta', text: 'Descárgala o imprímela: el PDF se ve igual que en la pantalla.' },
   { icon: Ic.contacts, tone: s.tMagenta, title: 'Desde la ficha del cliente', text: 'Toca «Cotizar» en Contactos o en Comercial y los datos del cliente ya vienen llenos.' },
-  { icon: Ic.layers, tone: s.tWa, title: 'En todos los planes', text: 'También en Litro, el plan gratis. En Litro la hoja lleva al pie «Hecha con Matices».' },
+  { icon: Ic.layers, tone: s.tWa, title: 'En todos los planes', text: `También en Litro, el plan gratis. En los dos planes la hoja lleva al pie «${QUOTE_BRAND.lead}${QUOTE_BRAND.name}».` },
 ]
 
 export default function CotizacionesPage() {
