@@ -1,22 +1,27 @@
 /**
  * Reglas de la plataforma multi-tienda compartidas por cliente y servidor
- * (sin dependencias de Node): estados, planes, módulos y catálogos
- * iniciales de cada tienda nueva.
+ * (sin dependencias de Node): estados, módulos, el plan que aplica hoy y
+ * catálogos iniciales de cada tienda nueva. Lo que incluye cada plan está en
+ * lib/planCatalog.ts (aquí se reexporta para no cambiar a quien ya lo importa).
  */
+import {
+  DEFAULT_PLAN, PAID_PLAN, PAYMENT_GRACE_DAYS, PLANS, TRIAL_DAYS, TRIAL_PLAN, isPlanId, type PlanId,
+} from './planCatalog'
 
-/** Días de gracia de un plan de paga asignado a mano (cortesía) antes de bajar a Litro. */
-export const PAYMENT_GRACE_DAYS = 3
+export {
+  DEFAULT_PLAN, PAID_PLAN, PAID_SUBSCRIPTION_STATUSES, PAYMENT_GRACE_DAYS, PLANS, PLAN_FEATURE_REQUIRED, PUBLIC_PLANS,
+  TRIAL_DAYS, TRIAL_PLAN, isPlanId, planOf,
+} from './planCatalog'
+export type { PaidPlanId, PlanDef, PlanFeature, PlanId } from './planCatalog'
+
 const DAY = 24 * 60 * 60 * 1000
 
 /**
- * Prueba gratis de una tienda nueva: Cubeta por estos días, sin tarjeta. Se
+ * Prueba gratis de una tienda nueva: Cubeta por TRIAL_DAYS, sin tarjeta. Se
  * guarda como una cortesía que vence (plan cubeta + paid_until) y en
  * trial_ends_at, el día en que termina para quien la ve. paid_until queda los
  * días de gracia antes, así baja a Litro justo en trial_ends_at.
  */
-export const TRIAL_DAYS = 14
-export const TRIAL_PLAN = 'cubeta' as const
-
 export function newStoreTrial(now = Date.now()) {
   const ends = now + TRIAL_DAYS * DAY
   return {
@@ -77,61 +82,6 @@ export const ROLE_LABELS: Record<StoreRole, string> = {
   admin: 'Administrador', employee: 'Vendedor',
 }
 
-/**
- * Planes. El precio vive en Stripe (precios con lookup_key, lib/stripe.ts);
- * aquí solo lo que incluye cada uno.
- *  · maxUsers: usuarios activos de la tienda, contando a los administradores (Litro: solo uno).
- *  · allowAdmins: si puede haber más de un administrador (sin él, solo quien abrió la tienda).
- *  · maxContacts / maxProducts: null = sin límite. Los mismos números están
- *    en la función plan_quota() de la base, que los hace cumplir: cambia los dos.
- *  · whatsapp: incluye la bandeja de WhatsApp y sus plantillas.
- *  · campaigns: incluye Campañas (siempre encima de WhatsApp conectado).
- *  · paid: se cobra con Stripe.
- *  · reports: sección Reportes (Equipo hoy, Desempeño, Mi avance) y su Excel.
- *  · mail: sección Correo (Gmail u Outlook de cada persona).
- * Dos planes a la venta: Litro (gratis, para trabajar solo) y Cubeta (de
- * paga, con equipo y WhatsApp). Oportunidades viene en los dos.
- * Interno = la tienda propia (IPESA): cortesía con todo, se asigna a mano en la base.
- */
-export type PlanId = 'litro' | 'cubeta' | 'interno'
-export type PlanDef = {
-  label: string; maxUsers: number; allowAdmins: boolean
-  maxContacts: number | null
-  maxProducts: number | null
-  whatsapp: boolean; paid: boolean
-  campaigns: boolean
-  /** Sistema comercial en equipo: reparto, Equipo hoy y la meta del equipo. */
-  salesTeam: boolean
-  /** Metas propias para cada vendedor (si no, todos usan la meta de la tienda). */
-  sellerGoals: boolean
-  reports: boolean
-  /** Sección Correo: cada persona conecta su Gmail u Outlook (lib/mailAccess.ts). */
-  mail: boolean
-}
-/** Funciones del plan que una ruta puede exigir con requireStore({ feature }). */
-export type PlanFeature = 'salesTeam' | 'sellerGoals' | 'reports' | 'mail'
-/** Lo que se le dice a quien intenta usarlas sin tenerlas en su plan. */
-export const PLAN_FEATURE_REQUIRED: Record<PlanFeature, string> = {
-  salesTeam: 'El reparto de clientes y las metas del equipo vienen en el plan Cubeta.',
-  sellerGoals: 'Las metas propias para cada vendedor vienen en el plan Cubeta.',
-  reports: 'Reportes viene en el plan Cubeta.',
-  mail: 'Correo viene en el plan Cubeta.',
-}
-
-export const PLANS: Record<PlanId, PlanDef> = {
-  litro:   { label: 'Litro',   maxUsers: 1,  allowAdmins: false, maxContacts: 200,  maxProducts: 200,  whatsapp: false, campaigns: false, paid: false, salesTeam: false, sellerGoals: false, reports: false, mail: false },
-  cubeta:  { label: 'Cubeta',  maxUsers: 10, allowAdmins: true,  maxContacts: null, maxProducts: null, whatsapp: true,  campaigns: true,  paid: true,  salesTeam: true,  sellerGoals: true,  reports: true,  mail: true },
-  interno: { label: 'Interno', maxUsers: 50, allowAdmins: true,  maxContacts: null, maxProducts: null, whatsapp: true,  campaigns: true,  paid: false, salesTeam: true,  sellerGoals: true,  reports: true,  mail: true },
-}
-/** Planes que se venden (en orden), sin la cortesía interna. */
-export const PUBLIC_PLANS = ['litro', 'cubeta'] as const satisfies readonly PlanId[]
-/** El único plan de paga. */
-export const PAID_PLAN = 'cubeta' as const
-export type PaidPlanId = typeof PAID_PLAN
-export const DEFAULT_PLAN: PlanId = 'litro'
-export const isPlanId = (v: unknown): v is PlanId => typeof v === 'string' && Object.hasOwn(PLANS, v)
-export const planOf = (plan: string) => PLANS[isPlanId(plan) ? plan : DEFAULT_PLAN]
-
 type PlanFields = { plan: string; paid_until: string | null }
 
 /**
@@ -158,15 +108,15 @@ export function mainAdminOf(creator: string | null | undefined, adminIds: string
 
 /**
  * Quién de los miembros activos (ordenados por antigüedad) puede ver datos de
- * la tienda fuera de la app (avisos push): todos, salvo en Litro, donde solo
- * entra el administrador principal.
+ * la tienda fuera de la app (avisos push): todos, salvo en un plan donde solo
+ * entra el administrador principal (Litro).
  */
 export function audienceUsers(
   store: PlanFields & { created_by?: string | null },
   activeMembers: { user_id: string; role: string }[],
   now = Date.now(),
 ): string[] {
-  if (effectivePlan(store, now) !== 'litro') return activeMembers.map(m => m.user_id)
+  if (!PLANS[effectivePlan(store, now)].soloAdmin) return activeMembers.map(m => m.user_id)
   const main = mainAdminOf(store.created_by, activeMembers.filter(m => m.role === 'admin').map(m => m.user_id))
   return main ? [main] : []
 }
@@ -182,11 +132,6 @@ export function effectiveModules(s: PlanFields & { modules: unknown }, now = Dat
   const whatsapp = m.whatsapp && p.whatsapp
   return { whatsapp, campaigns: whatsapp && (p.campaigns || m.campaigns), formulas: m.formulas }
 }
-
-/** Estados de Stripe con los que la suscripción sigue dando el plan pagado. */
-export const PAID_SUBSCRIPTION_STATUSES = ['active', 'trialing', 'past_due'] as const
-/** Estados de Stripe con los que la suscripción terminó (la tienda baja a Litro). */
-export const ENDED_SUBSCRIPTION_STATUSES = ['canceled', 'unpaid', 'incomplete_expired'] as const
 
 export const DEFAULT_SEGMENTS = ['Hogar', 'Constructor', 'Arquitecto', 'Pintor', 'Empresa']
 export const DEFAULT_CANALES = ['WhatsApp', 'Visita en tienda', 'Recomendación', 'Facebook', 'Instagram', 'Google', 'Otro']

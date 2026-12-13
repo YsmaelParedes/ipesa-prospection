@@ -243,7 +243,7 @@ export async function resolveStoreContext(user: User): Promise<StoreContext | nu
   const m = memberships.find(x => x.storeId === wanted) ?? memberships[0]
   const plan = effectivePlan(m.store)
   // Litro incluye 1 usuario: solo el administrador principal (si hay más administradores, quedan en espera)
-  const litroBlocked = plan === 'litro' && (m.role !== 'admin' ||
+  const litroBlocked = planOf(plan).soloAdmin && (m.role !== 'admin' ||
     (await remember(mainAdminCache, m.storeId, STORE_CONTEXT_TTL, () => getMainAdmin(m.storeId))) !== user.id)
   return {
     uid: user.id,

@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { AuthAlert, AuthField, AuthHeader, AuthIcon, PasswordField, ResendConfirmation, SubmitButton } from '@/components/AuthUI'
-import { PLANS, TRIAL_DAYS } from '@/lib/stores'
+import { PLANS, TRIAL_DAYS, normalizePlanParam } from '@/lib/planCatalog'
 import { savePlanIntent, type PlanIntent } from '@/lib/planIntent'
 import { EVENTS, track } from '@/lib/analytics'
 import { TURNSTILE_SITE_KEY, Turnstile, type TurnstileHandle } from '@/components/Turnstile'
 
 /**
  * Registro abierto: la cuenta nace sin tienda; al confirmar el correo,
- * /bienvenida crea la tienda con la prueba de Cubeta (14 días, sin tarjeta) y
+ * /bienvenida crea la tienda con la prueba de Cubeta (TRIAL_DAYS, sin tarjeta) y
  * su administrador decide después qué plan activa. Si viene de un plan de la
  * página de precios (?plan=cubeta), se recuerda para ofrecerlo al terminar.
  */
@@ -18,10 +18,9 @@ export default function RegisterPage() {
   const [intent, setIntent] = useState<PlanIntent | null>(null)
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search)
-    const plan = sp.get('plan')
-    // «galon» queda de enlaces de cuando había tres planes: hoy el de paga es Cubeta
-    if (plan !== 'galon' && plan !== 'cubeta') return
-    const chosen: PlanIntent = { plan: 'cubeta', interval: sp.get('periodo') === 'anual' ? 'year' : 'month' }
+    const plan = normalizePlanParam(sp.get('plan'))
+    if (!plan) return
+    const chosen: PlanIntent = { plan, interval: sp.get('periodo') === 'anual' ? 'year' : 'month' }
     savePlanIntent(chosen)
     setIntent(chosen)
   }, [])

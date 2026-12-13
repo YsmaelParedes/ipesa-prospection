@@ -7,18 +7,16 @@
  * monto se cambia allá (transfiriendo el lookup key a un precio nuevo) sin
  * publicar código.
  */
-import { PAID_PLAN, PAID_SUBSCRIPTION_STATUSES, type PaidPlanId } from './stores'
+import { PAID_PLAN, PAID_SUBSCRIPTION_STATUSES, STRIPE_LOOKUP_KEYS, type PaidPlanId } from './planCatalog'
 
-/** Cada cuánto se cobra: mensual o anual (el anual cuesta 10 meses: 2 gratis). */
+/** Cada cuánto se cobra: mensual o anual (el anual cuesta 10 meses: ANNUAL_FREE_MONTHS gratis). */
 export type PlanInterval = 'month' | 'year'
 export const isPlanInterval = (v: unknown): v is PlanInterval => v === 'month' || v === 'year'
 
-export const PRICE_LOOKUP: Record<PaidPlanId, string> = {
-  cubeta: 'cubeta_mensual',
-}
-export const PRICE_LOOKUP_ANNUAL: Record<PaidPlanId, string> = {
-  cubeta: 'cubeta_anual',
-}
+const lookupKeys = (interval: PlanInterval) =>
+  Object.fromEntries(Object.entries(STRIPE_LOOKUP_KEYS).map(([plan, keys]) => [plan, keys[interval]])) as Record<PaidPlanId, string>
+export const PRICE_LOOKUP = lookupKeys('month')
+export const PRICE_LOOKUP_ANNUAL = lookupKeys('year')
 export const lookupKeyFor = (plan: PaidPlanId, interval: PlanInterval) =>
   (interval === 'year' ? PRICE_LOOKUP_ANNUAL : PRICE_LOOKUP)[plan]
 export const ALL_LOOKUP_KEYS = [...Object.values(PRICE_LOOKUP), ...Object.values(PRICE_LOOKUP_ANNUAL)]

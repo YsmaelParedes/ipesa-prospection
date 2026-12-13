@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getMainAdmin, getStoreMembers, requireStore } from '@/lib/supabase-server'
 import { serverError } from '@/lib/validation'
+import { planOf } from '@/lib/planCatalog'
 
 /**
  * GET /api/store/waiting — en Litro, quiénes del equipo quedaron en espera
@@ -11,7 +12,7 @@ import { serverError } from '@/lib/validation'
 export async function GET() {
   const ctx = await requireStore({ admin: true })
   if (ctx instanceof Response) return ctx
-  if (ctx.plan !== 'litro') return NextResponse.json({ waiting: [] })
+  if (!planOf(ctx.plan).soloAdmin) return NextResponse.json({ waiting: [] })
   try {
     const [members, main] = await Promise.all([getStoreMembers(ctx.storeId), getMainAdmin(ctx.storeId)])
     const waiting = members

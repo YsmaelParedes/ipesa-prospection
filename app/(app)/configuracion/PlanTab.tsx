@@ -14,6 +14,7 @@ import { PlanIcon } from '@/components/PlanIcon'
 import { SkText } from '@/components/Skeleton'
 import { EMAILS } from '@/lib/legal'
 import { PAID_PLAN, PLANS, PUBLIC_PLANS, STATUS_LABELS, type PaidPlanId } from '@/lib/stores'
+import { normalizePlanParam } from '@/lib/planCatalog'
 import { Card, CardFoot, Ico, Note, Row, api, cx, fmtDate, send } from './ui'
 import s from './configuracion.module.css'
 
@@ -40,9 +41,8 @@ const PAID_CHECKS = [2000, 5000, 10_000, 20_000, 35_000, 60_000]
 
 /** El plan elegido: el de la dirección (?elegir=cubeta&periodo=anual) o el que se eligió en la página de precios. */
 function intentFrom(params: URLSearchParams): PlanIntent | null {
-  const plan = params.get('elegir')
-  // «galon» queda de enlaces de cuando había tres planes
-  if (plan === 'galon' || plan === 'cubeta') return { plan: PAID_PLAN, interval: params.get('periodo') === 'anual' ? 'year' : 'month' }
+  const plan = normalizePlanParam(params.get('elegir'))
+  if (plan) return { plan, interval: params.get('periodo') === 'anual' ? 'year' : 'month' }
   return readPlanIntent()
 }
 

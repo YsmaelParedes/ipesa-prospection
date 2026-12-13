@@ -7,7 +7,7 @@ import { openOutbox } from '@/lib/whatsappOutbox'
 import { WHATSAPP_NOT_CONNECTED } from '@/lib/storeWhatsApp'
 import { waChatPhone } from '@/lib/phone'
 import { MAX_CAPTION } from '@/lib/whatsappFiles'
-import { effectivePlan } from '@/lib/stores'
+import { planOf } from '@/lib/planCatalog'
 import { APP_NAME } from '@/lib/brand'
 import {
   SEND_VIAS, activityKindFor, clientQuoteName, fmtLongDate, fmtMoney, isFilled, pdfFilename, quotePublicPath, type SendVia,
@@ -21,9 +21,6 @@ import {
 type Ctx = { params: Promise<{ id: string }> }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-/** Correos de cotizaciones por tienda al día: Litro poco (registro gratis), los planes de pago más. */
-const EMAILS_PER_DAY = { litro: 20, paid: 200 }
-
 /** WhatsApp manda como foto una imagen de hasta 5 MB; más grande, como documento. */
 const WA_IMAGE_MAX = 5 * 1024 * 1024
 
@@ -93,7 +90,8 @@ export async function POST(req: NextRequest, { params }: Ctx) {
         if (message.length > 4000) return jsonError('El mensaje excede 4,000 caracteres')
         const subject = (typeof body.subject === 'string' && body.subject.trim() ? body.subject.trim() : `${clientQuoteName(q.folio)} de ${ctx.store.name}`).slice(0, 200)
         if (!emailConfigured()) return jsonError('El envío de correos no está disponible en este momento', 503)
-        const perDay = effectivePlan(ctx.store) === 'litro' ? EMAILS_PER_DAY.litro : EMAILS_PER_DAY.paid
+        // Correos de cotizaciones por tienda al día: Litro poco (registro gratis), los planes de pago más
+        const perDay = planOf(ctx.plan).dailyQuotes.emails
         if (!(await limitShared([{ key: `quote-email:${ctx.storeId}`, max: perDay, windowMs: DAY }]))) {
           return tooMany(`Tu tienda llegó al máximo de ${perDay} correos de cotizaciones por día. Mándala por WhatsApp o descarga el PDF.`, 3600)
         }

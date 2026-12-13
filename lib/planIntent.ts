@@ -4,7 +4,7 @@
  * configurar la tienda, abrir Configuración → Plan con ese plan listo.
  * Es una comodidad: si se pierde (otro dispositivo, datos borrados) no pasa nada.
  */
-import type { PaidPlanId } from './stores'
+import { normalizePlanParam, type PaidPlanId } from './planCatalog'
 import type { PlanInterval } from './billing'
 
 const KEY = 'matices:plan-intent'
@@ -20,9 +20,8 @@ export function readPlanIntent(): PlanIntent | null {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null')
     if (!raw || Date.now() - Number(raw.at) > TTL) return null
-    // «galon» quedó de cuando había tres planes: hoy el de paga es Cubeta
-    if (raw.plan !== 'galon' && raw.plan !== 'cubeta') return null
-    return { plan: 'cubeta', interval: raw.interval === 'year' ? 'year' : 'month' }
+    const plan = normalizePlanParam(raw.plan)
+    return plan ? { plan, interval: raw.interval === 'year' ? 'year' : 'month' } : null
   } catch {
     return null
   }
