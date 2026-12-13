@@ -1,19 +1,17 @@
 # Matices
 
-CRM en la nube para **tiendas de pintura** (producción: **https://www.matices.app**): contactos, pipeline de leads,
-recordatorios con notificaciones push, fórmulas de igualación de color y una bandeja de
+CRM en la nube para **tiendas de pintura** (producción: **https://www.matices.app**): contactos,
+Sistema Comercial (seguimiento de cada contacto), cotizaciones, productos, agenda con avisos
+push, reportes, correo (Gmail u Outlook), fórmulas de igualación de color y una bandeja de
 **WhatsApp Business** integrada al CRM (chat, plantillas y campañas). Se instala como PWA
 en el celular.
 
 Es **multi-tienda (SaaS)**: cada tienda crea su cuenta gratis, elige su plan y tiene su propio
 equipo, logo y catálogos. La información de cada tienda está aislada de las demás. La
 tienda original (la que existía antes de la versión multi-tienda) conserva todos sus datos.
-**WhatsApp y Campañas vienen en el plan Cubeta**: las tiendas nuevas nacen con esos módulos
-apagados y no hay interruptores en la app. El dueño o admin ve WhatsApp como **"Por activar"**
-(menú y Configuración) con una presentación del servicio y el botón "Quiero activarlo"
-(`POST /api/store/whatsapp-request` → `stores.whatsapp_requested_at`). La solicitud aparece
-en el panel /admin (Resumen y Tiendas), donde un asesor activa WhatsApp y Campañas desde la
-ficha de la tienda (`PATCH /api/platform/stores/[id]` con `{ whatsapp }`).
+**WhatsApp y Campañas vienen en el plan Cubeta**: cada tienda conecta su propio número desde
+la app con el alta de Meta (Embedded Signup, también en coexistencia con WhatsApp Business;
+ver [WhatsApp](#whatsapp)). No hay panel de la plataforma: todo se hace dentro de la tienda.
 
 ## Marca
 
@@ -105,67 +103,49 @@ En Supabase → **Authentication**:
   mismos números que `PLANS`). En Litro solo entra el administrador principal; el resto del
   equipo queda en espera hasta que se active Cubeta. Lo que es de Cubeta se ve con candado
   (`components/UpgradeDialog.tsx`, `LockedPanel.tsx`, `LitroHome.tsx`; textos en `lib/upgrade.ts`).
-- **Campañas y Fórmulas** no se ofrecen en la plataforma: las fórmulas son de IPESA y las
-  campañas se venden aparte. Las tiendas nuevas nacen sin esos módulos y no hay botón para
-  activarlos; se encienden a mano en `stores.modules` (hoy solo IPESA). El envío a varias
-  personas exige el módulo `campaigns`; una plantilla a un solo chat solo exige WhatsApp.
+- **Campañas** vienen con Cubeta junto con WhatsApp (`effectiveModules` en `lib/stores.ts`).
+  **Fórmulas** no se ofrece en la plataforma (los catálogos son de IPESA): se enciende a mano
+  en `stores.modules`. El envío a varias personas exige el módulo `campaigns`; una plantilla a
+  un solo chat solo exige WhatsApp.
 - **Plan efectivo** (`effectivePlan` en TS y `store_effective_plan` en SQL): una Cubeta
   asignada a mano (o la prueba de 14 días) vence con su `paid_until` (+3 días de gracia) y
   cuenta como Litro. El cron diario de retención también manda los correos de fin de prueba
   (`lib/trialNotices.ts`, `stores.trial_notices`).
   Las suscripciones de Stripe dejan `paid_until` en null.
-- **Alta con invitación desde `/admin`**: para casos especiales (otra sucursal, acuerdos);
-  la tienda nace en Litro.
-- **Roles por tienda**: *dueño* (todo lo de su tienda), *administrador*
-  (configura la tienda y ve el trabajo de todos; solo en Cubeta e Interno) y *vendedor* (ve
-  solo sus leads y su agenda). Si una cuenta pertenece a varias tiendas (por invitación),
-  cambia entre ellas desde el menú.
-- **Solo consulta**: solo en tiendas suspendidas o canceladas desde el panel; el equipo puede
-  ver y exportar, pero no registrar ni enviar; la API responde `402 STORE_READONLY`.
-- **Administradores de la plataforma**: filas en la tabla `platform_admins`
-  (`insert into public.platform_admins (user_id) values ('<uuid>');`). Al iniciar sesión
-  entran al **panel del dueño** (`/admin`: Resumen y Tiendas), separado del CRM; desde ahí
-  "Tu tienda" abre las tiendas donde son miembros, y en la tienda el selector de sucursal
-  tiene "Panel del dueño" para volver. Para cualquier otra cuenta `/admin` responde 404.
-  `/plataforma` redirige a `/admin/tiendas`.
-- **Pagos a mano (cortesías y acuerdos especiales)**: además de Stripe, una tienda puede tener
-  **precio mensual acordado** (`stores.monthly_price`) y los pagos se registran a mano en su
-  ficha (`/admin/tiendas`): monto, meses, método, fecha, factura y nota. La función
-  `record_store_payment` guarda el pago y extiende `paid_until` en la misma transacción (se
-  suma a lo pagado si sigue vigente). Un pago no se borra: se **anula**
-  (`void_store_payment`, solo el más reciente vigente de cada tienda) y la vigencia regresa a
-  como estaba, salvo que la tienda se haya suspendido o cancelado después. `/admin/pagos` muestra lo cobrado por mes; el Resumen, cobrado, ingreso
-  mensual, por cobrar y adeudo. Todo queda en la bitácora `platform_events`. "Sin
-  vencimiento" (tienda propia o acuerdo especial) es una acción aparte.
+- **Roles por tienda**: *administrador* (configura la tienda y ve el trabajo de todos; en
+  Litro solo entra el administrador principal) y *vendedor* (trabaja sus contactos y su
+  agenda). Si una cuenta pertenece a varias tiendas (por invitación), cambia entre ellas
+  desde el menú.
+- **Solo consulta**: en tiendas con `status` suspendida o cancelada; el equipo puede ver y
+  exportar, pero no registrar ni enviar; la API responde `402 STORE_READONLY`.
+- **Avisos de errores**: los reciben las cuentas de la tabla `platform_admins`
+  (`lib/errorReport.ts`); no hay panel de la plataforma.
 - Las invitaciones, nombrar administradores y reactivar usuarios respetan el plan efectivo.
-- **Una sola tienda por cuenta**: `POST /api/stores` está cerrado y no hay "Agregar sucursal";
-  otra sucursal se da de alta aparte desde el panel del dueño.
+- **Una sola tienda por cuenta**: `POST /api/stores` solo crea la tienda de una cuenta nueva
+  (asistente `/bienvenida`) y no hay "Agregar sucursal"; para otra sucursal la tienda escribe
+  a soporte.
 
 ## WhatsApp
 
-Cada tienda usa **su propio número**. Lo conecta el asesor desde el panel /admin, en la
-ficha de la tienda → **Conexión de WhatsApp** (token permanente de un usuario del sistema,
-*Phone number ID*, *WABA ID* y *App Secret*; `/api/platform/stores/[id]/whatsapp`). La
+Cada tienda usa **su propio número** y lo conecta un administrador desde la app con el alta de
+Meta (Embedded Signup): elige su negocio y su número en la ventana de Meta, y el servidor
+cambia el código por el token de la tienda, comprueba que el número sea de esa cuenta, guarda
+todo cifrado con `CREDENTIALS_ENCRYPTION_KEY` (nunca vuelve al navegador), suscribe la app a
+la cuenta y registra el número; en coexistencia (el número sigue en WhatsApp Business) pide
+además el historial de chats (`lib/whatsappSignup.ts`, `/api/store/whatsapp/connect`). La
 tienda no ve nada técnico: en Configuración → WhatsApp solo ve su número, la calidad y su
-límite. La app verifica las credenciales con Meta antes de guardarlas y las cifra con
-`CREDENTIALS_ENCRYPTION_KEY`; nunca vuelven al navegador. Después se registra el webhook en
-Meta con los datos que muestra esa misma sección:
-
-- URL: `https://<tu-dominio>/api/webhooks/whatsapp/<clave-de-la-tienda>`
-- Token de verificación: el que genera la app para esa tienda.
-- Campo suscrito: **`messages`** (mensajes entrantes y estados de entrega).
+límite.
 
 La tienda original sigue usando las variables `WHATSAPP_*` y el webhook de siempre
 (`/api/webhooks/whatsapp`). Ese webhook solo acepta eventos firmados con
-`WHATSAPP_APP_SECRET` y solo del número del servidor; conectar o cambiar el número de una
-tienda lo puede hacer únicamente su dueño.
+`WHATSAPP_APP_SECRET`.
 
 Qué hace la sección **WhatsApp** del CRM:
 
 - **Bandeja**: conversaciones en tiempo casi real con no leídos, búsqueda, filtros (no
   leídas / sin contacto), multimedia (imágenes, audio, video, documentos), palomitas de
   entregado/leído y aviso de la ventana de 24 h de Meta.
-- **Ficha del CRM junto al chat**: guardar el número como contacto, crear leads, programar
+- **Ficha del CRM junto al chat**: guardar el número como contacto, ver su avance en Comercial, programar
   recordatorios de seguimiento y marcar si el cliente recibe campañas.
 - **Respuestas rápidas** del equipo (admin las crea en Configuración; `{nombre}` se
   reemplaza por el nombre del cliente).
@@ -255,17 +235,18 @@ Los teléfonos se guardan con **10 dígitos** (formato nacional); a WhatsApp se 
 
 ```
 app/
-  (app)/          páginas con sesión: dashboard, contactos, leads, recordatorios,
-                  whatsapp, fórmulas y configuración
-  admin/          panel del dueño de la plataforma (Resumen, Tiendas y Pagos)
+  (app)/          páginas con sesión: Inicio, Contactos, Comercial, Cotizaciones, Productos,
+                  Agenda (recordatorios), WhatsApp, Campañas, Plantillas, Correo, Reportes,
+                  Fórmulas y Configuración
+  cotizacion/     página pública de una cotización enviada
   (auth)/         login, registro, recuperar, restablecer e invitación
   (legal)/        términos y aviso de privacidad
   inicio/         página de presentación (lo que ve quien entra sin sesión)
   bienvenida/     asistente de alta de una tienda
   auth/confirm/   destino de los enlaces de los correos
   api/            rutas del servidor (datos, tiendas, equipo, WhatsApp, push, cron, webhooks, auth)
-components/       AppShell (navegación), AdminShell (panel del dueño), AuthUI, Brand (logo), CrmUI y componentes de WhatsApp
-lib/              tiendas y planes, Supabase, cifrado, invitaciones, validación, WhatsApp y push
+components/       AppShell (navegación), AuthUI, Brand (logo), CrmUI, correo y componentes de WhatsApp
+lib/              tiendas y planes, Supabase, cifrado, invitaciones, validación, Comercial, cotizaciones, WhatsApp, correo y push
 proxy.ts          páginas públicas/privadas, CSRF y límite de peticiones por IP en /api
 public/           service worker, manifest, íconos de la PWA, el símbolo de la marca y logos de tiendas
 supabase/         esquema y migraciones
