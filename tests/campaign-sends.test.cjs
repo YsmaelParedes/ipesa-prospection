@@ -9,8 +9,8 @@ test('nombre del envío a partir de los segmentos', () => {
   assert.equal(k.campaignLabelFor(['A', 'B', 'B', 'C', 'D']), 'B, A y 2 más')
   assert.equal(k.campaignLabelFor([null, '  ']), 'Sin segmento')
   assert.equal(k.campaignLabelFor([]), 'Sin segmento')
-  // Desde tres segmentos, Contactos nombra solo los dos más comunes
-  assert.equal(k.campaignLabelFor(['A', 'B', 'B', 'C']), 'B, A y 1 más')
+  // Como en Campañas: hasta tres segmentos se nombran todos
+  assert.equal(k.campaignLabelFor(['A', 'B', 'B', 'C']), 'B, A y C')
 })
 
 test('el id de campaña lleva el envío cuando existe', () => {

@@ -49,6 +49,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Al terminar un envío ves aparte a quienes se omitieron; ya no se cuentan como no enviados.',
       'El inicio de Campañas muestra todas las campañas con personas pendientes, no solo la última.',
       'Si la ventana se cierra a mitad del envío, quienes faltaban quedan pendientes en el inicio de Campañas para continuar después.',
+      'Una campaña enviada desde Contactos a tres segmentos se llama con los tres, igual que en Campañas: «Ferreterías, Pintores y Hogar».',
     ],
   },
   {
