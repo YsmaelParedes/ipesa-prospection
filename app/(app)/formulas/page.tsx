@@ -6,7 +6,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Select } from '@/components/Select'
 import { Sk, SkText } from '@/components/Skeleton'
 import { FormulaCardsSkeleton } from '@/components/skeletons/FormulasSkeleton'
-import { Check, ChevronLeft, Copy, Info, Search, TriangleAlert, X } from 'lucide-react'
+import { Check, ChevronLeft, Copy, FlaskConical, Info, Search, TriangleAlert, X } from 'lucide-react'
+import { useSession } from '@/lib/profile'
+import { screenAccess, viewerOf } from '@/lib/screenAccess'
 
 /* ══════════════════════════════════════════════════════════
    TIPOS
@@ -85,7 +87,25 @@ const needsReview = (c: FormulaColor) => c.colourants.some(cn => cn.needsReview 
 /* ══════════════════════════════════════════════════════════
    PÁGINA
 ══════════════════════════════════════════════════════════ */
+/**
+ * Fórmulas es un extra que solo algunas tiendas tienen encendido. Sin él no
+ * aparece en el menú; si alguien llega por la dirección, se le dice en lugar
+ * de mostrar una lista vacía.
+ */
 export default function FormulasPage() {
+  const session = useSession()
+  if (session && screenAccess('formulas', viewerOf(session)).verdict !== 'open') {
+    return (
+      <div className="wa-card wa-empty small">
+        <FlaskConical size={22} aria-hidden="true" />
+        Las fórmulas no están activas en tu tienda.
+      </div>
+    )
+  }
+  return <Formulas />
+}
+
+function Formulas() {
   const [catalogs, setCatalogs]       = useState<CatalogSummary[]>([])
   const [catalogId, setCatalogId]     = useState<string>('')
   const [query, setQuery]             = useState('')
