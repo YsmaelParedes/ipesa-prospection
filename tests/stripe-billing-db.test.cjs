@@ -1,60 +1,27 @@
-const { test, before, after, beforeEach } = require('node:test')
+require('./register-typescript.cjs')
+const { test, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const { PGlite } = require('@electric-sql/pglite')
+const { useTestDb, uuid } = require('./test-db.cjs')
+const { PLANS } = require('../lib/stores.ts')
 
-// Real PostgreSQL in memory. No Supabase URL, credentials or external service.
+// Cobros con Stripe en PostgreSQL real en memoria (sin Supabase ni Stripe), con
+// las funciones vigentes y los límites de los planes tal como los manda la app.
 const STORE = '11111111-1111-4111-8111-111111111111'
 const OTHER = '22222222-2222-4222-8222-222222222222'
-const PLANS = { litro: { maxUsers: 1, allowAdmins: false }, cubeta: { maxUsers: 5, allowAdmins: true } }
-let db
-const scalar = async (sql, args = []) => Object.values((await db.query(sql, args)).rows[0])[0]
+const t = useTestDb()
+const db = { query: (sql, args) => t.query(sql, args), exec: sql => t.exec(sql) }
+const scalar = (sql, args) => t.scalar(sql, args)
 const claim = () => scalar('select public.claim_stripe_store($1)', [STORE])
 const apply = (token, status = 'active', plan = 'cubeta', customer = 'cus_dummy') => scalar(
   'select public.apply_stripe_subscription($1,$2,$3,$4,$5,now()+interval \'1 month\',false,$6,$7)',
   [STORE, customer, 'sub_dummy', status, plan, JSON.stringify(PLANS), token],
 )
 
-before(async () => {
-  db = await PGlite.create()
-  await db.exec(`
-    create role anon; create role authenticated; create role service_role bypassrls;
-    alter default privileges in schema public grant all on tables to service_role;
-    grant usage on schema public to service_role, anon, authenticated;
-    create table public.stores (
-      id uuid primary key, stripe_customer_id text unique, stripe_subscription_id text unique,
-      subscription_status text, current_period_end timestamptz, cancel_at_period_end boolean default false,
-      plan text not null default 'litro', paid_until timestamptz, status text default 'active', updated_at timestamptz
-    );
-    create table public.store_members (store_id uuid, user_id uuid, role text, status text, created_at timestamptz);
-    create table public.store_invitations (store_id uuid, role text, accepted_at timestamptz, revoked_at timestamptz, expires_at timestamptz);
-    create table public.platform_events (store_id uuid, actor_id uuid, action text, detail jsonb);
-    create table public.stripe_events (id text primary key, type text not null, received_at timestamptz default now(), processed_at timestamptz);
-    alter table public.stores enable row level security;
-    alter table public.stripe_events enable row level security;
-    grant select, insert, update on all tables in schema public to service_role;
-  `)
-  const original = fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261018141228_stripe_plans.sql'), 'utf8')
-  for (const name of ['store_effective_plan', 'apply_stripe_subscription']) {
-    const definition = original.match(new RegExp(`create or replace function public\\.${name}\\([\\s\\S]*?\\$\\$;`))[0]
-    await db.exec(definition)
-  }
-  const migration = fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261019232657_stripe_billing_reliability.sql'), 'utf8')
-  await db.exec(migration)
-  // Dos planes (1.61.0): Galón ya no existe; las funciones y la regla de precios vigentes
-  const dosPlanes = fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261121024310_dos_planes.sql'), 'utf8')
-  for (const name of ['store_effective_plan', 'apply_stripe_subscription']) {
-    await db.exec(dosPlanes.match(new RegExp(`create or replace function public\\.${name}\\([\\s\\S]*?\\$\\$;`))[0])
-  }
-  await db.exec(dosPlanes.match(/delete from public\.stripe_price_plans[\s\S]*?check \(plan = 'cubeta'\);/)[0])
-})
-after(async () => { await db?.close() })
 beforeEach(async () => {
+  await t.ready()
   await db.exec(`reset role;
-    truncate public.stores cascade; truncate public.stripe_events, public.platform_events,
-      public.store_members, public.store_invitations, public.stripe_price_plans;
-    insert into public.stores(id) values ('${STORE}'), ('${OTHER}');
+    truncate public.stores cascade; truncate public.stripe_events, public.platform_events, public.stripe_price_plans;
+    insert into public.stores (id, slug, name, plan) values ('${STORE}', 'tienda', 'Tienda', 'litro'), ('${OTHER}', 'otra', 'Otra', 'litro');
     set role service_role;`)
 })
 
@@ -174,4 +141,29 @@ test('historical price mappings are immutable to the service role', async () => 
   await assert.rejects(db.query("update public.stripe_price_plans set plan='litro' where price_id='price_old'"), /permission denied/)
   // Solo Cubeta tiene precios en Stripe
   await assert.rejects(db.query("insert into public.stripe_price_plans values ('price_galon','galon')"), /check constraint/)
+})
+
+test('Cubeta tiene 10 lugares: al pagar con 11 personas activas se desactiva la más reciente y se anulan las invitaciones', async () => {
+  assert.equal(PLANS.cubeta.maxUsers, 10)
+  await db.exec('reset role')
+  const admin = uuid(100)
+  for (let i = 0; i < 11; i++) {
+    const id = await t.addUser(uuid(100 + i))
+    await db.query(`insert into public.store_members (store_id, user_id, role, status, created_at) values ($1, $2, $3, 'active', now() - ($4 || ' minutes')::interval)`,
+      [STORE, id, i === 0 || i === 5 ? 'admin' : 'employee', 60 - i])
+  }
+  await db.query(`insert into public.store_invitations (store_id, email, role, token_hash, expires_at)
+    values ($1, 'nuevo@prueba.mx', 'employee', 'hash-1', now() + interval '7 days')`, [STORE])
+  await db.exec('set role service_role')
+
+  const r = await apply(await claim())
+  assert.deepEqual(r, { plan: 'cubeta', prev_plan: 'litro', disabled_members: 1, demoted_admins: 0 })
+  await db.exec('reset role')
+  const members = await t.all(`select user_id, role, status from public.store_members where store_id = $1 order by created_at`, [STORE])
+  assert.equal(members.filter(m => m.status === 'active').length, 10)
+  assert.equal(members[0].user_id, admin)
+  assert.deepEqual(members.filter(m => m.status === 'disabled').map(m => m.user_id), [uuid(110)], 'la más reciente')
+  assert.equal(members.filter(m => m.role === 'admin').length, 2, 'Cubeta permite varios administradores')
+  assert.ok(await t.scalar(`select revoked_at from public.store_invitations where store_id = $1`, [STORE]), 'sin lugar: la invitación se anula')
+  await db.exec('set role service_role')
 })

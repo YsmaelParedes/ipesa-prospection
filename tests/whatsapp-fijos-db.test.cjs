@@ -1,51 +1,20 @@
-const { test, before, after } = require('node:test')
+const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const { PGlite } = require('@electric-sql/pglite')
+const { useTestDb, uuid, IDS } = require('./test-db.cjs')
 
 // Entrega 3: el plan del IFT marca «Fijo» a los contactos sin verificar cuyo
 // número es fijo (la evidencia de WhatsApp gana) y la bandeja oculta los chats
 // de números sin WhatsApp (131026 sin respuesta ni entrega).
-const STORE = '11111111-1111-4111-8111-111111111111'
-const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
-const MIGRATIONS = path.join(__dirname, '../supabase/migrations')
-const migration = suffix => fs.readFileSync(path.join(MIGRATIONS, fs.readdirSync(MIGRATIONS).find(f => f.endsWith(suffix))), 'utf8')
-let db
-
-const one = async (sql, params = []) => (await db.query(sql, params)).rows[0]
-const all = async (sql, params = []) => (await db.query(sql, params)).rows
+const { STORE } = IDS
+const t = useTestDb({ seed: base => base.addStore(STORE) })
+const db = { query: (sql, params) => t.query(sql, params) }
+const one = (sql, params) => t.one(sql, params)
+const all = (sql, params) => t.all(sql, params)
 
 // Rangos de prueba: 2221000000-2221999999 fijo, 2222000000-2222999999 celular,
 // y 1,000 rangos de relleno (el plan nunca llega tan pequeño).
 const PLAN = [[2221000000, 2221999999, 'f'], [2222000000, 2222999999, 'm']]
 for (let i = 0; i < 1000; i++) PLAN.push([9000000000 + i * 10000, 9000000000 + i * 10000 + 9999, i % 2 ? 'f' : 'm'])
-
-before(async () => {
-  db = await PGlite.create()
-  await db.exec(`
-    create role anon; create role authenticated; create role service_role bypassrls;
-    create table public.stores (id uuid primary key);
-    insert into public.stores values ('${STORE}');
-    create table public.contacts (
-      id uuid primary key, store_id uuid not null references stores(id), name text not null, company text, email text,
-      phone text, segment text, acquisition_channel text, zone text,
-      line_type text check (line_type in ('whatsapp', 'fijo')), updated_at timestamptz,
-      search_text text generated always as (lower(coalesce(name, '') || ' ' || coalesce(company, ''))) stored,
-      unique (store_id, id));
-    create table public.whatsapp_messages (
-      id uuid primary key default gen_random_uuid(), contact_id uuid, phone text not null,
-      direction text not null check (direction in ('inbound','outbound')), body text, status text not null default 'sent',
-      error_code integer, template_name text, created_at timestamptz not null default clock_timestamp(),
-      read_at timestamptz, media_type text, profile_name text,
-      store_id uuid not null references stores(id));
-  `)
-  await db.exec(migration('_whatsapp_thread_state.sql'))
-  await db.exec('create table public.store_whatsapp (store_id uuid primary key)')
-  await db.exec(migration('_whatsapp_previous_number.sql'))
-  await db.exec(migration('_whatsapp_fijos_ift.sql'))
-})
-after(async () => { await db?.close() })
 
 let n = 0
 const newContact = async (phone, lineType = null) => {
@@ -65,6 +34,8 @@ test('el plan se carga completo y marca «Fijo» a los contactos sin verificar',
   // Antes de cargar el plan: nadie se clasifica
   const before = await newContact('2221234567')
   assert.equal(await lineOf(before), null)
+  const OLD = '2026-01-01 00:00:00'
+  await db.query(`update public.contacts set updated_at = $2 where id = $1`, [before, OLD])
   const confirmed = await newContact('2221111111', 'whatsapp')
   const mobile = await newContact('2222234567')
   // Ya habló por WhatsApp: no se marca fijo aunque el plan lo diga
@@ -79,7 +50,8 @@ test('el plan se carga completo y marca «Fijo» a los contactos sin verificar',
   assert.equal(await lineOf(before), 'fijo')
   assert.equal(await lineOf(confirmed), 'whatsapp')
   assert.equal(await lineOf(mobile), null)
-  assert.equal((await one(`select updated_at from public.contacts where id = $1`, [before])).updated_at, null)
+  // No toca updated_at: no es actividad de la tienda (la limpieza de inactivas lo lee)
+  assert.equal((await one(`select updated_at::text as at from public.contacts where id = $1`, [before])).at, OLD)
 
   // Recargar el plan reemplaza los rangos (no los duplica)
   const again = await one(`select public.replace_ift_numbering($1::jsonb) as r`, [JSON.stringify(PLAN)])

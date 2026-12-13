@@ -1,57 +1,35 @@
-const { test, before, after, beforeEach } = require('node:test')
+const { test, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const { PGlite } = require('@electric-sql/pglite')
+const { useTestDb } = require('./test-db.cjs')
 
-// Eliminación de tiendas inactivas, en PostgreSQL real en memoria (sin Supabase).
+// Eliminación de tiendas inactivas, con las funciones vigentes
+// (store_retention_status y delete_inactive_store de 20261023205956,
+// store_retention_protected de dos planes).
 const STORE = '11111111-1111-4111-8111-111111111111'
 const OTHER = '22222222-2222-4222-8222-222222222222'
 const OWNER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const SHARED = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 const ADMIN = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
 const IDLE = 183
-let db
-const row = async (sql, args = []) => (await db.query(sql, args)).rows[0]
-const scalar = async (sql, args = []) => Object.values(await row(sql, args))[0]
+const t = useTestDb()
+const db = { query: (sql, args) => t.query(sql, args), exec: sql => t.exec(sql) }
+const row = (sql, args) => t.one(sql, args)
+const scalar = (sql, args) => t.scalar(sql, args)
 const status = id => row('select * from public.store_retention_status($1) where id = $2', [IDLE, id])
 const del = id => scalar('select public.delete_inactive_store($1, $2)', [id, IDLE])
 const due = id => db.query("update public.stores set deletion_notices = 2, deletion_scheduled_for = now() - interval '1 day' where id = $1", [id])
 
-before(async () => {
-  db = await PGlite.create()
-  await db.exec(`
-    create role anon; create role authenticated; create role service_role bypassrls;
-    grant usage on schema public to service_role, anon, authenticated;
-    create schema auth;
-    create table auth.users (id uuid primary key, email text, last_sign_in_at timestamptz);
-    create table public.stores (
-      id uuid primary key, slug text not null, name text not null, created_at timestamptz not null default now(),
-      plan text not null default 'litro', paid_until timestamptz, status text default 'active', subscription_status text
-    );
-    create table public.store_members (store_id uuid references public.stores(id) on delete cascade, user_id uuid references auth.users(id) on delete cascade, role text, status text);
-    create table public.contacts (store_id uuid references public.stores(id) on delete cascade, updated_at timestamptz);
-    create table public.commercial_activities (store_id uuid references public.stores(id) on delete cascade, created_at timestamptz);
-    create table public.whatsapp_messages (store_id uuid references public.stores(id) on delete cascade, created_at timestamptz);
-    create table public.platform_admins (user_id uuid primary key);
-  `)
-  await db.exec(fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261021120000_store_retention.sql'), 'utf8'))
-  // Dos planes (1.61.0): la versión vigente de store_retention_protected
-  const dosPlanes = fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261121024310_dos_planes.sql'), 'utf8')
-  await db.exec(dosPlanes.match(/create or replace function public\.store_retention_protected[\s\S]*?\$\$;/)[0])
-  await db.exec('grant select, insert, update, delete on all tables in schema public to service_role;')
-})
-after(async () => { await db?.close() })
 beforeEach(async () => {
+  await t.ready()
   await db.exec(`reset role;
     truncate public.stores cascade; truncate auth.users cascade; truncate public.store_deletions, public.platform_admins;
-    insert into public.stores (id, slug, name, created_at) values
-      ('${STORE}', 'vieja', 'Tienda vieja', now() - interval '1 year'),
-      ('${OTHER}', 'otra', 'Otra tienda', now() - interval '1 year');
+    insert into public.stores (id, slug, name, plan, created_at) values
+      ('${STORE}', 'vieja', 'Tienda vieja', 'litro', now() - interval '1 year'),
+      ('${OTHER}', 'otra', 'Otra tienda', 'litro', now() - interval '1 year');
     insert into auth.users (id, email, last_sign_in_at) values
       ('${OWNER}', 'dueno@x.mx', now() - interval '1 year'), ('${SHARED}', 'socio@x.mx', null), ('${ADMIN}', 'yo@x.mx', null);
-    insert into public.platform_admins values ('${ADMIN}');
-    insert into public.store_members values
+    insert into public.platform_admins (user_id) values ('${ADMIN}');
+    insert into public.store_members (store_id, user_id, role, status) values
       ('${STORE}', '${OWNER}', 'admin', 'active'), ('${STORE}', '${SHARED}', 'employee', 'active'),
       ('${OTHER}', '${SHARED}', 'admin', 'active'), ('${STORE}', '${ADMIN}', 'employee', 'active');
     set role service_role;`)
@@ -67,9 +45,9 @@ test('a free store unused for six months is a candidate and lists its admins', a
 test('any recent use keeps it: sign-in, contact, activity, WhatsApp or opening the CRM', async () => {
   const uses = [
     `update auth.users set last_sign_in_at = now() where id = '${OWNER}'`,
-    `insert into public.contacts values ('${STORE}', now())`,
-    `insert into public.commercial_activities values ('${STORE}', now())`,
-    `insert into public.whatsapp_messages values ('${STORE}', now())`,
+    `insert into public.contacts (store_id, name, updated_at) values ('${STORE}', 'Nuevo', now())`,
+    `insert into public.commercial_activities (store_id, kind, created_at) values ('${STORE}', 'nota', now())`,
+    `insert into public.whatsapp_messages (store_id, phone, direction, created_at) values ('${STORE}', '5212220000001', 'inbound', now())`,
     `select public.touch_store_seen('${STORE}')`,
   ]
   for (const sql of uses) {
@@ -77,7 +55,7 @@ test('any recent use keeps it: sign-in, contact, activity, WhatsApp or opening t
     assert.equal((await status(STORE)).idle, false, sql)
     await db.exec(`reset role;
       update auth.users set last_sign_in_at = now() - interval '1 year';
-      truncate public.contacts, public.commercial_activities, public.whatsapp_messages;
+      truncate public.contacts, public.commercial_activities, public.whatsapp_messages cascade;
       update public.stores set last_seen_at = null; set role service_role;`)
   }
 })
@@ -119,7 +97,7 @@ test('opening the store cancels the countdown and blocks the deletion', async ()
 })
 
 test('a due store is deleted with its data and only its now-orphan non-admin accounts are returned', async () => {
-  await db.exec(`reset role; insert into public.contacts values ('${STORE}', now() - interval '1 year'); set role service_role;`)
+  await db.exec(`reset role; insert into public.contacts (store_id, name, created_at, updated_at) values ('${STORE}', 'Viejo', now() - interval '1 year', now() - interval '1 year'); set role service_role;`)
   await due(STORE)
   const r = await del(STORE)
   assert.equal(r.deleted, true)

@@ -1,8 +1,6 @@
-const { test, before, after, beforeEach } = require('node:test')
+const { test, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const { PGlite } = require('@electric-sql/pglite')
+const { useTestDb } = require('./test-db.cjs')
 
 // reserve_whatsapp_template: la reserva que hace la salida de WhatsApp antes de
 // mandar cada plantilla (bajas, espera tras un 131049, límite de Meta y
@@ -11,39 +9,21 @@ const STORE = '11111111-1111-4111-8111-111111111111'
 const ADMIN = 'a0000000-0000-4000-8000-000000000001'
 const SELLER = 'a0000000-0000-4000-8000-000000000002'
 const ANA = 'c0000000-0000-4000-8000-000000000001'
-const MIGRATIONS = path.join(__dirname, '../supabase/migrations')
 
-let db
-before(async () => {
-  db = await PGlite.create()
-  const effectivePlan = fs.readFileSync(path.join(MIGRATIONS, fs.readdirSync(MIGRATIONS)
-    .filter(f => /create or replace function public\.store_effective_plan/i.test(fs.readFileSync(path.join(MIGRATIONS, f), 'utf8'))).sort().pop()), 'utf8')
-    .match(/create or replace function public\.store_effective_plan[\s\S]*?\$\$;/i)[0]
-  await db.exec(`
-    create role anon; create role authenticated; create role service_role bypassrls;
-    create table public.stores (id uuid primary key, plan text not null default 'cubeta', paid_until timestamptz,
-      modules jsonb not null default '{"whatsapp": true}', status text not null default 'active');
-    create table public.store_members (store_id uuid, user_id uuid, role text, status text default 'active');
-    create table public.contacts (id uuid primary key, store_id uuid not null, phone text, wa_opt_out boolean not null default false);
-    create table public.whatsapp_messages (
-      id uuid primary key default gen_random_uuid(), store_id uuid not null, user_id uuid, contact_id uuid,
-      phone text not null, direction text not null, template_name text, body text, status text not null default 'sent',
-      outside_window boolean, error_code integer, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
-    ${effectivePlan}
-  `)
-  const reserve = fs.readdirSync(MIGRATIONS).filter(f => /function public\.reserve_whatsapp_template/i.test(fs.readFileSync(path.join(MIGRATIONS, f), 'utf8'))).sort().pop()
-  await db.exec(fs.readFileSync(path.join(MIGRATIONS, reserve), 'utf8'))
-})
-after(() => db?.close())
+const t = useTestDb()
+const db = { query: (sql, params) => t.query(sql, params), exec: sql => t.exec(sql) }
 
 beforeEach(async () => {
-  await db.exec(`
-    truncate stores, store_members, contacts, whatsapp_messages;
-    insert into stores (id) values ('${STORE}');
-    insert into store_members values ('${STORE}', '${ADMIN}', 'admin', 'active'), ('${STORE}', '${SELLER}', 'seller', 'active');
-    insert into contacts values ('${ANA}', '${STORE}', '522221112233', false);
-  `)
+  await t.ready()
+  await t.truncate('public.stores')
+  await t.addStore(STORE, { modules: { whatsapp: true } })
+  await t.addMember(STORE, ADMIN, { role: 'admin' })
+  await t.addMember(STORE, SELLER, { role: 'employee' })
+  await addContact(ANA, '522221112233', false)
 })
+const addContact = (id, phone, optOut) => t.query(
+  `insert into public.contacts (id, store_id, name, phone, wa_opt_out) values (coalesce($1, gen_random_uuid()), $2, 'Contacto', $3, $4)`,
+  [id, STORE, phone, optOut])
 
 async function reserve({ actor = ADMIN, phone = '2221112233', contact = null, limit = 250, marketing = true } = {}) {
   const { rows } = await db.query('select public.reserve_whatsapp_template($1,$2,$3,$4,$5,$6,$7,$8) as r',
@@ -69,7 +49,7 @@ test('reserva: el contacto se reconoce por sus últimos 10 dígitos; otro númer
 test('baja: por el contacto o por el número', async () => {
   await db.exec(`update contacts set wa_opt_out = true`)
   assert.deepEqual(await reserve({ contact: ANA }), { allowed: false, reason: 'opt_out' })
-  await db.exec(`insert into contacts values (gen_random_uuid(), '${STORE}', '2225550000', true)`)
+  await addContact(null, '2225550000', true)
   assert.deepEqual(await reserve({ phone: '2225550000' }), { allowed: false, reason: 'opt_out' })
 })
 
