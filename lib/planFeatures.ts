@@ -2,7 +2,7 @@
  * Cómo se describe cada plan (sitio y Configuración → Plan). Los números
  * salen de PLANS para que el texto nunca contradiga los límites reales.
  */
-import { PLANS, PUBLIC_PLANS, TRIAL_DAYS, usersLabel, type PlanId } from './planCatalog'
+import { PLANS, PUBLIC_PLANS, TRIAL_DAYS, usersLabel } from './planCatalog'
 
 const fmt = (n: number) => n.toLocaleString('es-MX')
 
@@ -101,5 +101,3 @@ export const PLAN_COMPARE: { label: string; values: Record<PublicPlanId, string 
   { label: 'Más de un administrador', values: { litro: false, cubeta: true } },
   { label: 'Te ayudamos a importar tu base y capacitamos a tu equipo', values: { litro: false, cubeta: true } },
 ]
-
-export const planName = (p: PlanId) => PLANS[p].label
