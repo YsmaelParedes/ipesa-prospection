@@ -11,7 +11,6 @@
 import { addDays, addMonths, periodRange, previousSameDays, startOfWeek } from './commercial'
 
 export type ReportTab = 'equipo' | 'desempeno' | 'avance'
-export const REPORT_TABS: ReportTab[] = ['equipo', 'desempeno', 'avance']
 
 export type Preset = 'today' | 'week' | 'month' | 'last_month' | 'year' | 'custom'
 export const PRESETS: Preset[] = ['today', 'week', 'month', 'last_month', 'year', 'custom']

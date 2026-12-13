@@ -44,7 +44,6 @@ export function quoteToClient(q: QuoteRow, names: Map<string, string>, today: st
     file: file_path ? { name: file_name ?? 'archivo', mime: file_mime ?? '', size: Number(file_size) || 0 } : null,
   }
 }
-export type ClientQuote = ReturnType<typeof quoteToClient>
 
 export const storeToday = (ctx: Pick<StoreContext, 'store'>) => todayISO(ctx.store.timezone || undefined)
 

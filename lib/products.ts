@@ -71,7 +71,6 @@ export const PRODUCT_ORDERS = [
   { value: 'name_desc', label: 'Nombre Z–A' },
   { value: 'recent', label: 'Más recientes' },
 ] as const
-export type ProductOrder = typeof PRODUCT_ORDERS[number]['value']
 
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
 

@@ -51,7 +51,6 @@ export const CUSTOMER_WINDOW_MS = 24 * 60 * 60 * 1000
 // Tiempo aproximado por mensaje (petición a Meta + registro), para estimar.
 const APPROX_MS_PER_MESSAGE = 400
 
-export const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 /** Tiempo estimado de una campaña (texto corto para la UI). */
 export function campaignEtaLabel(count: number): string {

@@ -5,7 +5,6 @@
  *  · null       — sin verificar. Meta no deja preguntar si un número tiene WhatsApp sin mandarle algo.
  */
 export const LINE_TYPES = ['whatsapp', 'fijo'] as const
-export type LineType = typeof LINE_TYPES[number]
 
 /** Filtro "Teléfono" de Contactos. */
 export const PHONE_FILTERS = ['whatsapp', 'fijo', 'sin_verificar', 'sin_telefono'] as const

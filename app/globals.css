@@ -659,10 +659,10 @@ a { color: inherit; text-decoration: none; }
 .table .chip { max-width: 180px; }
 
 /* Tipos de cliente */
-.chip-hogar, .chip-residencial       { background: var(--brand-soft);     color: var(--brand-strong); }
-.chip-constructor, .chip-constructora{ background: var(--warning-soft);   color: var(--warning); }
-.chip-arquitecto, .chip-arq-dis      { background: var(--c-cyan-soft);    color: var(--c-cyan-ink); }
-.chip-empresa, .chip-comercial       { background: var(--c-purple-soft);  color: var(--c-purple-ink); }
+.chip-hogar       { background: var(--brand-soft);     color: var(--brand-strong); }
+.chip-constructor { background: var(--warning-soft);   color: var(--warning); }
+.chip-arquitecto  { background: var(--c-cyan-soft);    color: var(--c-cyan-ink); }
+.chip-empresa     { background: var(--c-purple-soft);  color: var(--c-purple-ink); }
 
 /* Canales */
 .chip-redes     { background: var(--c-magenta-soft); color: var(--c-magenta-ink); }
@@ -671,13 +671,6 @@ a { color: inherit; text-decoration: none; }
 .chip-whatsapp  { background: var(--wa-soft);               color: var(--wa-ink); }
 .chip-campana   { background: var(--c-blue-soft);    color: var(--c-blue-ink); }
 .chip-otro      { background: var(--paper-2);        color: var(--ink-3); }
-
-/* Etapas del pipeline */
-.chip-nuevo       { background: var(--c-cyan-soft);    color: var(--c-cyan-ink); }
-.chip-seguimiento { background: var(--warning-soft);   color: var(--warning); }
-.chip-cotizado    { background: var(--c-magenta-soft); color: var(--c-magenta-ink); }
-.chip-cerrado     { background: var(--success-soft);   color: var(--success); }
-.chip-perdido     { background: var(--paper-2);        color: var(--muted); }
 
 /* ---------- Filter bar ---------- */
 .filter-bar {

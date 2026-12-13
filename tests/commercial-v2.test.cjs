@@ -60,7 +60,7 @@ test('cumplimiento: cada indicador topado en 100 % y por días hábiles del mes'
   assert.equal(c.compliance({ calls: 15, effective: 0, quotes: 0, followups: 0, sales: 0 }, goals), 0.1)
   assert.equal(c.compliance({ calls: 30, effective: 15, quotes: 6, followups: 10, sales: 2 }, goals, 2), 0.5)
   // Octubre 2026: el 1 es jueves; del 1 al 23 hay 3 domingos (4, 11, 18)
-  assert.equal(c.workDaysUntil('2026-10-23'), 20)
+  assert.equal(c.workDaysBetween('2026-10-01', '2026-10-23'), 20)
 })
 
 test('acumulado: la semana va de lunes a domingo y el mes es natural', () => {

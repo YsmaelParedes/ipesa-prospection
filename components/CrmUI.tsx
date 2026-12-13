@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown, Search, TrendingDown, TrendingUp, UserRound } from 'lucide-react'
+import { Check, ChevronDown, Search, TrendingDown, TrendingUp } from 'lucide-react'
 
 /* ── Helpers visuales compartidos entre todas las páginas V2 ── */
 
@@ -88,70 +88,6 @@ export function CanalChip({ value, small }: { value: string; small?: boolean }) 
   )
 }
 
-/* Chip de etapa (demo del sitio) */
-export function EstadoChip({ value, small }: { value: string; small?: boolean }) {
-  const ESTADO_MAP: Array<[string[], string]> = [
-    [['nuevo'], 'chip-nuevo'],
-    [['seguimiento', 'contactado', 'en proceso'], 'chip-seguimiento'],
-    [['cotizado', 'propuesta', 'cotizacion'], 'chip-cotizado'],
-    [['cerrado', 'ganado', 'vendido'], 'chip-cerrado'],
-    [['perdido', 'cancelado', 'rechazado'], 'chip-perdido'],
-  ]
-  const n = norm(value)
-  const found = ESTADO_MAP.find(([keys]) => keys.some(k => n.includes(k)))
-  const smallStyle = small ? { fontSize: 11, padding: '3px 8px' } : undefined
-  if (found) {
-    return (
-      <span className={`chip ${found[1]}`} style={smallStyle} title={value}>
-        <span className="chip-dot"></span><span className="chip-text">{value}</span>
-      </span>
-    )
-  }
-  const { bg, color } = hashChip(value)
-  return (
-    <span className="chip" style={{ ...smallStyle, background: bg, color }} title={value}>
-      <span className="chip-dot"></span><span className="chip-text">{value}</span>
-    </span>
-  )
-}
-
-/* Chip de segmento */
-export function SegmentoChip({ value, small }: { value: string; small?: boolean }) {
-  const SEG_MAP: Array<[string[], string]> = [
-    [['residencial', 'hogar', 'casa', 'particular'], 'chip-residencial'],
-    [['comercial', 'empresa', 'negocio'], 'chip-comercial'],
-    [['constructora', 'constructor', 'contratista', 'obra'], 'chip-constructora'],
-    [['arquitecto', 'disenador', 'diseñador', 'arq'], 'chip-arq-dis'],
-  ]
-  const n = norm(value)
-  const found = SEG_MAP.find(([keys]) => keys.some(k => n.includes(k)))
-  const smallStyle = small ? { fontSize: 11, padding: '3px 8px' } : undefined
-  if (found) {
-    return (
-      <span className={`chip ${found[1]}`} style={smallStyle} title={value}>
-        <span className="chip-dot"></span><span className="chip-text">{value}</span>
-      </span>
-    )
-  }
-  const { bg, color } = hashChip(value)
-  return (
-    <span className="chip" style={{ ...smallStyle, background: bg, color }} title={value}>
-      <span className="chip-dot"></span><span className="chip-text">{value}</span>
-    </span>
-  )
-}
-
-/* Chip de vendedor responsable — visible solo en vista de administrador */
-export function OwnerChip({ value, small }: { value: string; small?: boolean }) {
-  const smallStyle = small ? { fontSize: 11, padding: '3px 8px' } : undefined
-  const { bg, color } = hashChip(value)
-  return (
-    <span className="chip" style={{ ...smallStyle, background: bg, color, fontWeight: 700 }}>
-      <UserRound size={11} strokeWidth={2.4} className="i-inline" style={{ marginRight: 3 }} aria-hidden="true" />{value}
-    </span>
-  )
-}
-
 /** Color del segmento (el mismo de su etiqueta TipoChip): para los puntos de color de los desplegables. */
 export function segmentColor(value: string): string {
   const n = norm(value)
@@ -192,36 +128,12 @@ export function TipoChip({ value, small }: { value: string; small?: boolean }) {
 /* Color determinístico para segmentos dinámicos en gráficas */
 // Hex (no variables CSS): se usan como atributos de SVG en la dona
 const SEG_COLORS = ['#E50A26', '#00BBD9', '#2FA855', '#F2B300', '#E51585', '#273DC5', '#34C0A6', '#8F8F8E']
-/** Color de un canal de adquisición para gráficas (por palabra clave, si no por hash) */
-const CANAL_COLOR_KEYS: Array<[string[], string]> = [
-  [['whatsapp', 'whats app', 'wsp'], '#25D366'],
-  [['facebook', 'instagram', 'tiktok', 'redes'], '#E51585'],
-  [['referido', 'recomend'], '#2FA855'],
-  [['tienda', 'visita', 'mostrador'], '#E50A26'],
-  [['campaña', 'campana', 'publicidad', 'anuncio', 'ads'], '#273DC5'],
-  [['google', 'web', 'internet'], '#00BBD9'],
-  [['otro'], '#8F8F8E'],
-]
-export function canalColor(name: string) {
-  const n = norm(name)
-  const found = CANAL_COLOR_KEYS.find(([keys]) => keys.some(k => n.includes(k)))
-  if (found) return found[1]
-  let h = 5381
-  for (let i = 0; i < n.length; i++) h = ((h << 5) + h) ^ n.charCodeAt(i)
-  return SEG_COLORS[Math.abs(h) % SEG_COLORS.length]
-}
-
 export function segColor(index: number) {
   return SEG_COLORS[index % SEG_COLORS.length]
 }
 
 /* ── Formato de fechas ── */
 const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']
-export function fmtDate(iso: string) {
-  if (!iso) return ''
-  const d = new Date(iso + 'T12:00:00')
-  return `${d.getDate()} ${MESES[d.getMonth()]}`
-}
 export function fmtDateLong(iso: string) {
   if (!iso) return ''
   const d = new Date(iso + 'T12:00:00')

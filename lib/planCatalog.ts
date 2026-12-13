@@ -96,8 +96,6 @@ export const PAID_SUBSCRIPTION_STATUSES = ['active', 'trialing', 'past_due'] as 
 export const isPlanId = (v: unknown): v is PlanId => typeof v === 'string' && Object.hasOwn(PLANS, v)
 /** Lo que incluye un plan (uno desconocido cuenta como Litro). */
 export const planOf = (plan: string): PlanDef => PLANS[isPlanId(plan) ? plan : DEFAULT_PLAN]
-export const planIncludes = (plan: string, feature: PlanFeature): boolean => planOf(plan)[feature]
-export const featureRequiredMessage = (feature: PlanFeature) => PLAN_FEATURE_REQUIRED[feature]
 
 /**
  * El plan de paga que pide un enlace o lo que se guardó en el navegador

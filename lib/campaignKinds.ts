@@ -158,19 +158,6 @@ export type PersonState =
   | 'no_whatsapp'  // lo último que dijo Meta es que no tiene WhatsApp: ya no se le envía
   | 'opt_out'      // pidió no recibir campañas
 
-export const PERSON_STATES: Record<PersonState, { label: string; chip: string }> = {
-  replied:     { label: 'Respondieron',          chip: 'Respondió' },
-  read:        { label: 'Leyeron, sin responder', chip: 'Leyó' },
-  delivered:   { label: 'Entregados, sin leer',  chip: 'Entregado' },
-  pending:     { label: 'Sin confirmar',         chip: 'Sin confirmar' },
-  meta_limit:  { label: 'Límite de Meta',        chip: 'Límite de Meta' },
-  failed:      { label: 'No les llegó',          chip: 'No le llegó' },
-  no_whatsapp: { label: 'Sin WhatsApp',          chip: 'Sin WhatsApp' },
-  opt_out:     { label: 'Dados de baja',         chip: 'Dado de baja' },
-}
-
-export const PERSON_STATE_ORDER: PersonState[] = ['replied', 'read', 'delivered', 'pending', 'meta_limit', 'failed', 'no_whatsapp', 'opt_out']
-
 /** Solo se toman en cuenta los mensajes del último año. */
 export const PEOPLE_WINDOW_DAYS = 365
 

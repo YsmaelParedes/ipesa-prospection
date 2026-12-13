@@ -57,7 +57,6 @@ export function tokensOf(body: string): string[] {
 }
 
 /** Los que se escriben al mandar la campaña (todos menos el nombre). */
-export const dataKeys = (body: string) => tokensOf(body).filter(k => k !== NAME_KEY)
 
 /** El siguiente «dato_N» libre. */
 export function nextDataKey(body: string): string {

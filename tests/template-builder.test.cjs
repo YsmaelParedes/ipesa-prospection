@@ -2,7 +2,7 @@ require('./register-typescript.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const {
-  emptyDraft, slug, tokensOf, dataKeys, nextDataKey, normalizePhone, issuesOf, blockers, numberedBody, toComponents,
+  emptyDraft, slug, tokensOf, nextDataKey, normalizePhone, issuesOf, blockers, numberedBody, toComponents,
   draftAsDef, draftFromTemplate, parseDraft, suggestName, BAJA_FOOTER,
 } = require('../lib/templateBuilder.ts')
 const { toDef, metaError } = require('../lib/whatsappTemplatesServer.ts')
@@ -16,7 +16,6 @@ test('nombres y datos: sin acentos, en orden y sin repetir', () => {
   assert.equal(slug('  Buen Fin: ¡20 % en Vinílicas!  '), 'buen_fin_20_en_vinilicas')
   assert.equal(suggestName('Hola {{nombre}}, el Buen Fin ya llegó'), 'hola_el_buen_fin')
   assert.deepEqual(tokensOf('Hola {{nombre}}, del {{Fecha}} al {{fecha}} tienes {{ descuento }}'), ['nombre', 'fecha', 'descuento'])
-  assert.deepEqual(dataKeys('Hola {{nombre}}, {{dato_1}} y {{dato_2}}'), ['dato_1', 'dato_2'])
   assert.equal(nextDataKey('Hola {{dato_1}} y {{dato_3}}'), 'dato_2')
   assert.equal(normalizePhone('222 555 0100'), '+522225550100')
   assert.equal(normalizePhone('+52 1 222 555 0100'), '+5212225550100')

@@ -26,7 +26,6 @@ export const LOST_STATUSES: ReadonlySet<string> = new Set(['no_interesado', 'dep
 /** Los que se pueden elegir a mano (sin "interes", que ya no se usa). */
 export const STATUS_CHOICES = ['nuevo', 'contactado', 'cotizacion', 'cliente', 'no_interesado', 'depurar'] as const
 export const statusInfo = (s: string | null | undefined) => STATUS_INFO[s as CommercialStatus] ?? STATUS_INFO.nuevo
-export const isCommercialStatus = (v: unknown): v is CommercialStatus => typeof v === 'string' && (COMMERCIAL_STATUSES as readonly string[]).includes(v)
 
 export const PRIORITIES = ['alta', 'media', 'baja'] as const
 export type Priority = typeof PRIORITIES[number]
@@ -36,9 +35,6 @@ export const PRIORITY_INFO: Record<Priority, { label: string; color: string; bg:
   baja:  { label: 'Baja',  color: 'var(--muted)',      bg: 'var(--paper-2)',      rank: 2 },
 }
 export const priorityInfo = (p: string | null | undefined) => PRIORITY_INFO[p as Priority] ?? PRIORITY_INFO.media
-
-/** Sugerencias para "Origen" (se puede escribir otro). */
-export const ORIGINS = ['Visita de campo', 'Llamada', 'Recomendación', 'WhatsApp', 'Redes sociales', 'Sucursal', 'Otro'] as const
 
 /** Probabilidad de cierre según el avance (como en el Excel de seguimiento). */
 export const STAGE_PROBABILITY: Record<string, number> = { contactado: 0.5, interes: 0.5, cotizacion: 0.75, cliente: 1 }
@@ -172,9 +168,6 @@ export function workDaysBetween(from: string, to: string): number {
   }
   return n
 }
-
-/** Días hábiles (lunes a sábado) del 1 del mes hasta la fecha, inclusive. */
-export const workDaysUntil = (isoDate: string) => workDaysBetween(`${isoDate.slice(0, 7)}-01`, isoDate)
 
 // ── Periodos del acumulado (un día, semana de lunes a domingo, o mes natural) ─
 export type Period = 'day' | 'week' | 'month'
