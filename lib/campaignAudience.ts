@@ -8,7 +8,7 @@ import { getServerSupabase, getUserNameMap } from './supabase-server'
 import { fetchPaged } from './paged'
 import { loadReach, noWhatsAppByPhone, noWhatsAppOf, summarizePerson } from './campaignPeople'
 import type { PersonState } from './campaignKinds'
-import { MARKETING_RETRY_HOURS } from './whatsappSafety'
+import { holdSince } from './campaignPlan'
 import { normalizePhone } from './phone'
 
 /** Por qué no se le puede mandar una plantilla a un contacto. */
@@ -103,7 +103,7 @@ export async function audienceOf(storeId: string, contactIds: string[]): Promise
 
 /** Números a los que Meta respondió 131049 en las últimas MARKETING_RETRY_HOURS horas. */
 async function marketingHoldPhones(storeId: string): Promise<Set<string>> {
-  const since = new Date(Date.now() - MARKETING_RETRY_HOURS * 60 * 60 * 1000).toISOString()
+  const since = holdSince()
   const rows = await fetchPaged<{ phone: string }>((from, to) =>
     getServerSupabase().from('whatsapp_messages').select('phone')
       .eq('store_id', storeId).eq('direction', 'outbound').eq('error_code', 131049)

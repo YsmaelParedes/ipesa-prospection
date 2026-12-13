@@ -6,6 +6,10 @@
  */
 import type { AudienceBlock, AudienceContact } from './campaignAudience'
 import { STATUS_CHOICES, statusInfo } from './commercial'
+import { templateVariableCount } from './campaignPlan'
+
+// Reglas que también usa el servidor: viven en lib/campaignPlan
+export { firstNameOf, isMarketing } from './campaignPlan'
 
 export const NO_SEGMENT = 'Sin segmento'
 export const ALL_CLIENTS = 'Todos los clientes'
@@ -14,9 +18,6 @@ export const segmentOf = (c: { segment: string | null }) => c.segment?.trim() ||
 
 /** Para buscar sin importar mayúsculas ni acentos. */
 export const plain = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-
-/** Las plantillas de servicio no tienen la pausa de 24 h de marketing. */
-export const isMarketing = (category?: string | null) => category !== 'UTILITY' && category !== 'AUTHENTICATION'
 
 // ── A quién: filtros ─────────────────────────────────────────────────────────
 
@@ -112,9 +113,6 @@ export function templateTitle(name: string): string {
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : name
 }
 
-/** El primer nombre, igual que lo arma el servidor al personalizar ({{1}}). */
-export const firstNameOf = (name: string | null | undefined) => (name || '').trim().split(/\s+/)[0] || 'cliente'
-
 // ── El mensaje de una plantilla ──────────────────────────────────────────────
 
 /** Un pedazo del cuerpo: texto fijo, el nombre de cada cliente o un dato que se escribe ({{v+1}}). */
@@ -159,9 +157,7 @@ export function looksLikeName(body: string): boolean {
 
 /** Valores para el envío: {{n}} en orden (el {{1}} va vacío si es el nombre). */
 export function paramsFor(body: string, personalize: boolean, values: Record<number, string>): string[] {
-  const vars = variablesOf(body)
-  const count = vars.length ? Math.max(...vars) + 1 : 0
-  return Array.from({ length: count }, (_, i) => (i === 0 && personalize ? '' : (values[i] ?? '').trim()))
+  return Array.from({ length: templateVariableCount(body) }, (_, i) => (i === 0 && personalize ? '' : (values[i] ?? '').trim()))
 }
 
 // ── Quién queda fuera ────────────────────────────────────────────────────────

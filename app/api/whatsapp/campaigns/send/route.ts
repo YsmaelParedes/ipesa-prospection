@@ -4,6 +4,7 @@ import { requireStore } from '@/lib/supabase-server'
 import { countTemplateVariables, sanitizeTemplateParam } from '@/lib/whatsapp'
 import { CAMPAIGN_BATCH_SIZE } from '@/lib/whatsappSafety'
 import { uniqueRecipientsOutsideWindow24h } from '@/lib/whatsappQuota'
+import { isMarketing } from '@/lib/campaignPlan'
 import { openOutbox, type TemplateMessage, type TemplateOutcome } from '@/lib/whatsappOutbox'
 import { WHATSAPP_NOT_CONNECTED } from '@/lib/storeWhatsApp'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
@@ -89,7 +90,7 @@ export async function POST(req: NextRequest) {
       name: templateName, language: languageCode, headerImageUrl: headerImageUrl ? String(headerImageUrl) : null,
       bodyText, fixed, personalize: !!personalize,
       // La espera de 24 h tras un 131049 es para marketing; si no se sabe la categoría, se aplica.
-      marketing: category !== 'UTILITY' && category !== 'AUTHENTICATION',
+      marketing: isMarketing(typeof category === 'string' ? category : null),
     }
 
     if (!batch) {

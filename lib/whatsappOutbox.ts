@@ -28,6 +28,7 @@ import { noWhatsAppByPhone, noWhatsAppFor } from './campaignPeople'
 import type { NoWhatsApp } from './campaignKinds'
 import { getStoreWhatsAppCreds } from './storeWhatsApp'
 import { audienceBlock } from './campaignAudience'
+import { firstNameOf } from './campaignPlan'
 import { normalizePhone, toWhatsAppNumber } from './phone'
 import { SEND_LABELS, type SendKind } from './whatsappFiles'
 import { reportError } from './errorReport'
@@ -212,7 +213,7 @@ async function deliverTemplate(
 
   // ── Variables del cuerpo: {{1}} = nombre (si se personaliza) o texto fijo ──
   const varCount = countTemplateVariables(message.bodyText)
-  const firstName = sanitizeTemplateParam((contact?.name || '').split(/\s+/)[0] || '') || 'cliente'
+  const firstName = sanitizeTemplateParam(firstNameOf(contact?.name)) || 'cliente'
   const values = Array.from({ length: varCount }, (_, i) => (i === 0 && message.personalize ? firstName : message.fixed[i]))
 
   const components: WhatsAppTemplateComponent[] = []

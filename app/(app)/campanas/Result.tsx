@@ -8,7 +8,7 @@ import { LoadFailed } from '@/components/LoadFailed'
 import { fmtPhone } from '@/lib/phone'
 import { downloadCampaignWorkbook, downloadCampaignsWorkbook } from '@/lib/exportData'
 import { FAILURE_KINDS, type CampaignDetail, type CampaignRecipient, type CampaignSummary, type FailureKind } from '@/lib/campaignKinds'
-import { MARKETING_RETRY_HOURS } from '@/lib/whatsappSafety'
+import { holdEndsAt } from '@/lib/campaignPlan'
 import { segmentOf, templateTitle } from '@/lib/campaignWizard'
 import { bundleCampaigns, localDay, mergeDetails, type GroupedRecipient } from '@/lib/campaignGroups'
 import { ResultSkeleton } from './Skeletons'
@@ -44,7 +44,7 @@ function otherReason(error: string | null): string {
 }
 
 const tabOf = (r: CampaignRecipient): Tab => (r.bucket === 'failed' ? 'f' : r.replied ? 'r' : r.bucket === 'read' ? 'l' : 'n')
-const holdEnds = (r: CampaignRecipient) => new Date(r.updatedAt).getTime() + MARKETING_RETRY_HOURS * 3_600_000
+const holdEnds = (r: CampaignRecipient) => holdEndsAt(r.updatedAt)
 
 /** Lo que se le vuelve a mandar desde Resultados (se revisa y confirma en el paso 3). */
 export type CampaignRetry = { template: string; contactIds: string[]; campaignId: string | null; label: string | null }

@@ -10,6 +10,7 @@ import { externalFetch } from './serverTiming'
  */
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { readBoundedBody } from './boundedBody'
+import { templateVariableCount } from './campaignPlan'
 
 export const GRAPH_VERSION = process.env.WHATSAPP_GRAPH_VERSION || 'v21.0'
 
@@ -311,11 +312,8 @@ export function sanitizeTemplateParam(value: string): string {
   return value.replace(/[\r\n\t]+/g, ' ').replace(/ {4,}/g, '   ').trim().slice(0, 200)
 }
 
-/** Cuenta las variables {{n}} distintas de un texto de plantilla. */
-export function countTemplateVariables(text: string): number {
-  const nums = new Set(Array.from(text.matchAll(/\{\{\s*(\d+)\s*\}\}/g), m => m[1]))
-  return nums.size
-}
+/** Cuántos valores lleva un texto de plantilla (hasta su {{n}} más alto; la misma regla que el navegador). */
+export const countTemplateVariables = templateVariableCount
 
 /** Sustituye {{1}}, {{2}}… por sus valores para guardar el texto real enviado. */
 export function renderTemplateBody(text: string, values: string[]): string {

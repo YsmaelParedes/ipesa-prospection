@@ -24,6 +24,7 @@ import { WhatsAppTemplatePicker, type WhatsAppTemplateSelection } from '@/compon
 import { useWhatsAppCampaignQuota, CampaignQuotaNote, isOverQuota } from '@/components/WhatsAppCampaignQuota'
 import { useCampaignSend, CampaignConfirmPanel, CampaignProgressPanel, CampaignResultsPanel } from '@/components/WhatsAppCampaignSend'
 import { campaignLabelFor } from '@/lib/campaignKinds'
+import { isMarketing } from '@/lib/campaignPlan'
 import type { ChosenContact } from '@/lib/campaignAudience'
 import { WhatsAppIcon } from '@/components/icons'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -607,7 +608,7 @@ function WhatsAppCampaignModal({
       })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const marketing = selection?.category !== 'UTILITY' && selection?.category !== 'AUTHENTICATION'
+  const marketing = isMarketing(selection?.category)
   const chosen = audience ?? []
   const selectedContacts = chosen.filter(c => !c.block && !(marketing && c.hold))
   const optedOut = chosen.filter(c => c.block === 'opt_out').length
