@@ -9,13 +9,16 @@ import { cachedQueryData, apiFetch, batchQueryChanges } from '@/lib/apiClient'
 
 import { Suspense, useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Avatar, TipoChip, CanalChip, FilterDropdown, fmtDateLong, normalizePhone } from '@/components/CrmUI'
+import { Avatar, TipoChip, CanalChip, FilterDropdown, fmtDateLong } from '@/components/CrmUI'
 import { Select, toOptions } from '@/components/Select'
 import { useSession } from '@/lib/profile'
 import { dayInZone } from '@/lib/datetime'
 import { notifyDataChanged, openQuickCreate, useDataChanged } from '@/lib/crmEvents'
-import { normText } from '@/lib/searchIndex'
-import { PHONE_FILTERS, PHONE_FILTER_LABELS, phoneKind, type PhoneFilter } from '@/lib/lineType'
+import {
+  CONTACT_IMPORT_FIELDS, CONTACT_IMPORT_REQUIRED, buildContactImport, contactSheetRows, contactSheetSummary, guessContactMapping,
+  type ContactImport, type ContactMapping,
+} from '@/lib/contactSheet'
+import { PHONE_FILTERS, PHONE_FILTER_LABELS, type PhoneFilter } from '@/lib/lineType'
 import { WhatsAppTemplatePicker, type WhatsAppTemplateSelection } from '@/components/WhatsAppTemplatePicker'
 import { useWhatsAppCampaignQuota, CampaignQuotaNote, isOverQuota } from '@/components/WhatsAppCampaignQuota'
 import { useCampaignSend, CampaignConfirmPanel, CampaignProgressPanel, CampaignResultsPanel } from '@/components/WhatsAppCampaignSend'
@@ -42,15 +45,6 @@ const Ico = {
   search:   () => <Search size={16} style={{ color: 'var(--muted)' }} />,
   whatsapp: () => <WhatsAppIcon size={14} />,
   send:     () => <Send size={14} />,
-}
-
-const CAMPOS_DESTINO = ['name', 'phone', 'email', 'company', 'address', 'postal_code', 'segment', 'acquisition_channel']
-/** Al importar: largos máximos de la base (lib/contacts CONTACT_SCHEMA) y la misma regla de correo. */
-const IMPORT_MAX: Record<string, number> = { name: 200, email: 254, company: 200, address: 500, segment: 100, acquisition_channel: 100 }
-const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const CAMPO_LABELS: Record<string, string> = {
-  name: 'Nombre', phone: 'Teléfono', email: 'Correo', company: 'Empresa',
-  address: 'Dirección', postal_code: 'C.P.', segment: 'Segmento', acquisition_channel: 'Canal',
 }
 
 /** Contactos por página y lo más que se vuelve a pedir de una vez al refrescar. */
@@ -538,20 +532,7 @@ function ExportModal({ filterParams, total, visibleTotal, filtered, onClose }: {
       const r = await apiFetch(`/api/data/contacts?${params}`)
       if (!r.ok) throw new Error()
       const data: any[] = (await r.json()).contacts ?? []
-      const rows = data.map(c => ({
-        'Nombre':         c.name || '',
-        'Teléfono':       normalizePhone(c.phone),
-        'Tipo de línea':  PHONE_FILTER_LABELS[phoneKind(c)],
-        'Para SMS (52+)': c.phone ? `52${normalizePhone(c.phone)}` : '',
-        'Correo':         c.email || '',
-        'Empresa':        c.company || '',
-        'Segmento':       c.segment || '',
-        'Canal':          c.acquisition_channel || '',
-        'Zona':           c.zone || '',
-        'Dirección':      c.address || '',
-        'C.P.':           c.postal_code || '',
-        'Fecha registro': dayInZone(c.created_at, timezone),
-      }))
+      const rows = contactSheetRows(data, { profile: 'list', timezone })
       const XLSX = await import('xlsx')
       const ws = XLSX.utils.json_to_sheet(rows)
       const wb = XLSX.utils.book_new()
@@ -584,7 +565,7 @@ function ExportModal({ filterParams, total, visibleTotal, filtered, onClose }: {
             {option('all', 'Toda la base', `${total.toLocaleString('es-MX')} contactos`)}
           </div>
           <div className="soft-note" style={{ marginTop: 14, marginBottom: 0 }}>
-            Columnas: nombre, teléfono, tipo de línea, teléfono para SMS, correo, empresa, segmento, canal, zona, dirección, C.P. y fecha de registro.
+            Columnas: {contactSheetSummary('list')}.
           </div>
           {error && <div className="field-error" style={{ marginTop: 10 }}>{error}</div>}
         </div>
@@ -699,31 +680,15 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (summar
   const [step, setStep]         = useState<Step>('drop')
   const [rows, setRows]         = useState<any[]>([])
   const [headers, setHeaders]   = useState<string[]>([])
-  const [mapping, setMapping]   = useState<Record<string, string>>({})
+  const [mapping, setMapping]   = useState<ContactMapping>({})
   const [progress, setProgress] = useState(0)
   const [total, setTotal]       = useState(0)
   const [dragging, setDragging] = useState(false)
   const [error, setError]       = useState('')
-  const [preview, setPreview]   = useState<{
-    valid: any[]; invalid: number; noName: number
-    /** Correos mal escritos: el contacto se importa sin correo */
-    badEmail: number
-  } | null>(null)
+  const [preview, setPreview]   = useState<ContactImport | null>(null)
 
   // Sugerir el mapeo por el nombre de la columna (Nombre, Teléfono, Correo…)
-  const autoMap = (hdrs: string[]) => {
-    const guesses: Record<string, string[]> = {
-      name: ['nombre', 'name', 'cliente', 'razon social'], phone: ['telefono', 'celular', 'movil', 'phone', 'whatsapp', 'tel'],
-      email: ['correo', 'email', 'mail'], company: ['empresa', 'compania', 'negocio'], address: ['direccion', 'domicilio'],
-      postal_code: ['cp', 'c.p.', 'codigo postal'], segment: ['segmento', 'tipo', 'giro'], acquisition_channel: ['canal', 'origen', 'fuente'],
-    }
-    const next: Record<string, string> = {}
-    for (const [dest, keys] of Object.entries(guesses)) {
-      const hit = hdrs.find(h => keys.some(k => normText(h) === k || normText(h).startsWith(k)))
-      if (hit) next[dest] = hit
-    }
-    setMapping(next)
-  }
+  const autoMap = (hdrs: string[]) => setMapping(guessContactMapping(hdrs))
 
   const parseFile = async (file: File) => {
     setError('')
@@ -764,27 +729,7 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (summar
   }
 
   const buildPreview = () => {
-    let invalid = 0, noName = 0, badEmail = 0
-    const valid: any[] = []
-    for (const row of rows) {
-      const contact: any = {}
-      CAMPOS_DESTINO.forEach(dest => {
-        const src = mapping[dest]
-        if (src && row[src] !== undefined) contact[dest] = String(row[src]).trim()
-      })
-      if (!contact.name?.trim()) { noName++; continue }
-      const raw = contact.phone || ''
-      const normalized = normalizePhone(raw)
-      if (!raw || normalized.length !== 10) { invalid++; continue }
-      contact.phone = normalized
-      // Lo que el servidor rechazaría se arregla aquí para no perder el contacto:
-      // un correo mal escrito se omite y los textos largos se recortan
-      if (contact.email && !EMAIL_OK.test(contact.email)) { contact.email = ''; badEmail++ }
-      for (const [k, max] of Object.entries(IMPORT_MAX)) if (typeof contact[k] === 'string') contact[k] = contact[k].slice(0, max)
-      if (contact.postal_code) contact.postal_code = contact.postal_code.replace(/\D/g, '').slice(0, 5)
-      valid.push(contact)
-    }
-    setPreview({ valid, invalid, noName, badEmail })
+    setPreview(buildContactImport(rows, mapping))
     setStep('preview')
   }
 
@@ -861,11 +806,11 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (summar
                 Indica qué columna del archivo <strong>({rows.length} filas)</strong> corresponde a cada dato. Ya sugerimos las que reconocimos.
               </p>
               <div>
-                {CAMPOS_DESTINO.map(dest => (
-                  <div className="map-row" key={dest}>
-                    <span className="map-label">{CAMPO_LABELS[dest]}{dest === 'name' || dest === 'phone' ? ' *' : ''}</span>
-                    <Select className="map-select" value={mapping[dest] || ''} onChange={v => setMapping(m => ({ ...m, [dest]: v }))}
-                      aria-label={`Columna para ${CAMPO_LABELS[dest]}`} searchPlaceholder="Buscar columna…"
+                {CONTACT_IMPORT_FIELDS.map(({ field, label }) => (
+                  <div className="map-row" key={field}>
+                    <span className="map-label">{label}{CONTACT_IMPORT_REQUIRED.includes(field) ? ' *' : ''}</span>
+                    <Select className="map-select" value={mapping[field] || ''} onChange={v => setMapping(m => ({ ...m, [field]: v }))}
+                      aria-label={`Columna para ${label}`} searchPlaceholder="Buscar columna…"
                       options={[{ value: '', label: 'Ignorar', hint: 'Este dato no se importa' }, ...toOptions(headers)]} />
                   </div>
                 ))}

@@ -1,6 +1,5 @@
 /**
  * Exportar la información de la tienda a Excel (solo navegador).
- *  · contactRows: renglones de contactos con su estado comercial.
  *  · downloadStoreWorkbook: un solo archivo con Contactos, Historial comercial,
  *    Agenda, Cotizaciones, Productos y Catálogos, pedido por partes a /api/data/export.
  *  · downloadProductsWorkbook: los productos con las columnas que se importan.
@@ -14,7 +13,8 @@
 import { fmtPhone, normalizePhone } from './phone'
 import { FAILURE_KINDS, type CampaignBucket, type CampaignDetail, type CampaignRecipient, type CampaignSummary } from './campaignKinds'
 import { dayInZone } from './datetime'
-import { GOAL_KEYS, GOAL_LABELS, KIND_LABELS, resultLabel, statusInfo, type ActivityKind, type DayCounts, type Goals } from './commercial'
+import { GOAL_KEYS, GOAL_LABELS, KIND_LABELS, resultLabel, type ActivityKind, type DayCounts, type Goals } from './commercial'
+import { contactSheetRows } from './contactSheet'
 import { STATUS_INFO, displayStatus, fmtMoney, fmtQty, isFilled, type QuoteItem, type QuoteStatus } from './quotes'
 import { productFromRow, productRows, type PriceList, type ProductRow } from './products'
 
@@ -34,25 +34,6 @@ function dateTime(iso: unknown, local = true) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
 }
 const amount = (v: unknown) => (v === null || v === undefined || v === '' ? '' : Number(v))
-
-/** `timezone`: la de la tienda, para que la fecha de registro sea su día (no el de UTC). */
-export const contactRows = (list: Row[], timezone?: string) => list.map(c => ({
-  'Nombre':           c.name || '',
-  'Teléfono':         normalizePhone(c.phone),
-  'Correo':           c.email || '',
-  'Empresa':          c.company || '',
-  'Segmento':         c.segment || '',
-  'Canal':            c.acquisition_channel || '',
-  'Dirección':        c.address || '',
-  'Colonia':          c.colonia || '',
-  'C.P.':             c.postal_code || '',
-  'Estado comercial': c.commercial_status ? statusInfo(c.commercial_status).label : '',
-  'Responsable':      c.owner_name ?? '',
-  'Próxima acción':   c.next_action_at ? c.next_action || '' : '',
-  'Fecha próxima':    c.next_action_at || '',
-  'Última nota':      c.last_note || '',
-  'Fecha registro':   dayInZone(c.created_at, timezone),
-}))
 
 export type SummaryData = {
   period: string; from: string; end: string
@@ -248,7 +229,7 @@ export async function downloadStoreWorkbook(slug: string, onStep?: (label: strin
   const contactName = new Map(contacts.map(c => [c.id, c.company?.trim() || c.name]))
   const today = dayInZone(new Date().toISOString(), timezone)
   await writeWorkbook(`${slug}-informacion-${new Date().toLocaleDateString('en-CA')}.xlsx`, [
-    { name: 'Contactos', rows: contactRows(contacts, timezone) },
+    { name: 'Contactos', rows: contactSheetRows(contacts, { profile: 'backup', timezone }) },
     { name: 'Historial comercial', rows: activities.map(a => ({
       'Fecha':          dateTime(a.created_at),
       // Contacto borrado: el nombre que tenía (sus ventas y llamadas siguen contando)
