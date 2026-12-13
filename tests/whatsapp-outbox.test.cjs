@@ -6,7 +6,6 @@ const { test, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
 
 const campaigns = h.loadRoute('app/api/whatsapp/campaigns/send/route')
-const testSend = h.loadRoute('app/api/whatsapp/test-send/route')
 const conversation = h.loadRoute('app/api/whatsapp/conversations/[phone]/route')
 const media = h.loadRoute('app/api/whatsapp/conversations/[phone]/media/route')
 
@@ -150,25 +149,6 @@ test('sin WhatsApp conectado: 409', async () => {
   const { status, body } = await send({ ...base, contactId: ana.id })
   assert.equal(status, 409)
   assert.match(body.error, /aún no está conectado/)
-})
-
-// ── Prueba de plantilla ─────────────────────────────────────────────────────
-test('prueba: envía, respeta bajas y devuelve el error de Meta', async () => {
-  const post = async body => { const res = await testSend.POST(h.jsonRequest('/api/whatsapp/test-send', body)); return { status: res.status, body: await res.json() } }
-  const ok = await post({ to: '522221112233', template: 'hello_world', bodyParam: 'Ana' })
-  assert.deepEqual(ok, { status: 200, body: { success: true, messageId: 'wamid.1' } })
-  assert.equal(h.meta.sent[0].to, '522221112233')
-  assert.equal(messages()[0].body, '[Plantilla de prueba: hello_world]')
-  assert.equal(messages()[0].status, 'sent')
-
-  h.addContact({ phone: '2221112244', wa_opt_out: true })
-  const optedOut = await post({ to: '522221112244', template: 'hello_world' })
-  assert.equal(optedOut.status, 409)
-
-  h.meta.failFor.set('522223334455', 132001)
-  const failed = await post({ to: '522223334455', template: 'hello_world' })
-  assert.equal(failed.status, 502)
-  assert.equal(failed.body.error, 'La plantilla no existe o no está aprobada en ese idioma.')
 })
 
 // ── Texto y archivos (dentro de la conversación) ────────────────────────────

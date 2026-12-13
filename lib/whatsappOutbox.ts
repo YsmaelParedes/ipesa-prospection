@@ -78,8 +78,6 @@ export type Outbox = {
   template(message: TemplateMessage, to: { contactId?: string; phone?: string; force?: boolean }): Promise<TemplateOutcome>
   /** Un lote de campaña: poca concurrencia; se corta ante el límite de Meta o un error que afecta a todo el número. */
   campaign(message: TemplateMessage, contactIds: string[], tag: CampaignTag | null): Promise<{ results: TemplateOutcome[]; stop: string | null }>
-  /** Plantilla de prueba a cualquier número (verifica la integración); comparte bajas, límite e historial con las campañas. */
-  testTemplate(input: { to: string; name: string; language: string; headerImageUrl: string | null; bodyParam: string | null }): Promise<TemplateOutcome>
   /** Texto libre dentro de la conversación. */
   text(phone: string, body: string): Promise<ConversationSend>
   /** Archivo (foto, video o documento) dentro de la conversación. */
@@ -96,7 +94,6 @@ export async function openOutbox(sender: Sender): Promise<Outbox | null> {
     limit: (opts = {}) => getMessagingLimit(sender.storeId, creds, opts),
     template: (message, to) => sendTemplateToOne(sender, creds, message, to),
     campaign: (message, contactIds, tag) => sendCampaignBatch(sender, creds, message, contactIds, tag),
-    testTemplate: input => sendTestTemplate(sender, creds, input),
     text: (phone, body) => sendConversation(sender, phone, () => sendWhatsAppText(creds, toWhatsAppNumber(phone), body), () => ({ body })),
     media: (phone, file) => sendFile(sender, creds, phone, file),
   }
@@ -232,29 +229,6 @@ async function deliverTemplate(
   return result.ok
     ? { contactId, ok: true, messageId: result.messageId, held: result.messageStatus === 'held_for_quality_assessment' }
     : { contactId, ok: false, reason: 'meta', error: result.error, code: result.code }
-}
-
-async function sendTestTemplate(sender: Sender, creds: WhatsAppCreds, input: { to: string; name: string; language: string; headerImageUrl: string | null; bodyParam: string | null }): Promise<TemplateOutcome> {
-  const components: WhatsAppTemplateComponent[] = []
-  if (input.headerImageUrl) components.push({ type: 'header', parameters: [{ type: 'image', image: { link: input.headerImageUrl } }] })
-  if (input.bodyParam) components.push({ type: 'body', parameters: [{ type: 'text', text: sanitizeTemplateParam(input.bodyParam) }] })
-
-  const phone = normalizePhone(input.to)
-  const valid = /^\d{10}$/.test(phone)
-  const contact = valid ? await contactForPhone(sender.storeId, phone) : null
-  if (contact?.wa_opt_out) return { ok: false, reason: 'opt_out', skipped: true, error: 'Ese número pidió no recibir mensajes (dado de baja)' }
-  const { limit } = await getMessagingLimit(sender.storeId, creds)
-  const reserved = await reserveTemplateSend(sender, {
-    phone: valid ? phone : input.to, template: input.name, contactId: contact?.id ?? null,
-    // Una prueba comparte consentimiento, límite de Meta e historial con las campañas.
-    body: `[Plantilla de prueba: ${input.name}]`, limit, marketing: true,
-  })
-  if (!reserved.ok) return { ok: false, reason: reserved.reason, skipped: reserved.skipped, error: reserved.error }
-  const result = await sendWhatsAppTemplate(creds, input.to, input.name, input.language, components)
-  await finishTemplateSend(reserved.id, sender.storeId, result, contact?.id ?? null)
-  return result.ok
-    ? { ok: true, messageId: result.messageId }
-    : { ok: false, reason: 'meta', error: result.error, code: result.code }
 }
 
 /** Reserva y registra antes del envío: el bloqueo de tienda evita sobrepasar el límite en paralelo. */

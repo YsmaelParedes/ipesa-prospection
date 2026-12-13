@@ -41,7 +41,7 @@ _Avoid_: dueño, asignado, vendedor (como dueño del contacto)
 ## WhatsApp
 
 **Salida de WhatsApp**:
-Todo lo que la tienda manda por su número de WhatsApp y su registro en el historial: plantillas, envíos de campaña, plantilla de prueba, texto y archivos.
+Todo lo que la tienda manda por su número de WhatsApp y su registro en el historial: plantillas, envíos de campaña, texto y archivos.
 _Avoid_: outbox, mensajería, envíos (en general)
 
 **Plantilla**:
