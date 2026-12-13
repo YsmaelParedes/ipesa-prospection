@@ -15,9 +15,10 @@ import type { CampaignPending } from '@/lib/campaignPending'
 import { fmtPhone } from '@/lib/phone'
 import {
   ALL_CLIENTS, BLOCK_TAG, OUT_WHY, blanksOf, blockedIn, describeFilters, filterOptions, filtersLabel, firstNameOf, fullNames, hasFilters,
-  isMarketing, looksLikeName, matchesFilters, paramsFor, plain, segmentOf, shortNames, templateTitle, variablesOf,
+  looksLikeName, matchesFilters, paramsFor, plain, segmentOf, shortNames, templateTitle, variablesOf,
   type Filters, type OutReason,
 } from '@/lib/campaignWizard'
+import { afterSend, planSend } from '@/lib/campaignPlan'
 import { Bubble, Chat } from '@/components/WhatsAppBubble'
 import { FilterBar } from './AudienceFilters'
 import { WizardSkeleton } from './Skeletons'
@@ -99,7 +100,7 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
 
   const send = useCampaignSend()
   const [phase, setPhase] = useState<'form' | 'sending' | 'done'>('form')
-  const [outcome, setOutcome] = useState<{ sent: number; failed: number; later: number; stopped: boolean; stop: string } | null>(null)
+  const [outcome, setOutcome] = useState<{ sent: number; failed: number; skipped: number; later: number; stopped: boolean; stop: string } | null>(null)
   const stoppedByUser = useRef(false)
 
   // La plantilla del reintento o de lo pendiente, en cuanto llegan las plantillas
@@ -112,7 +113,6 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
   }, [templates])
 
   const template = templates?.find(t => keyOf(t) === tplKey) ?? null
-  const marketing = isMarketing(template?.category)
   const hasFirst = !!template && variablesOf(template.bodyPreview).includes(0)
   // Hecha en Matices: se sabe si {{1}} es el nombre; si no, se deduce del saludo
   const personalize = hasFirst && (nameMode ?? (!!template!.clientName || looksLikeName(template!.bodyPreview)))
@@ -146,18 +146,16 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
   const autoLabel = everyone ? ALL_CLIENTS : filtered ? filtersLabel(filters) : shortNames(chosenSegments)
   const label = start.kind === 'new' ? autoLabel : (start.kind === 'pending' ? start.pending.label : start.label) ?? autoLabel
 
-  const left = quota?.remaining ?? Infinity
-  const held = marketing ? chosen.filter(c => c.hold) : []
-  const sendable = held.length ? chosen.filter(c => !c.hold) : chosen
-  const today = sendable.slice(0, left)
-  const later = sendable.slice(today.length)
+  // Quién sale hoy y quién queda para otro día (lib/campaignPlan: lo mismo que deja pasar el servidor)
+  const plan = useMemo(() => planSend(chosen, { category: template?.category, remaining: quota?.remaining ?? null }), [chosen, template?.category, quota?.remaining])
+  const today = plan.now
+  const held = plan.held
+  const laterCount = plan.later.length + plan.held.length
 
   // Si se manda a todos los que cumplen los filtros: quiénes de ellos no pueden recibirla, y por qué
-  const outs = useMemo(() => {
-    const m: Partial<Record<OutReason, number>> = allHere && chosen.length === matching.length ? blockedIn(contacts ?? [], filters) : {}
-    if (held.length) m.hold = held.length
-    return m
-  }, [allHere, chosen.length, matching.length, contacts, filters, held.length])
+  const outs = useMemo((): Partial<Record<OutReason, number>> =>
+    allHere && chosen.length === matching.length ? blockedIn(contacts ?? [], filters) : {},
+  [allHere, chosen.length, matching.length, contacts, filters])
   const outTotal = Object.values(outs).reduce((a, n) => a + (n ?? 0), 0)
 
   const toggle = (ids: string[], on: boolean) => setPicked(prev => {
@@ -245,10 +243,10 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
     if (startTemplate && template.name !== startTemplate && campaignId.current === firstId) campaignId.current = crypto.randomUUID()
     const targets = today.map(c => ({ id: c.id, name: c.name, phone: c.phone }))
     const results = await send.run(targets, selection, label ?? undefined, campaignId.current)
-    const tried = new Set(results.map(o => o.contactId))
-    // Si se detuvo solo (no tú), quienes no se alcanzaron también quedan pendientes
-    const untried = stoppedByUser.current ? [] : today.filter(c => !tried.has(c.id)).map(c => c.id)
-    const rest = [...untried, ...later.map(c => c.id)]
+    // Pendientes: lo que no cupo, quien estaba en pausa, lo que el servidor regresó y,
+    // si se detuvo solo (no tú), quienes no se alcanzaron
+    const done = afterSend(plan, results, { stoppedByUser: stoppedByUser.current })
+    const rest = done.pending
     try {
       // Lo pendiente de antes ya se atendió (o pasa a la campaña nueva, si se cambió la plantilla)
       if (!stoppedByUser.current && start.kind === 'pending' && (campaignId.current !== firstId || !rest.length)) {
@@ -266,9 +264,10 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
       }
     } catch { /* lo pendiente es una ayuda: el envío ya salió */ }
     setOutcome({
-      sent: results.filter(o => o.ok).length,
-      failed: results.filter(o => !o.ok).length,
-      later: stoppedByUser.current ? 0 : rest.length,
+      sent: done.sent,
+      failed: done.failed,
+      skipped: done.skipped,
+      later: rest.length,
       stopped: stoppedByUser.current,
       stop: stoppedByUser.current ? '' : send.stopReasonRef.current,
     })
@@ -305,6 +304,7 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
               : <>
                 {outcome.sent > 0 && `Salió a ${pl(outcome.sent, 'persona', 'personas')}.`}
                 {outcome.failed > 0 && ` ${pl(outcome.failed, 'no se pudo enviar', 'no se pudieron enviar')}.`}
+                {outcome.skipped > 0 && ` ${pl(outcome.skipped, 'se omitió', 'se omitieron')} porque ya no puede${outcome.skipped === 1 ? '' : 'n'} recibirla.`}
                 {outcome.later > 0 && ` Las otras ${fmt(outcome.later)} quedan para mañana: te esperan en Campañas.`}
               </>}
           </p>
@@ -324,7 +324,7 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
       <button type="button" className={`btn btn-primary ${s.big} ${s.press}`} disabled={!n} onClick={() => go(template ? 'send' : 'tpl')}>
         {n ? `Continuar con ${pl(n, 'persona', 'personas')}` : 'Elige al menos uno'}
       </button>
-      {n > left && <p className={`${s.note} ${s.wn}`}><Clock aria-hidden="true" /><span>Hoy salen {fmt(left)}; las demás, mañana.</span></p>}
+      {laterCount > 0 && <p className={`${s.note} ${s.wn}`}><Clock aria-hidden="true" /><span>Hoy salen {fmt(today.length)}; las demás, mañana.</span></p>}
     </>
   )
 
@@ -462,11 +462,14 @@ export function CampaignWizard({ start, store, onClose, onResults }: {
           {template.quality === 'RED' && (
             <p className={`${s.note} ${s.wn}`}><AlertCircle aria-hidden="true" /><span>WhatsApp califica esta plantilla con calidad baja: si siguen los bloqueos o reportes, puede pausarla.</span></p>
           )}
-          {later.length > 0 && today.length > 0 && (
-            <p className={`${s.note} ${s.wn}`}><Clock aria-hidden="true" /><span>WhatsApp te deja escribirle a {pl(today.length, 'persona', 'personas')} hoy. Las otras {fmt(later.length)} quedan para mañana.</span></p>
+          {laterCount > 0 && today.length > 0 && (
+            <p className={`${s.note} ${s.wn}`}><Clock aria-hidden="true" /><span>
+              {plan.later.length ? `WhatsApp te deja escribirle a ${pl(today.length, 'persona', 'personas')} hoy.` : `Hoy salen ${pl(today.length, 'persona', 'personas')}.`}
+              {' '}Las otras {fmt(laterCount)} quedan para mañana{held.length ? ` (${fmt(held.length)} ${OUT_WHY.hold[held.length === 1 ? 0 : 1]})` : ''}.
+            </span></p>
           )}
           {!today.length && n > 0 && (
-            <p className={`${s.note} ${s.bad}`}><AlertCircle aria-hidden="true" /><span>{left === 0 ? 'Hoy ya llegaste al límite de WhatsApp. Podrás enviarla mañana.' : 'Ninguna de estas personas puede recibirla ahora.'}</span></p>
+            <p className={`${s.note} ${s.bad}`}><AlertCircle aria-hidden="true" /><span>{plan.later.length ? 'Hoy ya llegaste al límite de WhatsApp. Podrás enviarla mañana.' : 'Ninguna de estas personas puede recibirla ahora.'}</span></p>
           )}
           {outTotal > 0 && (
             <p className={s.note}><Users aria-hidden="true" /><span>

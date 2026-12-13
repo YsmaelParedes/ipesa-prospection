@@ -8,7 +8,7 @@ import { getServerSupabase, getUserNameMap } from './supabase-server'
 import { fetchPaged } from './paged'
 import { loadReach, noWhatsAppByPhone, noWhatsAppOf, summarizePerson } from './campaignPeople'
 import type { PersonState } from './campaignKinds'
-import { holdSince } from './campaignPlan'
+import { freesLimit, holdSince } from './campaignPlan'
 import { normalizePhone } from './phone'
 
 /** Por qué no se le puede mandar una plantilla a un contacto. */
@@ -33,6 +33,8 @@ export type AudienceContact = {
   block: AudienceBlock | null
   /** Meta pidió esperar MARKETING_RETRY_HOURS h antes de reenviarle marketing (131049); no aplica a plantillas de servicio. */
   hold: boolean
+  /** No cuenta en el límite de Meta: escribió en las últimas 24 h o ya se le contó hoy una plantilla. */
+  free: boolean
 }
 
 type ContactRow = { id: string; name: string; phone: string; segment: string | null; wa_opt_out: boolean; line_type: string | null }
@@ -41,13 +43,14 @@ type AudienceRow = ContactRow & { zone: string | null; commercial_status: string
 /** Todos los contactos con celular de la tienda, cada uno con su historial y si se le puede mandar. */
 export async function loadAudience(storeId: string): Promise<AudienceContact[]> {
   const supabase = getServerSupabase()
-  const [contacts, reach, hold, owners] = await Promise.all([
+  const [contacts, reach, hold, free, owners] = await Promise.all([
     fetchPaged<AudienceRow>((from, to) => supabase.from('contacts')
       .select('id, name, phone, segment, zone, commercial_status, owner_id, acquisition_channel, wa_opt_out, line_type')
       .eq('store_id', storeId).not('phone', 'is', null)
       .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to), 100000),
     loadReach(storeId),
     marketingHoldPhones(storeId),
+    freePhones(storeId),
     // Sin los nombres del equipo solo se pierde el filtro por vendedor
     getUserNameMap(storeId).catch(() => new Map<string, string>()),
   ])
@@ -66,12 +69,13 @@ export async function loadAudience(storeId: string): Promise<AudienceContact[]> 
       history: optOut ? 'opt_out' : summary?.state ?? 'never',
       block: audienceBlock({ optOut, lineType: c.line_type, noWhatsApp: !!noWhatsAppOf(rows) }),
       hold: hold.has(phone),
+      free: free.has(phone),
     })
   }
   return out
 }
 
-export type ChosenContact = Omit<AudienceContact, 'history' | 'block' | 'zone' | 'stage' | 'owner' | 'channel'> & { block: ChosenBlock | null }
+export type ChosenContact = Omit<AudienceContact, 'history' | 'block' | 'zone' | 'stage' | 'owner' | 'channel' | 'free'> & { block: ChosenBlock | null }
 
 const chunks = <T,>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size))
 
@@ -110,4 +114,17 @@ async function marketingHoldPhones(storeId: string): Promise<Set<string>> {
       .gte('updated_at', since)
       .order('id', { ascending: true }).range(from, to))
   return new Set(rows.map(r => r.phone))
+}
+
+/**
+ * Números que hoy no cuentan en el límite de Meta (lib/campaignPlan
+ * freesLimit, la misma regla que la base al reservar cada envío).
+ */
+async function freePhones(storeId: string): Promise<Set<string>> {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+  const rows = await fetchPaged<{ phone: string; direction: string; template_name: string | null; status: string | null; outside_window: boolean | null }>((from, to) =>
+    getServerSupabase().from('whatsapp_messages').select('phone, direction, template_name, status, outside_window')
+      .eq('store_id', storeId).gte('created_at', since)
+      .order('id', { ascending: true }).range(from, to))
+  return new Set(rows.filter(freesLimit).map(r => r.phone))
 }

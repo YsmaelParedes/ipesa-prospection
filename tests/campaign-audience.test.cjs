@@ -47,7 +47,7 @@ test('cada contacto con celular, con su historial, su bloqueo y la espera de Met
   assert.deepEqual(Object.keys(byName).sort(), ['Ana', 'Beto', 'Carla', 'Dani', 'Eli', 'Fer', 'Iván'])
   assert.deepEqual(byName.Ana, {
     id: people.ana.id, name: 'Ana', phone: '2220000001', segment: 'Pintor',
-    zone: 'Cholula', stage: 'cotizacion', owner: 'Sofía', channel: 'Visita', history: 'never', block: null, hold: false,
+    zone: 'Cholula', stage: 'cotizacion', owner: 'Sofía', channel: 'Visita', history: 'never', block: null, hold: false, free: false,
   })
   // Sin datos: etapa Prospecto y sin zona, vendedor ni canal
   assert.deepEqual([byName.Dani.zone, byName.Dani.stage, byName.Dani.owner, byName.Dani.channel], [null, 'nuevo', null, null])

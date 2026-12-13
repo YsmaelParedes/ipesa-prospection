@@ -10,10 +10,10 @@ import type { WhatsAppTemplateSelection } from '@/components/WhatsAppTemplatePic
 import type { CampaignQuota } from '@/components/WhatsAppCampaignQuota'
 
 export type CampaignTarget = { id: string; name: string; phone: string | null }
-export type CampaignOutcome = { contactId: string; name: string; ok: boolean; skipped?: boolean; held?: boolean; error?: string }
+export type CampaignOutcome = { contactId: string; name: string; ok: boolean; skipped?: boolean; held?: boolean; error?: string; requeue?: boolean }
 export type CampaignPhase = 'idle' | 'confirm' | 'sending' | 'results'
 
-type BatchResult = { contactId?: string; ok: boolean; skipped?: boolean; held?: boolean; error?: string; note?: string }
+type BatchResult = { contactId?: string; ok: boolean; skipped?: boolean; held?: boolean; error?: string; note?: string; requeue?: boolean }
 
 /**
  * Orquesta confirmar → enviar → resultados (Contactos y WhatsApp › Campañas).
@@ -73,7 +73,7 @@ export function useCampaignSend() {
         } else {
           for (const o of (d.results ?? []) as BatchResult[]) {
             const id = o.contactId ?? ''
-            out.push({ contactId: id, name: nameOf.get(id) ?? '', ok: o.ok, skipped: !!o.skipped, held: !!o.held, error: o.error ?? (o.held ? o.note : undefined) })
+            out.push({ contactId: id, name: nameOf.get(id) ?? '', ok: o.ok, skipped: !!o.skipped, held: !!o.held, error: o.error ?? (o.held ? o.note : undefined), ...(o.requeue ? { requeue: true } : {}) })
           }
           stop = d.stop || ''
         }

@@ -1,6 +1,8 @@
 /**
  * Lo que quedó pendiente de una campaña: las personas que no cupieron en el
- * límite del día de Meta. Se guardan con el mismo mensaje (plantilla y datos
+ * límite del día de Meta, las que estaban en la pausa de marketing de Meta y
+ * las que no se alcanzaron porque el envío se detuvo solo (lib/campaignPlan
+ * afterSend). Se guardan con el mismo mensaje (plantilla y datos
  * escritos) para mandarlas otro día con un toque; el envío conserva el mismo
  * campaign_id, así los resultados se ven juntos. Tabla: campaign_pending.
  * Solo servidor.

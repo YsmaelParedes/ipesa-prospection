@@ -116,9 +116,13 @@ export async function POST(req: NextRequest) {
   }
 }
 
-/** Lo que recibe el navegador por destinatario (sin el motivo interno). */
-function wireOutcome({ reason: _reason, ...o }: TemplateOutcome) {
-  return { ...o, ...(o.held ? { note: HELD_NOTE } : {}) }
+/**
+ * Lo que recibe el navegador por destinatario (sin el motivo interno).
+ * `requeue`: no salió por el límite de Meta o la pausa de marketing; Campañas
+ * la deja pendiente para otro día.
+ */
+function wireOutcome({ reason, ...o }: TemplateOutcome) {
+  return { ...o, ...(o.held ? { note: HELD_NOTE } : {}), ...(reason === 'quota' || reason === 'marketing_limit' ? { requeue: true } : {}) }
 }
 
 export const GET = withServerTiming(GETImpl)
