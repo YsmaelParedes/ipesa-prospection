@@ -3,6 +3,7 @@
 import { loadSession, invalidateSession, type Session } from './profile'
 import { QueryCache, QueryError } from './queryCache'
 import { mutationResources, normalizedPath, queryPolicy } from './queryPolicy'
+import { screenAccess, screenAt, viewerOf } from './screenAccess'
 
 type Payload = { body: string; status: number; headers: [string, string][] }
 export const queryCache = new QueryCache(Date.now, () => announce())
@@ -205,6 +206,9 @@ export function prefetchQuery(path: string) {
 }
 export async function prefetchRoute(href: string) {
   const path = href.split('?')[0], session = await loadSession()
-  if (!session || !session.store || path === '/formulas' && !session.store?.modules.formulas || path === '/whatsapp' && !session.store?.modules.whatsapp) return
+  if (!session || !session.store) return
+  // Solo lo que esta persona puede abrir (sin Fórmulas o sin WhatsApp, su ruta respondería 403)
+  const screen = screenAt(path)
+  if (screen && screenAccess(screen, viewerOf(session)).verdict !== 'open') return
   for (const url of prefetchRoutes[path] ?? []) prefetchQuery(url)
 }

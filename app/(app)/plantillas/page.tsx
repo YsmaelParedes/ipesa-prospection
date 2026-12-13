@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Check, FileText } from 'lucide-react'
 import { WhatsAppOffer } from '@/components/WhatsAppOffer'
 import { useSession } from '@/lib/profile'
+import { screenAccess, viewerOf } from '@/lib/screenAccess'
 import { useCachedQuery } from '@/lib/useCachedQuery'
 import type { ManagedTemplate } from '@/lib/whatsappTemplates'
 import { TemplateList } from './List'
@@ -27,7 +28,8 @@ function Plantillas() {
   const router = useRouter()
   const params = useSearchParams()
   const opened = params.get('t')
-  const allowed = !!session?.isAdmin && !!session?.store?.modules.whatsapp
+  const missing = session ? screenAccess('plantillas', viewerOf(session)).missing : null
+  const allowed = !!session?.store && !missing
   const { data, error, loading, updating, reload } = useCachedQuery<{ templates: ManagedTemplate[]; error?: string }>(allowed ? '/api/whatsapp/templates/manage' : null)
   const campaigns = !!session?.store?.modules.campaigns
   const stats = useTemplateStats(allowed && campaigns)
@@ -49,8 +51,8 @@ function Plantillas() {
     router.replace('/plantillas', { scroll: false })
   }, [wantsNew, allowed, router])
 
-  if (session?.store && !session.store.modules.whatsapp) return <WhatsAppOffer />
-  if (session && !session.isAdmin) {
+  if (missing === 'whatsapp') return <WhatsAppOffer />
+  if (missing) {
     return (
       <div className="wa-card wa-empty small">
         <FileText size={22} aria-hidden="true" />

@@ -3,7 +3,8 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useSession } from '@/lib/profile'
-import { whatsappPendingTag, type StoreModule } from '@/lib/stores'
+import { whatsappPendingTag } from '@/lib/stores'
+import { settingsTabOpen, viewerOf, type SettingsTabId } from '@/lib/screenAccess'
 import { Ico, SectionHead, WhatsAppGlyph, cx } from './ui'
 import { SettingsPageSkeleton } from './SettingsSkeleton'
 import { StoreTab } from './StoreTab'
@@ -17,24 +18,24 @@ import { ProfileTab, SecurityTab } from './AccountTab'
 import { NotificationsPanel } from './NotificationsPanel'
 import s from './configuracion.module.css'
 
-type TabId = 'perfil' | 'avisos' | 'seguridad' | 'tienda' | 'equipo' | 'catalogos' | 'cotizaciones' | 'whatsapp' | 'plan'
+type TabId = SettingsTabId
 type Tab = {
   id: TabId; label: string; description: string; group: 'cuenta' | 'tienda'
-  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>; admin?: boolean; module?: StoreModule
+  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>
 }
 
-/* Arriba lo de cada persona; abajo lo que toca a toda la tienda */
+/* Arriba lo de cada persona; abajo lo que toca a toda la tienda (quién ve cada una: SETTINGS_TABS en lib/screenAccess.ts) */
 const TABS: Tab[] = [
   { id: 'perfil',    group: 'cuenta', label: 'Perfil',       icon: Ico.user,  description: 'Cómo te ve tu equipo y a qué tiendas tienes acceso.' },
   { id: 'avisos',    group: 'cuenta', label: 'Avisos',       icon: Ico.bell,  description: 'Recordatorios a su hora, tu agenda a las 8:00 y mensajes de clientes, aunque la app esté cerrada.' },
   { id: 'seguridad', group: 'cuenta', label: 'Seguridad',    icon: Ico.lock,  description: 'Tu contraseña y tu sesión en este dispositivo.' },
-  { id: 'tienda',    group: 'tienda', label: 'General',      icon: Ico.store, admin: true, description: 'Los datos de tu tienda. Tu equipo ve el nombre y el logo en el menú.' },
-  { id: 'equipo',    group: 'tienda', label: 'Equipo',       icon: Ico.users, admin: true, description: 'Quién tiene acceso a esta tienda y con qué rol.' },
+  { id: 'tienda',    group: 'tienda', label: 'General',      icon: Ico.store, description: 'Los datos de tu tienda. Tu equipo ve el nombre y el logo en el menú.' },
+  { id: 'equipo',    group: 'tienda', label: 'Equipo',       icon: Ico.users, description: 'Quién tiene acceso a esta tienda y con qué rol.' },
   { id: 'catalogos', group: 'tienda', label: 'Catálogos',    icon: Ico.tag,   description: 'Las opciones con las que tu equipo clasifica a sus contactos.' },
-  { id: 'cotizaciones', group: 'tienda', label: 'Cotizaciones', icon: Ico.quote, admin: true, description: 'Lo que lleva de inicio cada cotización: validez, IVA, condiciones y datos fiscales.' },
+  { id: 'cotizaciones', group: 'tienda', label: 'Cotizaciones', icon: Ico.quote, description: 'Lo que lleva de inicio cada cotización: validez, IVA, condiciones y datos fiscales.' },
   // Sin WhatsApp activo se muestra igual (a los administradores), para ofrecerlo
-  { id: 'whatsapp',  group: 'tienda', label: 'WhatsApp',     icon: WhatsAppGlyph, admin: true, description: 'El número de tu tienda y las respuestas rápidas del equipo.' },
-  { id: 'plan',      group: 'tienda', label: 'Plan y pagos', icon: Ico.card,  admin: true, description: 'Tu plan, lo que usas de él y tu suscripción.' },
+  { id: 'whatsapp',  group: 'tienda', label: 'WhatsApp',     icon: WhatsAppGlyph, description: 'El número de tu tienda y las respuestas rápidas del equipo.' },
+  { id: 'plan',      group: 'tienda', label: 'Plan y pagos', icon: Ico.card,  description: 'Tu plan, lo que usas de él y tu suscripción.' },
 ]
 const GROUPS = [{ id: 'cuenta', label: 'Tu cuenta' }, { id: 'tienda', label: 'Tienda' }] as const
 /** Direcciones de antes que siguen llegando desde avisos y correos. */
@@ -54,7 +55,7 @@ function Settings() {
   const isAdmin = !!session?.isAdmin
   const navRef  = useRef<HTMLElement>(null)
   const tabs = useMemo(
-    () => TABS.filter(t => (!t.admin || isAdmin) && (!t.module || !!store?.modules[t.module])),
+    () => TABS.filter(t => settingsTabOpen(t.id, viewerOf({ isAdmin, store }))),
     [isAdmin, store],
   )
 

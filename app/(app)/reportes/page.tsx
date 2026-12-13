@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
 import { useSession } from '@/lib/profile'
+import { screenAccess, viewerOf } from '@/lib/screenAccess'
 import { LockedPanel } from '@/components/LockedPanel'
 import { filtersQuery, parseFilters, type ReportFilters, type ReportTab } from '@/lib/reports'
 import { useWide } from '../comercial/ui'
@@ -32,8 +33,10 @@ function Reportes() {
   const session = useSession()
   const compact = !useWide(761)
   const isAdmin = !!session?.isAdmin
+  const viewer = session ? viewerOf(session) : null
+  // El administrador ve a su equipo (si su plan lo incluye); el vendedor, su avance
   const tabs: { key: ReportTab; label: string }[] = isAdmin
-    ? [{ key: 'equipo', label: 'Equipo hoy' }, { key: 'desempeno', label: 'Desempeño' }]
+    ? [...(viewer && screenAccess('equipoHoy', viewer).verdict === 'open' ? [{ key: 'equipo' as const, label: 'Equipo hoy' }] : []), { key: 'desempeno', label: 'Desempeño' }]
     : [{ key: 'avance', label: 'Mi avance' }, { key: 'desempeno', label: 'Desempeño' }]
   const wanted = params.get('tab')
   // Un ?tab= de la otra persona (enlace de un vendedor a un administrador) abre su equivalente
@@ -48,7 +51,7 @@ function Reportes() {
   }
 
   if (!session) return wanted ? <ReportesPageSkeleton /> : <ReportsHubSkeleton />
-  if (!session.store?.reports) return <LockedPanel feature="reportes" />
+  if (!session.store || screenAccess('reportes', viewerOf(session)).verdict !== 'open') return <LockedPanel feature="reportes" />
   const readonly = session.store.access === 'readonly'
 
   if (!tab) return <ReportsHub filters={filters} onFilters={f => go(null, f)} isAdmin={isAdmin} />

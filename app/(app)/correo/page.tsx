@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Mail } from 'lucide-react'
 import { LoadFailed } from '@/components/LoadFailed'
 import { useSession } from '@/lib/profile'
+import { screenAccess, viewerOf } from '@/lib/screenAccess'
 import { useMailAccount } from '@/lib/mail/client'
 import { showMailNotice } from '@/lib/mail/composeStore'
 import type { MailAccess } from '@/lib/mailAccess'
@@ -44,7 +45,7 @@ function Correo() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connected])
 
-  if (session?.store && !session.store.mail?.section) {
+  if (session && screenAccess('correo', viewerOf(session)).verdict !== 'open') {
     return (
       <div className={s.connect}>
         <div className={s.connectCard}>

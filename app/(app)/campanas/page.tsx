@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Megaphone } from 'lucide-react'
 import { WhatsAppOffer } from '@/components/WhatsAppOffer'
 import { useSession } from '@/lib/profile'
+import { screenAccess, viewerOf } from '@/lib/screenAccess'
 import { CampaignHome } from './Home'
 import { CampaignResult } from './Result'
 import { CampaignWizard, type WizardStart } from './Wizard'
@@ -37,13 +38,13 @@ function Campanas() {
     router.replace('/campanas', { scroll: false })
   }, [preset, router])
 
-  if (session?.store && !session.store.modules.whatsapp) return <WhatsAppOffer />
-  const off = !!session?.store && !session.store.modules.campaigns
-  if (session && (off || !session.isAdmin)) {
+  const missing = session ? screenAccess('campanas', viewerOf(session)).missing : null
+  if (missing === 'whatsapp') return <WhatsAppOffer />
+  if (missing) {
     return (
       <div className="wa-card wa-empty small">
         <Megaphone size={22} aria-hidden="true" />
-        {off ? 'Las campañas de WhatsApp no están activas en tu tienda.' : 'Las campañas las manejan los administradores de la tienda.'}
+        {missing === 'campaigns' ? 'Las campañas de WhatsApp no están activas en tu tienda.' : 'Las campañas las manejan los administradores de la tienda.'}
       </div>
     )
   }
