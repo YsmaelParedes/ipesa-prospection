@@ -1,33 +1,20 @@
-const { test, before, after } = require('node:test')
+const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const { PGlite } = require('@electric-sql/pglite')
+const { useTestDb, uuid, IDS } = require('./test-db.cjs')
 
 // Renombrar una opción del catálogo cambia también a los contactos que la tienen.
-const STORE = '11111111-1111-4111-8111-111111111111'
-const OTHER = '22222222-2222-4222-8222-222222222222'
-const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
-let db
+const { STORE, OTHER } = IDS
 
-before(async () => {
-  db = await PGlite.create()
-  await db.exec(`
-    create role anon; create role authenticated; create role service_role bypassrls;
-    create table public.app_config (id uuid primary key, store_id uuid not null, type text not null, label text not null);
-    create table public.contacts (id uuid primary key, store_id uuid not null, segment text, acquisition_channel text, zone text);
-  `)
-  await db.exec(fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261115041450_rename_catalog_item.sql'), 'utf8'))
-})
-after(async () => { await db?.close() })
+const t = useTestDb({ seed: async base => { await base.addStore(STORE); await base.addStore(OTHER) } })
+const db = { query: (sql, params) => t.query(sql, params), exec: sql => t.exec(sql) }
 
 async function reset() {
   await db.exec('delete from public.app_config; delete from public.contacts;')
   await db.query(`insert into public.app_config (id, store_id, type, label) values
     ($1, $2, 'segment', 'Constructor'), ($3, $2, 'segment', 'Pintor'), ($4, $2, 'zone', 'Centro'), ($5, $6, 'segment', 'Constructor')`,
   [uuid(1), STORE, uuid(2), uuid(3), uuid(4), OTHER])
-  await db.query(`insert into public.contacts (id, store_id, segment, zone) values
-    ($1, $2, 'Constructor', 'Centro'), ($3, $2, 'Constructor', null), ($4, $2, 'Pintor', null), ($5, $6, 'Constructor', null)`,
+  await db.query(`insert into public.contacts (id, store_id, name, segment, zone) values
+    ($1, $2, 'A', 'Constructor', 'Centro'), ($3, $2, 'B', 'Constructor', null), ($4, $2, 'C', 'Pintor', null), ($5, $6, 'D', 'Constructor', null)`,
   [uuid(11), STORE, uuid(12), uuid(13), uuid(14), OTHER])
 }
 const rename = (id, label, store = STORE) => db.query('select public.rename_catalog_item($1, $2, $3) as r', [store, id, label]).then(x => x.rows[0].r)
