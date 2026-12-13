@@ -7,9 +7,10 @@ import { storeDays, teamActivities } from '@/lib/storeActivity'
 import { activityClient, liveContactIds } from '@/lib/commercialServer'
 import { dueWhen } from '@/lib/todayList'
 import {
-  KIND_LABELS, NO_ANSWER_LIMIT, RESULT_RULES, addDays, countActivities, isCallResult, previousSameDays, resultLabel,
+  KIND_LABELS, NO_ANSWER_LIMIT, RESULT_RULES, addDays, countActivities, isCallResult, previousSameDays,
   startOfMonth as startOfMonthDay, type ActivityKind, type CommercialStatus,
 } from '@/lib/commercial'
+import { resultBreakdown } from '@/lib/scoreboard'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -106,19 +107,17 @@ async function GETImpl(req: NextRequest) {
 
     // ── Resultados de llamadas y llamadas por vendedor (30 días) ────────────
     const last30 = activities.filter(a => at(a) >= since30d && a.kind !== 'nota')
-    const resultCounts = new Map<string, number>()
-    for (const a of last30) if (a.result) resultCounts.set(a.result, (resultCounts.get(a.result) ?? 0) + 1)
-    const byResult = Array.from(resultCounts, ([key, count]) => ({ key, name: resultLabel(key), count }))
-      .filter(r => isCallResult(r.key)).sort((a, b) => b.count - a.count)
+    // Mismo desglose que Reportes › Equipo hoy («Interés» cuenta como Contactado)
+    const byResult = resultBreakdown(last30).map(r => ({ key: r.result, name: r.label, count: r.count }))
+      .sort((a, b) => b.count - a.count)
 
-    let byOwner: { name: string; count: number }[] = []
+    // Actividades por persona (sin notas), por usuario: dos personas con el mismo nombre no se juntan
+    let byOwner: { id: string | null; name: string; count: number }[] = []
     if (names) {
-      const counts: Record<string, number> = {}
-      for (const a of last30) {
-        const name = a.user_id ? (names.get(a.user_id) ?? 'Usuario') : 'Sin usuario'
-        counts[name] = (counts[name] || 0) + 1
-      }
-      byOwner = Object.entries(counts).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count)
+      const counts = new Map<string | null, number>()
+      for (const a of last30) counts.set(a.user_id, (counts.get(a.user_id) ?? 0) + 1)
+      byOwner = [...counts].map(([id, count]) => ({ id, name: id ? (names.get(id) ?? 'Usuario') : 'Sin usuario', count }))
+        .sort((a, b) => b.count - a.count)
     }
 
     // ── Segmento (contactos de la tienda) ───────────────────────────────────

@@ -290,12 +290,12 @@ export default function DashboardPage() {
       {data?.isAdmin && byOwner.length > 1 && (
         <div className="panel" style={{ marginBottom: 14 }}>
           <div className="panel-head">
-            <div className="panel-title">Llamadas y visitas por persona</div>
+            <div className="panel-title">Actividades por persona</div>
             <span className="panel-sub">últimos 30 días</span>
           </div>
           <div className="barchart">
             {byOwner.map((o: any) => (
-              <div className="bar-row" key={o.name}>
+              <div className="bar-row" key={o.id ?? 'sin-usuario'}>
                 <div className="bar-label"><span className="dot" style={{ background: 'var(--ink-2)' }}></span>{o.name}</div>
                 <div className="bar-track"><div className="bar-fill" style={{ width: `${(o.count / maxOwner) * 100}%`, background: 'var(--ink-2)' }}></div></div>
                 <div className="bar-value">{o.count}</div>
