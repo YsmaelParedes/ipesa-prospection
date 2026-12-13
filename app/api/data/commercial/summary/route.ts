@@ -174,12 +174,12 @@ export async function GET(req: NextRequest) {
       groups = { by: group, rows: placeRows }
     }
 
-    // El vendedor ve además sus cotizaciones abiertas (enviadas y sin decidir)
+    // El vendedor ve además sus cotizaciones abiertas (enviadas, sin decidir y sin vencer, como en Cotizaciones)
     let openQuotes: { count: number; total: number; items: unknown[] } | undefined
     if (!ctx.isAdmin) {
       const { data, error } = await getServerSupabase().from('quotes')
         .select('id, folio, client_name, total, valid_until, sent_at')
-        .eq('store_id', ctx.storeId).eq('created_by', ctx.uid).eq('status', 'sent')
+        .eq('store_id', ctx.storeId).eq('created_by', ctx.uid).eq('status', 'sent').gte('valid_until', today)
         .order('sent_at', { ascending: true }).limit(200)
       if (error) throw error
       const list = data ?? []

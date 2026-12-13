@@ -99,6 +99,13 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
       .select(QUOTE_COLUMNS).maybeSingle()
     if (error) throw error
     if (!data) return jsonError('La cotización cambió de estado. Vuelve a abrirla.', 409)
+    // Ya enviada: lo registrado en Comercial (Oportunidades, Reportes) sigue el total nuevo
+    const saved = data as unknown as QuoteRow
+    if (saved.status === 'sent' && saved.activity_id && Number(saved.total) !== Number(q.total)) {
+      const { error: syncError } = await getServerSupabase().from('commercial_activities')
+        .update({ quote_amount: Number(saved.total) }).eq('id', saved.activity_id).eq('store_id', ctx.storeId)
+      if (syncError) throw syncError
+    }
     const names = await getUserNameMap(ctx.storeId).catch(() => new Map<string, string>())
     return NextResponse.json({ quote: quoteToClient(data as unknown as QuoteRow, names, storeToday(ctx)) })
   } catch (error) {

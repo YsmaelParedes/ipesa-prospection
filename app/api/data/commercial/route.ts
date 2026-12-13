@@ -5,7 +5,7 @@ import { getServerSupabase, requireStore } from '@/lib/supabase-server'
 import { jsonError, serverError } from '@/lib/validation'
 import { COMMERCIAL_COLUMNS, dueToday, hasReports, hasSalesTeam, storeGoals, withOwnerNames } from '@/lib/commercialServer'
 import { withContactSearch } from '@/lib/contactSearch'
-import { fetchPaged } from '@/lib/paged'
+import { openQuotesOf } from '@/lib/openQuoteServer'
 import { countActivities, goalsFor, type ActivityForCount } from '@/lib/commercial'
 
 const FRESH_PAGE = 30
@@ -93,16 +93,9 @@ async function GETImpl(req: NextRequest) {
     const freshRows = ([...(freshMineRes.data ?? []), ...(freshRes.data ?? [])] as unknown as Record<string, unknown>[]).slice(0, freshLimit)
     const visitRows = ([...(visitMineRes.data ?? []), ...(visitRes.data ?? [])] as unknown as Record<string, unknown>[]).slice(0, visitLimit)
 
-    // Monto de la última cotización de los que están en "Cotización"
-    const quoting = [...dueRows, ...foundRows].filter(c => c.commercial_status === 'cotizacion').map(c => c.id as string)
-    const quotes = new Map<string, number>()
-    if (quoting.length) {
-      const data = await fetchPaged<{ contact_id: string; quote_amount: number | string }>((from, to) =>
-        supabase.from('commercial_activities').select('contact_id, quote_amount')
-          .eq('store_id', ctx.storeId).in('contact_id', quoting).not('quote_amount', 'is', null)
-          .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to), 200000)
-      for (const a of data) if (!quotes.has(a.contact_id)) quotes.set(a.contact_id, Number(a.quote_amount))
-    }
+    // Monto de la cotización abierta (lib/openQuote: en Cotización, o un Cliente que pidió otra)
+    const open = await openQuotesOf(ctx, [...dueRows, ...foundRows] as unknown as { id: string; commercial_status: string }[])
+    const quotes = new Map<string, number | null>([...open].map(([id, q]) => [id, q.open ? q.amount : null]))
 
     return NextResponse.json({
       today,
