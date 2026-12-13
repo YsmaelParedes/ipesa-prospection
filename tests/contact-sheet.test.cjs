@@ -1,0 +1,82 @@
+// Un contacto como renglón de Excel: las dos descargas, la sugerencia de
+// columnas al importar y qué filas entran.
+require('./register-typescript.cjs')
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const {
+  contactSheetRows, contactSheetHeaders, contactSheetSummary, guessContactMapping, buildContactImport, CONTACT_IMPORT_FIELDS,
+} = require('../lib/contactSheet.ts')
+
+const ana = {
+  name: 'Ana López', phone: '522221112233', email: 'ana@correo.mx', company: 'Pinturas Ana', segment: 'Pintor',
+  acquisition_channel: 'Visita', zone: 'Cholula', address: 'Calle 1', colonia: 'Centro', postal_code: '72000',
+  line_type: 'whatsapp', commercial_status: 'cotizacion', owner_name: 'Sofía', next_action: 'Llamar', next_action_at: '2026-12-15',
+  last_note: 'Pidió precio', created_at: '2026-12-01T05:00:00Z',
+}
+
+test('copia completa: con zona y tipo de línea, sin perder ninguna columna de antes', () => {
+  assert.deepEqual(contactSheetHeaders('backup'), [
+    'Nombre', 'Teléfono', 'Tipo de línea', 'Correo', 'Empresa', 'Segmento', 'Canal', 'Zona', 'Dirección', 'Colonia', 'C.P.',
+    'Estado comercial', 'Responsable', 'Próxima acción', 'Fecha próxima', 'Última nota', 'Fecha registro',
+  ])
+  const [row] = contactSheetRows([ana], { profile: 'backup', timezone: 'America/Mexico_City' })
+  assert.equal(row['Teléfono'], '2221112233')
+  assert.equal(row['Tipo de línea'], 'Con WhatsApp')
+  assert.equal(row['Zona'], 'Cholula')
+  assert.equal(row['Fecha registro'], '2026-11-30')   // su día en la tienda, no el de UTC
+  assert.equal(row['Responsable'], 'Sofía')
+  // Sin fecha, la próxima acción no se muestra
+  const [none] = contactSheetRows([{ ...ana, next_action_at: null, phone: null, line_type: null }], { profile: 'backup' })
+  assert.equal(none['Próxima acción'], '')
+  assert.equal(none['Tipo de línea'], 'Sin teléfono')
+})
+
+test('lista de Contactos: las mismas columnas que antes, y el aviso las nombra', () => {
+  assert.deepEqual(contactSheetHeaders('list'), [
+    'Nombre', 'Teléfono', 'Tipo de línea', 'Para SMS (52+)', 'Correo', 'Empresa', 'Segmento', 'Canal', 'Zona', 'Dirección', 'C.P.', 'Fecha registro',
+  ])
+  const [row] = contactSheetRows([ana], { profile: 'list' })
+  assert.equal(row['Para SMS (52+)'], '522221112233')
+  assert.equal(contactSheetSummary('list'),
+    'nombre, teléfono, tipo de línea, teléfono para SMS, correo, empresa, segmento, canal, zona, dirección, C.P. y fecha de registro')
+})
+
+test('columnas: primero las que se llaman igual y ninguna dos veces', () => {
+  // «Tipo de línea» empieza como «tipo», pero el segmento es «Segmento»
+  assert.deepEqual(guessContactMapping(['Tipo de línea', 'Nombre', 'Segmento', 'Teléfono']),
+    { name: 'Nombre', phone: 'Teléfono', segment: 'Segmento' })
+  // Sin columna de segmento, «Tipo de línea» no se sugiere como segmento
+  assert.equal(guessContactMapping(['Nombre', 'Tipo de línea']).segment, undefined)
+  // Lo de siempre: empieza igual, sin acentos ni mayúsculas
+  assert.deepEqual(guessContactMapping(['NOMBRE COMPLETO', 'Tel. celular', 'Giro del negocio', 'CP']),
+    { name: 'NOMBRE COMPLETO', phone: 'Tel. celular', segment: 'Giro del negocio', postal_code: 'CP' })
+})
+
+test('importar: nombre y teléfono de 10 dígitos; correo malo y textos largos se arreglan', () => {
+  const mapping = { name: 'N', phone: 'T', email: 'C', postal_code: 'P', company: 'E' }
+  const plan = buildContactImport([
+    { N: ' Ana ', T: '+52 1 222 111 2233', C: 'ana@correo', P: 'CP 72000-1', E: 'x'.repeat(250) },
+    { N: '', T: '2221112233' },
+    { N: 'Beto', T: '123' },
+    { N: 'Carla', T: '' },
+  ], mapping)
+  assert.deepEqual([plan.invalid, plan.noName, plan.badEmail], [2, 1, 1])
+  assert.deepEqual(plan.valid, [{ name: 'Ana', phone: '2221112233', email: '', postal_code: '72000', company: 'x'.repeat(200) }])
+})
+
+test('descargar y volver a subir: las columnas se reconocen solas', () => {
+  for (const profile of ['list', 'backup']) {
+    const rows = contactSheetRows([ana], { profile })
+    const mapping = guessContactMapping(Object.keys(rows[0]))
+    assert.deepEqual(mapping, {
+      name: 'Nombre', phone: 'Teléfono', email: 'Correo', company: 'Empresa', address: 'Dirección',
+      postal_code: 'C.P.', segment: 'Segmento', acquisition_channel: 'Canal',
+    }, profile)
+    const plan = buildContactImport(rows, mapping)
+    assert.deepEqual(plan.valid, [{
+      name: 'Ana López', phone: '2221112233', email: 'ana@correo.mx', company: 'Pinturas Ana', address: 'Calle 1',
+      postal_code: '72000', segment: 'Pintor', acquisition_channel: 'Visita',
+    }])
+    assert.equal(Object.keys(mapping).length, CONTACT_IMPORT_FIELDS.length)
+  }
+})

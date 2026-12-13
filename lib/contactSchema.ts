@@ -26,7 +26,7 @@ export const CONTACT_SCHEMA: Schema = {
   priority:            { type: 'enum', values: PRIORITIES, label: 'Prioridad' },
   potential_monthly:   { type: 'number', min: 0, max: 1_000_000_000, nullable: true, label: 'Potencial mensual' },
   origin:              { type: 'text', max: 60, nullable: true, label: 'Origen' },
-  segment:             { type: 'text', max: 100, nullable: true, label: 'Tipo' },
+  segment:             { type: 'text', max: 100, nullable: true, label: 'Segmento' },
   acquisition_channel: { type: 'text', max: 100, label: 'Canal' },
 }
 

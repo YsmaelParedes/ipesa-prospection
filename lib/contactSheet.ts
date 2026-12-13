@@ -33,13 +33,13 @@ const BOTH = ['backup', 'list'] as const
 const COLUMNS: readonly Column[] = [
   { header: 'Nombre',           in: BOTH,       say: 'nombre',            value: c => c.name || '' },
   { header: 'Teléfono',         in: BOTH,       say: 'teléfono',          value: c => normalizePhone(c.phone) },
-  { header: 'Tipo de línea',    in: ['list'],   say: 'tipo de línea',     value: c => PHONE_FILTER_LABELS[phoneKind(c as { phone: string | null; line_type?: string | null })] },
+  { header: 'Tipo de línea',    in: BOTH,       say: 'tipo de línea',     value: c => PHONE_FILTER_LABELS[phoneKind(c as { phone: string | null; line_type?: string | null })] },
   { header: 'Para SMS (52+)',   in: ['list'],   say: 'teléfono para SMS', value: c => (c.phone ? `52${normalizePhone(c.phone)}` : '') },
   { header: 'Correo',           in: BOTH,       say: 'correo',            value: c => c.email || '' },
   { header: 'Empresa',          in: BOTH,       say: 'empresa',           value: c => c.company || '' },
   { header: 'Segmento',         in: BOTH,       say: 'segmento',          value: c => c.segment || '' },
   { header: 'Canal',            in: BOTH,       say: 'canal',             value: c => c.acquisition_channel || '' },
-  { header: 'Zona',             in: ['list'],   say: 'zona',              value: c => c.zone || '' },
+  { header: 'Zona',             in: BOTH,       say: 'zona',              value: c => c.zone || '' },
   { header: 'Dirección',        in: BOTH,       say: 'dirección',         value: c => c.address || '' },
   { header: 'Colonia',          in: ['backup'],                           value: c => c.colonia || '' },
   { header: 'C.P.',             in: BOTH,       say: 'C.P.',              value: c => c.postal_code || '' },
@@ -98,12 +98,25 @@ const norm = (s: unknown) => String(s ?? '').toLowerCase().normalize('NFD').repl
 
 export type ContactMapping = Partial<Record<ContactImportField, string>>
 
-/** Qué columna del archivo va a cada dato (sugerencia; la persona la puede cambiar). */
+/** Columnas que se parecen a un dato pero no lo son (no se sugieren). */
+const NOT_A_FIELD = ['tipo de linea', 'para sms']
+
+/**
+ * Qué columna del archivo va a cada dato (sugerencia; la persona la puede
+ * cambiar): primero las que se llaman igual, luego las que empiezan igual.
+ * Una columna no se usa dos veces, así nuestra propia descarga se vuelve a
+ * subir sin confundir «Tipo de línea» con el segmento.
+ */
 export function guessContactMapping(headers: string[]): ContactMapping {
   const out: ContactMapping = {}
-  for (const { field, guesses } of CONTACT_IMPORT_FIELDS) {
-    const hit = headers.find(h => guesses.some(k => norm(h) === k || norm(h).startsWith(k)))
-    if (hit) out[field] = hit
+  const used = new Set<string>()
+  const candidates = headers.filter(h => norm(h) && !NOT_A_FIELD.some(x => norm(h).startsWith(x)))
+  for (const exact of [true, false]) {
+    for (const { field, guesses } of CONTACT_IMPORT_FIELDS) {
+      if (out[field]) continue
+      const hit = guesses.map(g => candidates.find(h => !used.has(h) && (exact ? norm(h) === g : norm(h).startsWith(g)))).find(Boolean)
+      if (hit) { out[field] = hit; used.add(hit) }
+    }
   }
   return out
 }
