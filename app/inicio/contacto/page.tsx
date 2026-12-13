@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen, CircleHelp, Tag } from 'lucide-react'
 import { breadcrumbJsonLd, pageMeta } from '@/lib/site'
 import { JsonLd } from '@/components/JsonLd'
 import { APP_NAME } from '@/lib/brand'
+import { TRIAL_DAYS } from '@/lib/planCatalog'
 import { requestInviteLinks } from '@/lib/legal'
 import { PageHero } from '../_ui'
 import { ContactPanel } from './ContactPanel'
@@ -19,7 +20,7 @@ export const metadata: Metadata = pageMeta({
 const ELSEWHERE = [
   { href: '/inicio/ayuda', icon: BookOpen, title: 'Centro de ayuda', text: 'Guías paso a paso de cada sección de Matices.' },
   { href: '/inicio/ayuda/preguntas-frecuentes', icon: CircleHelp, title: 'Preguntas frecuentes', text: 'Planes, pagos, cotizaciones, WhatsApp y tu información.' },
-  { href: '/inicio/precios', icon: Tag, title: 'Precios', text: 'Litro gratis y Cubeta para tu tienda, con 14 días de prueba.' },
+  { href: '/inicio/precios', icon: Tag, title: 'Precios', text: `Litro gratis y Cubeta para tu tienda, con ${TRIAL_DAYS} días de prueba.` },
 ]
 
 const GOOD_TO_KNOW = [

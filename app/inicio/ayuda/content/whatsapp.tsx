@@ -1,3 +1,4 @@
+import { TRIAL_DAYS } from '@/lib/planCatalog'
 import { Btn, DocLink, Note, PlanTag, Steps, Terms, Where, type DocContent } from '../_parts'
 
 export const WHATSAPP: Record<string, DocContent> = {
@@ -109,7 +110,7 @@ export const WHATSAPP: Record<string, DocContent> = {
     sections: [
       {
         id: 'quien-puede', title: 'Quién puede',
-        body: <p>Campañas viene en el plan Cubeta <PlanTag />, también en los 14 días de prueba, con tu WhatsApp conectado. La manejan los administradores, en <Where>WhatsApp › Campañas</Where>.</p>,
+        body: <p>Campañas viene en el plan Cubeta <PlanTag />, también en los {TRIAL_DAYS} días de prueba, con tu WhatsApp conectado. La manejan los administradores, en <Where>WhatsApp › Campañas</Where>.</p>,
       },
       {
         id: 'pasos', title: 'Una campaña en 3 pasos',

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { EMAILS } from '@/lib/legal'
-import { PLANS, TRIAL_DAYS } from '@/lib/stores'
+import { ANNUAL_FREE_MONTHS, PLANS, TRIAL_DAYS, usersLabel } from '@/lib/planCatalog'
 import { Btn, DocLink, Note, PlanTag, Terms, Where, type DocContent } from '../_parts'
 import { FAQ_GROUPS } from './faq'
 import a from '../ayuda.module.css'
@@ -68,7 +68,7 @@ export const CUENTA: Record<string, DocContent> = {
         body: (
           <>
             <Terms items={[
-              ['Litro, gratis:', `1 usuario, hasta ${fmt(PLANS.litro.maxContacts)} contactos y ${fmt(PLANS.litro.maxProducts)} productos. Sistema Comercial, Cotizaciones, Oportunidades, Agenda y avisos.`],
+              ['Litro, gratis:', `${usersLabel(PLANS.litro.maxUsers)}, hasta ${fmt(PLANS.litro.maxContacts)} contactos y ${fmt(PLANS.litro.maxProducts)} productos. Sistema Comercial, Cotizaciones, Oportunidades, Agenda y avisos.`],
               ['Cubeta:', `todo lo de Litro y además WhatsApp con Campañas y Plantillas, hasta ${PLANS.cubeta.maxUsers} usuarios con permisos, metas por vendedor, Reportes, contactos y productos sin límite, y ayuda para importar tu base y capacitar a tu equipo.`],
             ]} />
             <p>Compara todo en <Link href="/inicio/precios">Precios</Link>.</p>
@@ -83,7 +83,7 @@ export const CUENTA: Record<string, DocContent> = {
         id: 'pagar', title: 'Activa o cambia tu plan',
         body: (
           <>
-            <p>En <Where>Configuración › Plan y pagos</Where> eliges pagar cada mes o cada año (con 2 meses gratis). El pago es con tarjeta de crédito o débito a través de Stripe; nosotros nunca vemos los datos de tu tarjeta.</p>
+            <p>En <Where>Configuración › Plan y pagos</Where> eliges pagar cada mes o cada año (con {ANNUAL_FREE_MONTHS} meses gratis). El pago es con tarjeta de crédito o débito a través de Stripe; nosotros nunca vemos los datos de tu tarjeta.</p>
             <p>Con tu plan activo, <Btn>Administrar suscripción</Btn> te deja ver tus facturas de Stripe, cambiar la tarjeta o cancelar.</p>
           </>
         ),

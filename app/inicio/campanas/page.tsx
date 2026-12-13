@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { breadcrumbJsonLd, pageMeta } from '@/lib/site'
 import { JsonLd } from '@/components/JsonLd'
 import { APP_NAME } from '@/lib/brand'
+import { TRIAL_DAYS } from '@/lib/planCatalog'
 import { Bullets, CtaBand, Ic, MoreLink, PageHero, SectionHead } from '../_ui'
 import { SingleDemo } from '../demos/DemoTabs'
 import { QuotaMock, ResultsMock, TemplatesMock } from './mocks'
@@ -21,7 +22,7 @@ const POINTS = [
   { icon: Ic.calendar, tone: s.tAmber, title: 'Lo que no cabe hoy, después', text: 'Si eliges a más personas de las que WhatsApp deja escribir en un día, salen las que caben y las demás te esperan para enviarlas con un toque.' },
   { icon: Ic.phone, tone: s.tTeal, title: 'Solo a quien tiene WhatsApp', text: 'Los teléfonos fijos y los números sin WhatsApp no entran, y quien pidió no recibir promociones se queda fuera.' },
   { icon: Ic.chat, tone: s.tWa, title: 'Las respuestas, en tu bandeja', text: 'Lo que te contestan llega a Conversaciones, con su cliente al lado, para que tu equipo responda ahí mismo.' },
-  { icon: Ic.layers, tone: s.tMagenta, title: 'Incluido en Cubeta', text: 'Con el WhatsApp de tu tienda conectado. También en los 14 días de prueba.' },
+  { icon: Ic.layers, tone: s.tMagenta, title: 'Incluido en Cubeta', text: `Con el WhatsApp de tu tienda conectado. También en los ${TRIAL_DAYS} días de prueba.` },
 ]
 
 export default function CampanasPage() {

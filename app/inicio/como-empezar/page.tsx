@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { breadcrumbJsonLd, pageMeta } from '@/lib/site'
 import { JsonLd } from '@/components/JsonLd'
 import { APP_NAME } from '@/lib/brand'
+import { TRIAL_DAYS } from '@/lib/planCatalog'
 import { CtaBand, Ic, PageHero, SectionHead } from '../_ui'
 import { PricingCards } from '../Pricing'
 import { getPublicPriceTable } from '@/lib/publicPrices'
@@ -14,7 +15,7 @@ export const metadata: Metadata = pageMeta({
 })
 
 const STEPS = [
-  { title: 'Crea tu cuenta gratis', text: 'Con tu correo, en un minuto y sin tarjeta. Empiezas con 14 días de Cubeta gratis.' },
+  { title: 'Crea tu cuenta gratis', text: `Con tu correo, en un minuto y sin tarjeta. Empiezas con ${TRIAL_DAYS} días de Cubeta gratis.` },
   { title: 'Configura tu tienda', text: 'Nombre, logo y catálogos con ayuda del asistente. Puedes importar tu lista de clientes de Excel.' },
   { title: 'Elige tu plan e invita a tu equipo', text: 'Cuando lo necesites, cambia a Cubeta y manda a cada vendedor su enlace por WhatsApp o correo.' },
 ]
@@ -65,7 +66,7 @@ export default async function ComoEmpezarPage() {
 
       <section className={`${s.section} ${s.sectionAlt}`}>
         <div className={s.wrap}>
-          <SectionHead title="Empieza gratis y cambia cuando quieras" sub="Prueba Cubeta 14 días sin tarjeta. Después, pago mensual o anual con tarjeta a través de Stripe, con factura. Sin plazos forzosos." />
+          <SectionHead title="Empieza gratis y cambia cuando quieras" sub={`Prueba Cubeta ${TRIAL_DAYS} días sin tarjeta. Después, pago mensual o anual con tarjeta a través de Stripe, con factura. Sin plazos forzosos.`} />
           <div style={{ marginTop: 44 }}><PricingCards initial={priceTable} /></div>
         </div>
       </section>

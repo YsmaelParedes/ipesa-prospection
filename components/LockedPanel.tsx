@@ -4,7 +4,7 @@ import { BarChart3, Download, Lock, Target, Users } from 'lucide-react'
 import { useLockSeen, useUpgradeDialog } from '@/components/UpgradeDialog'
 import { useCachedQuery } from '@/lib/useCachedQuery'
 import { fmtMoney, type PlanPrice } from '@/lib/billing'
-import { PAID_PLAN } from '@/lib/stores'
+import { ANNUAL_FREE_MONTHS, PAID_PLAN } from '@/lib/planCatalog'
 import s from './Upgrade.module.css'
 
 type Prices = { prices: Partial<Record<string, PlanPrice>>; annual?: Partial<Record<string, PlanPrice>> }
@@ -58,7 +58,7 @@ export function LockedPanel({ feature }: { feature: 'reportes' }) {
             <button type="button" className="btn btn-primary" onClick={() => upgrade.open(feature)}>Cambiar a Cubeta</button>
             {monthly && (
               <span className={s.ctaNote}>
-                {fmtMoney(monthly.amount, monthly.currency)} al mes{annual ? `, o ${fmtMoney(annual.amount, annual.currency)} al año con 2 meses gratis` : ''}
+                {fmtMoney(monthly.amount, monthly.currency)} al mes{annual ? `, o ${fmtMoney(annual.amount, annual.currency)} al año con ${ANNUAL_FREE_MONTHS} meses gratis` : ''}
               </span>
             )}
           </div>

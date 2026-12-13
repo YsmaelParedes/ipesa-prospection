@@ -6,6 +6,8 @@
  *
  * slug '' es la portada (Bienvenida).
  */
+import { TRIAL_DAYS } from './planCatalog'
+
 export type HelpDoc = { slug: string; title: string; desc: string }
 export type HelpGroup = { title: string; docs: HelpDoc[] }
 
@@ -63,7 +65,7 @@ export const HELP_GROUPS: HelpGroup[] = [
   {
     title: 'Tu cuenta',
     docs: [
-      { slug: 'planes-y-pagos', title: 'Planes y pagos', desc: 'Litro, Cubeta, la prueba de 14 días y tu factura.' },
+      { slug: 'planes-y-pagos', title: 'Planes y pagos', desc: `Litro, Cubeta, la prueba de ${TRIAL_DAYS} días y tu factura.` },
       { slug: 'configuracion', title: 'Configuración', desc: 'Qué hay en cada sección de Configuración.' },
       { slug: 'tu-informacion', title: 'Tu información', desc: 'Quién ve qué, cómo se protege y cómo descargarla.' },
       { slug: 'preguntas-frecuentes', title: 'Preguntas frecuentes', desc: 'Lo que más nos preguntan, en corto.' },

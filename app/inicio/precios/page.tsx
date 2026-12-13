@@ -3,7 +3,7 @@ import { breadcrumbJsonLd, faqJsonLd, pageMeta, softwareAppJsonLd } from '@/lib/
 import { getPublicPriceTable } from '@/lib/publicPrices'
 import { JsonLd } from '@/components/JsonLd'
 import { APP_NAME } from '@/lib/brand'
-import { PLANS, TRIAL_DAYS } from '@/lib/stores'
+import { ANNUAL_FREE_MONTHS, PLANS, TRIAL_DAYS } from '@/lib/planCatalog'
 import { EMAILS } from '@/lib/legal'
 import { CtaBand, PageHero, SectionHead } from '../_ui'
 import { PricingCards, PricingCompare } from '../Pricing'
@@ -12,13 +12,13 @@ import s from '../inicio.module.css'
 export const metadata: Metadata = pageMeta({
   title: `Precios del CRM para tiendas de pintura · ${APP_NAME}`,
   // Hasta 160 caracteres: Google corta las descripciones más largas
-  description: 'Prueba Cubeta 14 días gratis, sin tarjeta. Litro gratis para trabajar solo y Cubeta para tu tienda con su equipo y su WhatsApp. Pago mensual o anual, con factura.',
+  description: `Prueba Cubeta ${TRIAL_DAYS} días gratis, sin tarjeta. Litro gratis para trabajar solo y Cubeta para tu tienda con su equipo y su WhatsApp. Pago mensual o anual, con factura.`,
   path: '/inicio/precios',
 })
 
 const NOTES = [
   { q: '¿Necesito tarjeta para empezar?', a: `No. Tu tienda empieza con ${TRIAL_DAYS} días de Cubeta gratis, sin tarjeta. Al terminar eliges tu plan o sigues en Litro, gratis para siempre: ${PLANS.litro.maxContacts?.toLocaleString('es-MX')} clientes, tu lista de Hoy, cotizaciones y recordatorios.` },
-  { q: '¿Cómo se paga?', a: 'Con tarjeta de crédito o débito, cada mes o cada año (el anual trae 2 meses gratis), a través de Stripe. Nosotros nunca vemos ni guardamos los datos de tu tarjeta.' },
+  { q: '¿Cómo se paga?', a: `Con tarjeta de crédito o débito, cada mes o cada año (el anual trae ${ANNUAL_FREE_MONTHS} meses gratis), a través de Stripe. Nosotros nunca vemos ni guardamos los datos de tu tarjeta.` },
   { q: '¿Me dan factura?', a: 'Sí. Escríbenos a facturacion@matices.app con tus datos fiscales y te enviamos tu factura de cada pago.' },
   { q: '¿Puedo cambiar o cancelar?', a: 'Cuando quieras, desde tu CRM. Si cancelas, conservas tu plan hasta el final del mes pagado y después pasas a Litro.' },
   { q: '¿Qué pasa si bajo de plan?', a: 'No se borra nada. Lo que pase del límite se conserva y lo sigues viendo; solo no puedes registrar más hasta volver a subir.' },
@@ -35,7 +35,7 @@ export default async function PreciosPage() {
       <JsonLd data={[breadcrumbJsonLd('Precios', '/inicio/precios'), softwareAppJsonLd(prices), faqJsonLd(NOTES)]} />
       <PageHero
         title={<>Empieza gratis, <span className={s.spectrumText}>crece cuando quieras</span></>}
-        lead="Dos planes: Litro, gratis para trabajar tú solo, y Cubeta, para tu tienda con su equipo y su WhatsApp. Prueba Cubeta 14 días gratis; después, pago mensual o anual con tarjeta, sin plazos forzosos."
+        lead={`Dos planes: Litro, gratis para trabajar tú solo, y Cubeta, para tu tienda con su equipo y su WhatsApp. Prueba Cubeta ${TRIAL_DAYS} días gratis; después, pago mensual o anual con tarjeta, sin plazos forzosos.`}
       />
 
       <section className={s.section}>

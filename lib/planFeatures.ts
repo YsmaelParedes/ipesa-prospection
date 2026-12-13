@@ -2,7 +2,7 @@
  * Cómo se describe cada plan (sitio y Configuración → Plan). Los números
  * salen de PLANS para que el texto nunca contradiga los límites reales.
  */
-import { PLANS, PUBLIC_PLANS, TRIAL_DAYS, type PlanId } from './stores'
+import { PLANS, PUBLIC_PLANS, TRIAL_DAYS, usersLabel, type PlanId } from './planCatalog'
 
 const fmt = (n: number) => n.toLocaleString('es-MX')
 
@@ -49,7 +49,7 @@ export const PLAN_COPY: Record<PublicPlanId, PlanCopy> = {
       { name: 'Contactos', text: `Tu base por zonas, hasta ${fmt(PLANS.litro.maxContacts ?? 0)} clientes` },
       { name: 'Agenda y avisos', text: 'El resumen de tu día en el celular' },
     ],
-    extras: ['1 usuario', 'Importación desde Excel'],
+    extras: [usersLabel(PLANS.litro.maxUsers), 'Importación desde Excel'],
     upsell: { name: 'WhatsApp', text: 'WhatsApp y Campañas: con Cubeta' },
   },
   cubeta: {
@@ -81,7 +81,7 @@ export const PLAN_COPY: Record<PublicPlanId, PlanCopy> = {
 
 /** Filas de la tabla comparativa del sitio. WhatsApp va arriba: es lo que más distingue a Cubeta. */
 export const PLAN_COMPARE: { label: string; values: Record<PublicPlanId, string | boolean> }[] = [
-  { label: 'Usuarios', values: { litro: '1', cubeta: String(PLANS.cubeta.maxUsers) } },
+  { label: 'Usuarios', values: { litro: String(PLANS.litro.maxUsers), cubeta: String(PLANS.cubeta.maxUsers) } },
   { label: 'Contactos', values: { litro: fmt(PLANS.litro.maxContacts ?? 0), cubeta: 'Sin límite' } },
   { label: 'WhatsApp: los chats de tu tienda en el CRM', values: { litro: false, cubeta: true } },
   { label: 'Campañas de WhatsApp a tus grupos de clientes, con quién leyó y quién respondió', values: { litro: false, cubeta: true } },

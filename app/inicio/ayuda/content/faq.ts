@@ -1,4 +1,4 @@
-import { PLANS } from '@/lib/stores'
+import { ANNUAL_FREE_MONTHS, PLANS, TRIAL_DAYS } from '@/lib/planCatalog'
 
 /** Preguntas frecuentes (antes en /inicio/preguntas). También van como FAQPage en el HTML. */
 export type FaqGroup = { id: string; title: string; items: { q: string; a: string }[] }
@@ -7,7 +7,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
   {
     id: 'empezar', title: 'Empezar',
     items: [
-      { q: '¿Cómo empiezo?', a: 'Crea tu cuenta gratis con tu correo, confirma el enlace que te llega y el asistente te ayuda a configurar tu tienda. Empiezas con 14 días de Cubeta gratis y después eliges tu plan o sigues en Litro, gratis.' },
+      { q: '¿Cómo empiezo?', a: `Crea tu cuenta gratis con tu correo, confirma el enlace que te llega y el asistente te ayuda a configurar tu tienda. Empiezas con ${TRIAL_DAYS} días de Cubeta gratis y después eliges tu plan o sigues en Litro, gratis.` },
       { q: '¿Necesito saber de computación?', a: 'No. Se usa desde el navegador, como cualquier página, y te ayudamos a configurar tu tienda y los accesos de tu equipo.' },
       { q: '¿Puedo pasar mis clientes de Excel?', a: 'Sí. Importas tu lista de Excel en un paso y la app te ayuda a relacionar cada columna.' },
       { q: '¿Funciona en el celular?', a: 'Sí. Funciona en cualquier navegador y puedes agregarla a la pantalla de inicio de tu celular para usarla como app y recibir avisos.' },
@@ -16,7 +16,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
   {
     id: 'plan', title: 'Plan y pagos',
     items: [
-      { q: '¿Cuánto cuesta?', a: `El plan Litro es gratis (${PLANS.litro.maxContacts?.toLocaleString('es-MX')} clientes). Cubeta, el plan para tu tienda con su equipo y su WhatsApp, se paga cada mes o cada año, con 2 meses gratis; consulta el precio en la página de Precios.` },
+      { q: '¿Cuánto cuesta?', a: `El plan Litro es gratis (${PLANS.litro.maxContacts?.toLocaleString('es-MX')} clientes). Cubeta, el plan para tu tienda con su equipo y su WhatsApp, se paga cada mes o cada año, con ${ANNUAL_FREE_MONTHS} meses gratis; consulta el precio en la página de Precios.` },
       { q: '¿Cómo se paga?', a: 'Con tarjeta de crédito o débito, cada mes o cada año, a través de Stripe. Si necesitas factura, escríbenos a facturacion@matices.app. Nosotros nunca vemos los datos de tu tarjeta. Si un cobro no pasa, Stripe lo reintenta; si al final no se cobra, tu tienda vuelve al plan Litro sin borrar nada.' },
       { q: '¿Puedo cancelar?', a: 'Cuando quieras, desde Configuración → Plan. Conservas tu plan hasta el final del mes pagado y después pasas a Litro.' },
       { q: '¿Cuántas personas pueden usarlo?', a: `Litro es para una sola persona, el administrador. Cubeta incluye hasta ${PLANS.cubeta.maxUsers} usuarios, con administradores. Cada quien con su propio acceso.` },

@@ -11,7 +11,7 @@ import { APP_NAME } from './brand'
 import { emailConfigured, escapeHtml, sendEmail } from './email'
 import { EMAILS } from './legal'
 import { fmtMoney, type PriceTable } from './billing'
-import { PAID_PLAN, PAID_SUBSCRIPTION_STATUSES, PLANS, effectivePlan, mainAdminOf } from './stores'
+import { ANNUAL_FREE_MONTHS, PAID_PLAN, PAID_SUBSCRIPTION_STATUSES, PLANS, effectivePlan, mainAdminOf } from './stores'
 import { getPriceTable, stripeConfigured } from './stripe'
 import { getServerSupabase, getStoreMembers } from './supabase-server'
 
@@ -79,8 +79,8 @@ export function trialNoticeEmail(kind: TrialNoticeKind, f: NoticeFacts) {
   const monthly = f.prices?.monthly[PAID_PLAN]
   const annual = f.prices?.annual[PAID_PLAN]
   const price = monthly
-    ? `${cta}: ${fmtMoney(monthly.amount, monthly.currency)} al mes${annual ? `, o ${fmtMoney(annual.amount, annual.currency)} al año con 2 meses gratis` : ''}.`
-    : `${cta}: ${PLANS.cubeta.label} se paga cada mes o cada año, con 2 meses gratis.`
+    ? `${cta}: ${fmtMoney(monthly.amount, monthly.currency)} al mes${annual ? `, o ${fmtMoney(annual.amount, annual.currency)} al año con ${ANNUAL_FREE_MONTHS} meses gratis` : ''}.`
+    : `${cta}: ${PLANS.cubeta.label} se paga cada mes o cada año, con ${ANNUAL_FREE_MONTHS} meses gratis.`
   const greeting = firstName ? `Hola, ${firstName}:` : 'Hola:'
 
   const text = [greeting, '', ...lines, ...effects.map(e => `- ${e}`), '', price, '', `Activar Cubeta: ${f.link}`, '', 'Si tienes dudas, responde este correo y te ayudamos.'].join('\n')

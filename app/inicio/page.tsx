@@ -3,7 +3,7 @@ import { organizationJsonLd, pageMeta } from '@/lib/site'
 import { JsonLd } from '@/components/JsonLd'
 import Link from 'next/link'
 import { APP_NAME, APP_TAGLINE } from '@/lib/brand'
-import { PLANS } from '@/lib/stores'
+import { PLANS, TRIAL_DAYS } from '@/lib/planCatalog'
 import { EVENTS, trackAttrs } from '@/lib/analytics'
 import { getPublicPriceTable } from '@/lib/publicPrices'
 import { CtaBand, Ic, MoreLink, SectionHead } from './_ui'
@@ -31,7 +31,7 @@ const FEATURES = [
 ]
 
 const STEPS = [
-  { title: 'Crea tu cuenta gratis', text: 'En un minuto y sin tarjeta. Empiezas con 14 días de Cubeta gratis.' },
+  { title: 'Crea tu cuenta gratis', text: `En un minuto y sin tarjeta. Empiezas con ${TRIAL_DAYS} días de Cubeta gratis.` },
   { title: 'Configura tu sucursal', text: 'Nombre, logo y catálogos. El asistente te guía paso a paso.' },
   { title: 'Invita a tu equipo', text: 'Manda a cada vendedor su enlace por WhatsApp o correo y a vender.' },
 ]
@@ -135,7 +135,7 @@ export default async function LandingPage() {
       {/* ── Precios ── */}
       <section className={s.section}>
         <div className={s.wrap}>
-          <SectionHead title="Empieza gratis, crece cuando quieras" sub="Prueba Cubeta 14 días sin tarjeta. Después, pago mensual o anual con factura; cambia o cancela desde tu CRM." />
+          <SectionHead title="Empieza gratis, crece cuando quieras" sub={`Prueba Cubeta ${TRIAL_DAYS} días sin tarjeta. Después, pago mensual o anual con factura; cambia o cancela desde tu CRM.`} />
           <div style={{ marginTop: 44 }}><PricingCards initial={priceTable} /></div>
           <div className={s.centerLink}><MoreLink href="/inicio/precios">Compara los planes</MoreLink></div>
         </div>

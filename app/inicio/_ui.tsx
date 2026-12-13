@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { EVENTS, trackAttrs } from '@/lib/analytics'
+import { TRIAL_DAYS } from '@/lib/planCatalog'
 import s from './inicio.module.css'
 import {
   Users, Activity, Megaphone, FlaskConical, Bell, Check, ArrowRight, Plus, Store, ShieldCheck, Layers, KeyRound, UserPlus,
@@ -31,7 +32,7 @@ export function PageHero({ title, lead, children }: { title: React.ReactNode; le
 }
 
 /** Cierre con llamado a la acción, igual en todas las páginas. */
-export function CtaBand({ title = 'Tu sucursal, organizada desde hoy', text = 'Crea tu cuenta gratis: 14 días de Cubeta sin tarjeta y después eliges el plan que tu tienda necesite.' }: { title?: string; text?: string }) {
+export function CtaBand({ title = 'Tu sucursal, organizada desde hoy', text = `Crea tu cuenta gratis: ${TRIAL_DAYS} días de Cubeta sin tarjeta y después eliges el plan que tu tienda necesite.` }: { title?: string; text?: string }) {
   return (
     <section className={s.ctaSection}>
       <div className={s.wrap}>
