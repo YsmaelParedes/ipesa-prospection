@@ -3,9 +3,8 @@
 Convierte un PDF de fórmulas "48 Shots" (texto nativo, no escaneado) en un
 catálogo JSON listo para /formulas, con la muestra de color de cada fila.
 
-A diferencia de parse-formula-catalog.mjs (que parte de un .md convertido),
-este script lee el PDF directamente, así que no hay corrupción de decimales
-por conversión. Pensado para PDFs con este formato de fila (la línea de producto puede venir
+Lee el PDF directamente (no un .md convertido), así que no hay corrupción
+de decimales por conversión. Pensado para PDFs con este formato de fila (la línea de producto puede venir
 partida en dos renglones, como "Vinipesa" / "Matte"; el código puede ir pegado
 al nombre con una diagonal, como "AB238-1/Remember Romance"):
 

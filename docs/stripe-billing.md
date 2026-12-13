@@ -38,3 +38,16 @@ No se infiere el plan desde `subscription.metadata.plan`: puede quedar desactual
 - Las tablas nuevas tienen RLS y permisos exclusivos de servidor. Las funciones usan `SECURITY INVOKER` y no pueden ejecutarse como `anon` ni `authenticated`.
 
 Las pruebas SQL ejecutan la migración real contra una estructura mínima de las tablas existentes. Verifican permisos, recuperación de bloqueos y escrituras rechazadas por tokens antiguos; no simulan la topología del despliegue ni reemplazan una prueba completa en Stripe test mode.
+
+## Configuración en el panel de Stripe
+
+Lo que el código da por hecho en Stripe (antes estaba en `STRIPE_INTEGRATION_TODO.md`):
+
+- **Precios:** solo Cubeta, mensual y anual, con lookup keys `cubeta_mensual` y `cubeta_anual`. Litro es gratis y no existe en Stripe; los precios de Galón están archivados. Para cambiar un precio se crea uno nuevo y se le transfiere el lookup key (sin publicar código), comprobando antes que el anterior ya esté en `stripe_price_plans`.
+- **Stripe Tax:** encendido (`automatic_tax`), con la dirección de origen y el registro en México; sin él Checkout no crea la sesión.
+- **Customer Portal:** cambiar entre mensual y anual, cancelar al final del periodo, actualizar la tarjeta y ver facturas.
+- **Smart Retries:** al agotar los reintentos, cancelar la suscripción (la tienda baja a Litro).
+- **Webhook:** `https://www.matices.app/api/webhooks/stripe` con `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `invoice.payment_action_required`, `charge.dispute.created` y `radar.early_fraud_warning.created`.
+- **Facturas fiscales (CFDI):** se emiten fuera del sistema; Stripe solo manda recibos.
+
+Para probar en local: `stripe listen --forward-to localhost:3000/api/webhooks/stripe` y solo con una tienda de prueba, porque el entorno local usa la base real.
