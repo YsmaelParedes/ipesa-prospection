@@ -54,7 +54,7 @@ function Reportes() {
   if (!session.store || screenAccess('reportes', viewerOf(session)).verdict !== 'open') return <LockedPanel feature="reportes" />
   const readonly = session.store.access === 'readonly'
 
-  if (!tab) return <ReportsHub filters={filters} onFilters={f => go(null, f)} isAdmin={isAdmin} />
+  if (!tab) return <ReportsHub filters={filters} onFilters={f => go(null, f)} isAdmin={isAdmin} teamOpen={tabs.some(t => t.key === 'equipo')} />
 
   const onFilters = (f: ReportFilters) => go(tab, f)
   const back = filtersQuery(filters)

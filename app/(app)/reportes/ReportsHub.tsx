@@ -41,7 +41,7 @@ const HUB_PRESETS = PRESETS.filter(p => p !== 'custom')
  * solo lo suyo. Lo del Sistema Comercial abre Desempeño, Equipo hoy o Mi
  * avance; lo demás, su sección (Campañas, Contactos, Cotizaciones…).
  */
-export function ReportsHub({ filters, onFilters, isAdmin }: { filters: Filters; onFilters: (f: Filters) => void; isAdmin: boolean }) {
+export function ReportsHub({ filters, onFilters, isAdmin, teamOpen }: { filters: Filters; onFilters: (f: Filters) => void; isAdmin: boolean; teamOpen: boolean }) {
   // La portada solo usa el periodo; los demás filtros se ponen dentro de cada reporte
   const base: Filters = { ...filters, period: filters.period === 'custom' ? 'month' : filters.period, sellers: [], zone: '', segment: '', group: '', bucket: '' }
   const query = filtersQuery(base)
@@ -87,7 +87,7 @@ export function ReportsHub({ filters, onFilters, isAdmin }: { filters: Filters; 
               <Spark values={dailyFromCumulative(perf.series.sold)} label="Vendido por día" money />
             </Card>
             {isAdmin ? (
-              <Card title="Avance de cada vendedor" href={report('equipo')} link="Equipo hoy y metas">
+              <Card title="Avance de cada vendedor" href={teamOpen ? report('equipo') : report('desempeno')} link={teamOpen ? 'Equipo hoy y metas' : undefined}>
                 <Rows head={['Vendedor', 'De su meta']} empty="Aún no hay vendedores con actividad en este periodo."
                   rows={perf.people.slice(0, 4).map(p => ({ key: p.user_id, label: p.name, value: pct(p.compliance) }))} />
               </Card>
