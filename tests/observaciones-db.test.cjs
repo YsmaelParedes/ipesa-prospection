@@ -1,62 +1,22 @@
-const { test, before, after } = require('node:test')
+const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const { PGlite } = require('@electric-sql/pglite')
+const { useTestDb, uuid, day, IDS } = require('./test-db.cjs')
 
 // Observaciones de una tienda (entrega 1): cambiar la fecha del seguimiento sin
 // registrar actividad, corregir montos, borrar la última actividad dejando al
 // cliente como estaba y «Rechazada» que registra «No interesado».
-const STORE = '11111111-1111-4111-8111-111111111111'
-const ANA = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
-const LUIS = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
-const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
-const MIGRATIONS = path.join(__dirname, '../supabase/migrations')
-let db
+const { STORE, ANA, LUIS } = IDS
 
-const one = async (sql, params = []) => (await db.query(sql, params)).rows[0]
-const all = async (sql, params = []) => (await db.query(sql, params)).rows
-const day = v => (v instanceof Date ? v.toISOString().slice(0, 10) : v)
-
-/** log_commercial_activity tal como estaba antes de esta migración. */
-function logActivitySql() {
-  const src = fs.readFileSync(path.join(MIGRATIONS, '20261108015335_commercial_email_activity.sql'), 'utf8')
-  const start = src.indexOf('create or replace function public.log_commercial_activity(')
-  const end = src.indexOf('end $$;', start) + 'end $$;'.length
-  assert.ok(start >= 0 && end > start, 'no se encontró log_commercial_activity')
-  return src.slice(start, end)
-}
-const migration = fs.readdirSync(MIGRATIONS).find(f => f.endsWith('_observaciones_comercial.sql'))
-
-before(async () => {
-  db = await PGlite.create()
-  await db.exec(`
-    create role anon; create role authenticated; create role service_role bypassrls;
-    create schema auth; create table auth.users (id uuid primary key);
-    insert into auth.users values ('${ANA}'), ('${LUIS}');
-    create table public.stores (id uuid primary key, name text);
-    insert into public.stores values ('${STORE}', 'Pinturas');
-    create table public.contacts (
-      id uuid primary key, store_id uuid not null, name text not null, company text, owner_id uuid,
-      commercial_status text not null default 'nuevo', next_action text, next_action_at date,
-      last_activity_at timestamptz, last_result text, last_note text, no_answer_streak int not null default 0,
-      updated_at timestamptz, unique (store_id, id));
-    create table public.commercial_activities (
-      id uuid primary key default gen_random_uuid(), store_id uuid not null, contact_id uuid,
-      user_id uuid, kind text not null, result text, note text, quote_amount numeric(12,2), sale_amount numeric(12,2),
-      next_action text, next_action_at date, is_followup boolean not null default false,
-      created_at timestamptz not null default clock_timestamp(),
-      foreign key (store_id, contact_id) references public.contacts(store_id, id) on delete set null (contact_id));
-    create table public.paint_products (id uuid primary key);
-    create table public.project_quotes (id uuid primary key);
-    create function public.create_project_quote(p uuid) returns void language sql as $$ select $$;
-  `)
-  await db.exec(logActivitySql())
-  await db.exec(fs.readFileSync(path.join(MIGRATIONS, '20261118053424_quotes.sql'), 'utf8'))
-  assert.ok(migration, 'falta la migración de observaciones')
-  await db.exec(fs.readFileSync(path.join(MIGRATIONS, migration), 'utf8'))
+const t = useTestDb({
+  seed: async base => {
+    await base.addStore(STORE, { name: 'Pinturas' })
+    await base.addMember(STORE, ANA)
+    await base.addMember(STORE, LUIS)
+  },
 })
-after(async () => { await db?.close() })
+const db = { query: (sql, params) => t.query(sql, params) }
+const one = (sql, params) => t.one(sql, params)
+const all = (sql, params) => t.all(sql, params)
 
 let n = 0
 async function newContact(fields = {}) {

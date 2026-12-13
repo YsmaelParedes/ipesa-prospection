@@ -1,73 +1,30 @@
-const { test, before, after } = require('node:test')
+require('./register-typescript.cjs')
+const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const { PGlite } = require('@electric-sql/pglite')
+const { useTestDb, uuid, IDS } = require('./test-db.cjs')
+const { PLANS: PLAN_DEFS } = require('../lib/stores.ts')
 
 // Fase 1: borrar un contacto conserva sus actividades (con su nombre) y quitar
 // o desactivar a alguien del equipo nunca deja clientes a nombre de quien ya no está.
-const STORE = '11111111-1111-4111-8111-111111111111'
-const OTHER_STORE = '22222222-2222-4222-8222-222222222222'
-const ADMIN = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-const ANA = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
-const LUIS = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
-const PLANS = JSON.stringify({ litro: { maxUsers: 1, allowAdmins: false }, cubeta: { maxUsers: 10, allowAdmins: true } })
-const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
-let db
+const { STORE, OTHER: OTHER_STORE, ADMIN, ANA, LUIS } = IDS
+const PLANS = JSON.stringify(PLAN_DEFS)
 
-const one = async (sql, params = []) => (await db.query(sql, params)).rows[0]
-const all = async (sql, params = []) => (await db.query(sql, params)).rows
-
-before(async () => {
-  db = await PGlite.create()
-  // Lo mínimo de las tablas reales para las funciones y triggers de la migración
-  await db.exec(`
-    create role anon; create role authenticated; create role service_role bypassrls;
-    create table public.stores (id uuid primary key, plan text not null default 'cubeta', paid_until timestamptz);
-    create function public.store_effective_plan(p_plan text, p_paid_until timestamptz) returns text
-      language sql immutable as $$ select p_plan $$;
-    create table public.store_members (
-      store_id uuid not null, user_id uuid not null, role text not null, status text not null default 'active',
-      primary key (store_id, user_id));
-    create table public.store_invitations (
-      id uuid primary key default gen_random_uuid(), store_id uuid not null, invited_by uuid,
-      accepted_at timestamptz, revoked_at timestamptz, expires_at timestamptz not null default now() + interval '7 days');
-    create table public.contacts (
-      id uuid primary key, store_id uuid not null, name text not null, company text, owner_id uuid,
-      updated_at timestamptz, unique (store_id, id));
-    create table public.commercial_activities (
-      id uuid primary key default gen_random_uuid(), store_id uuid not null, contact_id uuid not null,
-      user_id uuid, kind text not null, result text, sale_amount numeric, created_at timestamptz not null default now(),
-      constraint commercial_activities_contact_same_store_fkey
-        foreign key (store_id, contact_id) references public.contacts(store_id, id) on delete cascade);
-    -- Trigger que ya existe en producción: desactivar suelta los clientes
-    create function public.release_contacts_of_inactive_member() returns trigger language plpgsql as $$
-    begin
-      if new.status <> 'active' then
-        update public.contacts set owner_id = null where store_id = new.store_id and owner_id = new.user_id;
-      end if;
-      return new;
-    end $$;
-    create trigger store_members_release_contacts after update of status on public.store_members
-      for each row when (old.status is distinct from new.status) execute function public.release_contacts_of_inactive_member();
-  `)
-  await db.exec(fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261115033541_keep_activities_and_reassign_owners.sql'), 'utf8'))
-})
-after(async () => { await db?.close() })
+const t = useTestDb()
+const db = { query: (sql, params) => t.query(sql, params) }
+const one = (sql, params) => t.one(sql, params)
+const all = (sql, params) => t.all(sql, params)
 
 async function reset() {
-  await db.exec(`
-    delete from public.commercial_activities; delete from public.contacts; delete from public.store_invitations;
-    delete from public.store_members; delete from public.stores;
-  `)
-  await db.query(`insert into public.stores (id) values ($1), ($2)`, [STORE, OTHER_STORE])
+  await t.truncate('public.stores')
+  await t.addStore(STORE)
+  await t.addStore(OTHER_STORE)
   for (const [store, user, role] of [[STORE, ADMIN, 'admin'], [STORE, ANA, 'employee'], [STORE, LUIS, 'employee'], [OTHER_STORE, ANA, 'employee']]) {
-    await db.query(`insert into public.store_members (store_id, user_id, role) values ($1, $2, $3)`, [store, user, role])
+    await t.addMember(store, user, { role })
   }
   // Ana tiene 3 clientes en la tienda y 1 en otra; Luis tiene 1
   const contacts = [[1, STORE, ANA], [2, STORE, ANA], [3, STORE, ANA], [4, STORE, LUIS], [5, OTHER_STORE, ANA]]
   for (const [n, store, owner] of contacts) {
-    await db.query(`insert into public.contacts (id, store_id, name, company, owner_id) values ($1, $2, $3, $4, $5)`,
+    await t.query(`insert into public.contacts (id, store_id, name, company, owner_id) values ($1, $2, $3, $4, $5)`,
       [uuid(n), store, `Cliente ${n}`, n === 1 ? 'Pinturas Juárez' : null, owner])
   }
 }

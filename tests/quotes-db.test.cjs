@@ -1,61 +1,24 @@
-const { test, before, after } = require('node:test')
+const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const { PGlite } = require('@electric-sql/pglite')
+const { useTestDb, uuid, day, IDS } = require('./test-db.cjs')
 
 // Cotizaciones (1.58.0): folio por tienda, enviar registra «Cotización enviada»
-// una sola vez, aceptar puede registrar la venta, y nada se pierde al borrar un contacto.
-const STORE = '11111111-1111-4111-8111-111111111111'
-const OTHER = '22222222-2222-4222-8222-222222222222'
-const ANA = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
-const LUIS = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
-const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
-const MIGRATIONS = path.join(__dirname, '../supabase/migrations')
-let db
+// una sola vez, aceptar puede registrar la venta, y nada se pierde al borrar un
+// contacto. Con send_quote, decide_quote y log_commercial_activity como están
+// hoy (las redefinieron las observaciones y las cotizaciones subidas).
+const { STORE, OTHER, ANA, LUIS } = IDS
 
-const one = async (sql, params = []) => (await db.query(sql, params)).rows[0]
-/** PGlite devuelve las fechas como Date: AAAA-MM-DD para comparar. */
-const day = v => (v instanceof Date ? v.toISOString().slice(0, 10) : v)
-const all = async (sql, params = []) => (await db.query(sql, params)).rows
-
-/** log_commercial_activity tal como está en producción (de su migración). */
-function logActivitySql() {
-  const src = fs.readFileSync(path.join(MIGRATIONS, '20261108015335_commercial_email_activity.sql'), 'utf8')
-  const start = src.indexOf('create or replace function public.log_commercial_activity(')
-  const end = src.indexOf('end $$;', start) + 'end $$;'.length
-  assert.ok(start >= 0 && end > start, 'no se encontró log_commercial_activity')
-  return src.slice(start, end)
-}
-
-before(async () => {
-  db = await PGlite.create()
-  await db.exec(`
-    create role anon; create role authenticated; create role service_role bypassrls;
-    create schema auth; create table auth.users (id uuid primary key);
-    insert into auth.users values ('${ANA}'), ('${LUIS}');
-    create table public.stores (id uuid primary key, name text);
-    insert into public.stores values ('${STORE}', 'Pinturas'), ('${OTHER}', 'Otra');
-    create table public.contacts (
-      id uuid primary key, store_id uuid not null, name text not null, company text, owner_id uuid,
-      commercial_status text not null default 'nuevo', next_action text, next_action_at date,
-      last_activity_at timestamptz, last_result text, last_note text, no_answer_streak int not null default 0,
-      updated_at timestamptz, unique (store_id, id));
-    create table public.commercial_activities (
-      id uuid primary key default gen_random_uuid(), store_id uuid not null, contact_id uuid,
-      user_id uuid, kind text not null, result text, note text, quote_amount numeric(12,2), sale_amount numeric(12,2),
-      next_action text, next_action_at date, is_followup boolean not null default false,
-      created_at timestamptz not null default now(),
-      foreign key (store_id, contact_id) references public.contacts(store_id, id) on delete set null (contact_id));
-    -- Lo que dejó el cotizador anterior (se borra)
-    create table public.paint_products (id uuid primary key);
-    create table public.project_quotes (id uuid primary key);
-    create function public.create_project_quote(p uuid) returns void language sql as $$ select $$;
-  `)
-  await db.exec(logActivitySql())
-  await db.exec(fs.readFileSync(path.join(MIGRATIONS, '20261118053424_quotes.sql'), 'utf8'))
+const t = useTestDb({
+  seed: async base => {
+    await base.addStore(STORE, { name: 'Pinturas' })
+    await base.addStore(OTHER, { name: 'Otra' })
+    await base.addMember(STORE, ANA)
+    await base.addMember(STORE, LUIS)
+  },
 })
-after(async () => { await db?.close() })
+const db = { query: (sql, params) => t.query(sql, params) }
+const one = (sql, params) => t.one(sql, params)
+const all = (sql, params) => t.all(sql, params)
 
 let seq = 0
 async function newQuote({ store = STORE, contact = null, total = 1000, issued = '2026-11-10', valid = '2026-11-25', items = [] } = {}) {
@@ -160,9 +123,12 @@ test('aceptar con venta (una sola vez), reabrir y rechazar', async () => {
   const r = await newQuote({ contact: c })
   await send(r.id)
   const statusBefore = (await one(`select commercial_status from public.contacts where id = $1`, [c])).commercial_status
-  const rejected = await decide(r.id, 'rejected', true)
+  // Rechazar sin la casilla no toca Comercial (con ella registra «No interesado»:
+  // eso lo prueba observaciones-db; desde entonces p_sale también aplica al rechazo).
+  const rejected = await decide(r.id, 'rejected', false)
   assert.equal(rejected.status, 'rejected')
   assert.equal(rejected.sale_activity_id, null)
+  assert.equal(rejected.lost_activity_id, null)
   assert.equal((await one(`select commercial_status from public.contacts where id = $1`, [c])).commercial_status, statusBefore)
 })
 

@@ -1,57 +1,35 @@
-const { test, before, after } = require('node:test')
+const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const { PGlite } = require('@electric-sql/pglite')
+const { useTestDb } = require('./test-db.cjs')
 
 // Productos (1.66.0): listas de precios por tienda, importar sin borrar lo que
 // llega vacío, el límite de Litro, borrar una lista y buscar.
 const CUBETA = '11111111-1111-4111-8111-111111111111'
 const LITRO = '22222222-2222-4222-8222-222222222222'
 const OTHER = '33333333-3333-4333-8333-333333333333'
-const MIGRATIONS = path.join(__dirname, '../supabase/migrations')
-const PRODUCTS_SQL = fs.readdirSync(MIGRATIONS).find(f => f.endsWith('_productos.sql'))
-let db
 
-const one = async (sql, params = []) => (await db.query(sql, params)).rows[0]
-const all = async (sql, params = []) => (await db.query(sql, params)).rows
+const t = useTestDb({
+  seed: async base => {
+    await base.addStore(CUBETA, { name: 'Pinturas', plan: 'cubeta' })
+    await base.addStore(LITRO, { name: 'Chica', plan: 'litro' })
+  },
+})
+const db = { query: (sql, params) => t.query(sql, params) }
+const one = (sql, params) => t.one(sql, params)
+const all = (sql, params) => t.all(sql, params)
 const num = v => (v === null || v === undefined ? v : Number(v))
-
-/** store_effective_plan tal como está en producción (de la migración de dos planes). */
-function effectivePlanSql() {
-  const src = fs.readFileSync(path.join(MIGRATIONS, fs.readdirSync(MIGRATIONS).find(f => f.endsWith('_dos_planes.sql'))), 'utf8')
-  const start = src.indexOf('create or replace function public.store_effective_plan(')
-  const end = src.indexOf('$$;', src.indexOf('$$', start) + 2) + 3
-  assert.ok(start >= 0 && end > start, 'no se encontró store_effective_plan')
-  return src.slice(start, end)
-}
 
 const mainList = async store => (await one(`select id from public.price_lists where store_id = $1 and is_main`, [store])).id
 const importItems = async (store, items) => (await one(`select public.import_products($1, $2::jsonb) as r`, [store, JSON.stringify(items)])).r
 const listsFor = async (store, names) => (await one(`select public.ensure_price_lists($1, $2::text[]) as ids`, [store, names])).ids
 const product = async (store, where, params = []) => one(`select * from public.products where store_id = $1 and ${where}`, [store, ...params])
 
-before(async () => {
-  db = await PGlite.create()
-  await db.exec(`
-    create role anon; create role authenticated; create role service_role bypassrls;
-    create table public.stores (id uuid primary key, name text, plan text not null default 'litro', paid_until timestamptz);
-    insert into public.stores values ('${CUBETA}', 'Pinturas', 'cubeta', null), ('${LITRO}', 'Chica', 'litro', null);
-    create table public.contacts (id uuid primary key default gen_random_uuid(), store_id uuid not null);
-    create table public.leads (id uuid primary key default gen_random_uuid(), store_id uuid not null);
-    create table public.quotes (id uuid primary key default gen_random_uuid(), store_id uuid not null, folio int);
-  `)
-  await db.exec(effectivePlanSql())
-  await db.exec(fs.readFileSync(path.join(MIGRATIONS, PRODUCTS_SQL), 'utf8'))
-})
-after(async () => { await db?.close() })
-
 test('cada tienda tiene la lista Público como principal, también las nuevas', async () => {
   for (const store of [CUBETA, LITRO]) {
     const lists = await all(`select name, is_main from public.price_lists where store_id = $1`, [store])
     assert.deepEqual(lists, [{ name: 'Público', is_main: true }])
   }
-  await db.query(`insert into public.stores (id, name) values ($1, 'Nueva')`, [OTHER])
+  await t.addStore(OTHER, { name: 'Nueva', plan: 'litro' })
   assert.deepEqual(await all(`select name, is_main from public.price_lists where store_id = $1`, [OTHER]), [{ name: 'Público', is_main: true }])
 })
 
@@ -192,8 +170,10 @@ test('buscar: cada palabra en cualquier dato, sin acentos, con filtros, orden y 
 
 test('cotizaciones: la lista elegida debe ser de la tienda y al borrarla queda vacía', async () => {
   const [mayoreo] = await listsFor(CUBETA, ['Mayoreo'])
-  const q = await one(`insert into public.quotes (store_id, folio, price_list_id) values ($1, 1, $2) returning id`, [CUBETA, mayoreo])
-  await assert.rejects(db.query(`insert into public.quotes (store_id, folio, price_list_id) values ($1, 2, $2)`, [LITRO, mayoreo]), /foreign key/)
+  const quote = (store, folio) => `insert into public.quotes (store_id, folio, price_list_id, issued_on, valid_until, share_token)
+    values ($1, ${folio}, $2, '2026-11-22', '2026-12-06', 'tok-${folio}-xxxxxxxxxxxxxxxx') returning id`
+  const q = await one(quote(CUBETA, 1), [CUBETA, mayoreo])
+  await assert.rejects(db.query(quote(LITRO, 2), [LITRO, mayoreo]), /foreign key/)
   await one(`select public.delete_price_list($1, $2)`, [CUBETA, mayoreo])
   assert.equal((await one(`select price_list_id from public.quotes where id = $1`, [q.id])).price_list_id, null)
 })
