@@ -5,7 +5,7 @@
  * Sin dependencias del servidor (tests/campaign-groups.test.cjs).
  */
 import type { CampaignDetail, CampaignRecipient, CampaignSummary } from './campaignKinds'
-import { shortNames } from './campaignWizard'
+import { shortNames } from './campaignKinds'
 
 /** Día local AAAA-MM-DD de un envío. */
 export function localDay(iso: string): string {

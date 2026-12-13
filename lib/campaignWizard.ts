@@ -7,6 +7,7 @@
 import type { AudienceBlock, AudienceContact } from './campaignAudience'
 import { STATUS_CHOICES, statusInfo } from './commercial'
 import { templateVariableCount } from './campaignPlan'
+import { shortNames } from './campaignKinds'
 
 // Reglas que también usa el servidor: viven en lib/campaignPlan
 export { firstNameOf, isMarketing } from './campaignPlan'
@@ -93,13 +94,6 @@ export function describeFilters(filters: Filters): string {
 /** El nombre corto del envío: «Angelópolis y Cholula · Ferretería». */
 export function filtersLabel(filters: Filters): string {
   return FILTERS.filter(f => filters[f.key]?.length).map(f => shortNames(filters[f.key]!)).join(' · ')
-}
-
-/** «Pintores», «Pintores y Hogar», «Pintores, Hogar y Hoteles» o «Pintores, Hogar y 2 más». */
-export function shortNames(names: string[]): string {
-  if (names.length < 2) return names[0] ?? ''
-  if (names.length < 4) return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
-  return `${names[0]}, ${names[1]} y ${names.length - 2} más`
 }
 
 /** Todos los nombres: «Pintores, Hogar, Hoteles y Constructoras». */

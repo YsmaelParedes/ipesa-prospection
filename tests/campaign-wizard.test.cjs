@@ -3,10 +3,11 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const {
   filterOptions, filterValue, matchesFilters, hasFilters, blockedIn, describeFilters, filtersLabel,
-  shortNames, fullNames, templateTitle, firstNameOf, variablesOf, bodyParts, blanksOf,
+  fullNames, templateTitle, firstNameOf, variablesOf, bodyParts, blanksOf,
   looksLikeName, paramsFor, isMarketing, NO_SEGMENT,
 } = require('../lib/campaignWizard.ts')
 const { firstReplies, summarizeBatch } = require('../lib/campaignHistory.ts')
+const { shortNames } = require('../lib/campaignKinds.ts')
 const { parsePending } = require('../lib/campaignPending.ts')
 
 const person = (id, segment, block = null, more = {}) => ({

@@ -127,8 +127,20 @@ export function parseCampaignId(id: string): { template: string; startMs: number
 }
 
 /**
- * Nombre de un envío a partir de los segmentos de los contactos elegidos:
- * «Ferreterías», «Ferreterías y Pintores» o «Ferreterías, Pintores y 2 más».
+ * El nombre corto de un envío a partir de una lista de nombres: hasta `listUpTo`
+ * se nombran todos («Pintores, Hogar y Hoteles»); con más, los dos primeros y
+ * cuántos faltan («Pintores, Hogar y 2 más»). Es el formato de Campañas y de Contactos.
+ */
+export function shortNames(names: string[], listUpTo = 3): string {
+  if (names.length < 2) return names[0] ?? ''
+  if (names.length <= listUpTo) return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
+  return `${names[0]}, ${names[1]} y ${names.length - 2} más`
+}
+
+/**
+ * Nombre de un envío desde Contactos, a partir de los segmentos de los contactos
+ * elegidos, del más común al menos: «Ferreterías», «Ferreterías y Pintores» o
+ * «Ferreterías, Pintores y 2 más» (desde tres segmentos nombra solo dos).
  */
 export function campaignLabelFor(segments: (string | null | undefined)[]): string {
   const counts = new Map<string, number>()
@@ -137,9 +149,7 @@ export function campaignLabelFor(segments: (string | null | undefined)[]): strin
     counts.set(name, (counts.get(name) ?? 0) + 1)
   }
   const names = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')).map(([n]) => n)
-  if (names.length <= 1) return names[0] ?? 'Sin segmento'
-  if (names.length === 2) return `${names[0]} y ${names[1]}`
-  return `${names[0]}, ${names[1]} y ${names.length - 2} más`
+  return shortNames(names, 2) || 'Sin segmento'
 }
 
 // ── Resultados por persona ───────────────────────────────────────────────────
