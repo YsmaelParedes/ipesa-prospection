@@ -4,7 +4,8 @@
  *
  * Los precios se guardan CON IVA, como en un punto de venta (`prices`: id de
  * lista → precio). Una cotización trabaja sin IVA y lo suma al final, así que
- * al pasar un producto a una cotización se le quita (netPrice).
+ * al pasar un producto a una cotización se le quita (netPrice) y el renglón
+ * guarda el IVA del producto para volver a sumarlo (lineFromProduct).
  * Gemelas en la base: supabase/migrations/*_productos.sql.
  */
 
@@ -58,7 +59,6 @@ export function productFromRow(r: ProductRow, withCost: boolean): Product {
   }
 }
 
-export const TAX_RATES = [16, 8, 0] as const
 export const MAX_PRICE_LISTS = 20
 export const PRODUCT_PAGE = 50
 /** Productos por petición al importar (la base acepta hasta 1,000). */

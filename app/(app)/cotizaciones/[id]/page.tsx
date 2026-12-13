@@ -28,8 +28,14 @@ import { SendDialog } from '../SendDialog'
 import { StatusBadge, viewedAt, type Quote } from '../ui'
 import s from '../cotizaciones.module.css'
 
-/** Un renglón mientras se edita. `product_id`: salió del catálogo y su precio sigue a la lista de la cotización. */
-type ItemDraft = { key: string; description: string; quantity: string; unit: string; price: string; product_id?: string | null; fallback?: boolean }
+/**
+ * Un renglón mientras se edita. `product_id`: salió del catálogo y su precio
+ * sigue a la lista de la cotización; `tax_rate`: el IVA de ese producto.
+ */
+type ItemDraft = {
+  key: string; description: string; quantity: string; unit: string; price: string
+  product_id?: string | null; fallback?: boolean; tax_rate?: number | null
+}
 type Draft = {
   contact_id: string | null; client_name: string; client_phone: string; client_email: string
   items: ItemDraft[]; discount_kind: 'percent' | 'amount'; discount_value: string; tax_rate: number
@@ -44,7 +50,7 @@ type Suggestion = { description: string; unit: string; price: number }
 /** Un producto del catálogo para un renglón, con su precio en la lista de la cotización. */
 type ProductHit = {
   id: string; name: string; unit: string | null; sku: string | null; kind: 'product' | 'service'; stock: number | null
-  price: number | null; net: number | null; fallback: boolean
+  price: number | null; net: number | null; tax_rate: number; fallback: boolean
 }
 type ListsData = { lists: PriceList[]; total: number }
 type Dialog = null | 'send' | 'accept' | 'reject' | 'reopen' | 'delete' | 'contact'
@@ -63,18 +69,18 @@ const numText = (n: number) => (n ? String(n) : '')
 /** El renglón como lo guarda el servidor (y como lo dibuja la hoja). */
 const itemOf = (i: ItemDraft): QuoteItem => ({
   description: i.description, quantity: num(i.quantity, 3), unit: i.unit, price: num(i.price),
-  ...(i.product_id ? { product_id: i.product_id, fallback: !!i.fallback } : {}),
+  ...(i.product_id ? { product_id: i.product_id, fallback: !!i.fallback, ...(typeof i.tax_rate === 'number' ? { tax_rate: i.tax_rate } : {}) } : {}),
 })
-/** El precio de un producto del catálogo en un renglón (null: no tiene precio en ninguna lista). */
-const priceOfHit = (h: ProductHit): Pick<ItemDraft, 'price' | 'fallback'> | null =>
-  h.net === null ? null : { price: numText(h.net), fallback: h.fallback }
+/** El precio (sin IVA) y el IVA de un producto del catálogo en un renglón (null: no tiene precio en ninguna lista). */
+const priceOfHit = (h: ProductHit): Pick<ItemDraft, 'price' | 'fallback' | 'tax_rate'> | null =>
+  h.net === null ? null : { price: numText(h.net), fallback: h.fallback, tax_rate: h.tax_rate }
 
 function draftOf(q: Quote): Draft {
   return {
     contact_id: q.contact_id, client_name: q.client_name, client_phone: q.client_phone, client_email: q.client_email,
     items: q.items.length ? q.items.map(i => ({
       key: newKey(), description: i.description, quantity: numText(i.quantity), unit: i.unit, price: numText(i.price),
-      product_id: i.product_id ?? null, fallback: !!i.fallback,
+      product_id: i.product_id ?? null, fallback: !!i.fallback, tax_rate: i.tax_rate ?? null,
     })) : [blankItem()],
     discount_kind: q.discount_kind, discount_value: numText(q.discount_value), tax_rate: q.tax_rate,
     // El total de una subida con sus centavos (4250.50, no 4250.5)
@@ -719,7 +725,7 @@ function ItemRow({ item, index, locked, canRemove, catalog, onChange, onRemove }
       const h = o.hit
       onChange({
         description: h.name, unit: quoteUnit(h.unit) || item.unit, product_id: h.id,
-        ...(priceOfHit(h) ?? { price: item.price, fallback: h.fallback }),
+        ...(priceOfHit(h) ?? { price: item.price, fallback: h.fallback, tax_rate: h.tax_rate }),
       })
     } else {
       const sg = o.sg
@@ -786,7 +792,7 @@ function ItemRow({ item, index, locked, canRemove, catalog, onChange, onRemove }
         <input className={s.num} inputMode="decimal" value={item.price} disabled={locked} placeholder="Precio" aria-label={`Precio unitario del producto ${n}, sin IVA`}
           title="Precio unitario sin IVA"
           // Un precio escrito a mano ya no sigue a la lista de precios
-          onChange={e => onChange({ price: e.target.value.replace(/[^\d.]/g, ''), product_id: null, fallback: false })} />
+          onChange={e => onChange({ price: e.target.value.replace(/[^\d.]/g, ''), product_id: null, fallback: false, tax_rate: null })} />
       </span>
       <span className={s.lineTotal}>{fmtMoney(lineTotal(itemOf(item)))}</span>
       {!locked && canRemove

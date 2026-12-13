@@ -6,7 +6,7 @@ import { PRODUCT_COLUMNS, getPriceLists, productToClient, type ProductRow } from
 
 /**
  * GET /api/data/products/suggest?q=…&list=… — productos para un renglón de
- * cotización, con su precio en esa lista (con y sin IVA). Si no tiene precio
+ * cotización, con su precio en esa lista (con y sin IVA) y su IVA. Si no tiene precio
  * en esa lista se da el de la principal y `fallback` lo dice.
  * GET /api/data/products/suggest?ids=a,b&list=… — lo mismo para productos ya
  * elegidos (al cambiar la lista de la cotización).

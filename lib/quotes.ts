@@ -3,7 +3,9 @@
  * página del cliente), el PDF y el servidor. Funciones puras, sin red.
  *
  * Los precios se capturan sin IVA (como en un punto de venta) y los totales se
- * calculan en centavos para que la hoja, el PDF y la base den lo mismo.
+ * calculan en centavos para que la hoja, el PDF y la base den lo mismo. Un
+ * renglón del catálogo lleva el IVA de su producto (16 %, 8 % o exento); uno
+ * escrito a mano, el de la cotización. Una cotización sin IVA no lo cobra.
  */
 
 import { APP_NAME } from './brand'
@@ -31,7 +33,8 @@ export const STATUS_INFO: Record<QuoteDisplayStatus, { label: string; tone: 'mut
   expired:  { label: 'Vencida',   tone: 'warn' },
 }
 
-export const TAX_RATES = [16, 8] as const
+/** IVA de un producto y de un renglón del catálogo: 16 %, 8 % (zona fronteriza) o exento. */
+export const TAX_RATES = [16, 8, 0] as const
 export const UNIT_SUGGESTIONS = ['pza', 'L', 'galón', 'cubeta', 'kg', 'm²', 'servicio'] as const
 export const MAX_ITEMS = 100
 export const MAX_TOTAL = 999_999_999
@@ -45,9 +48,14 @@ export const activityKindFor = (via: SendVia | null | undefined): 'whatsapp' | '
 /**
  * Un renglón. `product_id`: salió del catálogo (Productos) y su precio sigue a
  * la lista de precios de la cotización; `fallback`: ese producto no tenía
- * precio en la lista y se usó el de la principal. El cliente no ve ninguno.
+ * precio en la lista y se usó el de la principal; `tax_rate`: el IVA de ese
+ * producto (los renglones guardados antes no lo tienen y llevan el de la
+ * cotización). El cliente no ve ninguno.
  */
-export type QuoteItem = { description: string; quantity: number; unit: string; price: number; product_id?: string; fallback?: boolean }
+export type QuoteItem = {
+  description: string; quantity: number; unit: string; price: number
+  product_id?: string; fallback?: boolean; tax_rate?: number
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -128,6 +136,8 @@ export function parseItems(raw: unknown): { ok: true; items: QuoteItem[] } | { o
     if (typeof o.product_id === 'string' && UUID.test(o.product_id)) {
       item.product_id = o.product_id.toLowerCase()
       if (o.fallback === true) item.fallback = true
+      const rate = o.tax_rate === null || o.tax_rate === undefined || o.tax_rate === '' ? NaN : Number(o.tax_rate)
+      if ((TAX_RATES as readonly number[]).includes(rate)) item.tax_rate = rate
     }
     items.push(item)
   }
@@ -142,17 +152,54 @@ const lineCents = (it: Pick<QuoteItem, 'quantity' | 'price'>) =>
   Math.round(Math.round(it.quantity * 1000) * Math.round(it.price * 100) / 1000)
 export const lineTotal = (it: Pick<QuoteItem, 'quantity' | 'price'>) => lineCents(it) / 100
 
+/**
+ * IVA de un renglón: el de su producto si salió del catálogo; si no, el de la
+ * cotización. En una cotización sin IVA, ninguno.
+ */
+export const lineTaxRate = (it: Pick<QuoteItem, 'tax_rate'>, quoteRate: number) =>
+  !((Number(quoteRate) || 0) > 0) ? 0 : typeof it.tax_rate === 'number' ? it.tax_rate : Number(quoteRate)
+
 export type Totals = { subtotal: number; discount: number; tax: number; total: number }
 
-export function computeTotals(
-  items: Pick<QuoteItem, 'quantity' | 'price'>[],
-  discountKind: 'percent' | 'amount', discountValue: number, taxRate: number,
-): Totals {
+type PricedItem = Pick<QuoteItem, 'quantity' | 'price' | 'tax_rate'>
+
+/**
+ * Subtotal, descuento e IVA por tasa, en centavos. El descuento de la
+ * cotización se reparte entre las tasas en proporción a su subtotal; lo que
+ * sobra del redondeo va a la última, así suman el descuento exacto. Con una
+ * sola tasa (todas las cotizaciones de antes) da lo mismo que cobrar la tasa
+ * sobre el subtotal menos el descuento.
+ */
+function priceCents(items: PricedItem[], discountKind: 'percent' | 'amount', discountValue: number, taxRate: number) {
   const sub = items.reduce((sum, it) => sum + lineCents(it), 0)
   const value = Math.max(0, Number(discountValue) || 0)
   const disc = Math.min(sub, discountKind === 'percent' ? Math.round(sub * Math.min(value, 100) / 100) : Math.round(value * 100))
-  const tax = Math.round((sub - disc) * (Number(taxRate) || 0) / 100)
+  const byRate = new Map<number, number>()
+  for (const it of items) {
+    const rate = lineTaxRate(it, taxRate)
+    byRate.set(rate, (byRate.get(rate) ?? 0) + lineCents(it))
+  }
+  const rates = [...byRate.keys()].sort((a, b) => b - a)
+  let left = disc
+  const groups = rates.map((rate, i) => {
+    const part = byRate.get(rate) ?? 0
+    const share = i === rates.length - 1 ? left : sub ? Math.round(disc * part / sub) : 0
+    left -= share
+    return { rate, tax: Math.round(Math.max(0, part - share) * rate / 100) }
+  })
+  return { sub, disc, groups }
+}
+
+const totalsOf = ({ sub, disc, groups }: ReturnType<typeof priceCents>): Totals => {
+  const tax = groups.reduce((sum, g) => sum + g.tax, 0)
   return { subtotal: sub / 100, discount: disc / 100, tax: tax / 100, total: (sub - disc + tax) / 100 }
+}
+
+export function computeTotals(
+  items: PricedItem[],
+  discountKind: 'percent' | 'amount', discountValue: number, taxRate: number,
+): Totals {
+  return totalsOf(priceCents(items, discountKind, discountValue, taxRate))
 }
 
 /** Lo que define los totales de una cotización. */
@@ -179,13 +226,19 @@ export type QuoteSummary = {
 
 export function quoteSummary(q: QuotePricing): QuoteSummary {
   const items = q.items.filter(isFilled)
-  const totals = computeTotals(items, q.discount_kind, q.discount_value, q.tax_rate)
+  const cents = priceCents(items, q.discount_kind, q.discount_value, q.tax_rate)
   const noTax = !(q.tax_rate > 0)
+  const taxed = cents.groups.filter(g => g.rate > 0)
+  // Un renglón de IVA por tasa. Sin productos, el de la cotización; si todos son exentos, lo dice.
+  const taxLines = noTax ? []
+    : !cents.groups.length ? [{ label: `IVA ${fmtQty(q.tax_rate)} %`, amount: 0 }]
+    : !taxed.length ? [{ label: 'IVA (exento)', amount: 0 }]
+    : taxed.map(g => ({ label: `IVA ${fmtQty(g.rate)} %`, amount: g.tax / 100 }))
   return {
     lines: items.map(item => ({ item, total: lineTotal(item) })),
-    totals,
+    totals: totalsOf(cents),
     discountLabel: q.discount_kind === 'percent' && q.discount_value > 0 ? `Descuento (${fmtQty(q.discount_value)} %)` : 'Descuento',
-    taxLines: noTax ? [] : [{ label: `IVA ${fmtQty(q.tax_rate)} %`, amount: totals.tax }],
+    taxLines,
     noTax,
   }
 }
