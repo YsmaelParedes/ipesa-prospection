@@ -20,8 +20,9 @@ Cloud API y Web Push, y el aislamiento entre tiendas.
   de otra tienda aunque hubiera un error en el código.
 - **La tienda activa es solo una preferencia** (cookie `crm_store`, `httpOnly`): se valida
   contra las membresías en cada petición; cambiarla a mano no da acceso a nada.
-- **Roles por tienda**: dueño > administrador > vendedor. Un administrador no puede tocar al
-  dueño ni a otros administradores; nadie puede cambiar su propio acceso.
+- **Roles por tienda**: administrador y vendedor. Nadie puede cambiar su propio acceso. En
+  Litro solo entra el administrador principal (quien creó la tienda o el administrador más
+  antiguo).
 - **Invitaciones**: token aleatorio de 256 bits que solo se muestra una vez (en la base queda
   su SHA-256), ligado a un correo, con vencimiento de 7 días, revocable y de un solo uso.
 - **Credenciales de WhatsApp por tienda** cifradas con AES-256-GCM
@@ -30,21 +31,18 @@ Cloud API y Web Push, y el aislamiento entre tiendas.
 - **Webhooks por tienda** (`/api/webhooks/whatsapp/<clave>`): firma HMAC verificada con el
   App Secret de esa tienda; los eventos se guardan solo si el `phone_number_id` coincide con
   el número de esa tienda.
-- **Solo consulta** cuando vence la prueba o el pago: las escrituras responden `402`.
-- **Alta solo por invitación**: `/api/auth/register` está cerrado (403). Como la llave pública
-  de Supabase permite crear cuentas directo (y las invitaciones lo necesitan), una cuenta sin
-  tienda no puede abrir una: `POST /api/stores` está cerrado (403; una sola tienda por cuenta,
-  solo el panel del dueño crea tiendas). Las tiendas nuevas nacen "Por activar" (solo lectura).
-  El límite de usuarios y de administradores del plan se valida en el servidor al invitar,
-  nombrar administradores y reactivar usuarios.
-- **Panel del dueño** (`/admin`, `/api/platform/*`): solo usuarios en `platform_admins`. El
-  layout de `/admin` lo comprueba en el servidor y responde 404 a cualquier otra cuenta; cada
-  ruta de `/api/platform` lo vuelve a validar. Los pagos (`store_payments`) y la bitácora
-  (`platform_events`) solo los toca el servidor: `anon` y `authenticated` no tienen permisos
-  sobre las tablas ni sobre `record_store_payment` / `void_store_payment` /
-  `accept_store_invitation`. Aceptar una invitación es una sola transacción con la tienda
-  bloqueada: revisa el plan vigente (lugares, administradores, dueño único), marca el enlace y
-  crea la membresía.
+- **Solo consulta** en tiendas suspendidas o canceladas: las escrituras responden `402`. Al vencer la prueba o el pago la tienda no se bloquea: baja a Litro.
+- **Registro abierto con límites**: `/api/auth/register` crea la cuenta (con Turnstile y límite
+  de intentos) y `POST /api/stores` solo deja abrir una tienda a una cuenta que todavía no
+  pertenece a ninguna (una sola tienda por cuenta; nace en Litro). El límite de usuarios y de
+  administradores del plan se valida en el servidor al invitar, nombrar administradores y
+  reactivar usuarios.
+- **Sin panel de la plataforma**: no existe `/admin` ni `/api/platform/*`. Las tablas y
+  funciones que solo toca el servidor (`store_payments`, `platform_events`,
+  `record_store_payment`, `void_store_payment`, `accept_store_invitation`) no tienen permisos
+  para `anon` ni `authenticated`. Aceptar una invitación es una sola transacción con la tienda
+  bloqueada: revisa el plan vigente (lugares y administradores), marca el enlace y crea la
+  membresía.
 - **Contraseñas**: cambiarla desde la app exige la actual; desde un enlace de recuperación se
   permite durante 15 minutos con una cookie firmada (HMAC) ligada a ese usuario. Al cambiarla
   se cierran las demás sesiones.
