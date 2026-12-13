@@ -39,6 +39,16 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.91.0',
+    date: '12 de diciembre, 2026',
+    title: 'Comercial: cada cliente con su propia página',
+    items: [
+      'Al abrir un cliente desde el buscador, la Agenda, Cartera u Oportunidades, ya no se abre en un panel angosto: se ve en su propia página y aprovecha toda la pantalla. Arriba van sus datos y el próximo seguimiento; abajo, Registrar actividad a lo ancho y, a un lado, el historial y las cotizaciones.',
+      'Al registrar, los resultados van en tres columnas, la nota y la fecha lado a lado, y Guardar a la derecha.',
+      'Con «← Hoy» (o Cartera, u Oportunidades) o con el botón Atrás regresas a la lista tal como la dejaste. En Hoy en computadora, la ficha sigue a un lado de tu lista.',
+    ],
+  },
+  {
     version: '1.90.0',
     date: '12 de diciembre, 2026',
     title: 'Aviso de cotización ya registrada',

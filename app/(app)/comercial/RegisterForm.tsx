@@ -231,33 +231,39 @@ export function RegisterForm({ contact, history, today, kind, onKind, initialRes
 
       <div className={s.step}>
         <div className={s.stepHead}><span className={s.stepN}>3</span>Nota y siguiente paso</div>
-        <div className={s.field} style={{ marginTop: 0 }}>
-          <textarea ref={noteRef} rows={2} maxLength={2000} value={note} onChange={e => setNote(e.target.value)}
-            placeholder={kind === 'correo' ? '¿Qué le mandaste?' : '¿Qué quedó?'} aria-label="Nota" />
-        </div>
-        {needsDate && (
-          <div className={s.field}>
-            <label>Volver a contactar</label>
-            <div className={s.suggest} role="group" aria-label="Cuándo volver a contactar">
-              {choices.map(c => (
-                <button key={c.value} type="button" className={s.press} aria-pressed={!picking && nextAt === c.value}
-                  onClick={() => { setNextAt(c.value); setPicking(false) }}>{c.label}</button>
-              ))}
-              <button type="button" className={s.press} aria-pressed={picking} onClick={() => setPicking(true)}>Elegir fecha</button>
-            </div>
-            {picking && (
-              <input type="date" min={today} value={nextAt} onChange={e => setNextAt(e.target.value)} aria-label="Fecha para volver a contactar" />
-            )}
+        {/* En la página del cliente, la nota y la fecha van lado a lado */}
+        <div className={s.noteRow}>
+          <div className={s.field} style={{ marginTop: 0 }}>
+            <textarea ref={noteRef} rows={2} maxLength={2000} value={note} onChange={e => setNote(e.target.value)}
+              placeholder={kind === 'correo' ? '¿Qué le mandaste?' : '¿Qué quedó?'} aria-label="Nota" />
           </div>
-        )}
+          {needsDate && (
+            <div className={s.field}>
+              <label>Volver a contactar</label>
+              <div className={s.suggest} role="group" aria-label="Cuándo volver a contactar">
+                {choices.map(c => (
+                  <button key={c.value} type="button" className={s.press} aria-pressed={!picking && nextAt === c.value}
+                    onClick={() => { setNextAt(c.value); setPicking(false) }}>{c.label}</button>
+                ))}
+                <button type="button" className={s.press} aria-pressed={picking} onClick={() => setPicking(true)}>Elegir fecha</button>
+              </div>
+              {picking && (
+                <input type="date" min={today} value={nextAt} onChange={e => setNextAt(e.target.value)} aria-label="Fecha para volver a contactar" />
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {error && <p className={s.error} role="alert">{error}</p>}
-      <button type="button" className={`${s.save} ${s.press}`} onClick={save} disabled={saving}>
-        {saving ? 'Guardando…' : nextName ? <>Guardar y seguir con {nextName}<ArrowRight size={16} aria-hidden="true" /></> : 'Guardar'}
-      </button>
-      <div className={s.saveSub} aria-live="polite">
-        {preview ? preview.outcome : 'Elige el resultado para ver qué pasa con este cliente'}
+      {/* En la página del cliente: lo que va a pasar a la izquierda y Guardar a la derecha */}
+      <div className={s.saveRow}>
+        <button type="button" className={`${s.save} ${s.press}`} onClick={save} disabled={saving}>
+          {saving ? 'Guardando…' : nextName ? <>Guardar y seguir con {nextName}<ArrowRight size={16} aria-hidden="true" /></> : 'Guardar'}
+        </button>
+        <div className={s.saveSub} aria-live="polite">
+          {preview ? preview.outcome : 'Elige el resultado para ver qué pasa con este cliente'}
+        </div>
       </div>
 
       <ConfirmDialog open={!!repeat} tone="warn" title="Esta cotización ya está registrada"

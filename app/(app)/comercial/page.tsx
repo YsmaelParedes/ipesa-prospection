@@ -18,7 +18,7 @@ import { CommercialTour } from './CommercialTour'
 import { commercialTour, type CommercialStep } from './tourSteps'
 import { Ico, bizName, useWide, whenPhrase, type TodayData } from './ui'
 import s from './comercial.module.css'
-import { CarteraSkeleton, HoySkeleton, OportunidadesSkeleton } from './Skeletons'
+import { CarteraSkeleton, ClientPageSkeleton, HoySkeleton, OportunidadesSkeleton } from './Skeletons'
 
 const PATH = '/api/data/commercial'
 /** Prospectos nuevos por página y lo más que se pide de una vez (igual que el servidor). */
@@ -27,6 +27,9 @@ const MAX_FRESH = 300
 type Tab = 'hoy' | 'cartera' | 'oportunidades'
 const TAB_KEYS: Tab[] = ['hoy', 'cartera', 'oportunidades']
 const tabHref = (t: Tab) => t === 'hoy' ? '/comercial' : `/comercial?tab=${t}`
+/** La página de un cliente, sobre la pantalla en la que se abrió. */
+const clientHref = (t: Tab, id: string) => `${tabHref(t)}${t === 'hoy' ? '?' : '&'}id=${encodeURIComponent(id)}`
+const BACK_LABEL: Record<Tab, string> = { hoy: 'Hoy', cartera: 'Cartera', oportunidades: 'Oportunidades' }
 /** Pestañas que se mudaron a Reportes (enlaces viejos y avisos). */
 const MOVED: Record<string, string> = { actividad: 'equipo', equipo: 'equipo', acumulado: 'desempeno' }
 
@@ -48,15 +51,23 @@ function ComercialContent() {
   const [loading, setLoading] = useState(() => !cachedQueryData(PATH))
   useDataReady(loading, 'comercial')
   // La pantalla (Hoy, Cartera u Oportunidades) vive en la dirección: la cambian el menú y,
-  // en el celular, las pestañas. Una ficha (?id=) se abre encima de la que estaba.
+  // en el celular, las pestañas. Un cliente (?id=) se ve como página en lugar de la lista.
   const wanted = params.get('tab')
   const urlTab: Tab | null = TAB_KEYS.find(k => k === wanted) ?? (deepId ? null : 'hoy')
   const [tab, setTabState] = useState<Tab>(urlTab ?? 'hoy')
   const [seenTab, setSeenTab] = useState(urlTab)
-  const [overlay, setOverlay] = useState<Opened | null>(deepId ? { id: deepId } : null)
+  // Con qué se abrió el cliente (Llamar, «Ganada» con su monto…); la página la manda ?id=
+  const [client, setClient] = useState<Opened | null>(null)
+  const clientOpts: Opened | null = deepId ? (client?.id === deepId ? client : { id: deepId }) : null
+  // Al salir de la página se olvida con qué se abrió (si luego se abre desde el buscador, va limpio)
+  const [seenId, setSeenId] = useState(deepId)
+  if (deepId !== seenId) {
+    setSeenId(deepId)
+    if (!deepId) setClient(null)
+  }
   if (urlTab !== seenTab) {
     setSeenTab(urlTab)
-    if (urlTab && urlTab !== tab) { setTabState(urlTab); setOverlay(null) }
+    if (urlTab && urlTab !== tab) { setTabState(urlTab); setClient(null) }
   }
   const tabRef = useRef(tab)
   tabRef.current = tab
@@ -119,7 +130,6 @@ function ComercialContent() {
   }, [url])
   useQueryEffect(() => { load() }, [load])
   useDataChanged(['contact', 'commercial'], () => load(true))
-  useEffect(() => { if (deepId) setOverlay({ id: deepId }) }, [deepId])
   // Si la ficha se abre estando en Cartera u Oportunidades, la dirección lo dice (y el menú las marca)
   useEffect(() => {
     if (deepId && !wanted && tabRef.current !== 'hoy') router.replace(`${tabHref(tabRef.current)}&id=${encodeURIComponent(deepId)}`, { scroll: false })
@@ -167,10 +177,28 @@ function ComercialContent() {
     notifyDataChanged('commercial')
   }, [showToast, today])
 
-  const closeOverlay = () => {
-    setOverlay(null)
-    if (deepId) router.replace(tabHref(tab), { scroll: false })
-  }
+  // Abrir un cliente de Cartera u Oportunidades: su página entra al historial, así Atrás regresa a la lista
+  const openedHere = useRef<string | null>(null)
+  const listScroll = useRef(0)
+  const openClient = useCallback((o: Opened) => {
+    listScroll.current = window.scrollY
+    openedHere.current = o.id
+    setClient(o)
+    router.push(clientHref(tabRef.current, o.id), { scroll: false })
+  }, [router])
+  const closeClient = useCallback(() => {
+    if (!deepId) return
+    // Abierto desde la lista: Atrás deja el historial como estaba; si no (buscador, Agenda, enlace), a la lista
+    if (openedHere.current === deepId) router.back()
+    else router.replace(tabHref(tabRef.current), { scroll: false })
+  }, [deepId, router])
+  // La página del cliente empieza arriba; al regresar, la lista vuelve a donde iba
+  useEffect(() => {
+    if (deepId) { window.scrollTo(0, 0); return }
+    // Ya en la lista (con «←» o con Atrás): la próxima vez que llegue un cliente por el buscador, «←» no hace Atrás
+    openedHere.current = null
+    if (listScroll.current) { window.scrollTo(0, listScroll.current); listScroll.current = 0 }
+  }, [deepId])
 
   const salesTeam = !!data?.salesTeam
   const reports = !!data?.reports
@@ -182,6 +210,8 @@ function ComercialContent() {
     { key: 'oportunidades', label: 'Oportunidades' },
   ]
   const current: Tab = TABS.some(t => t.key === tab) ? tab : 'hoy'
+  // Sin datos y con error, se ve el aviso para reintentar aunque se haya pedido un cliente
+  const failed = !data && !!loadError && !loading
   // Recorrido: solo la primera vez (no si se llegó directo a una ficha). Clave
   // nueva para que también lo vea una vez quien ya vio la guía anterior.
   const guide = useGuide('comercial-recorrido', !loading && !!data && !deepId)
@@ -224,7 +254,9 @@ function ComercialContent() {
 
   return (
     <>
-      {slot && createPortal(<GuideButton onClick={startTour} />, slot)}
+      {slot && !clientOpts && createPortal(<GuideButton onClick={startTour} />, slot)}
+      {/* La lista se queda (escondida) mientras se ve un cliente: al regresar sigue con sus filtros */}
+      <div hidden={!!clientOpts && !failed}>
       <div className={`${s.tabsRow} page-tabs`}>
         <div className={s.tabs} role="tablist" aria-label="Sistema Comercial" data-tour="tabs">
           {TABS.map(t => (
@@ -255,16 +287,17 @@ function ComercialContent() {
           onMore={loadMore} onSaved={onSaved} opened={opened} onOpen={setOpened} />
       ) : current === 'cartera' ? (
         <CarteraView uid={data.uid} isAdmin={isAdmin && salesTeam} zones={data.zones} segments={data.segments ?? []}
-          zone={zone} segment={segment} onZone={setZone} onSegment={setSegment} onOpen={setOverlay} />
+          zone={zone} segment={segment} onZone={setZone} onSegment={setSegment} onOpen={openClient} />
       ) : (
-        <OportunidadesView isAdmin={isAdmin} reports={reports} segments={data.segments ?? []} onOpen={setOverlay} />
+        <OportunidadesView isAdmin={isAdmin} reports={reports} segments={data.segments ?? []} onOpen={openClient} />
       )}
+      </div>
 
-      {overlay && data && (
-        <ContactPanel key={`${overlay.id}-${overlay.result ?? ''}`} contactId={overlay.id} today={data.today} variant="overlay"
-          readonly={readonly} waModule={waModule} storeName={session?.store?.name} uid={data.uid} kind={overlay.kind} result={overlay.result} amount={overlay.amount}
-          onSaved={(c, what) => { onSaved(c, what); closeOverlay() }} onClose={closeOverlay} />
-      )}
+      {clientOpts && (data ? (
+        <ContactPanel key={`${clientOpts.id}-${clientOpts.result ?? ''}`} contactId={clientOpts.id} today={data.today} variant="page" backLabel={BACK_LABEL[current]}
+          readonly={readonly} waModule={waModule} storeName={session?.store?.name} uid={data.uid} kind={clientOpts.kind} result={clientOpts.result} amount={clientOpts.amount}
+          onSaved={onSaved} onRegistered={closeClient} onClose={closeClient} />
+      ) : !failed && <ClientPageSkeleton backLabel={BACK_LABEL[tab]} onBack={closeClient} />)}
 
       {toast && <div className="toast-fixed"><Ico.check /> {toast}</div>}
     </>

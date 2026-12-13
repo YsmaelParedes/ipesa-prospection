@@ -3,7 +3,7 @@
  * vista real (HoyView, CarteraView, OportunidadesView) para que al llegar los
  * datos nada cambie de lugar.
  */
-import { ChevronRight, Search } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Search } from 'lucide-react'
 import { Loading, Sk, SkText, skRows, skWidth } from '@/components/Skeleton'
 import { STAGES } from './stages'
 import s from './comercial.module.css'
@@ -120,6 +120,57 @@ export function ContactPaneSkeleton() {
         </div>
       </div>
     </Loading>
+  )
+}
+
+/** Página del cliente (ContactPanel variant="page"): encabezado, Registrar e Historial. */
+export function ClientPageSkeleton({ backLabel, onBack }: { backLabel?: string; onBack?: () => void }) {
+  return (
+    <div className={s.cPage}>
+      <button type="button" className={`link-btn muted ${s.cBack}`} onClick={onBack}><ArrowLeft size={14} aria-hidden="true" /> {backLabel ?? 'Regresar'}</button>
+      <Loading label="Cargando la ficha del cliente…" className={s.cPage}>
+        <section className={s.cHead}>
+          <div className={s.cTop}>
+            <Av size={52} />
+            <div className={s.cWho}>
+              <h2 className={s.cName}><SkText w="40%" /></h2>
+              <div className={s.tags}><Sk w={80} h={18} r={4} /><Sk w={44} h={18} r={4} /><Sk w={64} h={18} r={4} /></div>
+            </div>
+            <div className={s.headActs}>{skRows(3, i => <Sk key={i} w={i ? 112 : 96} h={40} r={8} />)}</div>
+          </div>
+          <dl className={s.cData}>
+            {['Teléfono', 'Correo', 'Zona'].map(k => <div key={k}><dt>{k}</dt><dd><SkText w={96} /></dd></div>)}
+          </dl>
+        </section>
+        <div className={s.cCols}>
+          <div className={`${s.elev} ${s.cReg}`}>
+            <div className={s.cRegHead}><h3 className={s.sectionTitle}>Registrar actividad</h3></div>
+            <div className={s.step}>
+              <div className={s.stepHead}><span className={s.stepN}>1</span>Tipo de actividad</div>
+              <Sk h={48} r={8} />
+            </div>
+            <div className={s.step}>
+              <div className={s.stepHead}><span className={s.stepN}>2</span>Resultado</div>
+              <div className={s.results}>{skRows(6, i => <Sk key={i} h={52} r={8} />)}</div>
+            </div>
+            <div className={s.step}>
+              <div className={s.stepHead}><span className={s.stepN}>3</span>Nota y siguiente paso</div>
+              <Sk h={64} r={8} />
+            </div>
+          </div>
+          <div className={s.cSide}>
+            <section className={`${s.elev} ${s.cCard}`}>
+              <div className={s.sectionTitle}>Historial</div>
+              <HistorySkeleton />
+            </section>
+            <section className={`${s.elev} ${s.cCard}`}>
+              <div className={s.sectionTitle}>Cotizaciones</div>
+              <Sk h={56} r={8} />
+            </section>
+          </div>
+        </div>
+      </Loading>
+    </div>
   )
 }
 
