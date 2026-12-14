@@ -394,41 +394,25 @@
   .detailScrim { transition: opacity 200ms ease-out; }
 }
 
-/* ── Correo: abre la app de correo del vendedor; en computadora, menú Gmail / Outlook / app ── */
+/* ── Correo: abre la ventana de redactar de Correo; sin cuenta conectada, un aviso para conectarla ── */
 .actMail { background: var(--c-cyan-soft); color: var(--c-cyan-ink); }
-.mailMenu {
-  position: fixed; z-index: 1600; width: 260px; padding: 6px; border-radius: 8px; background: var(--card);
+.mailPop {
+  position: fixed; z-index: 1600; width: 272px; padding: 14px; border-radius: 8px; background: var(--card);
   border: 1px solid transparent; box-shadow: 0 0 0 1px var(--ring), 0 12px 32px -8px rgba(19, 19, 19, .22);
   opacity: 0; translate: 0 -4px;
 }
-.mailMenuShown { opacity: 1; translate: 0 0; }
+.mailPopShown { opacity: 1; translate: 0 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .mailMenu { transition-property: opacity, translate; transition-duration: 150ms; transition-timing-function: ease-out; }
+  .mailPop { transition-property: opacity, translate; transition-duration: 150ms; transition-timing-function: ease-out; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mailMenu { translate: 0 0; transition: opacity 150ms ease-out; }
+  .mailPop { translate: 0 0; transition: opacity 150ms ease-out; }
 }
-.mailMenuHead { margin: 4px 8px 6px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
-.mailMenuNote { margin: -2px 8px 6px; font-size: 11.5px; font-weight: 600; line-height: 1.35; color: var(--ink-3); text-wrap: pretty; }
-.mailOpt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border-radius: 6px; text-decoration: none; color: var(--ink); text-align: left; }
-.mailOpt b { display: block; font-size: 13px; font-weight: 700; }
-.mailOpt small { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); }
-.mailOpt:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
-@media (hover: hover) { .mailOpt:hover { background: var(--paper); } }
-.mailBadge { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; flex-shrink: 0; }
+.mailPopHead { display: flex; align-items: center; gap: 10px; }
+.mailPopHead b { font-size: 13.5px; font-weight: 700; color: var(--ink); text-wrap: balance; }
+.mailBadge { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; flex-shrink: 0; background: var(--c-cyan-soft); color: var(--c-cyan-ink); }
 .mailBadge svg { width: 16px; height: 16px; }
-.mailG { background: var(--danger-soft); }
-.mailO { background: var(--c-blue-soft); color: var(--c-blue-ink); }
-.mailApp { background: var(--paper-2); color: var(--ink-2); }
-.mailSep { margin: 6px 8px; border: 0; border-top: 1px solid var(--line); }
-/* Bajo la app de correo, alineado con el texto de la opción (8 + 28 + 10 px) */
-.mailTip { margin: -2px 8px 2px 46px; font-size: 11.5px; font-weight: 600; line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
-.mailMenuFoot { margin: 6px 8px 4px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 11.5px; font-weight: 600; line-height: 1.4; color: var(--muted); text-wrap: pretty; }
-.mailNotice {
-  position: fixed; z-index: 1600; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 16px); padding: 8px 10px;
-  border-radius: 8px; background: var(--inv); color: var(--on-inv); font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow-md, 0 8px 20px -8px rgba(0,0,0,.4));
-}
-.mailNotice button { font: inherit; font-weight: 800; color: var(--on-inv); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.mailPopText { margin: 8px 0 12px; font-size: 12.5px; font-weight: 600; line-height: 1.45; color: var(--ink-3); text-wrap: pretty; }
 
 /* Skeleton de Hoy: lista con ficha en computadora (como useWide, 1100 px) y tarjetas en celular */
 .skWide { display: none; }

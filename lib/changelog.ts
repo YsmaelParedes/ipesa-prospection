@@ -39,6 +39,17 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.97.0',
+    date: '13 de diciembre, 2026',
+    title: 'Correo desde Comercial',
+    module: 'mail',
+    items: [
+      'En el Sistema Comercial, el botón Correo abre la ventana para escribir de Correo, con el cliente y el asunto ya puestos. Ya no te manda a Gmail, Outlook ni a otra app.',
+      'Si todavía no conectas tu Gmail u Outlook, el botón te lleva a conectarlo.',
+      'Después de enviarlo, registras el correo en la ficha como siempre.',
+    ],
+  },
+  {
     version: '1.96.0',
     date: '13 de diciembre, 2026',
     title: 'Hoy abre en Nuevos',
