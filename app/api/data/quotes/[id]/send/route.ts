@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, getUserNameMap, requireStore } from '@/lib/supabase-server'
+import { getServerSupabase, getUserNameMap, requireStore, type StoreContext } from '@/lib/supabase-server'
 import { isUUID, jsonError, readJson, rpcUserError, serverError } from '@/lib/validation'
 import { DAY, limitShared, tooMany } from '@/lib/rateLimit'
 import { emailConfigured, escapeHtml, sendEmail } from '@/lib/email'
+import { mailFailure, mailOf, SEND_LIMIT_ERROR, SEND_LIMITS } from '@/lib/mail/server'
+import { textToHtml } from '@/lib/mail/mime'
 import { openOutbox } from '@/lib/whatsappOutbox'
 import { WHATSAPP_NOT_CONNECTED } from '@/lib/storeWhatsApp'
 import { waChatPhone } from '@/lib/phone'
@@ -10,7 +12,8 @@ import { MAX_CAPTION } from '@/lib/whatsappFiles'
 import { planOf } from '@/lib/planCatalog'
 import { APP_NAME } from '@/lib/brand'
 import {
-  SEND_VIAS, activityKindFor, clientQuoteName, fmtLongDate, fmtMoney, isFilled, pdfFilename, quotePublicPath, type SendVia,
+  SEND_VIAS, activityKindFor, clientQuoteName, emailMessage, fmtLongDate, fmtMoney, isFilled, pdfFilename, quotePublicPath, splitSignature,
+  type SendVia,
 } from '@/lib/quotes'
 import { isImageFile } from '@/lib/quoteFiles'
 import { readQuoteFile } from '@/lib/quoteFilesServer'
@@ -19,6 +22,9 @@ import {
 } from '@/lib/quotesServer'
 
 type Ctx = { params: Promise<{ id: string }> }
+
+// Desde la cuenta de Correo, Outlook arma un borrador, sube el PDF y lo envía: puede tardar
+export const maxDuration = 120
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 /** WhatsApp manda como foto una imagen de hasta 5 MB; más grande, como documento. */
@@ -32,18 +38,27 @@ async function attachmentOf(q: QuoteRow, renderPdf: () => Promise<Buffer>, store
   return { bytes: new Uint8Array(await renderPdf()), mime: 'application/pdf', filename: pdfFilename(q.folio ?? 0, storeName) }
 }
 
+/** El resumen de la cotización (folio, total y vigencia) y el botón para verla en línea. */
+function quoteCardHtml(q: QuoteRow, storeName: string, url: string): string {
+  return `<div style="border:1px solid #e4e4e7;border-radius:6px;padding:14px 16px;margin:18px 0;font-family:Arial,Helvetica,sans-serif">
+<div style="font-size:13px;color:#6b6b6a">${clientQuoteName(q.folio)} · ${escapeHtml(storeName)}</div>
+<div style="font-size:22px;font-weight:bold;color:#131313;margin:4px 0">${fmtMoney(q.total)}</div>
+<div style="font-size:13px;color:#6b6b6a">Válida hasta el ${fmtLongDate(q.valid_until)}</div>
+</div>
+<a href="${escapeHtml(url)}" style="display:inline-block;background:#131313;color:#fff;text-decoration:none;font-weight:bold;font-size:14px;font-family:Arial,Helvetica,sans-serif;padding:11px 18px;border-radius:6px">Ver cotización</a>`
+}
+
+const quoteLine = (q: QuoteRow, url: string) =>
+  `${clientQuoteName(q.folio)} · ${fmtMoney(q.total)} · válida hasta el ${fmtLongDate(q.valid_until)}\nVer en línea: ${url}`
+
+/** El correo que manda Matices a nombre de la tienda. */
 function emailHtml(message: string, q: QuoteRow, storeName: string, url: string): string {
   const paragraphs = message.trim().split(/\n{2,}/).map(p => `<p style="margin:0 0 14px">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('')
   return `<!doctype html><html lang="es"><body style="margin:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;color:#2d2d2c">
 <div style="max-width:560px;margin:0 auto;padding:28px 16px">
 <div style="background:#fff;border:1px solid #e4e4e7;border-radius:8px;padding:28px">
 <div style="font-size:15px;line-height:1.55">${paragraphs}</div>
-<div style="border:1px solid #e4e4e7;border-radius:6px;padding:14px 16px;margin:18px 0">
-<div style="font-size:13px;color:#6b6b6a">${clientQuoteName(q.folio)} · ${escapeHtml(storeName)}</div>
-<div style="font-size:22px;font-weight:bold;color:#131313;margin:4px 0">${fmtMoney(q.total)}</div>
-<div style="font-size:13px;color:#6b6b6a">Válida hasta el ${fmtLongDate(q.valid_until)}</div>
-</div>
-<a href="${escapeHtml(url)}" style="display:inline-block;background:#131313;color:#fff;text-decoration:none;font-weight:bold;font-size:14px;padding:11px 18px;border-radius:6px">Ver cotización</a>
+${quoteCardHtml(q, storeName, url)}
 <p style="font-size:12px;color:#8f8f8e;margin:18px 0 0">${q.file_mime && q.file_mime !== 'application/pdf' ? 'La cotización va adjunta a este correo.' : 'El PDF va adjunto a este correo.'}</p>
 </div>
 <p style="font-size:11px;color:#8f8f8e;text-align:center;margin:14px 0 0">Enviado por ${escapeHtml(storeName)} con ${APP_NAME}</p>
@@ -51,8 +66,64 @@ function emailHtml(message: string, q: QuoteRow, storeName: string, url: string)
 }
 
 /**
- * POST /api/data/quotes/[id]/send — { via, message?, email?, subject? }
- *  · correo: Matices lo manda con el PDF adjunto; las respuestas le llegan al vendedor.
+ * El correo que sale de la cuenta del vendedor: como uno escrito en Correo
+ * (su texto y su firma), con el resumen de la cotización antes de la firma.
+ */
+function accountEmail(message: string, q: QuoteRow, storeName: string, url: string): { html: string; plain: string } {
+  const { body, signature } = splitSignature(message)
+  const sig = signature ? `--\n${signature}` : ''
+  return {
+    html: `${textToHtml(body)}${quoteCardHtml(q, storeName, url)}${sig ? `<br><br>${textToHtml(sig)}` : ''}`,
+    plain: `${body}\n\n${quoteLine(q, url)}${sig ? `\n\n${sig}` : ''}`,
+  }
+}
+
+type Mail = { to: string; subject: string; message: string; url: string; file: () => ReturnType<typeof attachmentOf> }
+
+/** Desde la cuenta de Correo del vendedor: queda en sus Enviados. Devuelve la respuesta de error, si la hay. */
+async function sendFromAccount(ctx: StoreContext, q: QuoteRow, m: Mail): Promise<Response | null> {
+  const mail = await mailOf(ctx)
+  if (mail instanceof Response) return mail
+  if (!(await limitShared(SEND_LIMITS(ctx.uid)))) return jsonError(SEND_LIMIT_ERROR, 429)
+  const file = await m.file()
+  const text = m.message || emailMessage(q, ctx.store.name, mail.account.signature)
+  const name = q.client_name.replace(/[\r\n]+/g, ' ').trim().slice(0, 200) || m.to
+  try {
+    await mail.client.send(
+      { mode: 'new', refId: null, draftId: null, to: [{ name, email: m.to }], cc: [], bcc: [], subject: m.subject, text, attachments: [] },
+      { original: null, ...accountEmail(text, q, ctx.store.name, m.url) },
+      [{ name: file.filename, mime: file.mime, data: Buffer.from(file.bytes) }],
+    )
+    return null
+  } catch (error) {
+    return mailFailure('POST /api/data/quotes/[id]/send', error, 'No se pudo enviar el correo desde tu cuenta')
+  }
+}
+
+/** Matices lo manda a nombre de la tienda; las respuestas le llegan al vendedor. */
+async function sendFromMatices(ctx: StoreContext, q: QuoteRow, m: Mail): Promise<Response | null> {
+  if (!emailConfigured()) return jsonError('El envío de correos no está disponible en este momento', 503)
+  // Correos de cotizaciones por tienda al día: Litro poco (registro gratis), los planes de pago más
+  const perDay = planOf(ctx.plan).dailyQuotes.emails
+  if (!(await limitShared([{ key: `quote-email:${ctx.storeId}`, max: perDay, windowMs: DAY }]))) {
+    return tooMany(`Tu tienda llegó al máximo de ${perDay} correos de cotizaciones por día. Mándala por WhatsApp o descarga el PDF.`, 3600)
+  }
+  const file = await m.file()
+  await sendEmail({
+    to: [m.to], subject: m.subject, text: `${m.message}\n\n${quoteLine(q, m.url)}`, html: emailHtml(m.message, q, ctx.store.name, m.url),
+    from: { name: ctx.store.name, local: 'cotizaciones' },
+    replyTo: ctx.user.email ?? undefined,
+    attachments: [{ filename: file.filename, content: Buffer.from(file.bytes) }],
+  })
+  return null
+}
+
+/**
+ * POST /api/data/quotes/[id]/send — { via, message?, email?, subject?, sender? }
+ *  · correo con sender 'account': sale de la cuenta que el vendedor conectó en
+ *    Correo (Gmail u Outlook), queda en sus Enviados y ahí le responden.
+ *  · correo sin sender (tiendas sin Correo o sin cuenta conectada): Matices lo
+ *    manda a nombre de la tienda; las respuestas le llegan al vendedor.
  *  · chat: el PDF por el WhatsApp de la tienda (Cubeta), dentro de las 24 h.
  *  · whatsapp, compartir, enlace, en_persona: el vendedor lo manda por su cuenta.
  * Después la marca como enviada y la registra en el sistema comercial (send_quote).
@@ -88,21 +159,11 @@ export async function POST(req: NextRequest, { params }: Ctx) {
         const to = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
         if (!EMAIL_RE.test(to) || to.length > 254) return jsonError('Escribe un correo válido')
         if (message.length > 4000) return jsonError('El mensaje excede 4,000 caracteres')
-        const subject = (typeof body.subject === 'string' && body.subject.trim() ? body.subject.trim() : `${clientQuoteName(q.folio)} de ${ctx.store.name}`).slice(0, 200)
-        if (!emailConfigured()) return jsonError('El envío de correos no está disponible en este momento', 503)
-        // Correos de cotizaciones por tienda al día: Litro poco (registro gratis), los planes de pago más
-        const perDay = planOf(ctx.plan).dailyQuotes.emails
-        if (!(await limitShared([{ key: `quote-email:${ctx.storeId}`, max: perDay, windowMs: DAY }]))) {
-          return tooMany(`Tu tienda llegó al máximo de ${perDay} correos de cotizaciones por día. Mándala por WhatsApp o descarga el PDF.`, 3600)
-        }
-        const file = await attachmentOf(q, renderPdf, ctx.store.name)
-        const text = `${message}\n\n${clientQuoteName(q.folio)} · ${fmtMoney(q.total)} · válida hasta el ${fmtLongDate(q.valid_until)}\nVer en línea: ${url}`
-        await sendEmail({
-          to: [to], subject, text, html: emailHtml(message, q, ctx.store.name, url),
-          from: { name: ctx.store.name, local: 'cotizaciones' },
-          replyTo: ctx.user.email ?? undefined,
-          attachments: [{ filename: file.filename, content: Buffer.from(file.bytes) }],
-        })
+        const typed = typeof body.subject === 'string' ? body.subject.replace(/[\r\n]+/g, ' ').trim() : ''
+        const subject = (typed || `${clientQuoteName(q.folio)} de ${ctx.store.name}`).slice(0, 200)
+        const mail: Mail = { to, subject, message, url, file: () => attachmentOf(q, renderPdf, ctx.store.name) }
+        const failed = body.sender === 'account' ? await sendFromAccount(ctx, q, mail) : await sendFromMatices(ctx, q, mail)
+        if (failed) return failed
       } else {
         if (!ctx.modules.whatsapp) return jsonError('WhatsApp no está activo en tu tienda', 403)
         const phone = waChatPhone(q.client_phone)

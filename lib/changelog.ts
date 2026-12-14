@@ -39,6 +39,17 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.98.0',
+    date: '14 de diciembre, 2026',
+    title: 'Cotizaciones desde tu correo',
+    module: 'mail',
+    items: [
+      'Las cotizaciones que mandas por correo salen de tu Gmail u Outlook conectado en Correo, con el PDF adjunto. Quedan en tus Enviados y, si el cliente responde, lo ves en Correo.',
+      'Si tienes firma en Correo, el mensaje de la cotización cierra con ella.',
+      'Si todavía no conectas tu correo, la ventana de enviar te lleva a conectarlo.',
+    ],
+  },
+  {
     version: '1.97.1',
     date: '13 de diciembre, 2026',
     title: 'Cómo terminó lo cotizado, al detalle',

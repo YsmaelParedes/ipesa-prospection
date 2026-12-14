@@ -1,10 +1,13 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import { Copy, Handshake, Mail, MessageCircle, Share2, X } from 'lucide-react'
-import { apiFetch } from '@/lib/apiClient'
+import { apiFetch, invalidateQueries } from '@/lib/apiClient'
 import { EVENTS, track } from '@/lib/analytics'
 import { notifyDataChanged } from '@/lib/crmEvents'
+import { refreshMailLists, useMailAccount } from '@/lib/mail/client'
+import { FOLDER_LABEL } from '@/lib/mail/types'
 import { toWhatsAppNumber, waChatPhone } from '@/lib/phone'
 import { clientQuoteName, emailMessage, folioLabel, pdfFilename, quotePublicPath, whatsappMessage, type SendVia } from '@/lib/quotes'
 import type { Quote } from './ui'
@@ -13,11 +16,19 @@ import s from './send.module.css'
 type Tab = 'whatsapp' | 'correo' | 'otro'
 type Chat = { available: boolean; open: boolean }
 
+/** Errores de la cuenta de Correo que se arreglan conectándola otra vez. */
+const MAIL_FIX = ['MAIL_RECONNECT', 'MAIL_NOT_CONNECTED', 'MAIL_SCOPE']
+
 /**
  * Enviar una cotización: por WhatsApp (el del vendedor o, en Cubeta, el de la
- * tienda con el PDF), por correo (lo manda Matices con el PDF) o de otra forma
- * (compartir el PDF, copiar el enlace o entregarla en persona). Al enviarla se
- * registra en el sistema comercial.
+ * tienda con el PDF), por correo o de otra forma (compartir el PDF, copiar el
+ * enlace o entregarla en persona). Al enviarla se registra en el sistema
+ * comercial.
+ *
+ * Correo: en tiendas con la sección Correo sale de la cuenta que el vendedor
+ * conectó ahí (queda en sus Enviados). Sin cuenta conectada, un aviso lleva a
+ * conectarla y, mientras, la manda Matices a nombre de la tienda, igual que en
+ * las tiendas sin Correo.
  */
 export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent }: {
   quote: Quote
@@ -34,8 +45,10 @@ export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent 
   const [to, setTo] = useState(quote.client_email)
   const [subject, setSubject] = useState(`${clientQuoteName(quote.folio)} de ${storeName}`)
   const [mailText, setMailText] = useState(() => emailMessage(quote, storeName))
+  const mailEdited = useRef(false)
   const [busy, setBusy] = useState<SendVia | null>(null)
   const [error, setError] = useState('')
+  const [errorCode, setErrorCode] = useState('')
   const [copied, setCopied] = useState(false)
   const pdf = useRef<File | null>(null)
   const [canShare, setCanShare] = useState(false)
@@ -43,6 +56,20 @@ export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent 
   // Una subida manda su archivo (PDF o foto); una de Matices, su PDF
   const photo = !!quote.file && quote.file.mime !== 'application/pdf'
   const fileWord = photo ? 'la foto' : 'el PDF'
+
+  // La cuenta de Correo: si está conectada, el correo sale de ahí
+  const mail = useMailAccount()
+  const access = mail.data?.access
+  const account = mail.data?.account && access?.[mail.data.account.provider] !== false ? mail.data.account : null
+  const checkingMail = mail.enabled && !mail.data && mail.loading
+  const offerConnect = mail.enabled && !checkingMail && !account
+  const sentFolder = account ? FOLDER_LABEL[account.provider].sent : ''
+  const signature = account?.signature ?? ''
+
+  // Con firma en Correo, el mensaje cierra con ella (si aún no lo cambió)
+  useEffect(() => {
+    if (!mailEdited.current) setMailText(emailMessage(quote, storeName, signature))
+  }, [signature, quote, storeName])
 
   // El archivo se pide al abrir «Otra forma»: compartir tiene que pasar justo al tocar el botón
   useEffect(() => {
@@ -64,13 +91,19 @@ export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent 
 
   /** Marca la cotización como enviada (y en algunos casos la manda el servidor). */
   async function mark(via: SendVia, extra: Record<string, unknown> = {}, note = 'Cotización enviada') {
-    setBusy(via); setError('')
+    setBusy(via); setError(''); setErrorCode('')
     try {
       const r = await apiFetch(`/api/data/quotes/${quote.id}/send`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ via, ...extra }),
       })
       const d = await r.json().catch(() => ({}))
-      if (!r.ok) { setError(d.error || 'No se pudo enviar. Intenta de nuevo.'); return false }
+      if (!r.ok) {
+        setError(d.error || 'No se pudo enviar. Intenta de nuevo.')
+        setErrorCode(typeof d.code === 'string' ? d.code : '')
+        // Se desconectó o ya no está: que la ventana lo sepa
+        if (d.code === 'MAIL_NOT_CONNECTED' || d.code === 'MAIL_UNAVAILABLE') invalidateQueries(['/api/email/account'])
+        return false
+      }
       track(EVENTS.quoteSent, { via })
       notifyDataChanged('commercial')
       onSent(d.quote, note)
@@ -117,6 +150,13 @@ export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent 
 
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to.trim())
 
+  async function sendEmail() {
+    const email = to.trim()
+    const payload = { email, subject: subject.trim(), message: mailText.trim(), ...(account ? { sender: 'account' } : {}) }
+    const ok = await mark('correo', payload, account ? `Correo enviado a ${email}. Quedó en tus ${sentFolder}.` : `Correo enviado a ${email}`)
+    if (ok && account) refreshMailLists()
+  }
+
   return (
     <div className="modal" onMouseDown={e => { if (e.target === e.currentTarget && !busy) onClose() }}>
       <div className={`modal-card ${s.card}`} role="dialog" aria-modal="true" aria-labelledby="send-title">
@@ -161,7 +201,25 @@ export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent 
 
           {tab === 'correo' && (
             <>
-              <p className={s.lead}>Lo mandamos a nombre de <b>{storeName}</b> con {fileWord} adjunt{photo ? 'a' : 'o'}. Si el cliente responde, te llega a <b>{userEmail}</b>.</p>
+              {checkingMail ? (
+                <p className={s.lead} aria-busy="true">Revisando tu cuenta de Correo…</p>
+              ) : account ? (
+                <p className={s.lead}>Sale de tu correo <b>{account.email}</b> con {fileWord} adjunt{photo ? 'a' : 'o'}. Queda en tus {sentFolder} y, si el cliente responde, lo ves en Correo.</p>
+              ) : (
+                <>
+                  {offerConnect && (
+                    <div className={s.connect}>
+                      <span className={s.connectIcon} aria-hidden="true"><Mail /></span>
+                      <div>
+                        <strong>Mándala desde tu correo</strong>
+                        <p>Conecta {access?.google === false ? 'tu Outlook' : 'tu Gmail u Outlook'} en Correo y la cotización saldrá de tu cuenta: queda en tus enviados y ahí te responden.</p>
+                        <Link href="/correo" className={`btn btn-dark ${s.connectBtn}`} onClick={onClose}>Conectar mi correo</Link>
+                      </div>
+                    </div>
+                  )}
+                  <p className={s.lead}>{offerConnect ? 'Si la mandas ahora, sale' : 'Lo mandamos'} a nombre de <b>{storeName}</b> con {fileWord} adjunt{photo ? 'a' : 'o'}{offerConnect ? ' y no queda en tus enviados' : ''}. Si el cliente responde, te llega a <b>{userEmail}</b>.</p>
+                </>
+              )}
               <div className="field">
                 <label htmlFor="mail-to">Para</label>
                 <input id="mail-to" type="email" inputMode="email" autoComplete="off" value={to} onChange={e => setTo(e.target.value)} placeholder="correo@cliente.com" maxLength={254} />
@@ -172,7 +230,7 @@ export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent 
               </div>
               <div className="field">
                 <label htmlFor="mail-text">Mensaje</label>
-                <textarea id="mail-text" rows={7} maxLength={4000} value={mailText} onChange={e => setMailText(e.target.value)} />
+                <textarea id="mail-text" rows={7} maxLength={4000} value={mailText} onChange={e => { mailEdited.current = true; setMailText(e.target.value) }} />
               </div>
             </>
           )}
@@ -196,7 +254,12 @@ export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent 
             </div>
           )}
 
-          {error && <div className="field-error" role="alert" style={{ marginTop: 4 }}>{error}</div>}
+          {error && (
+            <div className="field-error" role="alert" style={{ marginTop: 4 }}>
+              {error}
+              {MAIL_FIX.includes(errorCode) && <> <Link href="/correo" className={s.fix} onClick={onClose}>Ir a Correo</Link></>}
+            </div>
+          )}
         </div>
 
         {tab !== 'otro' && (
@@ -207,8 +270,7 @@ export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent 
                 {busy ? 'Enviando…' : waFrom === 'store' ? 'Enviar por el chat' : 'Abrir WhatsApp'}
               </button>
             ) : (
-              <button className="btn btn-primary" disabled={!!busy || !emailOk || !mailText.trim()}
-                onClick={() => mark('correo', { email: to.trim(), subject: subject.trim(), message: mailText.trim() }, `Correo enviado a ${to.trim()}`)}>
+              <button className="btn btn-primary" disabled={!!busy || checkingMail || !emailOk || !mailText.trim()} onClick={sendEmail}>
                 {busy ? 'Enviando…' : 'Enviar correo'}
               </button>
             )}

@@ -283,10 +283,24 @@ export function whatsappMessage(q: { folio: number | null; client_name: string; 
   return `Hola${first ? ` ${first}` : ''}, te comparto la ${clientQuoteName(q.folio).toLowerCase()} de ${storeName} por ${fmtMoney(q.total)}. Puedes verla y descargarla aquí: ${link}`
 }
 
-/** El mensaje que se propone para el correo (va arriba del resumen y el PDF). */
-export function emailMessage(q: { client_name: string }, storeName: string): string {
+/**
+ * El mensaje que se propone para el correo (va arriba del resumen y el PDF).
+ * Si sale de la cuenta de Correo de la persona y tiene firma, cierra con su
+ * firma (como al escribir en Correo); si no, con el nombre de la tienda.
+ */
+export function emailMessage(q: { client_name: string }, storeName: string, signature = ''): string {
   const first = q.client_name.trim().split(/\s+/)[0]
-  return `Hola${first ? ` ${first}` : ''}:\n\nTe envío la cotización que nos pediste. Va adjunta en PDF y también la puedes ver en línea.\n\nQuedo al pendiente de cualquier duda.\n\n${storeName}`
+  const sign = signature.trim() ? `--\n${signature.trim()}` : storeName
+  return `Hola${first ? ` ${first}` : ''}:\n\nTe envío la cotización que nos pediste. Va adjunta en PDF y también la puedes ver en línea.\n\nQuedo al pendiente de cualquier duda.\n\n${sign}`
+}
+
+/** Separa la firma (lo que va después de la última línea «--») para poner el resumen antes de ella. */
+export function splitSignature(text: string): { body: string; signature: string } {
+  const marks = [...text.matchAll(/(^|\n)-- ?\n/g)]
+  const last = marks[marks.length - 1]
+  if (!last || last.index === undefined) return { body: text.trim(), signature: '' }
+  const signature = text.slice(last.index + last[0].length).trim()
+  return signature ? { body: text.slice(0, last.index).trim(), signature } : { body: text.trim(), signature: '' }
 }
 
 /** Dirección pública de la cotización (la clave no se puede adivinar). */

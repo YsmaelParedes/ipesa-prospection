@@ -115,3 +115,27 @@ test('archivo de una cotización subida: PDF, JPG o PNG de hasta 10 MB', () => {
   assert.ok(!QUOTE_FILE_PATH.test(`${store}/../22222222-2222-4222-8222-222222222222.pdf`))
   assert.ok(!QUOTE_FILE_PATH.test(`${store}/22222222-2222-4222-8222-222222222222.exe`))
 })
+
+test('correo de cotización: cierra con la firma de Correo o, sin ella, con la tienda', () => {
+  const { emailMessage } = require('../lib/quotes.ts')
+  const plain = emailMessage({ client_name: 'Jorge López' }, 'IPESA Lomas')
+  assert.match(plain, /^Hola Jorge:\n\n/)
+  assert.match(plain, /Quedo al pendiente de cualquier duda\.\n\nIPESA Lomas$/)
+  // Firma en blanco: igual que sin firma
+  assert.equal(emailMessage({ client_name: 'Jorge López' }, 'IPESA Lomas', '  \n '), plain)
+  const signed = emailMessage({ client_name: '' }, 'IPESA Lomas', ' Ysmael Paredes\nIPESA Lomas de Angelópolis \n')
+  assert.match(signed, /^Hola:\n\n/)
+  assert.match(signed, /cualquier duda\.\n\n--\nYsmael Paredes\nIPESA Lomas de Angelópolis$/)
+})
+
+test('correo de cotización: el resumen va antes de la firma (la última línea «--»)', () => {
+  const { splitSignature } = require('../lib/quotes.ts')
+  assert.deepEqual(splitSignature('Hola:\n\nAdjunto.\n\n--\nYsmael\nVentas'), { body: 'Hola:\n\nAdjunto.', signature: 'Ysmael\nVentas' })
+  // «-- » con espacio (el separador estándar) y varias: cuenta la última
+  assert.deepEqual(splitSignature('Hola\n--\nnota\n\n-- \nYsmael'), { body: 'Hola\n--\nnota', signature: 'Ysmael' })
+  // Sin firma, o con la línea «--» y nada debajo: todo es el mensaje
+  assert.deepEqual(splitSignature('Hola:\n\nIPESA Lomas'), { body: 'Hola:\n\nIPESA Lomas', signature: '' })
+  assert.deepEqual(splitSignature('Hola\n--\n  '), { body: 'Hola\n--', signature: '' })
+  // Un guion largo en el texto no es firma
+  assert.deepEqual(splitSignature('Precio -- neto\nGracias'), { body: 'Precio -- neto\nGracias', signature: '' })
+})

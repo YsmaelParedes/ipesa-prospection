@@ -6,6 +6,7 @@
 import { NextResponse } from 'next/server'
 import { getServerSupabase, requireStore, type StoreContext } from '../supabase-server'
 import { mailAccess, type MailAccess } from '../mailAccess'
+import { DAY, HOUR } from '../rateLimit'
 import { getMailAccount, type MailAccountRow } from './account'
 import { GmailClient } from './gmail'
 import { MailApiError } from './http'
@@ -37,17 +38,39 @@ export async function requireMailStore(opts: { write?: boolean } = {}): Promise<
   return store instanceof Response ? store : store.ctx
 }
 
-export async function requireMail(opts: { write?: boolean } = {}): Promise<MailContext | Response> {
-  const store = await mailStore(opts)
-  if (store instanceof Response) return store
-  const { ctx, access } = store
+/** La cuenta conectada de la persona y su cliente de Gmail u Outlook, si su tienda la deja usarla. */
+async function connected(ctx: StoreContext, access: MailAccess, notConnected: string): Promise<MailContext | Response> {
   const account = await getMailAccount(ctx.uid).catch(() => null)
-  if (!account) return mailJsonError('Conecta tu correo para usar esta sección', 404, 'MAIL_NOT_CONNECTED')
+  if (!account) return mailJsonError(notConnected, 404, 'MAIL_NOT_CONNECTED')
   // Gmail solo en las tiendas que lo tienen permitido
   if (!access[account.provider]) return mailJsonError('Tu tienda todavía no puede usar Gmail en Matices', 403, 'MAIL_UNAVAILABLE')
   const client = account.provider === 'google' ? new GmailClient(account) : new OutlookClient(account)
   return { ctx, account, client }
 }
+
+export async function requireMail(opts: { write?: boolean } = {}): Promise<MailContext | Response> {
+  const store = await mailStore(opts)
+  if (store instanceof Response) return store
+  return connected(store.ctx, store.access, 'Conecta tu correo para usar esta sección')
+}
+
+/**
+ * La cuenta de Correo desde otra sección que ya tiene su tienda (p. ej.
+ * enviar una cotización): mismas reglas que requireMail, sin volver a pedir
+ * la sesión.
+ */
+export async function mailOf(ctx: StoreContext): Promise<MailContext | Response> {
+  const access = mailAccess({ plan: ctx.plan, mail_pilot: ctx.store.mail_pilot })
+  if (!access.section) return mailJsonError('Correo todavía no está disponible para tu tienda', 403, 'MAIL_UNAVAILABLE')
+  return connected(ctx, access, 'Conecta tu correo en la sección Correo para enviar desde tu cuenta')
+}
+
+/** Freno contra envíos masivos desde una cuenta (Gmail y Outlook también tienen los suyos). */
+export const SEND_LIMITS = (uid: string) => [
+  { key: `mail-send:${uid}`, max: 60, windowMs: HOUR },
+  { key: `mail-send-day:${uid}`, max: 400, windowMs: DAY },
+]
+export const SEND_LIMIT_ERROR = 'Enviaste muchos correos seguidos. Espera un rato antes de mandar más.'
 
 /** Error de Gmail/Outlook → respuesta que la pantalla sabe explicar. */
 export function mailFailure(context: string, error: unknown, fallback = 'No se pudo completar. Intenta de nuevo.') {
