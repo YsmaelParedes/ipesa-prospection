@@ -55,14 +55,13 @@ export async function requireMail(opts: { write?: boolean } = {}): Promise<MailC
 }
 
 /**
- * La cuenta de Correo desde otra sección que ya tiene su tienda (p. ej.
- * enviar una cotización): mismas reglas que requireMail, sin volver a pedir
- * la sesión.
+ * La cuenta de Correo para enviar una cotización (la ruta ya tiene su
+ * tienda): mismas reglas que requireMail, sin volver a pedir la sesión.
  */
 export async function mailOf(ctx: StoreContext): Promise<MailContext | Response> {
   const access = mailAccess({ plan: ctx.plan, mail_pilot: ctx.store.mail_pilot })
   if (!access.section) return mailJsonError('Correo todavía no está disponible para tu tienda', 403, 'MAIL_UNAVAILABLE')
-  return connected(ctx, access, 'Conecta tu correo en la sección Correo para enviar desde tu cuenta')
+  return connected(ctx, access, 'Conecta tu correo en la sección Correo para enviar cotizaciones por correo')
 }
 
 /** Freno contra envíos masivos desde una cuenta (Gmail y Outlook también tienen los suyos). */

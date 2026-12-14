@@ -46,7 +46,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       'Las cotizaciones que mandas por correo salen de tu Gmail u Outlook conectado en Correo, con el PDF adjunto. Quedan en tus Enviados y, si el cliente responde, lo ves en Correo.',
       'Si tienes firma en Correo, el mensaje de la cotización cierra con ella.',
-      'Si todavía no conectas tu correo, la ventana de enviar te lleva a conectarlo.',
+      'Para enviar cotizaciones por correo hay que conectar tu Gmail u Outlook en Correo; la ventana de enviar te lleva a conectarlo. Mientras, puedes mandarlas por WhatsApp o con el enlace.',
     ],
   },
   {

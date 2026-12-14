@@ -25,10 +25,10 @@ const MAIL_FIX = ['MAIL_RECONNECT', 'MAIL_NOT_CONNECTED', 'MAIL_SCOPE']
  * enlace o entregarla en persona). Al enviarla se registra en el sistema
  * comercial.
  *
- * Correo: en tiendas con la sección Correo sale de la cuenta que el vendedor
- * conectó ahí (queda en sus Enviados). Sin cuenta conectada, un aviso lleva a
- * conectarla y, mientras, la manda Matices a nombre de la tienda, igual que en
- * las tiendas sin Correo.
+ * Correo: en tiendas con la sección Correo sale siempre de la cuenta que el
+ * vendedor conectó ahí (queda en sus Enviados); sin cuenta conectada no se
+ * puede enviar por correo y la ventana lleva a conectarla. En tiendas sin
+ * Correo la manda Matices a nombre de la tienda.
  */
 export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent }: {
   quote: Quote
@@ -62,7 +62,9 @@ export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent 
   const access = mail.data?.access
   const account = mail.data?.account && access?.[mail.data.account.provider] !== false ? mail.data.account : null
   const checkingMail = mail.enabled && !mail.data && mail.loading
-  const offerConnect = mail.enabled && !checkingMail && !account
+  // Con Correo en la tienda, sin cuenta conectada no se envía por correo
+  const needsConnect = mail.enabled && !checkingMail && !account
+  const mailFailed = needsConnect && !!mail.error && !mail.data
   const sentFolder = account ? FOLDER_LABEL[account.provider].sent : ''
   const signature = account?.signature ?? ''
 
@@ -152,7 +154,7 @@ export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent 
 
   async function sendEmail() {
     const email = to.trim()
-    const payload = { email, subject: subject.trim(), message: mailText.trim(), ...(account ? { sender: 'account' } : {}) }
+    const payload = { email, subject: subject.trim(), message: mailText.trim() }
     const ok = await mark('correo', payload, account ? `Correo enviado a ${email}. Quedó en tus ${sentFolder}.` : `Correo enviado a ${email}`)
     if (ok && account) refreshMailLists()
   }
@@ -199,26 +201,28 @@ export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent 
             </>
           )}
 
-          {tab === 'correo' && (
+          {tab === 'correo' && needsConnect && (
+            <div className={s.gate}>
+              <span className={s.gateIcon} aria-hidden="true"><Mail /></span>
+              <h4>{mailFailed ? 'No pudimos revisar tu correo' : 'Conecta tu correo para enviarla'}</h4>
+              <p>{mailFailed
+                ? 'Ábrelo en Correo para revisar que siga conectado y vuelve a intentarlo.'
+                : <>Las cotizaciones por correo salen de {access?.google === false ? 'tu Outlook' : 'tu Gmail u Outlook'}: quedan en tus enviados y ahí te responden. Lo conectas una sola vez en Correo.</>}</p>
+              <p className={s.alt}>
+                Mientras, puedes mandarla por <button type="button" onClick={() => setTab('whatsapp')}>WhatsApp</button> o
+                desde <button type="button" onClick={() => setTab('otro')}>Otra forma</button>.
+              </p>
+            </div>
+          )}
+
+          {tab === 'correo' && !needsConnect && (
             <>
               {checkingMail ? (
                 <p className={s.lead} aria-busy="true">Revisando tu cuenta de Correo…</p>
               ) : account ? (
                 <p className={s.lead}>Sale de tu correo <b>{account.email}</b> con {fileWord} adjunt{photo ? 'a' : 'o'}. Queda en tus {sentFolder} y, si el cliente responde, lo ves en Correo.</p>
               ) : (
-                <>
-                  {offerConnect && (
-                    <div className={s.connect}>
-                      <span className={s.connectIcon} aria-hidden="true"><Mail /></span>
-                      <div>
-                        <strong>Mándala desde tu correo</strong>
-                        <p>Conecta {access?.google === false ? 'tu Outlook' : 'tu Gmail u Outlook'} en Correo y la cotización saldrá de tu cuenta: queda en tus enviados y ahí te responden.</p>
-                        <Link href="/correo" className={`btn btn-dark ${s.connectBtn}`} onClick={onClose}>Conectar mi correo</Link>
-                      </div>
-                    </div>
-                  )}
-                  <p className={s.lead}>{offerConnect ? 'Si la mandas ahora, sale' : 'Lo mandamos'} a nombre de <b>{storeName}</b> con {fileWord} adjunt{photo ? 'a' : 'o'}{offerConnect ? ' y no queda en tus enviados' : ''}. Si el cliente responde, te llega a <b>{userEmail}</b>.</p>
-                </>
+                <p className={s.lead}>Lo mandamos a nombre de <b>{storeName}</b> con {fileWord} adjunt{photo ? 'a' : 'o'}. Si el cliente responde, te llega a <b>{userEmail}</b>.</p>
               )}
               <div className="field">
                 <label htmlFor="mail-to">Para</label>
@@ -269,6 +273,8 @@ export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent 
               <button className="btn btn-primary" onClick={sendWhatsApp} disabled={!!busy || !waText.trim()}>
                 {busy ? 'Enviando…' : waFrom === 'store' ? 'Enviar por el chat' : 'Abrir WhatsApp'}
               </button>
+            ) : needsConnect ? (
+              <Link href="/correo" className="btn btn-primary" onClick={onClose}>{mailFailed ? 'Ir a Correo' : 'Conectar mi correo'}</Link>
             ) : (
               <button className="btn btn-primary" disabled={!!busy || checkingMail || !emailOk || !mailText.trim()} onClick={sendEmail}>
                 {busy ? 'Enviando…' : 'Enviar correo'}
