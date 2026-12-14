@@ -48,8 +48,9 @@ export function ReportsHub({ filters, onFilters, isAdmin, teamOpen }: { filters:
   const qs = query ? `?${query}` : ''
   const { data: perf, error: perfError } = useCachedQuery<PerfData>(`/api/data/commercial/summary${qs}`)
   const { data: ov, error: ovError } = useCachedQuery<Overview>(`/api/data/reports/overview${qs}`)
-  const report = (tab: 'desempeno' | 'equipo' | 'avance', group?: GroupBy) =>
-    `/reportes?${new URLSearchParams([...new URLSearchParams(query), ['tab', tab], ...(group ? [['group', group]] : [])])}`
+  // `ver` abre en Desempeño la lista de lo cotizado o lo vendido, no solo el reporte general
+  const report = (tab: 'desempeno' | 'equipo' | 'avance', { group, ver }: { group?: GroupBy; ver?: 'cotizado' | 'vendido' } = {}) =>
+    `/reportes?${new URLSearchParams([...new URLSearchParams(query), ['tab', tab], ...(group ? [['group', group]] : []), ...(ver ? [['ver', ver]] : [])])}`
 
   const sections: { id: string; title: string; show: boolean }[] = [
     { id: 'comercial', title: 'Sistema Comercial', show: true },
@@ -103,7 +104,7 @@ export function ReportsHub({ filters, onFilters, isAdmin, teamOpen }: { filters:
                 ['Cotización', perf.totals.quotes], ['Venta', perf.totals.sales],
               ]} />
             </Card>
-            <Card title="Vendido por zona" href={report('desempeno', 'zona')}>
+            <Card title="Vendido por zona" href={report('desempeno', { group: 'zona' })}>
               <Rows head={['Zona', 'Vendido']} empty="Aún no hay ventas registradas en este periodo."
                 rows={perf.byZone.slice(0, 4).map(z => ({ key: z.name, label: z.name, value: money(z.value) }))} />
             </Card>
@@ -115,11 +116,11 @@ export function ReportsHub({ filters, onFilters, isAdmin, teamOpen }: { filters:
       <Section id="cotizaciones" icon={<FileText />} tone={h.tMagenta} title="Cotizaciones" desc="Lo que cotizas y cuánto se cierra">
         {perfError && !perf ? <Failed /> : !perf || !ov ? <CardsSkeleton n={3} /> : (
           <>
-            <Card title="Cotizado" href={report('desempeno')}>
+            <Card title="Cotizado" href={report('desempeno', { ver: 'cotizado' })}>
               <Big value={money(perf.totals.quoted)} delta={<Delta now={perf.totals.quoted} before={perf.prev.quoted} money />} />
               <Note>{perf.totals.quotes === 1 ? '1 cotización registrada' : `${fmt(perf.totals.quotes)} cotizaciones registradas`} en el Sistema Comercial.</Note>
             </Card>
-            <Card title="Cómo terminó lo cotizado" href={report('desempeno')}>
+            <Card title="Cómo terminó lo cotizado" href={report('desempeno', { ver: 'cotizado' })}>
               <Steps money steps={[
                 ['Se vendió', perf.quotedOutcome.won], ['Sigue abierto', perf.quotedOutcome.open], ['No se vendió', perf.quotedOutcome.lost],
               ]} />

@@ -39,6 +39,15 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.97.1',
+    date: '13 de diciembre, 2026',
+    title: 'Cómo terminó lo cotizado, al detalle',
+    items: [
+      'En Reportes, «Ver reporte» de «Cotizado» y de «Cómo terminó lo cotizado» abre directo la lista de cotizaciones del periodo, ya no el reporte general.',
+      'Arriba de la lista eliges ver solo lo que se vendió, lo que sigue abierto o lo que no se vendió, con cuánto suma cada uno.',
+    ],
+  },
+  {
     version: '1.97.0',
     date: '13 de diciembre, 2026',
     title: 'Correo desde Comercial',

@@ -359,6 +359,7 @@
 .detailSum b { color: var(--ink); font-size: 15px; font-weight: 800; }
 .detailChips { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 2px; }
 .detailChips .pill { flex-shrink: 0; white-space: nowrap; }
+.pillAmt { margin-left: 2px; font-weight: 600; opacity: .75; }
 .detailSort { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .detailList { list-style: none; margin: 8px 0 0; padding: 0; }
 .detailRow { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 10px 0; box-shadow: 0 -1px 0 var(--line); font: inherit; color: inherit; cursor: pointer; }
