@@ -161,7 +161,7 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, waMod
       {searching ? 'Nadie coincide con la búsqueda en tu base.'
         : filtered ? 'Nada coincide con el filtro.'
         : sub === 'pend' ? <>No tienes pendientes para hoy.{data.freshTotal > 0 && <> <button type="button" className={s.clear} onClick={() => onSub('nuevos')}>Sigue con Nuevos</button></>}</>
-        : sub === 'nuevos' ? 'Ya no quedan prospectos por trabajar. ¡Buen trabajo!'
+        : sub === 'nuevos' ? <>Ya no quedan prospectos por trabajar. ¡Buen trabajo!{pending > 0 && <> <button type="button" className={s.clear} onClick={() => onSub('pend')}>Sigue con Pendientes</button></>}</>
         : 'No hay contactos sin teléfono por visitar.'}
     </div>
   )

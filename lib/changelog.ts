@@ -39,6 +39,15 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.96.0',
+    date: '13 de diciembre, 2026',
+    title: 'Hoy abre en Nuevos',
+    items: [
+      'Al entrar a Comercial › Hoy ves primero Nuevos, los prospectos que nadie ha contactado. Pendientes sigue a un toque, en la misma línea.',
+      'Si ya no quedan prospectos nuevos y tienes pendientes, un botón te lleva directo a ellos.',
+    ],
+  },
+  {
     version: '1.95.0',
     date: '13 de diciembre, 2026',
     title: 'Campañas: nadie se queda fuera',

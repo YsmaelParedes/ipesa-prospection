@@ -80,7 +80,8 @@ function ComercialContent() {
   // Actividad diaria y Acumulado ahora están en Reportes
   const moved = wanted ? MOVED[wanted] : undefined
   useEffect(() => { if (moved) router.replace(`/reportes?tab=${moved}`) }, [moved, router])
-  const [sub, setSub] = useState<Sub>('pend')
+  // Hoy abre en Nuevos (prospectos sin trabajar); Pendientes está a un toque
+  const [sub, setSub] = useState<Sub>('nuevos')
   const [zone, setZone] = useState('')
   const [segment, setSegment] = useState('')
   const [query, setQuery] = useState('')
