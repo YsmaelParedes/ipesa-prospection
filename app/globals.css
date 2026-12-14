@@ -591,8 +591,10 @@ a { color: inherit; text-decoration: none; }
   overflow-x: auto;
   box-shadow: var(--shadow-sm);
 }
-/* Columnas secundarias: se ocultan en tabletas y laptops angostas (siguen en la ficha) */
-@media (min-width: 641px) and (max-width: 1280px) { .col-secondary { display: none; } }
+/* Columnas que se ocultan cuando no caben (siguen en la ficha): la secundaria hasta 1365 px
+   (laptops de 13" con la barra lateral del navegador abierta), la terciaria hasta 1100 px */
+@media (min-width: 641px) and (max-width: 1365px) { .col-secondary { display: none; } }
+@media (min-width: 641px) and (max-width: 1100px) { .col-tertiary { display: none; } }
 .table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .table thead th {
   text-align: left;
@@ -615,9 +617,16 @@ a { color: inherit; text-decoration: none; }
 
 .cell-name { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .cell-name > div { min-width: 0; overflow-wrap: anywhere; }
-/* En tabla (tableta y computadora) el nombre no puede encogerse a una letra por renglón;
-   si aun así no cabe todo, la tabla se desplaza de lado (.table-wrap) */
+/* En tabla (tableta y computadora) el nombre no puede encogerse a una letra por renglón.
+   Hasta 1280 px la tabla se compacta para caber sin deslizarse de lado: nombre de 180,
+   segmento y canal recortados con "…" y WhatsApp solo con su logo (el texto queda para lectores de pantalla) */
 @media (min-width: 641px) { .contacts-table .cell-name { min-width: 220px; } }
+@media (min-width: 641px) and (max-width: 1280px) {
+  .contacts-table .cell-name { min-width: 180px; }
+  .contacts-table .table .chip { max-width: 150px; }
+  .contacts-table .line-chip.wa { padding-inline: 6px; }
+  .contacts-table .line-chip.wa .line-chip-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+}
 /* Teléfono con su tipo de línea: WhatsApp (verde) o Fijo (llamar) */
 .phone-cell { display: inline-flex; align-items: center; gap: 8px; }
 .line-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; white-space: nowrap; }
@@ -1128,7 +1137,9 @@ a { color: inherit; text-decoration: none; }
   .kanban { grid-template-columns: repeat(var(--kanban-cols, 5), 88vw); }
 }
 
-@media (min-width: 961px) and (max-width: 1280px) {
+/* Laptops de 13" (y el navegador con su barra lateral abierta): márgenes de 24 px. Llega hasta 1365 para que
+   el contenido no se angoste de golpe al pasar de 1280 a 1281 px; desde 1366 vuelven los de 32 */
+@media (min-width: 961px) and (max-width: 1365px) {
   .content { padding: 22px 24px 48px; }
   .topbar { padding: 16px 24px 14px; }
 }

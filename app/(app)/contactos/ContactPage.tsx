@@ -395,7 +395,7 @@ export function PhoneCell({ contact: c }: { contact: any }) {
   return (
     <span className="phone-cell">
       <span className="cell-mono">{fmtPhone(c.phone)}</span>
-      {kind === 'whatsapp' && <span className="line-chip wa" title="Tiene WhatsApp"><WhatsAppIcon size={14} />WhatsApp</span>}
+      {kind === 'whatsapp' && <span className="line-chip wa" title="Tiene WhatsApp"><WhatsAppIcon size={14} /><span className="line-chip-text">WhatsApp</span></span>}
       {kind === 'fijo' && <span className="line-chip fijo" title="No tiene WhatsApp: llámale">Fijo</span>}
     </span>
   )

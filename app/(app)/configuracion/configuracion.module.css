@@ -258,6 +258,14 @@
   .navLabel { display: none; }
   .navItem { width: auto; flex-shrink: 0; white-space: nowrap; padding: 7px 12px; }
 }
+/* Laptop angosta y tableta: un renglón por grupo, con su nombre, y las secciones que no quepan
+   bajan de renglón (deslizar de lado queda solo para el celular) */
+@media (min-width: 641px) and (max-width: 1180px) {
+  .nav { flex-direction: column; gap: 6px; overflow: visible; padding: 0; }
+  .navGroup { flex-wrap: wrap; align-items: center; }
+  .navGroup + .navGroup { padding-left: 0; margin-left: 0; border-left: 0; }
+  .navLabel { display: block; width: 76px; padding: 0 4px 0 2px; }
+}
 @media (max-width: 640px) {
   .sectionHead h2 { font-size: 21px; }
   .setRow { grid-template-columns: minmax(0, 1fr); padding: 16px; }

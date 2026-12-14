@@ -39,6 +39,16 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.99.2',
+    date: '14 de diciembre, 2026',
+    title: 'Todo cabe en laptops de 13"',
+    items: [
+      'En laptops de 13" ya no hay que deslizar la pantalla de lado: la tabla de Reportes › Desempeño entra completa y sus encabezados largos ocupan dos renglones.',
+      'En Contactos, con la ventana más angosta o en tableta la tabla se acomoda sola: WhatsApp se marca con su logo y Canal y Registro, cuando no caben, siguen en la ficha.',
+      'En Configuración, con la ventana angosta las secciones se ven completas en dos renglones, Tu cuenta y Tienda, sin deslizar.',
+    ],
+  },
+  {
     version: '1.99.1',
     date: '14 de diciembre, 2026',
     title: 'Teléfonos fijos al agregar un contacto',

@@ -404,7 +404,7 @@ function ContactosContent() {
                 <th>Nombre</th>
                 <th>Teléfono</th>
                 <th>Segmento</th>
-                <th>Canal</th>
+                <th className="col-tertiary">Canal</th>
                 <th className="col-secondary">Registro</th>
                 <th></th>
               </tr>
@@ -436,7 +436,7 @@ function ContactosContent() {
                     </td>
                     <td data-label="Teléfono" style={{ whiteSpace: 'nowrap' }}><PhoneCell contact={c} /></td>
                     <td data-label="Segmento">{c.segment ? <TipoChip value={c.segment} small /> : <span className="cell-muted">—</span>}</td>
-                    <td data-label="Canal">{c.acquisition_channel ? <CanalChip value={c.acquisition_channel} small /> : <span className="cell-muted">—</span>}</td>
+                    <td data-label="Canal" className="col-tertiary">{c.acquisition_channel ? <CanalChip value={c.acquisition_channel} small /> : <span className="cell-muted">—</span>}</td>
                     <td data-label="Registro" className="cell-muted col-secondary" style={{ whiteSpace: 'nowrap' }}>{fmtDateLong(dayInZone(c.created_at, session?.store?.timezone))}</td>
                     <td className="cell-chevron" style={{ width: 40, textAlign: 'right' }}>
                       {!someChecked && <Ico.chevron />}

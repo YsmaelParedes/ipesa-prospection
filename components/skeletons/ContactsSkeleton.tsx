@@ -16,7 +16,7 @@ export function ContactsTableSkeleton({ rows = 10, selectable = false }: { rows?
             <th>Nombre</th>
             <th>Teléfono</th>
             <th>Segmento</th>
-            <th>Canal</th>
+            <th className="col-tertiary">Canal</th>
             <th className="col-secondary">Registro</th>
             <th></th>
           </tr>
@@ -36,7 +36,7 @@ export function ContactsTableSkeleton({ rows = 10, selectable = false }: { rows?
               </td>
               <td data-label="Teléfono"><SkText w={104} /></td>
               <td data-label="Segmento"><Sk w={skWidth(i + 2)} h={20} r={6} style={{ maxWidth: 96 }} /></td>
-              <td data-label="Canal"><Sk w={skWidth(i + 5)} h={20} r={6} style={{ maxWidth: 88 }} /></td>
+              <td data-label="Canal" className="col-tertiary"><Sk w={skWidth(i + 5)} h={20} r={6} style={{ maxWidth: 88 }} /></td>
               <td data-label="Registro" className="col-secondary"><SkText w={84} /></td>
               <td className="cell-chevron" style={{ width: 40, textAlign: 'right', color: 'var(--line-strong)' }}><ChevronRight size={16} /></td>
             </tr>
