@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useCatalogs } from '@/lib/catalogs'
 import type { ContactLite } from '@/lib/crm'
+import type { LINE_TYPES } from '@/lib/lineType'
 import { findContactWithPhone, type IndexContact } from '@/lib/searchIndex'
 import { fmtPhone, normalizePhone } from '@/lib/phone'
 import { segmentColor } from '@/components/CrmUI'
@@ -16,6 +17,14 @@ import { ZoneField } from '@/components/ZoneField'
 import { X } from 'lucide-react'
 
 const CloseIcon = () => <X size={17} />
+
+type LineType = typeof LINE_TYPES[number]
+/** ¿Tiene WhatsApp? Las mismas opciones que en la ficha; «No sé» deja que se marque solo. */
+const LINE_OPTIONS: { value: LineType | null; label: string }[] = [
+  { value: 'whatsapp', label: 'Celular con WhatsApp' },
+  { value: 'fijo', label: 'Fijo / sin WhatsApp' },
+  { value: null, label: 'No sé' },
+]
 
 /** Solo dígitos, sin el 52 del país, máximo 10. */
 export function phoneDigits(raw: string): string {
@@ -40,6 +49,7 @@ export default function ContactFormModal({ initialName = '', initialPhone = '', 
     name: initialName, phone: phoneDigits(initialPhone), email: initialEmail, company: '',
     segment: '', acquisition_channel: '', zone: '', address: '', postal_code: '',
   })
+  const [line, setLine]         = useState<LineType | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
   const [saving, setSaving]     = useState(false)
   const [error, setError]       = useState('')
@@ -78,7 +88,7 @@ export default function ContactFormModal({ initialName = '', initialPhone = '', 
     try {
       const r = await apiFetch('/api/data/contacts', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, name: form.name.trim(), phone: visitOnly ? null : normalizePhone(form.phone), zone: form.zone.trim() || null }),
+        body: JSON.stringify({ ...form, name: form.name.trim(), phone: visitOnly ? null : normalizePhone(form.phone), line_type: visitOnly ? null : line, zone: form.zone.trim() || null }),
       })
       const d = await r.json().catch(() => ({}))
       if (!r.ok) { setError(d.error || 'No se pudo guardar el contacto'); return }
@@ -105,11 +115,21 @@ export default function ContactFormModal({ initialName = '', initialPhone = '', 
           </div>
           <div className="field-row">
             <div className="field">
-              <label htmlFor="c-phone">Celular <span className="label-muted">(10 dígitos)</span></label>
+              <label htmlFor="c-phone">Teléfono <span className="label-muted">(10 dígitos con lada)</span></label>
               <input id="c-phone" value={form.phone} onChange={e => upd('phone', phoneDigits(e.target.value))} inputMode="numeric" maxLength={10}
                 placeholder="222 000 0000" aria-invalid={phoneShort || !!duplicate} style={phoneShort || duplicate ? { borderColor: 'var(--danger)' } : undefined} />
-              {phoneShort && <div className="field-error">Faltan {10 - form.phone.length} dígitos</div>}
-              {askVisit && <div className="field-hint">Sin celular queda «Para visita»: escribe su dirección.</div>}
+              {phoneShort && <div className="field-error">Faltan {10 - form.phone.length} dígitos. Los fijos también llevan lada.</div>}
+              {askVisit && <div className="field-hint">Sin teléfono queda «Para visita»: escribe su dirección.</div>}
+              {!visitOnly && (
+                <div style={{ marginTop: 10 }}>
+                  <div className="field-hint" id="c-line" style={{ marginTop: 0, marginBottom: 6 }}>¿Tiene WhatsApp?</div>
+                  <div className="line-seg" role="group" aria-labelledby="c-line">
+                    {LINE_OPTIONS.map(o => (
+                      <button key={o.label} type="button" aria-pressed={line === o.value} onClick={() => setLine(o.value)}>{o.label}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {duplicate && (
                 <div className="field-error">
                   Ya es de <strong>{duplicate.name}</strong> ({fmtPhone(duplicate.phone)}) ·{' '}

@@ -39,6 +39,15 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.99.1',
+    date: '14 de diciembre, 2026',
+    title: 'Teléfonos fijos al agregar un contacto',
+    items: [
+      'Al agregar un contacto, el campo ahora se llama Teléfono y sirve para celulares y fijos. Los fijos también van a 10 dígitos, con lada.',
+      'Ahí mismo marcas si es un celular con WhatsApp, un fijo o si no sabes.',
+    ],
+  },
+  {
     version: '1.99.0',
     date: '14 de diciembre, 2026',
     title: 'Filtros de Contactos con varias opciones',

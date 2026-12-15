@@ -147,7 +147,7 @@ export function ContactPage({ contact: c, readonly, canDelete, waModule, onClose
           </div>
           <div className="field-row">
             <div className="field">
-              <label>Celular * <span className="label-muted">(10 dígitos)</span></label>
+              <label>Teléfono * <span className="label-muted">(10 dígitos con lada)</span></label>
               <input value={editForm.phone} onChange={e => upd('phone', phoneDigits(e.target.value))} maxLength={10} inputMode="numeric"
                 style={phoneErr ? { borderColor: 'var(--danger)' } : undefined} />
               {phoneErr && <div className="field-error">Debe tener 10 dígitos</div>}
