@@ -346,6 +346,8 @@
 .elsewhereIcon { width: 64px; height: 64px; border-radius: 12px; background: var(--brand-softer); color: var(--brand-strong); display: grid; place-items: center; }
 .elsewhereBtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 4px; }
 
+/* En Litro: la muestra con candado se desliza dentro de la pantalla */
+.lockedPage { flex: 1; min-height: 0; overflow-y: auto; }
 .connect { flex: 1; overflow-y: auto; display: flex; justify-content: center; padding: 24px 16px 40px; }
 .connectCard { width: min(680px, 100%); display: flex; flex-direction: column; gap: 18px; }
 .connectIcon { width: 64px; height: 64px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-strong); display: grid; place-items: center; }

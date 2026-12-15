@@ -35,6 +35,16 @@ test('Litro: Reportes con candado, sin Equipo hoy ni Correo; Fórmulas solo con 
   assert.equal(screenAccess('equipoHoy', viewer(false)).verdict, 'hidden')
 })
 
+test('lo que Cubeta agregaría a una tienda en Litro va con candado; Fórmulas no se ofrece', () => {
+  const litro = { ...viewer(true, NONE, LITRO), locks: ['whatsapp', 'campaigns', 'salesTeam', 'reports', 'mail'] }
+  for (const id of ['correo', 'conversaciones', 'campanas', 'plantillas', 'reportes']) assert.equal(screenAccess(id, litro).verdict, 'locked', id)
+  assert.equal(screenAccess('formulas', litro).verdict, 'hidden')
+  assert.equal(screenAccess('contactos', litro).verdict, 'open')
+  // En Cubeta sin WhatsApp conectado no falta el plan: se ofrece conectarlo, como siempre
+  assert.equal(screenAccess('conversaciones', { ...viewer(true, NONE), locks: [] }).verdict, 'offer')
+  assert.equal(screenAccess('campanas', { ...viewer(true, NONE), locks: [] }).verdict, 'hidden')
+})
+
 test('sin tienda todavía, todo cuenta como incluido (el servidor decide)', () => {
   const v = viewerOf({ isAdmin: false, store: null })
   assert.equal(screenAccess('formulas', v).verdict, 'open')
@@ -44,7 +54,7 @@ test('sin tienda todavía, todo cuenta como incluido (el servidor decide)', () =
 
 test('la sesión da módulos, Reportes, equipo y Correo', () => {
   const v = viewerOf({ isAdmin: true, store: { modules: NONE, reports: true, salesTeam: false, mail: { section: false } } })
-  assert.deepEqual(v, { isAdmin: true, modules: NONE, features: { reports: true, salesTeam: false, mail: false } })
+  assert.deepEqual(v, { isAdmin: true, modules: NONE, features: { reports: true, salesTeam: false, mail: false }, locks: [] })
   assert.equal(screenAccess('equipoHoy', v).missing, 'salesTeam')
 })
 

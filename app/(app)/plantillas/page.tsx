@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Check, FileText } from 'lucide-react'
+import { LockedPanel } from '@/components/LockedPanel'
 import { WhatsAppOffer } from '@/components/WhatsAppOffer'
 import { useSession } from '@/lib/profile'
 import { screenAccess, viewerOf } from '@/lib/screenAccess'
@@ -28,7 +29,7 @@ function Plantillas() {
   const router = useRouter()
   const params = useSearchParams()
   const opened = params.get('t')
-  const missing = session ? screenAccess('plantillas', viewerOf(session)).missing : null
+  const { verdict, missing } = session ? screenAccess('plantillas', viewerOf(session)) : { verdict: 'open', missing: null }
   const allowed = !!session?.store && !missing
   const { data, error, loading, updating, reload } = useCachedQuery<{ templates: ManagedTemplate[]; error?: string }>(allowed ? '/api/whatsapp/templates/manage' : null)
   const campaigns = !!session?.store?.modules.campaigns
@@ -51,6 +52,7 @@ function Plantillas() {
     router.replace('/plantillas', { scroll: false })
   }, [wantsNew, allowed, router])
 
+  if (verdict === 'locked') return <LockedPanel feature="plantillas" />
   if (missing === 'whatsapp') return <WhatsAppOffer />
   if (missing) {
     return (

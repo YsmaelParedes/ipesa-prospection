@@ -12,8 +12,10 @@ import type { StoreModule, StoreModules } from './stores'
 export type Need = 'admin' | StoreModule | PlanFeature
 
 /**
- * Qué pasa si le falta algo:
- *  · locked: se ve en el menú con candado y la página explica lo que trae el plan (Reportes en Litro).
+ * Qué pasa si le falta algo. Si es porque su plan no lo trae y Cubeta sí
+ * (Viewer.locks), siempre va con candado: en Litro se ve todo lo que se gana
+ * al cambiar. Si no:
+ *  · locked: se ve en el menú con candado y la página explica lo que trae el plan.
  *  · offer: el administrador la ve para que se le ofrezca; los demás no (WhatsApp sin conectar).
  *  · hidden: no aparece en el menú; si alguien llega por la dirección, la página dice por qué.
  */
@@ -74,6 +76,8 @@ export type Viewer = {
   isAdmin: boolean
   modules: StoreModules | null
   features: Partial<Record<PlanFeature, boolean>> | null
+  /** Lo que su plan no trae y Cubeta sí (lib/upgrade.ts → planLocks): se ve con candado. */
+  locks?: readonly Need[]
 }
 
 const MODULE_NEEDS: readonly string[] = ['whatsapp', 'campaigns', 'formulas'] satisfies StoreModule[]
@@ -92,6 +96,7 @@ export function screenAccess(id: ScreenId, viewer: Viewer): ScreenAccess {
   const screen: Screen = SCREENS[id]
   const missing = screen.needs.find(n => !has(viewer, n)) ?? null
   if (!missing) return { verdict: 'open', missing: null }
+  if (viewer.locks?.includes(missing)) return { verdict: 'locked', missing }
   const verdict = screen.whenMissing === 'offer' ? (viewer.isAdmin ? 'offer' : 'hidden') : screen.whenMissing
   return { verdict, missing }
 }
@@ -111,7 +116,7 @@ export function screenAt(path: string): ScreenId | null {
 /** Lo que el navegador sabe de la tienda activa (la sesión, lib/profile.ts). */
 type SessionLike = {
   isAdmin?: boolean
-  store: { modules: StoreModules; reports: boolean; salesTeam: boolean; mail?: { section: boolean } | null } | null
+  store: { modules: StoreModules; reports: boolean; salesTeam: boolean; mail?: { section: boolean } | null; locks?: readonly Need[] } | null
 }
 
 /** Quién mira, según su sesión. Sin tienda todavía, todo cuenta como incluido. */
@@ -121,5 +126,6 @@ export function viewerOf(session: SessionLike): Viewer {
     isAdmin: !!session.isAdmin,
     modules: store?.modules ?? null,
     features: store ? { reports: store.reports, salesTeam: store.salesTeam, mail: !!store.mail?.section } : null,
+    locks: store?.locks ?? [],
   }
 }

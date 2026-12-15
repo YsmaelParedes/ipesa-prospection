@@ -52,7 +52,7 @@
   .footNote { flex-basis: 100%; }
 }
 
-/* ── Pantalla de muestra (Actividad diaria y Acumulado en Litro) ── */
+/* ── Pantalla de muestra de una sección con candado (Reportes, Campañas, Plantillas y Correo en Litro) ── */
 .locked {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; padding: 28px;
   border-radius: var(--radius-lg); background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow);
@@ -74,6 +74,7 @@
 .previewTable th:first-child, .previewTable td:first-child { text-align: left; }
 .previewTable td { padding: 9px 10px; text-align: right; border-top: 1px solid var(--line); color: var(--ink-2); }
 .previewTable td:first-child { font-weight: 600; }
+.previewText th, .previewText td { text-align: left; }
 .up { color: var(--success); font-weight: 700; }
 .down { color: var(--danger); font-weight: 700; }
 .previewNote { margin: 10px 2px 0; font-size: 12px; color: var(--muted); }

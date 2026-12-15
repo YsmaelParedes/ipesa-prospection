@@ -58,7 +58,9 @@ export default function CotizacionesPage() {
   if (seller) params.set('user', seller)
   if (query) params.set('q', query)
   const { data, error, loading, reload } = useCachedQuery<ListData>(`/api/data/quotes${params.size ? `?${params}` : ''}`)
-  const { data: team } = useCachedQuery<{ members: Member[] }>(isAdmin ? '/api/store/members' : null)
+  // Filtrar por vendedor es del equipo de ventas: en Litro trabaja una sola persona
+  const pickSeller = isAdmin && !!session?.store?.salesTeam
+  const { data: team } = useCachedQuery<{ members: Member[] }>(pickSeller ? '/api/store/members' : null)
   const sellers = useMemo(() => (team?.members ?? []).filter(m => m.status === 'active'), [team])
 
   // Las cifras solo dependen del vendedor: al cambiar de estado o buscar, se quedan las de antes
@@ -103,7 +105,7 @@ export default function CotizacionesPage() {
             <button key={f.key} className={`${s.chip} ${s.press}`} aria-pressed={status === f.key} onClick={() => setStatus(f.key)}>{f.label}</button>
           ))}
         </div>
-        {isAdmin && sellers.length > 1 && (
+        {pickSeller && sellers.length > 1 && (
           <div className={s.seller}>
             <Select value={seller} onChange={setSeller} aria-label="Vendedor"
               options={[{ value: '', label: 'Todo el equipo' }, ...sellers.map(m => ({ value: m.user_id, label: m.display_name }))]} />

@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Megaphone } from 'lucide-react'
+import { LockedPanel } from '@/components/LockedPanel'
 import { WhatsAppOffer } from '@/components/WhatsAppOffer'
 import { useSession } from '@/lib/profile'
 import { screenAccess, viewerOf } from '@/lib/screenAccess'
@@ -38,7 +39,8 @@ function Campanas() {
     router.replace('/campanas', { scroll: false })
   }, [preset, router])
 
-  const missing = session ? screenAccess('campanas', viewerOf(session)).missing : null
+  const { verdict, missing } = session ? screenAccess('campanas', viewerOf(session)) : { verdict: 'open', missing: null }
+  if (verdict === 'locked') return <LockedPanel feature="campanas" />
   if (missing === 'whatsapp') return <WhatsAppOffer />
   if (missing) {
     return (

@@ -91,6 +91,9 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   const session  = useSession()
   const store    = session?.store ?? null
   const displayName = session?.user.name || ''
+  // En Litro solo entra el administrador principal: a los demás no se les ofrece nada
+  // que abrir ni se pide nada por ellos (el servidor lo niega y taparía el aviso)
+  const onHold      = !!session?.litroBlocked
 
   const [drawerOpen,    setDrawerOpen]    = useState(false)
   const [storeMenuOpen, setStoreMenuOpen] = useState(false)
@@ -142,7 +145,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   // Las novedades no se abren solas: solo con el botón de la versión
   const closeWhatsNew = () => setWhatsNewOpen(false)
   // Novedades: solo lo que aplica a esta tienda (sin lo de módulos que no tiene)
-  const notes = changelogFor(session?.store ? { ...session.store.modules, mail: !!session.store.mail?.section } : null)
+  const notes = changelogFor(session?.store ? { ...session.store.modules, mail: !!session.store.mail?.section, cubeta: session.store.salesTeam } : null)
 
   /* Cerrar el menú lateral y la campana al navegar */
   const tab = search.get('tab')
@@ -178,11 +181,12 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
       .then(d => { if (d && typeof d.unread === 'number') { setWaUnread(d.unread); setWaLocked(!!d.locked) } })
       .catch(() => {})
   }, [])
-  useQueryEffect(() => { loadWaUnread() }, [loadWaUnread])
+  useQueryEffect(() => { if (!onHold) loadWaUnread() }, [loadWaUnread, onHold])
   useEffect(() => {
+    if (onHold) return
     window.addEventListener('crm:wa-unread-changed', loadWaUnread)
     return () => window.removeEventListener('crm:wa-unread-changed', loadWaUnread)
-  }, [loadWaUnread])
+  }, [loadWaUnread, onHold])
   useEffect(() => {
     const base = document.title.replace(/^\(\d+\+?\)\s*/, '')
     document.title = waUnread > 0 ? `(${waUnread > 99 ? '99+' : waUnread}) ${base}` : base
@@ -206,7 +210,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
       .then(d => { if (d && typeof d.due === 'number') setCommercialDue(d.due) })
       .catch(() => {})
   }, [])
-  useQueryEffect(() => { loadCommercialDue() }, [loadCommercialDue])
+  useQueryEffect(() => { if (!onHold) loadCommercialDue() }, [loadCommercialDue, onHold])
   useDataChanged(['contact', 'commercial'], loadCommercialDue)
 
   /* Service Worker (avisos push) — los ajustes viven en Configuración → Mi cuenta */
@@ -303,7 +307,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
       }
     } catch {}
   }, [])
-  useQueryEffect(() => { loadReminders() }, [loadReminders])
+  useQueryEffect(() => { if (!onHold) loadReminders() }, [loadReminders, onHold])
   useDataChanged(['reminder'], loadReminders)
 
   /* Cerrar campana con clic fuera o Escape */
@@ -333,12 +337,12 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   // WhatsApp apagado se le muestra al administrador como "Por activar" para ofrecerlo.
   const waOff        = !!store && !store.modules.whatsapp
   const mailOn       = !!store?.mail?.section
-  const entries      = menuFor({ isAdmin: !!session?.isAdmin, modules: store?.modules ?? null, reports: store?.reports ?? true, mail: mailOn })
+  const entries      = onHold ? [] : menuFor({ isAdmin: !!session?.isAdmin, modules: store?.modules ?? null, reports: store?.reports ?? true, mail: mailOn, locks: store?.locks })
   const active       = pageAt(entries, pathname, tab)
   const titlePage    = active ?? pageAt(FULL_MENU, pathname, tab)
   useEffect(() => {
-    if (session && store) rememberMenu({ isAdmin: !!session.isAdmin, modules: store.modules, reports: store.reports, mail: !!store.mail?.section })
-  }, [session, store])
+    if (session && store && !onHold) rememberMenu({ isAdmin: !!session.isAdmin, modules: store.modules, reports: store.reports, mail: !!store.mail?.section, locks: store.locks })
+  }, [session, store, onHold])
   const pages        = menuPages(entries)
   const readonly     = store?.access === 'readonly'
   // Una sola tienda por cuenta: el menú aparece si hay a dónde cambiar (alguien en varias tiendas)
@@ -348,7 +352,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   // Prueba de Cubeta de una tienda nueva: el administrador ve cuántos días le quedan
   const trialDaysLeft = session?.isAdmin && store?.trialEndsAt && !readonly
     ? Math.max(1, Math.ceil((new Date(store.trialEndsAt).getTime() - Date.now()) / 86_400_000)) : null
-  const showFab      = !readonly && pathname in FAB_ROUTES
+  const showFab      = !readonly && !onHold && pathname in FAB_ROUTES
 
   // Lo que toca hoy (vencidos + hoy): contador de la campana y de Agenda
   const dueCount = reminders.filter(r => isDueToday(r.fecha_recordatorio, now)).length
@@ -413,11 +417,13 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
           pending={id => pendingSetup(id) ? waTag : undefined} elsewhere={mailElsewhere ? 'correo' : null} onNavigate={() => setDrawerOpen(false)} />
 
         <nav className="nav nav-bottom" aria-label="Ajustes">
-          <Link href="/configuracion" className={`nav-item ${active?.id === CONFIG_PAGE.id ? 'active' : ''}`} aria-current={active?.id === CONFIG_PAGE.id ? 'page' : undefined}
-            {...(rail ? { title: 'Configuración', 'aria-label': 'Configuración' } : {})}>
-            <Icon.settings className="nav-icon" />
-            <span>Configuración</span>
-          </Link>
+          {!onHold && (
+            <Link href="/configuracion" className={`nav-item ${active?.id === CONFIG_PAGE.id ? 'active' : ''}`} aria-current={active?.id === CONFIG_PAGE.id ? 'page' : undefined}
+              {...(rail ? { title: 'Configuración', 'aria-label': 'Configuración' } : {})}>
+              <Icon.settings className="nav-icon" />
+              <span>Configuración</span>
+            </Link>
+          )}
           {/* Ayuda: el Centro de ayuda del sitio, en otra pestaña (desde ahí se escribe a soporte con la tienda ya identificada) */}
           <a className="nav-item" href={HELP_BASE} target="_blank" rel="noopener" title={rail ? 'Ayuda' : 'Centro de ayuda de Matices'} aria-label={rail ? 'Ayuda' : undefined}>
             <Icon.help className="nav-icon" />
@@ -467,11 +473,11 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
           <div className="topbar-actions">
             {/* Lo propio de la pantalla (computadora): «¿Cómo funciona?» del Sistema Comercial */}
             <div id="topbar-slot" className="topbar-slot" />
-            <GlobalSearch />
-            {!readonly && <QuickCreateMenu />}
+            {!onHold && <GlobalSearch />}
+            {!readonly && !onHold && <QuickCreateMenu />}
 
             {/* Campana: recordatorios pendientes */}
-            <div className="bell-wrap" ref={bellRef}>
+            {!onHold && <div className="bell-wrap" ref={bellRef}>
               <button className="btn-icon" title="Recordatorios" aria-label={`Recordatorios${dueCount ? `: ${dueCount} para hoy` : ''}`} aria-expanded={bellOpen}
                 onClick={() => { setBellOpen(o => !o); setNow(new Date()) }}>
                 <Icon.bell style={{ width: 16, height: 16, color: dueCount > 0 ? 'var(--brand)' : 'var(--ink-2)' }} />
@@ -526,7 +532,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
                   )}
                 </div>
               )}
-            </div>
+            </div>}
           </div>
         </div>
 
@@ -572,7 +578,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        {pushPrompt && (
+        {pushPrompt && !onHold && (
           <div className="plan-banner push" role="status">
             <Icon.bell style={{ width: 16, height: 16, flexShrink: 0 }} />
             {pushState === 'ios-install' ? (
@@ -583,7 +589,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
             ) : (
               <>
                 <span>
-                  <strong>Activa los avisos en este dispositivo</strong> para que te lleguen tus recordatorios a su hora y los mensajes de tus clientes.
+                  <strong>Activa los avisos en este dispositivo</strong> para que te lleguen tus recordatorios a su hora{store?.modules.whatsapp ? ' y los mensajes de tus clientes' : ''}.
                 </span>
                 <button className="plan-banner-cta" onClick={enablePushHere} disabled={pushBusy}>{pushBusy ? '…' : 'Activar'}</button>
               </>
@@ -604,11 +610,11 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <div className="content"><QueryBoundary>{session?.litroBlocked && store ? <LitroNotice storeName={store.name} /> : children}</QueryBoundary></div>
+        <div className="content">{onHold && store ? <LitroNotice storeName={store.name} /> : <QueryBoundary>{children}</QueryBoundary>}</div>
       </main>
 
       {/* ── Bottom nav (celular) ── */}
-      <nav className="bottom-nav" aria-label="Navegación principal">
+      {pages.length > 0 && <nav className="bottom-nav" aria-label="Navegación principal">
         {BOTTOM.filter(b => pages.some(p => p.id === b.id)).map(b => {
           const Ic = BOTTOM_ICONS[b.id]
           const page = pages.find(p => p.id === b.id)!
@@ -624,7 +630,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
             </Link>
           )
         })}
-      </nav>
+      </nav>}
 
       {/* ── Crear (celular) y formularios de alta compartidos ── */}
       {showFab && <QuickCreateFab kind={FAB_ROUTES[pathname]} />}
@@ -634,7 +640,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
       {mailOn && <ComposeDock />}
 
       {/* ── Primeros pasos: abajo a la derecha hasta terminarlos ── */}
-      {!session?.litroBlocked && !composing && <FirstStepsWidget fab={showFab} />}
+      {!onHold && !composing && <FirstStepsWidget fab={showFab} />}
 
       {/* Vendedores: sin seleccionar/copiar/imprimir y con marca de agua (administradores, sin restricción) */}
       <CopyGuard

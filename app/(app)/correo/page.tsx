@@ -7,6 +7,7 @@ import { LoadFailed } from '@/components/LoadFailed'
 import { useMailOnly } from '@/lib/appFrame'
 import { useSession } from '@/lib/profile'
 import { screenAccess, viewerOf } from '@/lib/screenAccess'
+import { LockedPanel } from '@/components/LockedPanel'
 import { useMailAccount } from '@/lib/mail/client'
 import { showMailNotice } from '@/lib/mail/composeStore'
 import { useMailWindowOpen } from '@/lib/mail/mailWindow'
@@ -51,7 +52,9 @@ function Correo() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connected])
 
-  if (session && screenAccess('correo', viewerOf(session)).verdict !== 'open') {
+  const verdict = session ? screenAccess('correo', viewerOf(session)).verdict : 'open'
+  if (verdict === 'locked') return <div className={s.lockedPage}><LockedPanel feature="correo" /></div>
+  if (verdict !== 'open') {
     return (
       <div className={s.connect}>
         <div className={s.connectCard}>

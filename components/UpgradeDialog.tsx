@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Lock, MessageCircle, Package, PaintBucket, TrendingUp, Users, X, type LucideIcon } from 'lucide-react'
+import { FileText, Lock, Mail, Megaphone, MessageCircle, Package, PaintBucket, TrendingUp, Users, X, type LucideIcon } from 'lucide-react'
 import { EVENTS, track } from '@/lib/analytics'
 import { fmtMoney, monthsSaved, type PlanInterval, type PriceResponse } from '@/lib/billing'
 import { startCheckout } from '@/lib/checkout'
@@ -14,7 +14,7 @@ import s from './Upgrade.module.css'
 
 
 const ICONS: Record<LockedFeature, LucideIcon> = {
-  equipo: Users, whatsapp: MessageCircle, reportes: TrendingUp, contactos: Lock, productos: Package, prueba: PaintBucket,
+  equipo: Users, whatsapp: MessageCircle, campanas: Megaphone, plantillas: FileText, correo: Mail, reportes: TrendingUp, contactos: Lock, productos: Package, prueba: PaintBucket,
 }
 
 /**

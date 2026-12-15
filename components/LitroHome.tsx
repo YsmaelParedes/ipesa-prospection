@@ -124,7 +124,8 @@ export function TrialEndedDialog() {
 
   const limit = PLANS.litro.maxContacts ?? 0
   const locked = [
-    ...(wa?.locked ? ['WhatsApp en el CRM: los mensajes siguen llegando'] : []),
+    wa?.locked ? 'WhatsApp, con campañas y plantillas: los mensajes siguen llegando a tu celular' : 'WhatsApp, con campañas y plantillas',
+    ...(store.locks.includes('mail') ? ['Correo: tu Gmail u Outlook'] : []),
     ...(waiting?.length ? [`Tu equipo: ${waiting.length === 1 ? '1 persona queda' : `${waiting.length} personas quedan`} en espera`] : []),
     'Reportes y metas de tu equipo',
     usage && usage.contacts > limit

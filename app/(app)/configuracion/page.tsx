@@ -21,13 +21,16 @@ import s from './configuracion.module.css'
 type TabId = SettingsTabId
 type Tab = {
   id: TabId; label: string; description: string; group: 'cuenta' | 'tienda'
+  /** Lo que dice si el plan trae WhatsApp. */
+  withWhatsApp?: string
   icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>
 }
 
 /* Arriba lo de cada persona; abajo lo que toca a toda la tienda (quién ve cada una: SETTINGS_TABS en lib/screenAccess.ts) */
 const TABS: Tab[] = [
   { id: 'perfil',    group: 'cuenta', label: 'Perfil',       icon: Ico.user,  description: 'Cómo te ve tu equipo y a qué tiendas tienes acceso.' },
-  { id: 'avisos',    group: 'cuenta', label: 'Avisos',       icon: Ico.bell,  description: 'Recordatorios a su hora, tu agenda a las 8:00 y mensajes de clientes, aunque la app esté cerrada.' },
+  { id: 'avisos',    group: 'cuenta', label: 'Avisos',       icon: Ico.bell,  description: 'Recordatorios a su hora y tu agenda a las 8:00, aunque la app esté cerrada.',
+    withWhatsApp: 'Recordatorios a su hora, tu agenda a las 8:00 y mensajes de clientes, aunque la app esté cerrada.' },
   { id: 'seguridad', group: 'cuenta', label: 'Seguridad',    icon: Ico.lock,  description: 'Tu contraseña y tu sesión en este dispositivo.' },
   { id: 'tienda',    group: 'tienda', label: 'General',      icon: Ico.store, description: 'Los datos de tu tienda. Tu equipo ve el nombre y el logo en el menú.' },
   { id: 'equipo',    group: 'tienda', label: 'Equipo',       icon: Ico.users, description: 'Quién tiene acceso a esta tienda y con qué rol.' },
@@ -104,7 +107,7 @@ function Settings() {
       </nav>
 
       <div className={s.content} key={tab}>
-        <SectionHead title={current.label} description={current.description} />
+        <SectionHead title={current.label} description={(store.planIncludesWhatsApp && current.withWhatsApp) || current.description} />
         {tab === 'perfil'    && <ProfileTab session={session} />}
         {tab === 'avisos'    && <NotificationsPanel />}
         {tab === 'seguridad' && <SecurityTab />}

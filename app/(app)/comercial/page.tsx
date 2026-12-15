@@ -291,7 +291,7 @@ function ComercialContent() {
         <CarteraView uid={data.uid} isAdmin={isAdmin && salesTeam} zones={data.zones} segments={data.segments ?? []}
           zone={zone} segment={segment} onZone={setZone} onSegment={setSegment} onOpen={openClient} />
       ) : (
-        <OportunidadesView isAdmin={isAdmin} reports={reports} segments={data.segments ?? []} onOpen={openClient} />
+        <OportunidadesView pickTeam={isAdmin && salesTeam} reports={reports} segments={data.segments ?? []} onOpen={openClient} />
       )}
       </div>
 

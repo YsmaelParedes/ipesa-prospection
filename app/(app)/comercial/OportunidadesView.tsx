@@ -25,9 +25,10 @@ type Data = { today: string; team: boolean; opportunities: Opportunity[]; totals
  * "Perdida" abren el registro con el resultado ya elegido (Venta / No
  * interesado); "Seguimiento" lo abre para anotar cualquier otro avance.
  * Las que no tienen seguimiento van arriba, marcadas, para que alguien decida.
- * `reports`: el plan incluye reportes en Excel.
+ * `reports`: el plan incluye reportes en Excel. `pickTeam`: elegir entre las
+ * suyas y las del equipo (administrador de una tienda con equipo de ventas).
  */
-export function OportunidadesView({ isAdmin, reports, segments, onOpen }: { isAdmin: boolean; reports: boolean; segments: string[]; onOpen: (o: Opened) => void }) {
+export function OportunidadesView({ pickTeam, reports, segments, onOpen }: { pickTeam: boolean; reports: boolean; segments: string[]; onOpen: (o: Opened) => void }) {
   const [team, setTeam] = useState(false)
   const [segment, setSegment] = useState('')
   const [data, setData] = useState<Data | null>(null)
@@ -79,7 +80,7 @@ export function OportunidadesView({ isAdmin, reports, segments, onOpen }: { isAd
   }
 
   if (error) return <div className={`${s.elev} ${s.emptyList}`} role="alert">{error}</div>
-  if (!view) return <OportunidadesSkeleton filters={isAdmin || segments.length > 0} />
+  if (!view) return <OportunidadesSkeleton filters={pickTeam || segments.length > 0} />
   const { totals } = view
 
   return (
@@ -91,9 +92,9 @@ export function OportunidadesView({ isAdmin, reports, segments, onOpen }: { isAd
         <div className={`${s.elev} ${s.kpi}`}><small>Más de 7 días sin contacto</small><b className={s.num} style={{ color: totals.stale ? 'var(--danger)' : undefined }}>{totals.stale}</b></div>
       </div>
 
-      {(isAdmin || segments.length > 0 || reports) && (
+      {(pickTeam || segments.length > 0 || reports) && (
         <div className={s.filters}>
-          {isAdmin && (
+          {pickTeam && (
             <>
               <button className={`${s.pill} ${s.press}`} aria-pressed={!team} onClick={() => setTeam(false)}>Mías</button>
               <button className={`${s.pill} ${s.press}`} aria-pressed={team} onClick={() => setTeam(true)}>De todo el equipo</button>

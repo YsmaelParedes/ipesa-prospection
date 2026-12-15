@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSupabase, getUserNameMap, requireStore } from '@/lib/supabase-server'
 import { serverError } from '@/lib/validation'
 import { storeDays, teamActivities } from '@/lib/storeActivity'
-import { activityClient, liveContactIds } from '@/lib/commercialServer'
+import { activityClient, hasSalesTeam, liveContactIds } from '@/lib/commercialServer'
 import { dueWhen } from '@/lib/todayList'
 import {
   KIND_LABELS, NO_ANSWER_LIMIT, RESULT_RULES, addDays, countActivities, isCallResult, previousSameDays,
@@ -83,8 +83,13 @@ async function GETImpl(req: NextRequest) {
         columns: 'id, contact_id, contact_name, user_id, kind, result, note, quote_amount, sale_amount, is_followup, created_at',
         range: { from: activitiesFrom }, scope: isAdmin ? 'store' : 'mine', newestFirst: true,
       }),
-      supabase.from('whatsapp_threads').select('phone', { count: 'exact', head: true }).eq('store_id', storeId).gt('unread', 0),
-      supabase.from('whatsapp_messages').select('id', { count: 'exact', head: true }).eq('store_id', storeId).is('archived_number', null).eq('direction', 'inbound').gte('created_at', startOfToday),
+      // Sin WhatsApp en el plan no se cuentan los chats guardados de cuando lo tenía
+      ctx.modules.whatsapp
+        ? supabase.from('whatsapp_threads').select('phone', { count: 'exact', head: true }).eq('store_id', storeId).gt('unread', 0)
+        : { count: 0 },
+      ctx.modules.whatsapp
+        ? supabase.from('whatsapp_messages').select('id', { count: 'exact', head: true }).eq('store_id', storeId).is('archived_number', null).eq('direction', 'inbound').gte('created_at', startOfToday)
+        : { count: 0 },
       req.nextUrl.searchParams.get('includeWhatsApp') !== '0' && isAdmin && ctx.modules.whatsapp ? getDashboardWhatsAppUsage(storeId) : Promise.resolve(null),
       isAdmin ? getUserNameMap(storeId).catch(() => new Map<string, string>()) : Promise.resolve(null),
     ])
@@ -111,9 +116,10 @@ async function GETImpl(req: NextRequest) {
     const byResult = resultBreakdown(last30).map(r => ({ key: r.result, name: r.label, count: r.count }))
       .sort((a, b) => b.count - a.count)
 
-    // Actividades por persona (sin notas), por usuario: dos personas con el mismo nombre no se juntan
+    // Actividades por persona (sin notas), por usuario: dos personas con el mismo nombre no se juntan.
+    // Es del equipo de ventas: en Litro no va, aunque queden actividades de cuando había más personas
     let byOwner: { id: string | null; name: string; count: number }[] = []
-    if (names) {
+    if (names && hasSalesTeam(ctx)) {
       const counts = new Map<string | null, number>()
       for (const a of last30) counts.set(a.user_id, (counts.get(a.user_id) ?? 0) + 1)
       byOwner = [...counts].map(([id, count]) => ({ id, name: id ? (names.get(id) ?? 'Usuario') : 'Sin usuario', count }))
@@ -169,12 +175,12 @@ async function GETImpl(req: NextRequest) {
         })),
       },
       upcoming: upcoming.map(c => ({ id: c.id, name: bizName(c), status: c.commercial_status, next_action: c.next_action, next_action_at: c.next_action_at })),
-      whatsapp: {
+      whatsapp: ctx.modules.whatsapp ? {
         unreadConversations: waUnread || 0,
         inboundToday:        waInboundToday || 0,
         people24h:           waUsage?.used ?? 0,
         dailyLimit:          waUsage?.limit ?? null,
-      },
+      } : null,
       byResult,
       bySegment,
       byOwner,

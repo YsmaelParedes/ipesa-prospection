@@ -3,9 +3,22 @@
  * (aviso «Cambiar a Cubeta» y pantallas de muestra). Litro es para trabajar
  * solo; lo que conecta la tienda con su equipo o su WhatsApp es de Cubeta.
  */
-import { PLANS } from './stores'
+import { mailAccess } from './mailAccess'
+import type { Need } from './screenAccess'
+import { PAID_PLAN, PLANS, planOf } from './stores'
 
-export type LockedFeature = 'equipo' | 'whatsapp' | 'reportes' | 'contactos' | 'productos' | 'prueba'
+export type LockedFeature = 'equipo' | 'whatsapp' | 'campanas' | 'plantillas' | 'correo' | 'reportes' | 'contactos' | 'productos' | 'prueba'
+
+/**
+ * Lo que el plan de la tienda no trae y Cubeta sí: sus secciones se ven en el
+ * menú con candado. Correo solo si al cambiar a Cubeta lo tendría de verdad
+ * (mientras se prueba, no es para todas las tiendas).
+ */
+export function planLocks(store: { plan: string; mail_pilot?: boolean | null }): Need[] {
+  const now = planOf(store.plan), paid = PLANS[PAID_PLAN]
+  return (['whatsapp', 'campaigns', 'salesTeam', 'reports', 'mail'] as const)
+    .filter(f => paid[f] && !now[f] && (f !== 'mail' || mailAccess({ plan: PAID_PLAN, mail_pilot: store.mail_pilot }).section))
+}
 
 export type LockCopy = {
   /** Título del aviso */
@@ -22,6 +35,18 @@ export const LOCKS: Record<LockedFeature, LockCopy> = {
   whatsapp: {
     title: 'WhatsApp viene en Cubeta',
     text: 'Conecta el número de tu tienda y contesta sus chats desde el CRM, con el historial y las cotizaciones de cada cliente.',
+  },
+  campanas: {
+    title: 'Campañas viene en Cubeta',
+    text: 'Manda una promoción por WhatsApp a los clientes que elijas y ve quién la leyó y quién respondió.',
+  },
+  plantillas: {
+    title: 'Plantillas viene en Cubeta',
+    text: 'Crea tus mensajes para campañas y para escribir tú primero, mándalos a revisión de WhatsApp y ve cuáles ya están aprobados.',
+  },
+  correo: {
+    title: 'Correo viene en Cubeta',
+    text: 'Lee y responde tu Gmail u Outlook sin salir de Matices, con los datos de cada cliente a un lado.',
   },
   reportes: {
     title: 'Reportes viene en Cubeta',
@@ -43,6 +68,6 @@ export const LOCKS: Record<LockedFeature, LockCopy> = {
 
 /** Lo demás que trae Cubeta, debajo de la explicación del aviso. */
 export const cubetaAlso = (feature: LockedFeature) => feature === 'prueba' ? 'Además te ayudamos a importar tu base y a capacitar a tu equipo.'
-  : feature === 'whatsapp'
+  : feature === 'whatsapp' || feature === 'campanas' || feature === 'plantillas'
   ? `También incluye a tu equipo (hasta ${PLANS.cubeta.maxUsers} usuarios), metas por vendedor y reportes en Excel.`
   : 'También incluye el WhatsApp de tu tienda, metas por vendedor y reportes en Excel.'

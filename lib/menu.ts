@@ -9,10 +9,11 @@
  * celular, donde el menú está escondido, siguen las pestañas en la página.
  *
  * Quién ve cada pantalla (y si va con candado) sale de lib/screenAccess.ts;
- * aquí solo el orden, los nombres y los grupos.
+ * aquí solo el orden, los nombres y los grupos. En Litro salen todas las
+ * secciones de Cubeta con candado, para que se vea lo que se gana al cambiar.
  */
 import type { StoreModules } from './stores'
-import { SCREENS, inMenu, screenAccess, type ScreenId, type Viewer } from './screenAccess'
+import { SCREENS, inMenu, screenAccess, type Need, type ScreenId, type Viewer } from './screenAccess'
 
 export type MenuIcon = 'home' | 'whatsapp' | 'mail' | 'contacts' | 'commercial' | 'sales' | 'chart' | 'calendar' | 'formulas' | 'settings'
 
@@ -48,6 +49,8 @@ export type MenuAccess = {
   reports: boolean
   /** Sección Correo (Cubeta; mientras se prueba, solo algunas tiendas). */
   mail?: boolean
+  /** Lo que su plan no trae y Cubeta sí: se ve con candado. */
+  locks?: readonly Need[]
 }
 
 /** Dirección de una pantalla, de la tabla de lib/screenAccess.ts. */
@@ -60,8 +63,8 @@ const single = (id: MenuPageId, label: string, subtitle: string): MenuPage => ({
 export const CONFIG_PAGE = single('configuracion', 'Configuración', 'Tu tienda, equipo e integraciones')
 
 /** El menú de alguien cuya tienda aún no se sabe: modules null; Reportes y Correo como digan. */
-const menuViewer = ({ isAdmin, modules, reports, mail = false }: MenuAccess): Viewer =>
-  ({ isAdmin, modules, features: { reports, mail } })
+const menuViewer = ({ isAdmin, modules, reports, mail = false, locks = [] }: MenuAccess): Viewer =>
+  ({ isAdmin, modules, features: { reports, mail }, locks })
 
 /**
  * Lo que ve esta persona, en orden: arriba lo suelto de todos los días, luego
@@ -71,17 +74,16 @@ const menuViewer = ({ isAdmin, modules, reports, mail = false }: MenuAccess): Vi
 export function menuFor(access: MenuAccess): MenuEntry[] {
   const viewer = menuViewer(access)
   const verdict = (id: MenuPageId) => screenAccess(id, viewer)
-  const open = (id: MenuPageId) => verdict(id).verdict === 'open'
   const shown = (id: MenuPageId) => inMenu(verdict(id))
-  const sub = (id: MenuPageId, label: string): Omit<MenuPage, 'title' | 'subtitle'> => ({ id, label, ...at(id) })
+  const lock = (id: MenuPageId) => verdict(id).verdict === 'locked' ? { locked: true } : {}
+  const sub = (id: MenuPageId, label: string): Omit<MenuPage, 'title' | 'subtitle'> => ({ id, label, ...at(id), ...lock(id) })
   const group = (id: MenuGroupId, label: string, icon: MenuIcon, pages: Omit<MenuPage, 'title' | 'subtitle'>[]): MenuEntry =>
     ({ kind: 'group', id, label, icon, pages: pages.map(p => ({ ...p, title: p.label, subtitle: label })) })
-  const page = (icon: MenuIcon, p: MenuPage): MenuEntry => ({ kind: 'page', icon, page: p })
+  const page = (icon: MenuIcon, p: MenuPage): MenuEntry => ({ kind: 'page', icon, page: { ...p, ...lock(p.id) } })
   const divider = (id: string): MenuEntry => ({ kind: 'divider', id })
 
-  const campaigns = open('campanas')
-  const templates = open('plantillas')
-  const locked = verdict('reportes').verdict === 'locked' || undefined
+  const campaigns = shown('campanas')
+  const templates = shown('plantillas')
 
   return [
     page('home', single('inicio', 'Inicio', 'Lo que hay que atender hoy')),
@@ -112,7 +114,7 @@ export function menuFor(access: MenuAccess): MenuEntry[] {
     ]),
     // Una sola entrada, como en Pulpos: la portada junta los reportes por tema y cada
     // uno se abre desde su tarjeta. Cada quien ve lo suyo; en Litro, con candado
-    page('chart', { ...single('reportes', 'Reportes', 'Todos tus números, por tema'), locked }),
+    page('chart', single('reportes', 'Reportes', 'Todos tus números, por tema')),
     ...(shown('formulas')
       ? [divider('herramientas'), page('formulas', single('formulas', 'Fórmulas', 'Igualación de colores'))]
       : []),

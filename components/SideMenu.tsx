@@ -53,7 +53,7 @@ export function useRememberedMenu(): { entries: MenuEntry[]; known: boolean } {
   useLayoutEffect(() => {
     try {
       const a = JSON.parse(window.localStorage.getItem(ACCESS_KEY) ?? 'null') as MenuAccess | null
-      if (a && typeof a.isAdmin === 'boolean') setMenu({ entries: menuFor({ isAdmin: a.isAdmin, modules: a.modules ?? null, reports: !!a.reports, mail: !!a.mail }), known: true })
+      if (a && typeof a.isAdmin === 'boolean') setMenu({ entries: menuFor({ isAdmin: a.isAdmin, modules: a.modules ?? null, reports: !!a.reports, mail: !!a.mail, locks: Array.isArray(a.locks) ? a.locks : [] }), known: true })
     } catch {}
   }, [])
   return menu
@@ -132,6 +132,8 @@ export function SideMenu({ entries, active, at, badgeOf, pending, elsewhere, onN
         const isOpen = open.includes(e.id)
         const badge = isOpen && !rail ? null : e.pages.map(p => badgeOf(p.id)).find(Boolean) ?? null
         const flying = rail && fly?.id === e.id
+        // Todo el grupo con candado (WhatsApp en Litro): cerrado también lo dice
+        const locked = !isOpen && e.pages.every(p => p.locked)
         return (
           <div key={e.id} data-tour={`menu-${e.id}`}>
             <button type="button" className={`nav-item nav-group ${current === e.id ? 'inside' : ''}`} aria-expanded={rail ? flying : isOpen} aria-controls={rail ? undefined : `menu-${e.id}`}
@@ -140,6 +142,7 @@ export function SideMenu({ entries, active, at, badgeOf, pending, elsewhere, onN
               <Ic className="nav-icon" />
               <span>{e.label}</span>
               {badge && <Count badge={badge} />}
+              {locked && <Lock className="nav-lock" role="img" aria-label="Con candado, viene en Cubeta" />}
               <ChevronDown className="nav-chev" aria-hidden="true" />
             </button>
             <div id={`menu-${e.id}`} className="nav-fold" data-open={isOpen || undefined} inert={!isOpen}>

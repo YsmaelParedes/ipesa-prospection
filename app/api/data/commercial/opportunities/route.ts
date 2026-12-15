@@ -3,7 +3,7 @@ import { storeDays } from '@/lib/storeActivity'
 import { getServerSupabase, getTestUserIds, getUserNameMap, requireStore } from '@/lib/supabase-server'
 import { serverError } from '@/lib/validation'
 import { fetchPaged } from '@/lib/paged'
-import { COMMERCIAL_COLUMNS } from '@/lib/commercialServer'
+import { COMMERCIAL_COLUMNS, hasSalesTeam } from '@/lib/commercialServer'
 import { openQuoteContactIds, openQuotesOf } from '@/lib/openQuoteServer'
 import { STAGE_PROBABILITY, daysSince } from '@/lib/commercial'
 
@@ -14,18 +14,20 @@ type Row = Record<string, unknown> & { id: string; owner_id: string | null; comm
  * (lib/openQuote: en Cotización, o un Cliente que pidió otra), la más vieja
  * primero, con el monto y la fecha de la última cotización.
  * Vendedor: las suyas. administrador: las suyas o, con scope=team, las
- * de todo el equipo.
+ * de todo el equipo. En Litro trabaja una sola persona: ve todas las de la
+ * tienda, también las de vendedores que quedaron en espera al bajar de Cubeta.
  */
 export async function GET(req: NextRequest) {
   const ctx = await requireStore()
   if (ctx instanceof Response) return ctx
-  const team = ctx.isAdmin && req.nextUrl.searchParams.get('scope') === 'team'
+  const alone = ctx.isAdmin && !hasSalesTeam(ctx)
+  const team = ctx.isAdmin && !alone && req.nextUrl.searchParams.get('scope') === 'team'
   const today = storeDays(ctx).today
   const supabase = getServerSupabase()
 
   try {
     const [ids, names, tests] = await Promise.all([
-      openQuoteContactIds(ctx, team ? null : ctx.uid),
+      openQuoteContactIds(ctx, team || alone ? null : ctx.uid),
       getUserNameMap(ctx.storeId).catch(() => new Map<string, string>()),
       team ? getTestUserIds(ctx.storeId) : Promise.resolve(new Set<string>()),
     ])

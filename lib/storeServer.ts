@@ -12,6 +12,7 @@ import {
 import type { Schema } from './validation'
 import { DEFAULT_TZ } from './datetime'
 import { mailAccess } from './mailAccess'
+import { planLocks } from './upgrade'
 
 /** Perfil editable de la tienda (lista blanca + validación). */
 export const STORE_PROFILE_SCHEMA: Schema = {
@@ -61,6 +62,8 @@ export function publicStore(store: StoreRow) {
     reports: def.reports,
     /** Sección Correo y con qué cuentas se puede conectar (lib/mailAccess.ts) */
     mail: mailAccess({ plan, mail_pilot: store.mail_pilot }),
+    /** Lo que su plan no trae y Cubeta sí: sus secciones van en el menú con candado */
+    locks: planLocks({ plan, mail_pilot: store.mail_pilot }),
     /** El plan incluye la bandeja de WhatsApp (Cubeta); además hay que conectar el número */
     planIncludesWhatsApp: def.whatsapp,
     /** La tienda puede conectar su WhatsApp sola, en unos clics (Embedded Signup) */

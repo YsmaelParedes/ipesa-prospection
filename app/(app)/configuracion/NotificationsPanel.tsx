@@ -21,11 +21,13 @@ const STATUS_LABEL: Record<Status, string> = {
 
 /**
  * Avisos en este dispositivo (notificaciones push): recordatorios a su hora,
- * el resumen de la mañana y mensajes de WhatsApp. Cada celular o computadora
- * se activa por separado.
+ * el resumen de la mañana y, si el plan lo incluye, mensajes de WhatsApp.
+ * Cada celular o computadora se activa por separado.
  */
 export function NotificationsPanel() {
-  const userId = useSession()?.user.id
+  const session = useSession()
+  const userId = session?.user.id
+  const hasWhatsApp = !!session?.store?.planIncludesWhatsApp
   const [status, setStatus]     = useState<Status>('loading')
   const [whatsapp, setWhatsapp] = useState(true)
   const [busy, setBusy]         = useState(false)
@@ -137,7 +139,7 @@ export function NotificationsPanel() {
             </button>
           </div>
         </Row>
-        {on && (
+        {on && hasWhatsApp && (
           <Row label="Mensajes de WhatsApp" hint="Además de tus recordatorios y el resumen de la mañana." align="center">
             <label className={s.checkLine}>
               <input type="checkbox" checked={whatsapp} onChange={toggleWhatsapp} style={{ '--check': '#25D366' } as React.CSSProperties} />

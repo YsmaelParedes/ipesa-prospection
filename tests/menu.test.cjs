@@ -2,6 +2,7 @@ require('./register-typescript.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { menuFor, menuPages, pageAt, groupOf, pageHref } = require('../lib/menu.ts')
+const { planLocks } = require('../lib/upgrade.ts')
 
 const ALL = { whatsapp: true, campaigns: true, formulas: true }
 const NONE = { whatsapp: false, campaigns: false, formulas: false }
@@ -10,7 +11,7 @@ const SELLER = { isAdmin: false, modules: ALL, reports: true }
 
 /** El menú como texto: «Grupo: pantallas» o la pantalla suelta (* = candado, --- = línea). */
 const outline = access => menuFor(access).map(e => e.kind === 'divider' ? '---' : e.kind === 'page'
-  ? e.page.label
+  ? e.page.label + (e.page.locked ? '*' : '')
   : `${e.label}: ${e.pages.map(p => p.label + (p.locked ? '*' : '')).join(', ')}`)
 const LOOSE = ['Inicio', 'Agenda', 'Contactos', '---']
 const SALES = ['Sistema Comercial: Hoy, Cartera, Oportunidades', 'Ventas: Cotizaciones, Productos']
@@ -25,11 +26,18 @@ test('vendedor: sin Campañas, así que WhatsApp no se despliega; Reportes es un
   assert.deepEqual(outline(SELLER), [...LOOSE, 'WhatsApp', ...SALES, 'Reportes', '---', 'Fórmulas'])
 })
 
-test('Litro: WhatsApp se ofrece al administrador, los reportes llevan candado y sin Fórmulas no queda línea al final', () => {
-  assert.deepEqual(outline({ isAdmin: true, modules: NONE, reports: false }), [
-    ...LOOSE, 'WhatsApp', ...SALES, 'Reportes',
+test('Litro: todas las secciones, con candado las de Cubeta, y sin Fórmulas no queda línea al final', () => {
+  const litro = pilot => ({ isAdmin: true, modules: NONE, reports: false, locks: planLocks({ plan: 'litro', mail_pilot: pilot }) })
+  assert.deepEqual(outline(litro(true)), [
+    ...LOOSE, 'Correo*', 'WhatsApp: Conversaciones*, Campañas*, Plantillas*', ...SALES, 'Reportes*',
   ])
-  assert.equal(menuPages(menuFor({ isAdmin: true, modules: NONE, reports: false })).find(p => p.id === 'reportes').locked, true)
+  // Correo todavía no es para todas las tiendas: no se promete si al pagar Cubeta no lo tendrían
+  assert.equal(outline(litro(false)).some(l => l.startsWith('Correo')), false)
+  assert.deepEqual([planLocks({ plan: 'cubeta' }), planLocks({ plan: 'interno', mail_pilot: true })], [[], []])
+})
+
+test('Cubeta sin WhatsApp conectado: se le ofrece al administrador, sin candados', () => {
+  assert.deepEqual(outline({ isAdmin: true, modules: NONE, reports: true, locks: [] }), [...LOOSE, 'WhatsApp', ...SALES, 'Reportes'])
   // Sin WhatsApp, el vendedor no lo ve
   assert.equal(outline({ isAdmin: false, modules: NONE, reports: true }).includes('WhatsApp'), false)
 })

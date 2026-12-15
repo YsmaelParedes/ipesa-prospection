@@ -10,19 +10,23 @@
  * plataforma.
  *
  * Lo que solo existe en algunas tiendas lleva `module` (en la entrada o en el
- * renglón): WhatsApp, Campañas, Fórmulas o Correo. changelogFor() lo oculta a las
- * tiendas que no lo tienen.
+ * renglón): WhatsApp, Campañas, Fórmulas o Correo; y 'cubeta' para lo demás que
+ * solo trae ese plan (Reportes, equipo, metas por vendedor, invitaciones).
+ * changelogFor() lo oculta a las tiendas que no lo tienen.
  *
  * Versionado semántico MAYOR.MENOR.CORRECCIÓN:
- *  · MAYOR: un cambio grande en cómo se usa la app Seguimos en la 1: la 2.0.0 será el próximo cambio grande.
+ *  · MAYOR: al llegar a la .100 se pasa a la siguiente (1.100 → 2.0), o antes si el dueño lo pide.
  *  · MENOR: funciones nuevas o cambios visibles.
  *  · CORRECCIÓN: arreglos y ajustes pequeños.
  * Mantener package.json con el mismo número.
  */
 import type { StoreModule } from './stores'
 
-/** Módulo de la tienda o Correo (que depende del plan y, mientras se prueba, de la tienda). */
-type ChangelogModule = StoreModule | 'mail'
+/**
+ * Módulo de la tienda, Correo (que depende del plan y, mientras se prueba, de
+ * la tienda) o 'cubeta': equipo y Reportes, que en Litro no existen.
+ */
+type ChangelogModule = StoreModule | 'mail' | 'cubeta'
 
 type Item = string | { text: string; module: ChangelogModule }
 
@@ -39,6 +43,18 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.0',
+    date: '14 de diciembre, 2026',
+    title: 'El plan Litro, más claro',
+    items: [
+      'En Litro el menú muestra todas las secciones. Las que son de Cubeta llevan candado: entra a cualquiera para ver qué hace y cómo se ve.',
+      'En el Inicio, en Oportunidades y en Cotizaciones ves directo todo lo de tu tienda, sin filtros de equipo que en Litro no usas.',
+      'En Oportunidades del plan Litro también salen las cotizaciones abiertas de los vendedores que tenías en Cubeta, para que les des seguimiento.',
+      'Si tu tienda pasa a Litro, tu equipo ve un aviso que le dice qué pasó y cómo volver a entrar, en lugar de un mensaje de falta de permiso.',
+      'Novedades muestra solo lo que incluye tu plan.',
+    ],
+  },
+  {
     version: '1.100.0',
     date: '14 de diciembre, 2026',
     title: 'Más espacio en la computadora',
@@ -54,7 +70,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '14 de diciembre, 2026',
     title: 'Todo cabe en laptops de 13"',
     items: [
-      'En laptops de 13" ya no hay que deslizar la pantalla de lado: la tabla de Reportes › Desempeño entra completa y sus encabezados largos ocupan dos renglones.',
+      { text: 'En laptops de 13" ya no hay que deslizar la pantalla de lado: la tabla de Reportes › Desempeño entra completa y sus encabezados largos ocupan dos renglones.', module: 'cubeta' },
       'En Contactos, con la ventana más angosta o en tableta la tabla se acomoda sola: WhatsApp se marca con su logo y Canal y Registro, cuando no caben, siguen en la ficha.',
       'En Configuración, con la ventana angosta las secciones se ven completas en dos renglones, Tu cuenta y Tienda, sin deslizar.',
     ],
@@ -93,6 +109,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '1.97.1',
     date: '13 de diciembre, 2026',
     title: 'Cómo terminó lo cotizado, al detalle',
+    module: 'cubeta',
     items: [
       'En Reportes, «Ver reporte» de «Cotizado» y de «Cómo terminó lo cotizado» abre directo la lista de cotizaciones del periodo, ya no el reporte general.',
       'Arriba de la lista eliges ver solo lo que se vendió, lo que sigue abierto o lo que no se vendió, con cuánto suma cada uno.',
@@ -152,8 +169,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Si editas una cotización que ya enviaste, Oportunidades y Reportes toman el total nuevo.',
       'Al registrar una venta, aunque no anotes el monto, la cotización de ese cliente queda cerrada.',
       'Un contacto sin teléfono cuyo seguimiento ya toca aparece solo en Pendientes, ya no también en Para visita.',
-      'En Reportes › Mi avance ya no cuentan las cotizaciones vencidas, igual que en Cotizaciones.',
-      'En el Inicio, la gráfica por persona se llama «Actividades por persona» y ya no junta a dos personas con el mismo nombre; en sus resultados, «Interés» cuenta como Contactado, igual que en Equipo hoy.',
+      { text: 'En Reportes › Mi avance ya no cuentan las cotizaciones vencidas, igual que en Cotizaciones.', module: 'cubeta' },
+      { text: 'En el Inicio, la gráfica por persona se llama «Actividades por persona» y ya no junta a dos personas con el mismo nombre; en sus resultados, «Interés» cuenta como Contactado, igual que en Equipo hoy.', module: 'cubeta' },
     ],
   },
   {
@@ -170,6 +187,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '1.91.1',
     date: '13 de diciembre, 2026',
     title: 'Reportes: los clientes se abren sin salir',
+    module: 'cubeta',
     items: [
       'En Reportes › Desempeño, al tocar un cliente en «Cotizado» o «Vendido», su ficha se abre encima del reporte. Al cerrarla sigues donde estabas, con la lista abierta.',
       'Si desde la ficha abres una cotización o el contacto, con el botón Atrás regresas al reporte tal como lo dejaste.',
@@ -275,6 +293,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '1.85.1',
     date: '3 de diciembre, 2026',
     title: 'WhatsApp en Configuración, más corto',
+    module: 'cubeta',
     items: [
       'En Configuración › WhatsApp, conectar el número de tu tienda ahora cabe en una sola tarjeta: eliges si ya usas WhatsApp Business, ves los tres pasos y conectas.',
     ],
@@ -286,7 +305,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       'Un recuadro de «Primeros pasos» te acompaña abajo a la derecha con lo principal para empezar: agregar tus clientes, registrar tu primera llamada, hacer tu primera cotización y más.',
       'Cada paso se palomea solo cuando lo haces. Puedes minimizarlo y desaparece al terminar todos.',
-      'Los vendedores tienen sus propios pasos: llamar, programar un recordatorio y cotizar.',
+      { text: 'Los vendedores tienen sus propios pasos: llamar, programar un recordatorio y cotizar.', module: 'cubeta' },
     ],
   },
   {
@@ -314,7 +333,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       'Protege tu cuenta: además de tu contraseña, al entrar escribes un código de 6 números de una app de autenticación en tu celular, como Google Authenticator o Microsoft Authenticator. Te la recomendamos para todo tu equipo.',
       'Actívala al iniciar sesión o en Configuración › Seguridad: escaneas un código QR con la app y listo.',
-      '¿Alguien perdió o cambió de celular? Un administrador la restablece en Configuración › Equipo.',
+      { text: '¿Alguien perdió o cambió de celular? Un administrador la restablece en Configuración › Equipo.', module: 'cubeta' },
     ],
   },
   {
@@ -379,6 +398,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '1.79.0',
     date: '29 de noviembre, 2026',
     title: 'Reportes por tema',
+    module: 'cubeta',
     items: [
       'Reportes ahora es una sola sección en el menú. Al entrar ves todos tus números por tema: Sistema Comercial, Cotizaciones, WhatsApp, Clientes y Productos, cada uno en su tarjeta.',
       'El periodo de arriba (hoy, esta semana, este mes, mes pasado o este año) cambia todas las tarjetas a la vez.',
@@ -543,7 +563,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'El menú se agrupa: toca un grupo para ver sus pantallas. El grupo donde estás se abre solo y los demás se quedan como los dejes.',
       'Hoy, Cartera y Oportunidades se eligen desde el menú, dentro de Sistema Comercial. Hoy muestra cuántos pendientes tienes desde cualquier pantalla.',
       'Cotizaciones y Productos están juntos en Ventas.',
-      'Los reportes se eligen desde el menú. Al pasar de uno a otro se conservan tus filtros.',
+      { text: 'Los reportes se eligen desde el menú. Al pasar de uno a otro se conservan tus filtros.', module: 'cubeta' },
       { text: '«Campañas de Mkt» ahora se llama «Campañas» y está en WhatsApp, junto con Conversaciones y Resultados.', module: 'campaigns' },
       'En el celular todo sigue igual: las pestañas arriba y la barra de abajo. El botón del menú tiene los mismos grupos.',
     ],
@@ -552,6 +572,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '1.67.0',
     date: '22 de noviembre, 2026',
     title: 'Reportes',
+    module: 'cubeta',
     items: [
       'Nueva sección Reportes en el menú, con gráficas, filtros y descarga a Excel. Actividad diaria y Acumulado se mudaron ahí y el Sistema Comercial se queda con Hoy, Cartera y Oportunidades.',
       'Equipo hoy: cada vendedor contra su meta del día, cómo les fue y el detalle por vendedor. Aquí se editan las metas.',
@@ -612,8 +633,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Cambia la fecha de un seguimiento sin registrar una actividad: «Cambiar fecha» en la ficha del cliente y en cada seguimiento de la Agenda. Si no tiene, «Poner fecha». Queda anotado en su historial y no cuenta para las metas.',
       'Al cerrar el seguimiento de una cotización, Matices pregunta cómo terminó: se vendió, no se vendió o sigue abierta. Oportunidades muestra arriba las que se quedaron sin seguimiento.',
       '«Ganada» en Oportunidades ya trae el monto de la cotización como monto de la venta.',
-      'En Acumulado, la tarjeta de cotizado muestra lo que falta por cerrar y cuánto de lo cotizado ya se vendió o se perdió.',
-      'Descarga en Excel tus Oportunidades, y desde Acumulado cada cotización y cada venta del periodo.',
+      { text: 'En Acumulado, la tarjeta de cotizado muestra lo que falta por cerrar y cuánto de lo cotizado ya se vendió o se perdió.', module: 'cubeta' },
+      { text: 'Descarga en Excel tus Oportunidades, y desde Acumulado cada cotización y cada venta del periodo.', module: 'cubeta' },
       'Los administradores pueden corregir el monto de una cotización o venta registrada y borrar la última actividad de un cliente, que vuelve a como estaba. Todo queda anotado en su historial.',
       'Al dar de alta o editar un contacto puedes escribir una zona que no está en la lista con «Otra…».',
       'El botón Correo recuerda con qué lo abres: Outlook u otro programa de tu computadora, Gmail u Outlook en el navegador.',
@@ -696,6 +717,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '1.56.0',
     date: '16 de noviembre, 2026',
     title: 'WhatsApp ya es parte de Matices',
+    module: 'cubeta',
     items: [
       'En el plan Cubeta, un administrador conecta el WhatsApp de la tienda en Configuración › WhatsApp, en unos clics y sin ayuda técnica. Si usas la app WhatsApp Business, puedes seguir usándola en tu celular.',
       'Cuando está conectado, todo el equipo atiende los chats desde WhatsApp en el menú, con cada conversación ligada a su cliente.',
@@ -744,7 +766,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: 'Eliminar y quitar sin perder tus números',
     items: [
       'Al eliminar un contacto, sus llamadas, cotizaciones y ventas siguen contando en el Inicio, Actividad diaria y Acumulado. En los reportes aparece con su nombre y la marca «borrado».',
-      'Al quitar o desactivar a alguien del equipo, eliges a quién pasan sus clientes o los dejas sin asignar. Antes podían quedarse a nombre de quien ya no está y no salirle a nadie.',
+      { text: 'Al quitar o desactivar a alguien del equipo, eliges a quién pasan sus clientes o los dejas sin asignar. Antes podían quedarse a nombre de quien ya no está y no salirle a nadie.', module: 'cubeta' },
       'En Contactos, si cambias la búsqueda o un filtro, se quita la selección: así «Eliminar» solo afecta a lo que ves.',
       'Si eliminar un contacto falla, la ventana te lo dice en lugar de quedarse igual.',
     ],
@@ -866,7 +888,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '7 de noviembre, 2026',
     title: 'Planes más claros',
     items: [
-      'Las metas propias para cada vendedor son parte del plan Cubeta. En Galón, todo el equipo usa la meta de la tienda.',
+      { text: 'Las metas propias para cada vendedor son parte del plan Cubeta. En Galón, todo el equipo usa la meta de la tienda.', module: 'cubeta' },
       'La tabla de planes muestra mejor qué incluye cada uno.',
       'En el celular, el sitio ya muestra el botón Entrar arriba, junto a Crear cuenta, y en el menú Iniciar sesión aparece primero.',
     ],
@@ -875,6 +897,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '1.42.0',
     date: '7 de noviembre, 2026',
     title: 'Plan Cubeta con más para tu equipo',
+    module: 'cubeta',
     items: [
       'El plan Cubeta ahora incluye hasta 10 usuarios.',
       'En Acumulado puedes descargar un reporte en Excel del periodo que estás viendo, con la actividad y las ventas de cada vendedor.',
@@ -889,13 +912,14 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Nuevo botón Correo en la ficha y en las tarjetas de Hoy, cuando el cliente tiene correo. Abre tu app de correo con el destinatario y el asunto ya puestos; en computadora puedes elegir Gmail, Outlook o la app de correo.',
       'Al volver, la ficha ya tiene Correo elegido como tipo: escoge cómo te fue (Enviado, Respondió, Cotización enviada, Venta, No interesado o Correo incorrecto) y guarda.',
       'Un correo enviado te recuerda en 3 días ver si respondió. Si respondió, cuenta como contacto efectivo. Correo incorrecto no cambia su próximo seguimiento.',
-      'Actividad diaria y Acumulado muestran cuántos correos registró cada vendedor.',
+      { text: 'Actividad diaria y Acumulado muestran cuántos correos registró cada vendedor.', module: 'cubeta' },
     ],
   },
   {
     version: '1.40.0',
     date: '7 de noviembre, 2026',
     title: 'En Acumulado, ve a qué clientes cotizaste y vendiste',
+    module: 'cubeta',
     items: [
       'Toca Cotizado o Vendido en Acumulado para ver cada cotización o venta del periodo: el cliente, quién la registró, el día y el monto.',
       'Filtra por vendedor y ordena por monto o por fecha. Cada cotización dice si sigue abierta, si ya se ganó o si se perdió.',
@@ -924,6 +948,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '1.37.0',
     date: '2 de noviembre, 2026',
     title: 'Actividad diaria y Acumulado por día',
+    module: 'cubeta',
     items: [
       'La pestaña Equipo del Sistema Comercial ahora se llama Actividad diaria y muestra solo lo de hoy: cada vendedor contra su meta del día, lo cotizado y lo vendido hoy.',
       'Acumulado suma la vista Día: con las flechas ves cualquier día anterior, comparado con el día de antes. Semana y Mes siguen igual.',
@@ -975,6 +1000,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '1.33.0',
     date: '1 de noviembre, 2026',
     title: 'Acumulado de la semana y del mes',
+    module: 'cubeta',
     items: [
       'Nueva pestaña Acumulado en el Sistema Comercial: los totales de la semana o del mes, con flechas para ver cualquier semana o mes anterior.',
       'Cada cifra se compara con el periodo anterior. Si el periodo va a la mitad, la comparación toma los mismos días, para que sea pareja.',
@@ -993,6 +1019,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '1.32.0',
     date: '30 de octubre, 2026',
     title: 'Unirse a un equipo con tu propia cuenta',
+    module: 'cubeta',
     items: [
       'Para aceptar una invitación ahora entras con tu cuenta. Si aún no tienes una, créala en Registro con el correo al que te invitaron y después abre el enlace de la invitación.',
     ],
@@ -1052,7 +1079,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Nueva pestaña Cartera: toda tu base por avance (prospectos, contactados, en cotización, clientes y no contesta), con filtros de zona y segmento.',
       'Filtro por segmento en Hoy, Cartera y Oportunidades.',
       'El buscador de Hoy busca en toda la base, también a quien le toca otro día, y te dice cuándo.',
-      'Quien registra una llamada, WhatsApp o visita se queda con el cliente; ya no hay que asignarlo a mano.',
+      { text: 'Quien registra una llamada, WhatsApp o visita se queda con el cliente; ya no hay que asignarlo a mano.', module: 'cubeta' },
       'Al guardar te quedas en el mismo cliente; el siguiente lo eliges tú.',
       { text: 'En la Bandeja, cuando pasaron más de 24 h, cualquiera del equipo puede escribirle al cliente con texto libre desde su propio WhatsApp, con un solo botón.', module: 'whatsapp' },
     ],
@@ -1083,7 +1110,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'En Comercial → Hoy, la búsqueda encuentra sin importar acentos ni el orden de las palabras («jose» encuentra «José»).',
       'Hoy ya no regresa a los primeros prospectos cada vez que guardas una llamada, y «Ver más prospectos» no se salta ninguno.',
       'El buscador de arriba muestra primero los contactos cuyo nombre empieza con lo que escribes.',
-      'El administrador principal de la tienda (quien la abrió) ya no se puede quitar ni cambiar desde Equipo.',
+      { text: 'El administrador principal de la tienda (quien la abrió) ya no se puede quitar ni cambiar desde Equipo.', module: 'cubeta' },
       'Al editar un contacto ya no se pueden borrar a la vez el teléfono y la dirección.',
     ],
   },
@@ -1104,7 +1131,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '24 de octubre, 2026',
     title: 'Contactos más rápido y guías de inicio',
     items: [
-      'Ahora solo hay dos roles: Administrador y Vendedor. Quien era Dueño ahora es Administrador y conserva todo lo que podía hacer.',
+      { text: 'Ahora solo hay dos roles: Administrador y Vendedor. Quien era Dueño ahora es Administrador y conserva todo lo que podía hacer.', module: 'cubeta' },
       'Contactos carga de 50 en 50 y abajo tienes «Ver más contactos». La búsqueda y los filtros revisan toda tu base.',
       'Nuevo filtro «Teléfono» en Contactos: con WhatsApp, fijo, sin verificar o sin teléfono.',
       'Junto a cada número ves si tiene WhatsApp (verde) o si es fijo. Se marca solo cuando hay mensajes de WhatsApp, y en la ficha puedes marcarlo tú en «¿Tiene WhatsApp?».',
@@ -1120,9 +1147,9 @@ export const CHANGELOG: ChangelogEntry[] = [
       'El sistema comercial ahora tiene 3 pantallas: Hoy (a quién llamar o visitar), Oportunidades (tus cotizaciones abiertas) y Equipo (las metas de cada vendedor).',
       'Registra cada llamada en 3 pasos: tipo, resultado y cuándo volver a contactar (la fecha ya viene sugerida).',
       'Cada cliente avanza en un solo camino: Prospecto, Contactado, Cotización y Cliente.',
-      'Todo el equipo ve los prospectos sin dueño; quien registra la primera llamada se queda con él.',
+      { text: 'Todo el equipo ve los prospectos sin dueño; quien registra la primera llamada se queda con él.', module: 'cubeta' },
       'En celular, botones grandes para llamar o escribir por WhatsApp; en la computadora, la lista y la ficha lado a lado.',
-      'Metas diarias por vendedor, con su cumplimiento del día y del mes.',
+      { text: 'Metas diarias por vendedor, con su cumplimiento del día y del mes.', module: 'cubeta' },
       'Nuevas zonas para filtrar tus contactos (se agregan en Configuración → Catálogos).',
       'Ya puedes guardar negocios sin teléfono para visitarlos en persona: aparecen en Hoy como «Para visita».',
     ],
@@ -1194,7 +1221,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Actividades: la bitácora de llamadas, WhatsApp, visitas y notas, con filtros por día, tipo, resultado y vendedor.',
       'Base comercial: todos tus contactos con su colonia, dirección, próximo seguimiento y última nota; filtra "Por depurar" (sin número de calle o teléfono equivocado), programados, clientes y prioridad.',
       'Alta de prospectos: captura con prioridad, potencial mensual, origen y observaciones; avisa si el teléfono ya existe y puedes llamar en ese momento.',
-      'Galón y Cubeta: el dueño reparte contactos entre sus vendedores, ve el Resumen del mes y el Control diario contra la meta, con las observaciones del día de cada persona.',
+      { text: 'Galón y Cubeta: el dueño reparte contactos entre sus vendedores, ve el Resumen del mes y el Control diario contra la meta, con las observaciones del día de cada persona.', module: 'cubeta' },
       'Leads se retiró: cada lead quedó como historial de su contacto, con su estado, montos y notas.',
     ],
   },
@@ -1282,6 +1309,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '1.12.0',
     date: '16 de octubre, 2026',
     title: 'WhatsApp para tu tienda',
+    module: 'cubeta',
     items: [
       'Si tu tienda aún no tiene WhatsApp, el dueño lo ve en el menú y en Configuración como "Por activar", con lo que puedes hacer con él.',
       'Con el botón "Quiero activarlo" envías tu solicitud y un asesor te contacta para dejarlo listo con el número de tu tienda, sin que hagas nada técnico.',
@@ -1410,7 +1438,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Nueva imagen con un diseño en rojo y arcoíris de colores.',
       'Tu tienda ahora tiene su propio espacio: conserva todos sus clientes y su historial, separados de las demás tiendas, con su logo en el menú.',
       'Configuración renovada: datos y logo de la tienda, catálogos, equipo y plan, cada uno en su sección.',
-      'Invita a tu equipo con un enlace personal que se comparte por WhatsApp; puedes cambiar roles o desactivar accesos cuando quieras.',
+      { text: 'Invita a tu equipo con un enlace personal que se comparte por WhatsApp; puedes cambiar roles o desactivar accesos cuando quieras.', module: 'cubeta' },
       'Nueva sección "Mi cuenta" para cambiar tu nombre y tu contraseña. Al cambiarla se cierra tu sesión en los demás dispositivos.',
       'Nuevas pantallas para entrar, crear cuenta y recuperar tu contraseña.',
     ],
@@ -1459,8 +1487,8 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '6 de agosto, 2026',
     title: 'Roles de administrador y accesos rápidos',
     items: [
-      'Nuevo rol de administrador: puede ver y supervisar el trabajo de todo el equipo, no solo el propio.',
-      'En Configuración se puede asignar quién es administrador, con confirmación antes de aplicar el cambio.',
+      { text: 'Nuevo rol de administrador: puede ver y supervisar el trabajo de todo el equipo, no solo el propio.', module: 'cubeta' },
+      { text: 'En Configuración se puede asignar quién es administrador, con confirmación antes de aplicar el cambio.', module: 'cubeta' },
       'Los filtros de Contactos se rediseñaron: son más rápidos de usar y ya no fallan en el celular.',
       'Nuevo botón para volver arriba rápidamente cuando llevas mucho scroll en una lista larga.',
       'Botones de llamar, WhatsApp, editar y eliminar con mejor tamaño para tocar desde el celular.',
