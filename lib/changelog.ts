@@ -39,6 +39,16 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.99.0',
+    date: '14 de diciembre, 2026',
+    title: 'Filtros de Contactos con varias opciones',
+    items: [
+      'En Contactos, cada filtro deja elegir varias opciones a la vez: por ejemplo, Zona con Puebla y Atlixco juntas. Se ven los contactos de cualquiera de las dos.',
+      'Funciona igual en Segmento, Canal y Teléfono. «Todas las zonas» (o «Todos») quita lo elegido de ese filtro.',
+      'Exportar a Excel respeta lo que elegiste.',
+    ],
+  },
+  {
     version: '1.98.0',
     date: '14 de diciembre, 2026',
     title: 'Cotizaciones desde tu correo',

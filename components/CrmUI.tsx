@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown, Search, TrendingDown, TrendingUp } from 'lucide-react'
+import { ChevronDown, Search, TrendingDown, TrendingUp } from 'lucide-react'
 
 /* ── Helpers visuales compartidos entre todas las páginas V2 ── */
 
@@ -145,17 +145,25 @@ export { normalizePhone, fmtPhone } from '@/lib/phone'
 
 /**
  * Dropdown de filtro reutilizable — reemplaza <select> nativo y filas de pills.
+ * Se eligen varias opciones a la vez (casillas; el panel sigue abierto) y la
+ * primera fila («Todas las zonas») las quita todas.
  * Usa un portal a document.body para que el panel flotante nunca quede recortado
  * por overflow:hidden/auto de un contenedor padre (p.ej. .filter-bar en mobile).
  */
 export function FilterDropdown({
-  value, options, onChange, countFor, triggerLabel, optionLabel, searchable = true, searchPlaceholder = 'Buscar…',
+  values, options, onChange, countFor, allCount, label, allLabel, optionLabel, searchable = true, searchPlaceholder = 'Buscar…',
 }: {
-  value: string
+  /** Lo elegido; vacío = todos. */
+  values: string[]
   options: string[]
-  onChange: (v: string) => void
+  onChange: (v: string[]) => void
   countFor?: (v: string) => number
-  triggerLabel: (v: string) => string
+  /** Cuántos hay sin filtro (fila «Todos»). */
+  allCount?: number
+  /** Nombre del filtro en el botón cuando no hay nada elegido («Zona»). */
+  label: string
+  /** Primera fila del panel («Todas las zonas»). */
+  allLabel: string
   optionLabel?: (v: string) => string
   searchable?: boolean
   searchPlaceholder?: string
@@ -172,8 +180,12 @@ export function FilterDropdown({
     if (!r) return
     let left = r.left
     if (left + PANEL_W > window.innerWidth - 8) left = Math.max(8, window.innerWidth - PANEL_W - 8)
-    setPos({ top: r.bottom + 6, left, width: PANEL_W })
+    const top = r.bottom + 6
+    setPos(p => p && p.top === top && p.left === left ? p : { top, left, width: PANEL_W })
   }
+
+  // Al elegir, el botón crece y la barra puede cambiar de renglón: el panel sigue a su botón
+  useLayoutEffect(() => { if (open) computePos() })
 
   useEffect(() => {
     if (!open) return
@@ -202,9 +214,14 @@ export function FilterDropdown({
     return () => window.removeEventListener('keydown', h)
   }, [open])
 
-  const all = ['Todos', ...options]
-  const filtered = q ? all.filter(t => t.toLowerCase().includes(q.toLowerCase())) : all
-  const label = (v: string) => optionLabel ? optionLabel(v) : v
+  const optLabel = (v: string) => optionLabel ? optionLabel(v) : v
+  const term = plainText(q.trim())
+  const shown = term ? options.filter(o => plainText(optLabel(o)).includes(term)) : options
+  // Lo elegido en el orden de la lista (y al final lo que ya no está en ella)
+  const chosen = [...options.filter(o => values.includes(o)), ...values.filter(v => !options.includes(v))]
+  const on = new Set(values)
+  const toggle = (v: string, checked: boolean) => onChange(checked ? [...values.filter(x => x !== v), v] : values.filter(x => x !== v))
+  const fmtN = (n: number) => n.toLocaleString('es-MX')
 
   return (
     <>
@@ -212,13 +229,14 @@ export function FilterDropdown({
         ref={btnRef}
         onClick={() => setOpen(o => !o)}
         // Oscuro solo cuando hay un filtro aplicado
-        className={`filter-pill ${value !== 'Todos' ? 'active' : ''}`}
-        aria-haspopup="listbox"
+        className={`filter-pill ${chosen.length ? 'active' : ''}`}
+        aria-haspopup="dialog"
         aria-expanded={open}
+        title={chosen.length > 1 ? chosen.map(optLabel).join(', ') : undefined}
         style={{ display: 'flex', alignItems: 'center', gap: 8 }}
       >
-        {triggerLabel(value)}
-        {countFor && value !== 'Todos' && <span className="count">{countFor(value)}</span>}
+        {chosen.length === 0 ? label : chosen.length === 1 ? optLabel(chosen[0]) : `${optLabel(chosen[0])} +${chosen.length - 1}`}
+        {countFor && chosen.length > 0 && <span className="count">{fmtN(chosen.reduce((s, v) => s + countFor(v), 0))}</span>}
         <ChevronDown size={12} strokeWidth={2.4} aria-hidden="true"
           style={{ marginLeft: 2, transition: 'transform 0.15s ease', transform: open ? 'rotate(180deg)' : 'none' }} />
       </button>
@@ -227,6 +245,8 @@ export function FilterDropdown({
         <div
           ref={panelRef}
           className="sel-panel"
+          role="dialog"
+          aria-label={label}
           style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: Math.min(360, window.innerHeight - pos.top - 16) }}
         >
           {searchable && (
@@ -235,27 +255,23 @@ export function FilterDropdown({
               <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={searchPlaceholder} aria-label={searchPlaceholder} />
             </label>
           )}
-          <div className="sel-list" role="listbox">
-            {filtered.length === 0 && <div className="sel-empty">Sin coincidencias</div>}
-            {filtered.map(t => {
-              const active = t === value
-              return (
-                <button
-                  key={t}
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  className={`sel-option sel-option-btn${active ? ' is-selected' : ''}`}
-                  onClick={() => { onChange(t); setOpen(false); setQ('') }}
-                >
-                  <span className="sel-text"><span className="sel-label">{label(t)}</span></span>
-                  {countFor && <span className="sel-count">{countFor(t)}</span>}
-                  {active && (
-                    <Check className="sel-check" strokeWidth={2.8} aria-hidden="true" />
-                  )}
-                </button>
-              )
-            })}
+          <div className="sel-list" role="group" aria-label={label}>
+            {/* «Todos» quita lo elegido; solo sin búsqueda */}
+            {!term && (
+              <label className={`sel-option sel-option-check${chosen.length === 0 ? ' is-selected' : ''}`}>
+                <input type="checkbox" checked={chosen.length === 0} onChange={() => onChange([])} />
+                <span className="sel-text"><span className="sel-label">{allLabel}</span></span>
+                {allCount !== undefined && <span className="sel-count">{fmtN(allCount)}</span>}
+              </label>
+            )}
+            {shown.length === 0 && <div className="sel-empty">Sin coincidencias</div>}
+            {shown.map(t => (
+              <label key={t} className={`sel-option sel-option-check${on.has(t) ? ' is-selected' : ''}`}>
+                <input type="checkbox" checked={on.has(t)} onChange={e => toggle(t, e.target.checked)} />
+                <span className="sel-text"><span className="sel-label">{optLabel(t)}</span></span>
+                {countFor && <span className="sel-count">{fmtN(countFor(t))}</span>}
+              </label>
+            ))}
           </div>
         </div>,
         document.body
@@ -263,6 +279,9 @@ export function FilterDropdown({
     </>
   )
 }
+
+/** Sin acentos ni mayúsculas, para buscar en los filtros. */
+const plainText = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 /* Icono de tendencia */
 export function TrendIcon({ up }: { up: boolean }) {

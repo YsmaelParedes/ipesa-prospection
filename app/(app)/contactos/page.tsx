@@ -77,27 +77,28 @@ function ContactosContent() {
   const waModule     = !session?.store || session.store.modules.whatsapp
   const canCampaign  = isAdmin && waModule && (!session?.store || session.store.modules.campaigns)
 
-  // Filtros: se aplican en el servidor (la base completa no se baja)
-  const [segF, setSegF]               = useState('Todos')
-  const [canalF, setCanalF]           = useState('Todos')
-  const [zoneF, setZoneF]             = useState('Todos')
-  const [lineF, setLineF]             = useState('Todos')
+  // Filtros: se aplican en el servidor (la base completa no se baja). Cada uno
+  // admite varias opciones (Zona: Puebla y Atlixco); vacío = todos.
+  const [segF, setSegF]               = useState<string[]>([])
+  const [canalF, setCanalF]           = useState<string[]>([])
+  const [zoneF, setZoneF]             = useState<string[]>([])
+  const [lineF, setLineF]             = useState<string[]>([])
   const [search, setSearch]           = useState(urlQuery ?? '')
   const [query, setQuery]             = useState((urlQuery ?? '').trim())
   useEffect(() => {
     const t = setTimeout(() => setQuery(search.trim()), 250)
     return () => clearTimeout(t)
   }, [search])
+  // Pares [nombre, valor]: un parámetro repetido por cada opción (?zone=Puebla&zone=Atlixco)
   const filterParams = useMemo(() => {
-    const p: Record<string, string> = {}
-    if (segF !== 'Todos') p.segment = segF
-    if (canalF !== 'Todos') p.channel = canalF
-    if (zoneF !== 'Todos') p.zone = zoneF
-    if (lineF !== 'Todos') p.line = lineF
-    if (query) p.q = query
+    const p: [string, string][] = []
+    for (const [key, list] of [['segment', segF], ['channel', canalF], ['zone', zoneF], ['line', lineF]] as const) {
+      for (const v of list) p.push([key, v])
+    }
+    if (query) p.push(['q', query])
     return p
   }, [segF, canalF, zoneF, lineF, query])
-  const firstPageUrl = `/api/data/contacts?${new URLSearchParams({ ...filterParams, limit: String(PAGE), facets: '1' })}`
+  const firstPageUrl = `/api/data/contacts?${new URLSearchParams([...filterParams, ['limit', String(PAGE)], ['facets', '1']])}`
 
   const cached = cachedQueryData(firstPageUrl)
   const [contacts, setContacts]       = useState<any[]>(() => cached?.contacts ?? [])
@@ -138,7 +139,7 @@ function ContactosContent() {
     const offset = mode === 'more' ? shownRef.current : 0
     const limit = mode === 'refresh' ? Math.min(Math.max(PAGE, shownRef.current), MAX_PAGE) : PAGE
     const url = mode === 'reset' ? firstPageUrl
-      : `/api/data/contacts?${new URLSearchParams({ ...filterParams, limit: String(limit), ...(offset ? { offset: String(offset) } : { facets: '1' }) })}`
+      : `/api/data/contacts?${new URLSearchParams([...filterParams, ['limit', String(limit)], offset ? ['offset', String(offset)] : ['facets', '1']])}`
     if (mode === 'more') setLoadingMore(true)
     try {
       const r = await apiFetch(url)
@@ -216,8 +217,10 @@ function ContactosContent() {
   // Lo que se ve en la tabla: las páginas ya cargadas con los filtros actuales
   const filtered = contacts
 
-  const filtersOn = segF !== 'Todos' || canalF !== 'Todos' || zoneF !== 'Todos' || lineF !== 'Todos' || !!search.trim()
-  const clearFilters = () => { setSegF('Todos'); setCanalF('Todos'); setZoneF('Todos'); setLineF('Todos'); setSearch('') }
+  const pickersOn = segF.length > 0 || canalF.length > 0 || zoneF.length > 0 || lineF.length > 0
+  const filtersOn = pickersOn || !!search.trim()
+  const clearPickers = () => { setSegF([]); setCanalF([]); setZoneF([]); setLineF([]) }
+  const clearFilters = () => { clearPickers(); setSearch('') }
 
   /* ── Selección múltiple ── */
   const someChecked        = checkedIds.size > 0
@@ -347,28 +350,27 @@ function ContactosContent() {
           {/* Los filtros salen de los datos: mientras llegan, su lugar en gris */}
           {!facets && loading && [96, 76, 70, 92].map((w, i) => <Sk key={i} w={w} h={32} r={6} />)}
           {segmentOptions.length > 0 && (
-            <FilterDropdown value={segF} options={segmentOptions} onChange={setSegF}
-              countFor={v => v === 'Todos' ? baseTotal : (facets?.segment[v] ?? 0)}
-              triggerLabel={v => v === 'Todos' ? 'Segmento' : v} optionLabel={v => v === 'Todos' ? 'Todos los segmentos' : v} searchPlaceholder="Buscar segmento…" />
+            <FilterDropdown values={segF} options={segmentOptions} onChange={setSegF}
+              countFor={v => facets?.segment[v] ?? 0} allCount={baseTotal}
+              label="Segmento" allLabel="Todos los segmentos" searchPlaceholder="Buscar segmento…" />
           )}
           {canalOptions.length > 0 && (
-            <FilterDropdown value={canalF} options={canalOptions} onChange={setCanalF}
-              countFor={v => v === 'Todos' ? baseTotal : (facets?.channel[v] ?? 0)}
-              triggerLabel={v => v === 'Todos' ? 'Canal' : v} optionLabel={v => v === 'Todos' ? 'Todos los canales' : v} searchPlaceholder="Buscar canal…" />
+            <FilterDropdown values={canalF} options={canalOptions} onChange={setCanalF}
+              countFor={v => facets?.channel[v] ?? 0} allCount={baseTotal}
+              label="Canal" allLabel="Todos los canales" searchPlaceholder="Buscar canal…" />
           )}
           {zoneOptions.length > 0 && (
-            <FilterDropdown value={zoneF} options={zoneOptions} onChange={setZoneF}
-              countFor={v => v === 'Todos' ? baseTotal : (facets?.zone[v] ?? 0)}
-              triggerLabel={v => v === 'Todos' ? 'Zona' : v} optionLabel={v => v === 'Todos' ? 'Todas las zonas' : v} searchPlaceholder="Buscar zona…" />
+            <FilterDropdown values={zoneF} options={zoneOptions} onChange={setZoneF}
+              countFor={v => facets?.zone[v] ?? 0} allCount={baseTotal}
+              label="Zona" allLabel="Todas las zonas" searchPlaceholder="Buscar zona…" />
           )}
           {facets && (
-            <FilterDropdown value={lineF} options={[...PHONE_FILTERS]} onChange={setLineF} searchable={false}
-              countFor={v => v === 'Todos' ? baseTotal : (facets.line[v as PhoneFilter] ?? 0)}
-              triggerLabel={v => v === 'Todos' ? 'Teléfono' : PHONE_FILTER_LABELS[v as PhoneFilter]}
-              optionLabel={v => v === 'Todos' ? 'Todos los teléfonos' : PHONE_FILTER_LABELS[v as PhoneFilter]} />
+            <FilterDropdown values={lineF} options={[...PHONE_FILTERS]} onChange={setLineF} searchable={false}
+              countFor={v => facets.line[v as PhoneFilter] ?? 0} allCount={baseTotal}
+              label="Teléfono" allLabel="Todos los teléfonos" optionLabel={v => PHONE_FILTER_LABELS[v as PhoneFilter]} />
           )}
-          {(segF !== 'Todos' || canalF !== 'Todos' || zoneF !== 'Todos' || lineF !== 'Todos') && (
-            <button className="filter-pill" onClick={() => { setSegF('Todos'); setCanalF('Todos'); setZoneF('Todos'); setLineF('Todos') }}>Limpiar filtros</button>
+          {pickersOn && (
+            <button className="filter-pill" onClick={clearPickers}>Limpiar filtros</button>
           )}
         </div>
       </div>
@@ -519,7 +521,7 @@ function ContactosContent() {
 
 /* ── Exportar a Excel: lo que estás viendo o toda la base (se pide al servidor al descargar) ── */
 function ExportModal({ filterParams, total, visibleTotal, filtered, onClose }: {
-  filterParams: Record<string, string>; total: number; visibleTotal: number; filtered: boolean; onClose: () => void
+  filterParams: [string, string][]; total: number; visibleTotal: number; filtered: boolean; onClose: () => void
 }) {
   const [mode, setMode] = useState<'visible' | 'all'>(filtered ? 'visible' : 'all')
   const timezone = useSession()?.store?.timezone
@@ -530,7 +532,7 @@ function ExportModal({ filterParams, total, visibleTotal, filtered, onClose }: {
   const doExport = async () => {
     setBusy(true); setError('')
     try {
-      const params = new URLSearchParams({ ...(mode === 'visible' ? filterParams : {}), all: '1' })
+      const params = new URLSearchParams([...(mode === 'visible' ? filterParams : []), ['all', '1']])
       const r = await apiFetch(`/api/data/contacts?${params}`)
       if (!r.ok) throw new Error()
       const data: any[] = (await r.json()).contacts ?? []

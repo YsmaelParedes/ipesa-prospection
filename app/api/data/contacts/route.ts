@@ -8,7 +8,7 @@ import { fetchPaged } from '@/lib/paged'
 import { parsePlanLimitError, planLimitMessage, planLimitResponse, remainingSlots } from '@/lib/planLimits'
 import { planOf } from '@/lib/stores'
 import { normalizePhone } from '@/lib/phone'
-import { isPhoneFilter } from '@/lib/lineType'
+import { isPhoneFilter, type PhoneFilter } from '@/lib/lineType'
 import { withContactSearch } from '@/lib/contactSearch'
 
 const MAX_BULK = 500
@@ -17,11 +17,26 @@ const PAGE = 50
 const MAX_PAGE = 200
 /** Columnas para buscar o elegir un contacto (buscador, recordatorios, campañas, bandeja). */
 const LITE_COLUMNS = 'id, name, phone, email, company, segment, acquisition_channel, zone, wa_opt_out, line_type, commercial_status'
+/** Opciones por filtro como máximo (Zona con 50 zonas elegidas ya es «todas»). */
+const MAX_FILTER_VALUES = 50
+
+/** Las opciones elegidas de un filtro (?zone=Puebla&zone=Atlixco), sin repetir ni vacías. */
+const paramValues = (sp: URLSearchParams, name: string) =>
+  [...new Set(sp.getAll(name).map(v => v.slice(0, 100)).filter(v => v.trim()))].slice(0, MAX_FILTER_VALUES)
+
+/** Cada grupo del filtro Teléfono, para unir varios con «o». */
+const LINE_MATCH: Record<PhoneFilter, string> = {
+  whatsapp: 'and(phone.not.is.null,line_type.eq.whatsapp)',
+  fijo: 'and(phone.not.is.null,line_type.eq.fijo)',
+  sin_verificar: 'and(phone.not.is.null,line_type.is.null)',
+  sin_telefono: 'phone.is.null',
+}
 
 /**
  * GET /api/data/contacts — la base de la tienda, de a poco:
  *  · Lista (Contactos): ?offset=&limit= (50 por página) con filtros ?q=, ?segment=,
- *    ?channel=, ?zone=, ?line=whatsapp|fijo|sin_verificar|sin_telefono. Devuelve
+ *    ?channel=, ?zone=, ?line=whatsapp|fijo|sin_verificar|sin_telefono; los cuatro
+ *    se pueden repetir para elegir varias opciones. Devuelve
  *    { contacts, total } y, con ?facets=1, los conteos de toda la base para los filtros.
  *  · Búsqueda rápida: ?q=…&fields=lite&limit=8 (buscador, recordatorios, bandeja); con
  *    ?prefix=1 solo los que empiezan con la primera palabra.
@@ -48,18 +63,25 @@ async function GETImpl(req: NextRequest) {
       return NextResponse.json({ contacts: data ?? [], total: data?.length ?? 0 })
     }
 
-    // Filtros comunes a la lista y a "todos" (el tipo del constructor de consultas se conserva)
+    // Filtros comunes a la lista y a "todos" (el tipo del constructor de consultas se conserva).
+    // Cada uno puede repetirse para elegir varias opciones: ?zone=Puebla&zone=Atlixco
     const filtered = <Q,>(query: Q): Q => {
       let r = query as any
       for (const [param, column] of [['segment', 'segment'], ['channel', 'acquisition_channel'], ['zone', 'zone']] as const) {
-        const v = sp.get(param)
-        if (v) r = r.eq(column, v.slice(0, 100))
+        const vs = paramValues(sp, param)
+        if (vs.length === 1) r = r.eq(column, vs[0])
+        else if (vs.length > 1) r = r.in(column, vs)
       }
-      const line = sp.get('line')
+      const lines = paramValues(sp, 'line')
+      const line = lines.length === 1 ? lines[0] : null
       if (line === 'sin_telefono') r = r.is('phone', null)
       else if (line === 'con_telefono') r = r.not('phone', 'is', null)
       else if (line === 'sin_verificar') r = r.not('phone', 'is', null).is('line_type', null)
       else if (isPhoneFilter(line)) r = r.not('phone', 'is', null).eq('line_type', line)
+      else if (lines.length > 1) {
+        const any = lines.filter(isPhoneFilter).map(l => LINE_MATCH[l])
+        if (any.length) r = r.or(any.join(','))
+      }
       return withContactSearch(r, sp.get('q'), { prefix: sp.get('prefix') === '1' })
     }
 
