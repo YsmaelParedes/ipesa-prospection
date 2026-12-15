@@ -1,4 +1,5 @@
 import { broadcastContextChange, clearQueryCache } from './apiClient'
+import { closeMailWindow } from './mail/mailWindow'
 import { currentUserId, invalidateSession } from './profile'
 import { rememberDevicePush } from './pushClient'
 
@@ -9,6 +10,8 @@ import { rememberDevicePush } from './pushClient'
  * Se anota que esta persona los tenía, para reactivarlos cuando vuelva a entrar.
  */
 export async function signOut(redirectTo: string | null = '/login') {
+  // La ventana de Correo se cierra también, antes de salir para que alcance a guardar lo que se escribía
+  await closeMailWindow()
   clearQueryCache()
   try {
     for (let i = sessionStorage.length - 1; i >= 0; i--) {

@@ -39,6 +39,17 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.100.0',
+    date: '14 de diciembre, 2026',
+    title: 'Más espacio en la computadora',
+    items: [
+      'Esconde el menú con el botón que está a la izquierda del título: queda una tira con los íconos y sus números, y la pantalla gana espacio. Con el mismo botón regresa.',
+      'Funciona en todas las secciones y se queda como lo dejes en esa computadora. Los grupos, como Sistema Comercial o Ventas, abren sus pantallas a un lado del ícono.',
+      { text: 'Correo se puede abrir en su propia ventana con «Abrir en otra ventana»: agrándala, pásala a otro monitor y déjala a la mano mientras trabajas en otra sección.', module: 'mail' },
+      { text: 'Lo que estés escribiendo se pasa a esa ventana, y vuelve contigo con «Regresar a Matices».', module: 'mail' },
+    ],
+  },
+  {
     version: '1.99.2',
     date: '14 de diciembre, 2026',
     title: 'Todo cabe en laptops de 13"',

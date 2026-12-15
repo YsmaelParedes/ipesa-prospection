@@ -23,6 +23,17 @@
   background: var(--card); display: flex; align-items: center; gap: 8px; font: 700 13px var(--font-body); color: var(--ink-2); cursor: pointer;
 }
 .account span:not(.accountIcon) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* «Abrir en otra ventana» / «Regresar a Matices»: con el espacio justo, solo el ícono. En el celular no hay ventanas */
+.ownWindow { height: 42px; flex-shrink: 0; white-space: nowrap; }
+@media (max-width: 1280px) {
+  :global(html:not([data-ventana='correo'])) .ownWindow { width: 42px; padding: 0; }
+  :global(html:not([data-ventana='correo'])) .ownWindow span { display: none; }
+}
+@media (max-width: 960px) {
+  :global(html:not([data-ventana='correo'])) .ownWindow { display: none; }
+  .ownWindow { width: 42px; padding: 0; }
+  .ownWindow span { display: none; }
+}
 .accountIcon { width: 28px; height: 28px; flex-shrink: 0; border-radius: 6px; background: var(--brand-soft); color: var(--brand-strong); display: grid; place-items: center; }
 
 /* Botón de ícono sin borde (como los de Gmail) */
@@ -326,6 +337,15 @@
 .keys div { display: flex; align-items: center; gap: 8px; }
 
 /* ── Conectar ────────────────────────────────────────────────── */
+/* Correo mientras está abierto en su propia ventana */
+.elsewhere {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 40px 24px;
+  text-align: center; background: var(--card); border-radius: 12px; box-shadow: 0 0 0 1px var(--line);
+}
+.elsewhere h2 { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
+.elsewhereIcon { width: 64px; height: 64px; border-radius: 12px; background: var(--brand-softer); color: var(--brand-strong); display: grid; place-items: center; }
+.elsewhereBtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 4px; }
+
 .connect { flex: 1; overflow-y: auto; display: flex; justify-content: center; padding: 24px 16px 40px; }
 .connectCard { width: min(680px, 100%); display: flex; flex-direction: column; gap: 18px; }
 .connectIcon { width: 64px; height: 64px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-strong); display: grid; place-items: center; }

@@ -1,5 +1,5 @@
 // ── Matices — Service Worker ─────────────────────────────────────────
-// Versión: v8 — actualizar al hacer cambios importantes (v8: avisos más confiables)
+// Versión: v9 — actualizar al hacer cambios importantes (v9: avisos de Correo en su propia ventana)
 // Estrategia: cache mínimo (solo recursos PWA esenciales + página offline).
 // Next.js ya versiona sus bundles JS/CSS con content-hash en los URLs,
 // así que no es necesario cachearlos aquí — hacerlo solo acumula basura.
@@ -91,9 +91,14 @@ self.addEventListener('notificationclick', e => {
   e.notification.close()
   if (e.action === 'close') return
 
-  const target = new URL(e.notification.data?.url || '/recordatorios', self.location.origin).href
+  const url = new URL(e.notification.data?.url || '/recordatorios', self.location.origin)
+  const target = url.href
+  // Correo en su propia ventana: ahí se abren sus avisos; los demás, en la de Matices
+  const mail = url.pathname === '/correo'
+  const mailWindow = w => w.frameType === 'auxiliary' && new URL(w.url).pathname === '/correo'
   e.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const windows = mail ? [...all.filter(mailWindow), ...all.filter(w => !mailWindow(w))] : all.filter(w => !mailWindow(w))
     // Ya está abierta justo ahí: solo traerla al frente
     const same = windows.find(w => w.url === target)
     if (same) return same.focus()

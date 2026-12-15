@@ -26,7 +26,7 @@ export function CorreoPageSkeleton() {
     <div className={s.page}>
       <div className={s.bar}>
         <div className={s.searchWrap}><div className={s.search}><Sk w={20} h={20} r={4} /><SkText w="30%" /></div></div>
-        <div className={s.barRight}><Sk w={36} h={36} r={8} /><Sk w={180} h={42} r={8} /></div>
+        <div className={s.barRight}><span className={s.ownWindow}><Sk w={42} h={42} r={6} /></span><Sk w={36} h={36} r={8} /><Sk w={180} h={42} r={8} /></div>
       </div>
       <div className={s.body}>
         <nav className={s.nav} aria-hidden="true">

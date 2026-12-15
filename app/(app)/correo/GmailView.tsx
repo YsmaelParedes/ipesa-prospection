@@ -24,6 +24,7 @@ import {
 } from './parts'
 import { focusRow, focusedRowId, useMailShortcuts } from './shortcuts'
 import { MailRowsSkeleton } from './Skeletons'
+import { OwnWindowButton } from './OwnWindow'
 import type { Mailbox } from './useMailbox'
 import s from './correo.module.css'
 
@@ -74,6 +75,7 @@ export function GmailView({ box, settings }: { box: Mailbox; settings: ReactNode
         <button type="button" className={`${s.ib} ${s.mobileOnly}`} aria-label="Carpetas" title="Carpetas" onClick={() => setNavOpen(true)}><Menu size={20} /></button>
         <SearchBar box={box} />
         <div className={s.barRight}>
+          <OwnWindowButton />
           <IB label="Configuración" on={!!box.settingsTab} onClick={() => box.openSettings(box.settingsTab ? null : 'general')}><Settings size={20} /></IB>
           <button type="button" className={s.account} onClick={() => box.openSettings('cuenta')} title={`Conectado: ${me}`}>
             <span className={s.accountIcon}><SiGmail size={16} color="default" title="" aria-hidden /></span>

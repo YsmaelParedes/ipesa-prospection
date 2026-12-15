@@ -23,6 +23,7 @@ import {
   canReplyAll, lastMessage, startReply, threadContact,
 } from './parts'
 import { focusRow, focusedRowId, useMailShortcuts } from './shortcuts'
+import { OwnWindowButton } from './OwnWindow'
 import type { Mailbox } from './useMailbox'
 import s from './correo.module.css'
 
@@ -177,6 +178,7 @@ export function OutlookView({ box, settings }: { box: Mailbox; settings: ReactNo
         <button type="button" className={`${s.ib} ${s.mobileOnly}`} aria-label="Carpetas" title="Carpetas" onClick={() => setNavOpen(true)}><Menu size={20} /></button>
         <SearchBar box={box} outlook />
         <div className={s.barRight}>
+          <OwnWindowButton />
           <button type="button" className={`${s.ib} ${box.settingsTab ? s.ibOn : ''}`} aria-label="Configuración" title="Configuración"
             onClick={() => box.openSettings(box.settingsTab ? null : 'general')}><Settings size={20} /></button>
           <button type="button" className={s.account} onClick={() => box.openSettings('cuenta')} title={`Conectado: ${me}`}>

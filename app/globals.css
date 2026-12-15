@@ -183,9 +183,13 @@ a { color: inherit; text-decoration: none; }
    APP SHELL
    ============================================================ */
 
+/* Ancho del menú: completo, escondido (tira de íconos) o sin menú (la ventana de Correo). Ver lib/appFrame.ts */
+:root { --side: 224px; }
+html[data-menu='rail'] { --side: 60px; }
+html[data-ventana='correo'] { --side: 0px; }
 .app {
   display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
+  grid-template-columns: var(--side) minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -318,6 +322,57 @@ a { color: inherit; text-decoration: none; }
   .user-card { gap: 9px; padding: 9px 4px 0; }
   .sidebar .avatar { width: 30px; height: 30px; font-size: 12px; }
   .version-btn { padding: 2px 4px 0; }
+}
+
+/* ── Menú escondido (computadora): una tira de íconos con su número. El botón está junto al título ── */
+.brand-mark, .rail-btn .in-rail, .nav-fly { display: none; }
+.nav-elsewhere { display: inline-flex; margin-left: auto; color: var(--muted); }
+.nav-elsewhere svg { width: 14px; height: 14px; }
+.nav-elsewhere + .nav-count.nav-count { margin-left: 0; }
+@media (max-width: 960px) { .rail-btn.rail-btn { display: none; } }
+@media (min-width: 961px) {
+  /* Encima de la pantalla, para que el recuadro de un grupo no quede tapado */
+  .sidebar { z-index: 20; overflow-x: hidden; }
+  .rail-btn svg { width: 18px; height: 18px; }
+  html[data-menu='rail'] .rail-btn .in-full { display: none; }
+  html[data-menu='rail'] .rail-btn .in-rail { display: block; }
+  html[data-menu='rail'] {
+    .brand { padding: 6px 0 12px; }
+    .brand-mark { display: block; width: 29px; height: 29px; object-fit: contain; }
+    .brand > :not(.brand-mark), .sidebar .user-card > :not(.avatar-ring), .sidebar .version-btn { display: none; }
+    .sidebar .user-card { justify-content: center; padding: 10px 0 0; }
+    .sidebar .nav-item { width: 40px; height: 38px; padding: 0; justify-content: center; }
+    .sidebar .nav-item > :not(.nav-icon, .nav-count), .sidebar .nav-count.off, .sidebar .nav-fold { display: none; }
+    .sidebar .nav-item .nav-icon { width: 19px; height: 19px; margin: 0; }
+    .sidebar .nav-group[aria-expanded='true'] { background: var(--paper); color: var(--ink); }
+    .sidebar .nav-group.inside { background: var(--brand-softer); }
+    .sidebar .nav-group.inside::before { content: ""; position: absolute; left: -10px; top: 5px; bottom: 5px; width: 4px; border-radius: 0 4px 4px 0; background: var(--spectrum-v); }
+    .sidebar .nav-item .nav-count {
+      position: absolute; right: 0; top: 1px; margin: 0; min-width: 17px; padding: 0 4px;
+      font-size: 10px; line-height: 15px; text-align: center; box-shadow: 0 0 0 2px var(--card);
+    }
+    /* Las pantallas de un grupo, a un lado de su ícono (la posición la pone SideMenu) */
+    .nav-fly {
+      position: fixed; z-index: 40; display: flex; flex-direction: column; gap: 2px; width: 208px; padding: 8px;
+      border-radius: 8px; background: var(--card); border: 1px solid var(--line-strong); box-shadow: var(--shadow-lg);
+    }
+    .nav-fly-title { padding: 4px 9px 6px; font-size: 12.5px; font-weight: 800; color: var(--ink); }
+    .sidebar .nav-fly .nav-item { width: 100%; height: 34px; padding: 0 9px; justify-content: flex-start; }
+    .sidebar .nav-fly .nav-item > span:not(.nav-count) { display: inline; }
+    .sidebar .nav-fly .nav-item.active::before { display: none; }
+    .sidebar .nav-fly .nav-count { position: static; margin-left: auto; min-width: 20px; padding: 1px 6px; font-size: 10.5px; line-height: 16px; box-shadow: none; }
+  }
+}
+@media (min-width: 961px) and (prefers-reduced-motion: no-preference) {
+  .app { transition: grid-template-columns .24s cubic-bezier(.3, .7, .2, 1); }
+  .nav-fly { animation: pop .16s cubic-bezier(.2, .8, .2, 1); }
+}
+
+/* ── Correo en su propia ventana: solo el correo, sin menú, barra de arriba ni barra del celular ── */
+html[data-ventana='correo'] {
+  .sidebar, .topbar, .bottom-nav { display: none; }
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .content.content { padding: 17px 20px 20px; }
 }
 
 .user-card {

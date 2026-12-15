@@ -293,6 +293,37 @@ export async function discardCompose(key: string) {
   if (draftId) refreshMailLists()
 }
 
+export const hasOpenCompose = () => state.windows.length > 0
+
+/**
+ * Para seguir escribiendo en otra ventana del navegador (lib/mail/mailWindow.ts):
+ * guarda todo como borrador, lo quita de aquí y dice cuáles son, al final el
+ * que estaba al frente. `closing`: esta ventana se va a cerrar, así que también
+ * se manda ya lo que esperaba «Deshacer». null: algo no se pudo guardar y todo
+ * se queda como está.
+ */
+export async function packCompose({ closing = false } = {}): Promise<string[] | null> {
+  if (state.windows.some(w => w.files.some(f => f.kind === 'uploading'))) {
+    notify({ text: 'Espera a que terminen de subir los adjuntos.', tone: 'error' })
+    return null
+  }
+  if (closing) await flushPending()
+  for (const { key } of state.windows) {
+    const t = saveTimers.get(key)
+    if (t) { clearTimeout(t); saveTimers.delete(key) }
+    await saveNow(key)
+  }
+  if (state.windows.some(w => w.dirty && hasContent(w))) {
+    notify({ text: 'No se pudo guardar lo que estás escribiendo. Intenta otra vez.', tone: 'error' })
+    return null
+  }
+  const windows = [...state.windows].sort((a, b) => Number(a.key === state.active) - Number(b.key === state.active))
+  const ids = windows.map(latestDraft).filter((id): id is string => !!id)
+  for (const w of windows) drop(w.key)
+  if (ids.length) refreshMailLists()
+  return ids
+}
+
 export function setComposeError(key: string, error: string | null) {
   if (find(key)) patchWindow(key, { error })
 }

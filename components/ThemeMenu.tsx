@@ -26,16 +26,11 @@ function setPref(pref: ThemePref) {
 }
 
 /**
- * Botón junto a «Cerrar sesión» con el menú Automático / Claro / Oscuro.
- * El tema ya se puso antes de pintar (THEME_SCRIPT); aquí se cambia y, en
- * Automático, se sigue al equipo si cambia mientras la app está abierta.
+ * Lo que eligió esta persona, y lo mantiene puesto: sigue a las otras ventanas
+ * y, en Automático, al equipo si cambia mientras la app está abierta.
  */
-export function ThemeMenu() {
+export function useThemePref(): ThemePref {
   const pref = useSyncExternalStore(subscribe, readThemePref, () => 'auto' as ThemePref)
-  const [open, setOpen] = useState(false)
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const btnRef = useRef<HTMLButtonElement>(null)
-  const menuId = useId()
 
   // En desarrollo React quita el atributo al volver a montar: se pone otra vez antes de pintar.
   // Se lee lo guardado (no `pref`): al hidratar, `pref` todavía es el valor del servidor.
@@ -48,6 +43,19 @@ export function ThemeMenu() {
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [pref])
+  return pref
+}
+
+/**
+ * Botón junto a «Cerrar sesión» con el menú Automático / Claro / Oscuro.
+ * El tema ya se puso antes de pintar (THEME_SCRIPT); aquí se cambia.
+ */
+export function ThemeMenu() {
+  const pref = useThemePref()
+  const [open, setOpen] = useState(false)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const btnRef = useRef<HTMLButtonElement>(null)
+  const menuId = useId()
 
   // Clic fuera o Esc cierran; Esc regresa el foco al botón
   useEffect(() => {

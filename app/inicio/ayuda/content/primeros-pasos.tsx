@@ -80,7 +80,7 @@ export const PRIMEROS_PASOS: Record<string, DocContent> = {
         id: 'menu', title: 'El menú',
         body: (
           <>
-            <p>En la computadora el menú está a la izquierda; en el celular, en la barra de abajo y en el botón de menú. Arriba va lo de todos los días y después los grupos:</p>
+            <p>En la computadora el menú está a la izquierda (el botón junto al título de la pantalla lo esconde para darte más espacio); en el celular, en la barra de abajo y en el botón de menú. Arriba va lo de todos los días y después los grupos:</p>
             <Terms items={[
               ['Inicio.', 'Lo que hay que atender hoy.'],
               ['Agenda.', 'Tus recordatorios y los seguimientos de tus clientes, por día.'],

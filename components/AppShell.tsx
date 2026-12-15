@@ -14,11 +14,14 @@ import GlobalSearch from '@/components/GlobalSearch'
 import { QuickCreateFab, QuickCreateHost, QuickCreateMenu } from '@/components/QuickCreate'
 import { FirstStepsWidget } from '@/components/FirstStepsWidget'
 import { ComposeDock } from '@/components/mail/ComposeDock'
+import { MailWindowFrame } from '@/components/mail/MailWindowFrame'
+import { toggleRail, useMailOnly, useRail } from '@/lib/appFrame'
 import { useMailAccount } from '@/lib/mail/client'
 import { useComposeState } from '@/lib/mail/composeStore'
+import { onMailWindowRequest, useMailWindowOpen } from '@/lib/mail/mailWindow'
 import type { MailCounts } from '@/lib/mail/types'
 import { BASE_MENU, MENU_ICONS, SideMenu, noClickRing, rememberMenu, useRememberedMenu, type MenuBadge } from '@/components/SideMenu'
-import { APP_NAME } from '@/lib/brand'
+import { APP_NAME, BRAND_MARK } from '@/lib/brand'
 import { invalidateSession, useSession } from '@/lib/profile'
 import { signOut } from '@/lib/signOut'
 import { CURRENT_VERSION, changelogFor } from '@/lib/changelog'
@@ -36,7 +39,7 @@ import { ThemeMenu } from '@/components/ThemeMenu'
 import { Sk, SkCircle, SkText } from '@/components/Skeleton'
 import { RouteSkeleton } from '@/components/skeletons/RouteSkeleton'
 import {
-  Settings, Bell, Menu, Plus, CircleHelp, LogOut, Check, ArrowUp, Sparkles, X, Wrench, Store, ChevronsUpDown, Lock, BellOff, Search,
+  Settings, Bell, Menu, Plus, CircleHelp, LogOut, Check, ArrowUp, Sparkles, X, Wrench, Store, ChevronsUpDown, Lock, BellOff, Search, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react'
 
 /** Estado de los avisos push en este dispositivo. */
@@ -191,6 +194,10 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   const mailUnread   = mailCounts.data?.inbox ?? 0
   // Con una ventana de redactar abierta, «Primeros pasos» se quita para no taparla
   const composing    = useComposeState().windows.length > 0
+  // Correo en su propia ventana: el menú lo marca, y lo que se abre desde allá llega a esta
+  const mailElsewhere = useMailWindowOpen()
+  useEffect(() => onMailWindowRequest(href => router.push(href)), [router])
+  const rail         = useRail()
 
   /* Sistema Comercial: los pendientes de hoy (número de «Hoy» en el menú) */
   const loadCommercialDue = useCallback(() => {
@@ -363,6 +370,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
       {/* ── Sidebar ── */}
       <aside className={`sidebar ${drawerOpen ? 'open' : ''}`} {...noClickRing}>
         <div className="brand">
+          <img src={BRAND_MARK} alt="" width={64} height={64} className="brand-mark" />
           {store?.logoUrl
             ? <img src={store.logoUrl} alt={store.name} width={480} height={209} className="brand-logo" />
             : <BrandLogo />}
@@ -402,22 +410,23 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
         </div>
 
         <SideMenu entries={entries} active={active} at={{ pathname, search: new URLSearchParams(search) }} badgeOf={badgeFor}
-          pending={id => pendingSetup(id) ? waTag : undefined} onNavigate={() => setDrawerOpen(false)} />
+          pending={id => pendingSetup(id) ? waTag : undefined} elsewhere={mailElsewhere ? 'correo' : null} onNavigate={() => setDrawerOpen(false)} />
 
         <nav className="nav nav-bottom" aria-label="Ajustes">
-          <Link href="/configuracion" className={`nav-item ${active?.id === CONFIG_PAGE.id ? 'active' : ''}`} aria-current={active?.id === CONFIG_PAGE.id ? 'page' : undefined}>
+          <Link href="/configuracion" className={`nav-item ${active?.id === CONFIG_PAGE.id ? 'active' : ''}`} aria-current={active?.id === CONFIG_PAGE.id ? 'page' : undefined}
+            {...(rail ? { title: 'Configuración', 'aria-label': 'Configuración' } : {})}>
             <Icon.settings className="nav-icon" />
             <span>Configuración</span>
           </Link>
           {/* Ayuda: el Centro de ayuda del sitio, en otra pestaña (desde ahí se escribe a soporte con la tienda ya identificada) */}
-          <a className="nav-item" href={HELP_BASE} target="_blank" rel="noopener" title="Centro de ayuda de Matices">
+          <a className="nav-item" href={HELP_BASE} target="_blank" rel="noopener" title={rail ? 'Ayuda' : 'Centro de ayuda de Matices'} aria-label={rail ? 'Ayuda' : undefined}>
             <Icon.help className="nav-icon" />
             <span>Ayuda</span>
           </a>
         </nav>
 
         <div className="user-card">
-          <div className="avatar-ring"><div className="avatar">{displayName ? initials(displayName) : '·'}</div></div>
+          <div className="avatar-ring" title={rail ? displayName : undefined}><div className="avatar">{displayName ? initials(displayName) : '·'}</div></div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="user-name">{displayName || '…'}</div>
             <div className="user-role">{session?.role ? ROLE_LABELS[session.role] : ''}</div>
@@ -442,6 +451,11 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
           <div className="topbar-brand-mini">
             <BrandLogo />
           </div>
+
+          {/* Computadora: deja el menú en una tira de íconos, como se quede en este equipo */}
+          <button type="button" className="btn-icon rail-btn" onClick={toggleRail} title={rail ? 'Mostrar menú' : 'Esconder menú'} aria-label={rail ? 'Mostrar menú' : 'Esconder menú'}>
+            <PanelLeftClose className="in-full" aria-hidden="true" /><PanelLeftOpen className="in-rail" aria-hidden="true" />
+          </button>
 
           <div className="topbar-title-block">
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 0 }}>
@@ -676,9 +690,15 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
 export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <SessionScope fallback={<AppFrameSkeleton />}>
-      <Suspense fallback={<AppFrameSkeleton />}><AppShellContent>{children}</AppShellContent></Suspense>
+      <Suspense fallback={<AppFrameSkeleton />}><Frame>{children}</Frame></Suspense>
     </SessionScope>
   )
+}
+
+/** El marco de siempre o, en la ventana de Correo, solo el correo. */
+function Frame({ children }: { children: React.ReactNode }) {
+  const mailOnly = useMailOnly(usePathname())
+  return mailOnly ? <MailWindowFrame>{children}</MailWindowFrame> : <AppShellContent>{children}</AppShellContent>
 }
 
 const noSubscribe = () => () => {}
@@ -708,6 +728,7 @@ function AppFrameSkeleton() {
       <div className="brand-line" aria-hidden="true" />
       <aside className="sidebar">
         <div className="brand">
+          <img src={BRAND_MARK} alt="" width={64} height={64} className="brand-mark" />
           <BrandLogo />
           <div className="store-switch"><div className="store-current"><Icon.store className="store-switch-icon" /><SkText w={120} /></div></div>
         </div>
@@ -732,6 +753,7 @@ function AppFrameSkeleton() {
         <div className="topbar">
           <span className="menu-btn" aria-hidden="true"><Icon.menu /></span>
           <div className="topbar-brand-mini"><BrandLogo /></div>
+          <span className="btn-icon rail-btn" aria-hidden="true"><PanelLeftClose className="in-full" /><PanelLeftOpen className="in-rail" /></span>
           <div className="topbar-title-block">
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 0 }}>
               <h1 className="topbar-title">{title.t}</h1>

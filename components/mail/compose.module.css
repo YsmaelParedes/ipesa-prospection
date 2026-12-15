@@ -123,7 +123,7 @@
 
 /* ── Outlook: pestañas abajo y ventana encima ────────────────── */
 .tabs {
-  position: fixed; left: 240px; bottom: 0; z-index: 60; max-width: calc(100vw - 264px);
+  position: fixed; left: calc(var(--side) + 16px); bottom: 0; z-index: 60; max-width: calc(100vw - var(--side) - 40px);
   display: flex; gap: 6px; overflow-x: auto;
 }
 .tab {
