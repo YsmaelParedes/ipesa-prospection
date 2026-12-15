@@ -9,17 +9,19 @@ import { cachedQueryData, apiFetch, batchQueryChanges } from '@/lib/apiClient'
 
 import { Suspense, useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Avatar, TipoChip, CanalChip, FilterDropdown, fmtDateLong } from '@/components/CrmUI'
+import { FilterDropdown } from '@/components/CrmUI'
 import { Select, toOptions } from '@/components/Select'
+import { TopbarCount } from '@/components/TopbarCount'
 import { useSession } from '@/lib/profile'
-import { dayInZone } from '@/lib/datetime'
+import { STATUS_CHOICES, statusInfo, todayISO } from '@/lib/commercial'
+import { CONTACT_ORDERS, type ContactOrder } from '@/lib/contactList'
 import { notifyDataChanged, openQuickCreate, useDataChanged } from '@/lib/crmEvents'
 import {
   CONTACT_IMPORT_FIELDS, CONTACT_IMPORT_REQUIRED, buildContactImport, contactSheetRows, contactSheetSummary, guessContactMapping,
   type ContactImport, type ContactMapping,
 } from '@/lib/contactSheet'
 import { readSheet, SHEET_MAX_BYTES } from '@/lib/sheetFile'
-import { PHONE_FILTERS, PHONE_FILTER_LABELS, type PhoneFilter } from '@/lib/lineType'
+import { PHONE_FILTERS, type PhoneFilter } from '@/lib/lineType'
 import { WhatsAppTemplatePicker, type WhatsAppTemplateSelection } from '@/components/WhatsAppTemplatePicker'
 import { useWhatsAppCampaignQuota, CampaignQuotaNote, isOverQuota } from '@/components/WhatsAppCampaignQuota'
 import { useCampaignSend, CampaignConfirmPanel, CampaignProgressPanel, CampaignResultsPanel } from '@/components/WhatsAppCampaignSend'
@@ -29,10 +31,12 @@ import type { ChosenContact } from '@/lib/campaignAudience'
 import { WhatsAppIcon } from '@/components/icons'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LoadFailed } from '@/components/LoadFailed'
-import { Sk } from '@/components/Skeleton'
+import { Sk, SkText } from '@/components/Skeleton'
 import { ContactsPageSkeleton, ContactsTableSkeleton } from '@/components/skeletons/ContactsSkeleton'
-import { ContactPage, ContactPageSkeleton, PhoneCell, DELETE_NOTE } from './ContactPage'
-import { X, Plus, Upload, Download, ChevronRight, Check, Trash2, Search, Send, TriangleAlert, UserRound } from 'lucide-react'
+import { ContactPage, ContactPageSkeleton, DELETE_NOTE } from './ContactPage'
+import { ContactsTable } from './ContactsTable'
+import s from './contactos.module.css'
+import { ArrowUpDown, X, Plus, Upload, Download, Check, Trash2, Search, Send, TriangleAlert, UserRound } from 'lucide-react'
 
 /* ── Iconos (Lucide + logo de WhatsApp) ── */
 const Ico = {
@@ -40,7 +44,6 @@ const Ico = {
   plus:     () => <Plus size={14} strokeWidth={2.4} />,
   upload:   () => <Upload size={14} />,
   download: () => <Download size={14} />,
-  chevron:  () => <ChevronRight size={14} style={{ color: 'var(--muted-2)' }} />,
   check:    () => <Check size={14} strokeWidth={2.4} style={{ color: 'var(--warning-fill)' }} />,
   trash:    () => <Trash2 size={14} />,
   xmark:    () => <X size={13} strokeWidth={2.5} />,
@@ -56,8 +59,15 @@ const MAX_PAGE = 200
 type Facets = {
   total: number
   segment: Record<string, number>; channel: Record<string, number>; zone: Record<string, number>
+  status?: Record<string, number>
   line: Record<PhoneFilter, number>
 }
+/** Pestañas: a quién puedes escribirle, a quién llamarle y a quién visitar. */
+const PHONE_TABS: { key: PhoneFilter | null; label: string }[] = [
+  { key: null, label: 'Todos' },
+  ...PHONE_FILTERS.map(key => ({ key, label: { whatsapp: 'Con WhatsApp', fijo: 'Fijo', sin_verificar: 'Sin verificar', sin_telefono: 'Sin teléfono' }[key] })),
+]
+const fmtN = (n: number) => n.toLocaleString('es-MX')
 
 export default function ContactosPage() {
   // useSearchParams (?id= ficha directa, ?q= búsqueda) requiere Suspense
@@ -82,7 +92,9 @@ function ContactosContent() {
   const [segF, setSegF]               = useState<string[]>([])
   const [canalF, setCanalF]           = useState<string[]>([])
   const [zoneF, setZoneF]             = useState<string[]>([])
-  const [lineF, setLineF]             = useState<string[]>([])
+  const [statusF, setStatusF]         = useState<string[]>([])
+  const [line, setLine]               = useState<PhoneFilter | null>(null)
+  const [order, setOrder]             = useState<ContactOrder>('recientes')
   const [search, setSearch]           = useState(urlQuery ?? '')
   const [query, setQuery]             = useState((urlQuery ?? '').trim())
   useEffect(() => {
@@ -92,13 +104,16 @@ function ContactosContent() {
   // Pares [nombre, valor]: un parámetro repetido por cada opción (?zone=Puebla&zone=Atlixco)
   const filterParams = useMemo(() => {
     const p: [string, string][] = []
-    for (const [key, list] of [['segment', segF], ['channel', canalF], ['zone', zoneF], ['line', lineF]] as const) {
+    for (const [key, list] of [['segment', segF], ['channel', canalF], ['zone', zoneF], ['status', statusF]] as const) {
       for (const v of list) p.push([key, v])
     }
+    if (line) p.push(['line', line])
     if (query) p.push(['q', query])
     return p
-  }, [segF, canalF, zoneF, lineF, query])
-  const firstPageUrl = `/api/data/contacts?${new URLSearchParams([...filterParams, ['limit', String(PAGE)], ['facets', '1']])}`
+  }, [segF, canalF, zoneF, statusF, line, query])
+  // Lo mismo más el orden (el de siempre, los más recientes, va sin decirlo)
+  const listParams = useMemo<[string, string][]>(() => order === 'recientes' ? filterParams : [...filterParams, ['order', order]], [filterParams, order])
+  const firstPageUrl = `/api/data/contacts?${new URLSearchParams([...listParams, ['limit', String(PAGE)], ['facets', '1']])}`
 
   const cached = cachedQueryData(firstPageUrl)
   const [contacts, setContacts]       = useState<any[]>(() => cached?.contacts ?? [])
@@ -139,7 +154,7 @@ function ContactosContent() {
     const offset = mode === 'more' ? shownRef.current : 0
     const limit = mode === 'refresh' ? Math.min(Math.max(PAGE, shownRef.current), MAX_PAGE) : PAGE
     const url = mode === 'reset' ? firstPageUrl
-      : `/api/data/contacts?${new URLSearchParams([...filterParams, ['limit', String(limit)], offset ? ['offset', String(offset)] : ['facets', '1']])}`
+      : `/api/data/contacts?${new URLSearchParams([...listParams, ['limit', String(limit)], offset ? ['offset', String(offset)] : ['facets', '1']])}`
     if (mode === 'more') setLoadingMore(true)
     try {
       const r = await apiFetch(url)
@@ -160,7 +175,7 @@ function ContactosContent() {
     } finally {
       if (id === requestRef.current) { setLoading(false); setLoadingMore(false) }
     }
-  }, [firstPageUrl, filterParams])
+  }, [firstPageUrl, listParams])
 
   useQueryEffect(() => { load('reset') }, [load])
   useDataChanged(['contact'], () => load('refresh'))
@@ -214,17 +229,15 @@ function ContactosContent() {
   const canalOptions   = useMemo(() => Object.keys(facets?.channel ?? {}).sort(), [facets])
   const zoneOptions    = useMemo(() => Object.keys(facets?.zone ?? {}).sort(), [facets])
   const baseTotal      = facets?.total ?? total
-  // Lo que se ve en la tabla: las páginas ya cargadas con los filtros actuales
-  const filtered = contacts
-
-  const pickersOn = segF.length > 0 || canalF.length > 0 || zoneF.length > 0 || lineF.length > 0
-  const filtersOn = pickersOn || !!search.trim()
-  const clearPickers = () => { setSegF([]); setCanalF([]); setZoneF([]); setLineF([]) }
-  const clearFilters = () => { clearPickers(); setSearch('') }
+  const pickersOn = segF.length > 0 || canalF.length > 0 || zoneF.length > 0 || statusF.length > 0
+  const filtersOn = pickersOn || !!line || !!search.trim()
+  const clearPickers = () => { setSegF([]); setCanalF([]); setZoneF([]); setStatusF([]) }
+  const clearFilters = () => { clearPickers(); setLine(null); setSearch('') }
+  const today = todayISO(session?.store?.timezone)
 
   /* ── Selección múltiple ── */
   const someChecked        = checkedIds.size > 0
-  const allFilteredChecked = filtered.length > 0 && filtered.every(c => checkedIds.has(c.id))
+  const allFilteredChecked = contacts.length > 0 && contacts.every(c => checkedIds.has(c.id))
 
   const clearSelection = () => {
     setCheckedIds(new Set())
@@ -242,8 +255,8 @@ function ContactosContent() {
   const toggleAll = () => {
     setCheckedIds(prev => {
       const next = new Set(prev)
-      if (allFilteredChecked) filtered.forEach(c => next.delete(c.id))
-      else                     filtered.forEach(c => next.add(c.id))
+      if (allFilteredChecked) contacts.forEach(c => next.delete(c.id))
+      else                     contacts.forEach(c => next.add(c.id))
       return next
     })
     lastCheckedIdx.current = null
@@ -255,7 +268,7 @@ function ContactosContent() {
       const to   = Math.max(lastCheckedIdx.current, idx)
       setCheckedIds(prev => {
         const next = new Set(prev)
-        filtered.slice(from, to + 1).forEach(c => next.add(c.id))
+        contacts.slice(from, to + 1).forEach(c => next.add(c.id))
         return next
       })
     } else {
@@ -292,171 +305,126 @@ function ContactosContent() {
       : `Se eliminaron ${n} de ${ids.length}. Intenta de nuevo con el resto.`)
   }
 
+  const countText = !facets ? (loading ? null : '')   // '' = no se pudo cargar: no se dice «0 contactos»
+    : filtersOn ? `${fmtN(total)} de ${fmtN(baseTotal)}` : `${fmtN(baseTotal)} contacto${baseTotal !== 1 ? 's' : ''}`
+  const tools = isAdmin && (
+    <div className={s.tools}>
+      {canManage && <button className="btn btn-ghost" onClick={() => setShowImport(true)} title="Importar desde Excel o CSV" aria-label="Importar"><Ico.upload /> <span className={s.toolText}>Importar</span></button>}
+      <button className="btn btn-ghost" onClick={() => setShowExport(true)} disabled={!baseTotal} title="Exportar a Excel" aria-label="Exportar"><Ico.download /> <span className={s.toolText}>Exportar</span></button>
+    </div>
+  )
+
   return (
     <>
+      <TopbarCount>{countText ?? <SkText w={96} inline />}</TopbarCount>
       <div hidden={!!contactId}>
       <PlanLimitHint kind="contacts" used={baseTotal} />
-      <div className="section-head">
+      {/* Celular: el título con su total. En computadora van en la barra de arriba */}
+      <div className={s.head}>
+        <h2>Contactos</h2>
+        <span className={s.headCount}>{countText ?? <SkText w={80} inline />}</span>
+        {tools}
+      </div>
+      <div className={s.tabsRow}>
+        <div className={`status-tabs ${s.tabs}`} role="group" aria-label="Por teléfono">
+          {PHONE_TABS.map(t => (
+            <button key={t.label} type="button" className={`status-tab ${line === t.key ? 'active' : ''}`} aria-pressed={line === t.key} onClick={() => setLine(t.key)}>
+              {t.label}
+              {facets ? <span className="status-tab-count">{fmtN(t.key ? facets.line[t.key] ?? 0 : baseTotal)}</span> : loading && <Sk w={28} h={16} r={4} />}
+            </button>
+          ))}
+        </div>
+        {tools}
+      </div>
+
+      <section className={s.card} aria-label="Lista de contactos">
         {someChecked ? (
           /* ── Barra de selección ── */
-          <>
-            <button className="btn btn-ghost" style={{ padding: '6px 10px' }} onClick={clearSelection}>
-              <Ico.xmark /> Cancelar
-            </button>
-            <span style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--ink)' }}>
-              {checkedIds.size} seleccionado{checkedIds.size !== 1 ? 's' : ''}
-            </span>
-            <div className="section-actions">
+          <div className={s.selBar}>
+            <strong aria-live="polite">{fmtN(checkedIds.size)} seleccionado{checkedIds.size !== 1 ? 's' : ''}</strong>
+            <button className={`btn ${s.selCancel}`} onClick={clearSelection}><Ico.xmark /> Cancelar</button>
+            <div className={s.selActions}>
               {canCampaign && !readonly && (
-                <button className="btn" style={{ background: '#1B9E4B', color: '#fff' }} onClick={() => setShowWhatsAppCampaign(true)}>
-                  <Ico.whatsapp /> Enviar WhatsApp
-                </button>
+                <button className={`btn ${s.selSend}`} onClick={() => setShowWhatsAppCampaign(true)}><Ico.whatsapp /> Enviar WhatsApp</button>
               )}
               {canManage && (
-                <button className="btn btn-danger" onClick={() => setConfirmBulkDel(true)}>
-                  <Ico.trash /> Eliminar {checkedIds.size}
-                </button>
+                <button className={`btn ${s.selDelete}`} onClick={() => setConfirmBulkDel(true)}><Ico.trash /> Eliminar</button>
               )}
             </div>
-            <ConfirmDialog open={confirmBulkDel} busy={bulkDeleting}
-              title={checkedIds.size === 1 ? '¿Eliminar 1 contacto?' : `¿Eliminar ${checkedIds.size.toLocaleString('es-MX')} contactos?`}
-              confirmLabel="Eliminar" busyLabel="Eliminando…"
-              onConfirm={handleBulkDelete} onCancel={() => setConfirmBulkDel(false)}>
-              {DELETE_NOTE}
-            </ConfirmDialog>
-          </>
+          </div>
         ) : (
-          /* ── Cabecera normal ── */
-          <>
-            <h2>Contactos</h2>
-            {loading ? <Sk w={44} h={20} r={6} /> : <span className="count">{filtersOn ? `${total.toLocaleString('es-MX')} de ${baseTotal.toLocaleString('es-MX')}` : baseTotal.toLocaleString('es-MX')}</span>}
-            <div className="section-actions">
-              {canManage && <button className="btn btn-ghost" onClick={() => setShowImport(true)} title="Importar desde Excel o CSV"><Ico.upload /> <span className="hide-sm">Importar</span></button>}
-              {isAdmin && <button className="btn btn-ghost" onClick={() => setShowExport(true)} disabled={!baseTotal} title="Exportar a Excel"><Ico.download /> <span className="hide-sm">Exportar</span></button>}
-              {!readonly && <button className="btn btn-primary page-primary" onClick={() => openQuickCreate({ kind: 'contact' })}><Ico.plus /> Nuevo contacto</button>}
+          <div className={s.bar}>
+            <label className={`list-search ${s.search}`}>
+              <Ico.search />
+              <input placeholder="Nombre, teléfono o empresa" aria-label="Buscar en la lista" value={search} onChange={e => setSearch(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Escape') setSearch('') }} />
+              {search && <button onClick={() => setSearch('')} aria-label="Limpiar búsqueda"><X size={15} /></button>}
+            </label>
+            <div className={s.filters}>
+              {/* Los filtros salen de los datos: mientras llegan, su lugar en gris */}
+              {!facets && loading && [96, 70, 84, 76].map((w, i) => <Sk key={i} w={w} h={32} r={6} />)}
+              {segmentOptions.length > 0 && (
+                <FilterDropdown values={segF} options={segmentOptions} onChange={setSegF}
+                  countFor={v => facets?.segment[v] ?? 0} allCount={baseTotal}
+                  label="Segmento" allLabel="Todos los segmentos" searchPlaceholder="Buscar segmento…" />
+              )}
+              {zoneOptions.length > 0 && (
+                <FilterDropdown values={zoneF} options={zoneOptions} onChange={setZoneF}
+                  countFor={v => facets?.zone[v] ?? 0} allCount={baseTotal}
+                  label="Zona" allLabel="Todas las zonas" searchPlaceholder="Buscar zona…" />
+              )}
+              {facets && baseTotal > 0 && (
+                <FilterDropdown values={statusF} options={[...STATUS_CHOICES]} onChange={setStatusF} searchable={false}
+                  countFor={facets.status ? v => facets.status?.[v] ?? 0 : undefined} allCount={facets.status ? baseTotal : undefined}
+                  label="Avance" allLabel="Todos los avances" optionLabel={v => statusInfo(v).label} />
+              )}
+              {canalOptions.length > 0 && (
+                <FilterDropdown values={canalF} options={canalOptions} onChange={setCanalF}
+                  countFor={v => facets?.channel[v] ?? 0} allCount={baseTotal}
+                  label="Canal" allLabel="Todos los canales" searchPlaceholder="Buscar canal…" />
+              )}
+              {pickersOn && <button type="button" className={s.clear} onClick={clearPickers}>Limpiar</button>}
             </div>
-          </>
+            {(loading || baseTotal > 0) && <div className={s.order}>
+              <ArrowUpDown aria-hidden="true" />
+              <Select className={s.orderSel} value={order} onChange={v => setOrder(v as ContactOrder)} aria-label="Ordenar por" title="Ordenar"
+                options={CONTACT_ORDERS.map(o => ({ value: o.key, label: o.label }))} />
+            </div>}
+          </div>
         )}
-      </div>
 
-      <div className="list-controls">
-        <label className="list-search">
-          <Ico.search />
-          <input placeholder="Buscar por nombre, teléfono, empresa…" value={search} onChange={e => setSearch(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Escape') setSearch('') }} />
-          {search && <button onClick={() => setSearch('')} aria-label="Limpiar búsqueda"><X size={15} /></button>}
-        </label>
-        <div className="filter-bar">
-          {/* Los filtros salen de los datos: mientras llegan, su lugar en gris */}
-          {!facets && loading && [96, 76, 70, 92].map((w, i) => <Sk key={i} w={w} h={32} r={6} />)}
-          {segmentOptions.length > 0 && (
-            <FilterDropdown values={segF} options={segmentOptions} onChange={setSegF}
-              countFor={v => facets?.segment[v] ?? 0} allCount={baseTotal}
-              label="Segmento" allLabel="Todos los segmentos" searchPlaceholder="Buscar segmento…" />
-          )}
-          {canalOptions.length > 0 && (
-            <FilterDropdown values={canalF} options={canalOptions} onChange={setCanalF}
-              countFor={v => facets?.channel[v] ?? 0} allCount={baseTotal}
-              label="Canal" allLabel="Todos los canales" searchPlaceholder="Buscar canal…" />
-          )}
-          {zoneOptions.length > 0 && (
-            <FilterDropdown values={zoneF} options={zoneOptions} onChange={setZoneF}
-              countFor={v => facets?.zone[v] ?? 0} allCount={baseTotal}
-              label="Zona" allLabel="Todas las zonas" searchPlaceholder="Buscar zona…" />
-          )}
-          {facets && (
-            <FilterDropdown values={lineF} options={[...PHONE_FILTERS]} onChange={setLineF} searchable={false}
-              countFor={v => facets.line[v as PhoneFilter] ?? 0} allCount={baseTotal}
-              label="Teléfono" allLabel="Todos los teléfonos" optionLabel={v => PHONE_FILTER_LABELS[v as PhoneFilter]} />
-          )}
-          {pickersOn && (
-            <button className="filter-pill" onClick={clearPickers}>Limpiar filtros</button>
-          )}
-        </div>
-      </div>
-
-      {loading ? (
-        <ContactsTableSkeleton selectable={canManage} />
-      ) : loadError && filtered.length === 0 ? (
-        <LoadFailed message={loadError} onRetry={() => { setLoading(true); load('reset') }} />
-      ) : filtered.length === 0 ? (
-        <div className="empty-state">
-          {filtersOn
-            ? <>Ningún contacto coincide. <button className="link-btn" onClick={clearFilters}>Quitar filtros</button>{!readonly && search.trim() && <> · <button className="link-btn" onClick={() => {
-                const digits = search.replace(/\D/g, '')
-                openQuickCreate(digits.length >= 7 ? { kind: 'contact', phone: digits } : { kind: 'contact', name: search.trim() })
-              }}>Crear “{search.trim()}”</button></>}</>
-            : <>Aún no tienes contactos.{!readonly && <> {canManage && <><button className="link-btn" onClick={() => setShowImport(true)}>Importa tu Excel</button> o </>}<button className="link-btn" onClick={() => openQuickCreate({ kind: 'contact' })}>{canManage ? 'crea el primero' : 'Crea el primero'}</button>.</>}</>}
-        </div>
-      ) : (
-        <div className="table-wrap contacts-table">
-          <table className="table">
-            <thead>
-              <tr>
-                {canManage && (
-                  <th className="check-cell" onClick={e => { if (e.target === e.currentTarget) toggleAll() }}>
-                    <input type="checkbox" checked={allFilteredChecked} onChange={toggleAll}
-                      ref={el => { if (el) el.indeterminate = someChecked && !allFilteredChecked }}
-                      title={allFilteredChecked ? 'Quitar la selección' : 'Seleccionar todos los de esta página'}
-                      aria-label={allFilteredChecked ? 'Quitar la selección' : 'Seleccionar todos los de esta página'} />
-                  </th>
-                )}
-                <th>Nombre</th>
-                <th>Teléfono</th>
-                <th>Segmento</th>
-                <th className="col-tertiary">Canal</th>
-                <th className="col-secondary">Registro</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((c, idx) => {
-                const isChecked = checkedIds.has(c.id)
-                return (
-                  <tr key={c.id}
-                    onClick={e => { if (someChecked) toggleCheck(c.id, idx, e.shiftKey); else openContact(c) }}
-                    style={{ background: isChecked ? 'var(--brand-softer)' : undefined, userSelect: 'none' }}>
-                    {canManage && (
-                      <td className="check-cell" onClick={e => { e.stopPropagation(); toggleCheck(c.id, idx, e.shiftKey) }}>
-                        {/* El clic de la casilla sube a la celda (toda la celda es zona de clic, con Shift para rangos) */}
-                        <input type="checkbox" checked={isChecked} onChange={() => {}} aria-label={`Seleccionar ${c.name}`} />
-                      </td>
-                    )}
-                    <td>
-                      <div className="cell-name">
-                        <Avatar name={c.name} size={32} />
-                        <div style={{ minWidth: 0 }}>
-                          <div className="nm">{c.name}</div>
-                          {(() => {
-                            const sub = c.company && c.company !== c.name ? c.company : c.email
-                            return sub ? <div className="em">{sub}</div> : null
-                          })()}
-                        </div>
-                      </div>
-                    </td>
-                    <td data-label="Teléfono" style={{ whiteSpace: 'nowrap' }}><PhoneCell contact={c} /></td>
-                    <td data-label="Segmento">{c.segment ? <TipoChip value={c.segment} small /> : <span className="cell-muted">—</span>}</td>
-                    <td data-label="Canal" className="col-tertiary">{c.acquisition_channel ? <CanalChip value={c.acquisition_channel} small /> : <span className="cell-muted">—</span>}</td>
-                    <td data-label="Registro" className="cell-muted col-secondary" style={{ whiteSpace: 'nowrap' }}>{fmtDateLong(dayInZone(c.created_at, session?.store?.timezone))}</td>
-                    <td className="cell-chevron" style={{ width: 40, textAlign: 'right' }}>
-                      {!someChecked && <Ico.chevron />}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          {contacts.length < total && (
-            <div className="list-more">
-              <span>Mostrando {contacts.length.toLocaleString('es-MX')} de {total.toLocaleString('es-MX')}</span>
-              <button className="btn btn-ghost" onClick={() => load('more')} disabled={loadingMore}>
-                {loadingMore ? 'Cargando…' : `Ver más contactos`}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
+        {loading ? (
+          <ContactsTableSkeleton selectable={canManage} />
+        ) : loadError && contacts.length === 0 ? (
+          <LoadFailed message={loadError} onRetry={() => { setLoading(true); load('reset') }} />
+        ) : contacts.length === 0 ? (
+          <div className="empty-state">
+            {filtersOn
+              ? <>Ningún contacto coincide. <button className="link-btn" onClick={clearFilters}>Quitar filtros</button>{!readonly && search.trim() && <> · <button className="link-btn" onClick={() => {
+                  const digits = search.replace(/\D/g, '')
+                  openQuickCreate(digits.length >= 7 ? { kind: 'contact', phone: digits } : { kind: 'contact', name: search.trim() })
+                }}>Crear “{search.trim()}”</button></>}</>
+              : <>Aún no tienes contactos.{!readonly && <> {canManage && <><button className="link-btn" onClick={() => setShowImport(true)}>Importa tu Excel</button> o </>}<button className="link-btn" onClick={() => openQuickCreate({ kind: 'contact' })}>{canManage ? 'crea el primero' : 'Crea el primero'}</button>.</>}</>}
+          </div>
+        ) : (
+          <ContactsTable contacts={contacts} today={today} manage={canManage} waModule={waModule}
+            checked={checkedIds} allChecked={allFilteredChecked} onToggleAll={toggleAll} onToggle={toggleCheck} onOpen={openContact} />
+        )}
+        {!loading && contacts.length > 0 && contacts.length < total && (
+          <div className="list-more">
+            <span>Mostrando {fmtN(contacts.length)} de {fmtN(total)}</span>
+            <button className="btn btn-ghost" onClick={() => load('more')} disabled={loadingMore}>
+              {loadingMore ? 'Cargando…' : 'Ver más contactos'}
+            </button>
+          </div>
+        )}
+      </section>
+      <ConfirmDialog open={confirmBulkDel} busy={bulkDeleting}
+        title={checkedIds.size === 1 ? '¿Eliminar 1 contacto?' : `¿Eliminar ${fmtN(checkedIds.size)} contactos?`}
+        confirmLabel="Eliminar" busyLabel="Eliminando…"
+        onConfirm={handleBulkDelete} onCancel={() => setConfirmBulkDel(false)}>
+        {DELETE_NOTE}
+      </ConfirmDialog>
       </div>
 
       {contactId && (shown ? (

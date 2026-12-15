@@ -10,6 +10,8 @@ import { planOf } from '@/lib/stores'
 import { normalizePhone } from '@/lib/phone'
 import { isPhoneFilter, type PhoneFilter } from '@/lib/lineType'
 import { withContactSearch } from '@/lib/contactSearch'
+import { STATUS_CHOICES } from '@/lib/commercial'
+import type { ContactOrder } from '@/lib/contactList'
 
 const MAX_BULK = 500
 
@@ -32,11 +34,17 @@ const LINE_MATCH: Record<PhoneFilter, string> = {
   sin_telefono: 'phone.is.null',
 }
 
+/** El avance que se elige → sus valores en la base («interes» ya no se usa: es Contactado). */
+const statusValues = (sp: URLSearchParams) =>
+  paramValues(sp, 'status').filter(v => (STATUS_CHOICES as readonly string[]).includes(v))
+    .flatMap(v => (v === 'contactado' ? ['contactado', 'interes'] : [v]))
+
 /**
  * GET /api/data/contacts — la base de la tienda, de a poco:
  *  · Lista (Contactos): ?offset=&limit= (50 por página) con filtros ?q=, ?segment=,
- *    ?channel=, ?zone=, ?line=whatsapp|fijo|sin_verificar|sin_telefono; los cuatro
- *    se pueden repetir para elegir varias opciones. Devuelve
+ *    ?channel=, ?zone=, ?status= (avance), ?line=whatsapp|fijo|sin_verificar|sin_telefono;
+ *    los cinco se pueden repetir para elegir varias opciones. ?order=seguimiento|nombre
+ *    (sin él, los más recientes primero). Devuelve
  *    { contacts, total } y, con ?facets=1, los conteos de toda la base para los filtros.
  *  · Búsqueda rápida: ?q=…&fields=lite&limit=8 (buscador, recordatorios, bandeja); con
  *    ?prefix=1 solo los que empiezan con la primera palabra.
@@ -72,6 +80,8 @@ async function GETImpl(req: NextRequest) {
         if (vs.length === 1) r = r.eq(column, vs[0])
         else if (vs.length > 1) r = r.in(column, vs)
       }
+      const statuses = statusValues(sp)
+      if (statuses.length) r = r.in('commercial_status', statuses)
       const lines = paramValues(sp, 'line')
       const line = lines.length === 1 ? lines[0] : null
       if (line === 'sin_telefono') r = r.is('phone', null)
@@ -95,9 +105,17 @@ async function GETImpl(req: NextRequest) {
 
     const limit = Math.max(1, Math.min(Number(sp.get('limit')) || PAGE, MAX_PAGE))
     const offset = Math.max(0, Math.min(Number(sp.get('offset')) || 0, 1_000_000))
+    const order = sp.get('order') as ContactOrder | null
+    const sorted = <Q,>(query: Q): Q => {
+      let r = query as any
+      // El seguimiento más viejo primero (los vencidos); los que no tienen fecha, al final
+      if (order === 'seguimiento') r = r.order('next_action_at', { ascending: true, nullsFirst: false })
+      if (order === 'nombre') r = r.order('name', { ascending: true })
+      return r.order('created_at', { ascending: false }).order('id', { ascending: false })
+    }
     const [list, facets] = await Promise.all([
-      filtered(supabase.from('contacts').select(columns, { count: 'exact' }).eq('store_id', ctx.storeId))
-        .order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + limit - 1),
+      sorted(filtered(supabase.from('contacts').select(columns, { count: 'exact' }).eq('store_id', ctx.storeId)))
+        .range(offset, offset + limit - 1),
       sp.get('facets') === '1' ? supabase.rpc('contact_facets', { p_store: ctx.storeId }) : Promise.resolve(null),
     ])
     if (list.error) throw list.error

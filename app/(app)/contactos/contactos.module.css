@@ -1,0 +1,158 @@
+/* ============================================================
+   Contactos — la lista como tabla de trabajo: a quién puedes
+   escribirle o llamarle, en qué va y qué sigue con cada uno.
+   Las columnas se esconden según el ancho de la tarjeta (no de la
+   pantalla), así también ganan lugar al esconder el menú.
+   ============================================================ */
+.press { -webkit-tap-highlight-color: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .press { transition-property: scale, background-color, color, opacity; transition-duration: 150ms; transition-timing-function: ease-out; }
+  .press:not(:disabled):active { scale: .96; }
+}
+
+/* ── Encabezado del celular (en computadora el título y el total van en la barra de arriba) ── */
+.head { display: none; }
+.head h2 { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
+.headCount { font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tools { display: flex; gap: 8px; margin-inline-start: auto; }
+
+/* ── Pestañas por teléfono ── */
+.tabsRow { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 14px; border-bottom: 1px solid var(--line-strong); }
+.tabs.tabs { flex: 1; min-width: 0; margin-bottom: 0; border-bottom: 0; }
+.tabsRow .tools { padding-bottom: 8px; }
+.tabsRow .tools :global(.btn) { padding: 7px 11px; font-size: 12.5px; }
+
+/* ── Tarjeta: filtros, tabla y «Ver más» ── */
+.card { background: var(--card); border: 1px solid transparent; border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(19, 19, 19, .05); container: lista / inline-size; }
+.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.search.search { flex: 1 1 220px; width: auto; max-width: 300px; padding: 6px 10px; background: var(--paper); }
+.filters { display: flex; align-items: center; gap: 8px; }
+.clear { padding: 7px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 700; color: var(--brand-strong); white-space: nowrap; }
+@media (hover: hover) { .clear:hover { background: var(--brand-softer); } }
+.order { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; color: var(--muted); }
+.order > svg { width: 14px; height: 14px; flex-shrink: 0; }
+button.orderSel { width: auto; padding: 6px 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; font-size: 12.5px; font-weight: 700; color: var(--ink-3); }
+@media (hover: hover) { button.orderSel:hover { background: var(--paper); } }
+
+/* Selección: se queda a la vista mientras se sigue marcando hacia abajo */
+.selBar { position: sticky; top: var(--bar-top, 70px); z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 11px 16px;
+  border-radius: 7px 7px 0 0; background: var(--inv); color: var(--on-inv); }
+.selBar strong { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.selBar :global(.btn) { padding: 7px 12px; font-size: 12.5px; }
+.selCancel { background: var(--on-inv-tint); color: var(--on-inv); }
+.selSend { background: #128C4A; color: #fff; }
+.selDelete { background: #C2071E; color: #fff; }
+.selActions { display: flex; gap: 8px; margin-inline-start: auto; }
+
+/* ── Tabla ── */
+.t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.t th { padding: 9px 12px; text-align: start; font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap;
+  background: var(--paper); border-bottom: 1px solid var(--line); }
+.t td { height: 56px; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.t tbody tr:last-child td { border-bottom: 0; }
+.t tbody tr { cursor: pointer; user-select: none; }
+.t tbody tr.sel td { background: var(--brand-softer); }
+.t th:first-child, .t td:first-child { padding-inline-start: 16px; }
+.t th:last-child, .t td:last-child { padding-inline-end: 12px; }
+/* Toda la celda de la casilla es zona de clic */
+.t th.check, .t td.check { width: 44px; padding-inline-end: 4px; cursor: pointer; }
+.check input { display: block; }
+.num { font-variant-numeric: tabular-nums; }
+
+.who { display: flex; align-items: center; gap: 11px; min-width: 190px; }
+.whoText { min-width: 0; }
+/* Avatar en gris: con colores al azar competía con lo que sí importa (avance y vencidos) */
+.ava { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: var(--paper-2); color: var(--ink-3); font-size: 11.5px; font-weight: 800; }
+.name { display: block; font-size: 13.5px; font-weight: 700; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
+.name:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 3px; }
+.sub { display: block; font-size: 12px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+
+.phone { display: flex; align-items: center; gap: 7px; white-space: nowrap; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.phone svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--muted); }
+.phone svg.wa { color: var(--wa-ink); }
+.phone small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.phone.subPhone { display: none; }   /* bajo el nombre, solo en el celular */
+.muted { color: var(--muted); font-weight: 500; }
+.seg { display: flex; align-items: center; gap: 7px; line-height: 1.35; }
+.dot { width: 7px; height: 7px; flex-shrink: 0; border-radius: 50%; }
+.stage { display: inline-block; padding: 3px 8px; border-radius: 5px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.step { line-height: 1.35; }
+.step b { display: block; font-weight: 600; color: var(--ink-2); }
+.step span { display: block; font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.step span.late { color: var(--brand-strong); }
+.step span.today { color: var(--warning); }
+
+.acts { display: flex; justify-content: flex-end; gap: 2px; }
+.off { visibility: hidden; }
+.act { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 6px; color: var(--muted); }
+.act svg { width: 16px; height: 16px; }
+.act.wa { color: var(--wa-ink); }
+.act:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+@media (hover: hover) {
+  .act:hover { background: var(--paper-2); color: var(--ink); }
+  .act.wa:hover { background: var(--wa-soft); color: var(--wa-ink); }
+  .t tbody tr:not(.sel):hover td { background: var(--paper); }
+  /* Pasar sobre la celda también anticipa la casilla */
+  .check:hover input:not(:checked):not(:indeterminate) { border-color: var(--check, var(--brand)); }
+  /* Con mouse aparecen al pasar por el renglón; en pantalla táctil, siempre */
+  .act { opacity: 0; }
+  .t tbody tr:hover .act, .t tbody tr:focus-within .act { opacity: 1; }
+}
+
+/* Primero se va la zona y luego el segmento (siguen en la ficha y en los filtros) */
+@container lista (max-width: 1000px) { .colZone { display: none; } }
+@container lista (max-width: 860px) { .colSeg { display: none; } }
+@container lista (max-width: 790px) {
+  .ava { display: none; }
+  .who { min-width: 130px; }
+  .t th, .t td { padding-inline: 8px; }
+  .stage { white-space: normal; }
+}
+
+/* ── Celular y ventanas angostas: un renglón por contacto, sin encabezados ── */
+@container lista (max-width: 640px) {
+  .t, .t tbody { display: block; }
+  .t thead { display: none; }
+  .t tbody tr { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 4px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .t.manage tbody tr { grid-template-columns: 30px minmax(0, 1fr) auto; }
+  .t tbody tr:last-child { border-bottom: 0; }
+  .t tbody tr.sel { background: var(--brand-softer); }
+  .t tbody tr td { display: block; height: auto; padding: 0; border: 0; background: none; }
+  .t tbody tr td:first-child, .t tbody tr td:last-child { padding: 0; }
+  .t tbody tr td.check { grid-column: 1; grid-row: 1 / span 3; align-self: stretch; display: flex; align-items: center; width: auto; margin: -12px 0 -12px -14px; padding: 0 0 0 14px; }
+  .t tbody tr td.colName { grid-row: 1; }
+  .t tbody tr td.colPhone, .t tbody tr td.colSeg, .t tbody tr td.colZone { display: none; }
+  .t tbody tr td.colStage { grid-row: 2; }
+  .t tbody tr td.colStep { grid-row: 3; }
+  .t.manage tbody tr td.colName, .t.manage tbody tr td.colStage, .t.manage tbody tr td.colStep { grid-column: 2; }
+  .t tbody tr td.colActs { grid-column: -2; grid-row: 1 / span 3; margin-inline-end: -8px; }
+  /* «Prospecto» y «Sin programar» son lo de casi todos: en el celular solo se dice lo que sí tiene algo */
+  .t tbody tr td.isPlain { display: none; }
+  .who { min-width: 0; }
+  .name { font-size: 14.5px; }
+  .phone.subPhone { display: flex; margin-top: 2px; }
+  .step { display: flex; flex-wrap: wrap; column-gap: 7px; font-size: 12.5px; }
+  .act { width: 44px; height: 44px; opacity: 1; }
+  .act svg { width: 19px; height: 19px; }
+}
+
+/* Importar y Exportar en íconos cuando las cinco pestañas necesitan el lugar */
+@media (max-width: 1100px) { .toolText { display: none; } }
+@media (max-width: 960px) {
+  .head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .tabsRow .tools { display: none; }
+  .tabsRow { margin-inline: -16px; padding-inline: 16px; }
+  .order { margin-inline-start: 0; }
+}
+@media (max-width: 640px) {
+  .tabsRow { margin-inline: -14px; padding-inline: 14px 0; }
+  .tabs :global(.status-tab) { padding-inline: 10px; }
+  .bar { padding: 12px 14px; }
+  .search.search { flex-basis: 100%; max-width: none; padding: 9px 12px; }
+  /* Los filtros y el orden se deslizan de lado, como en las demás listas */
+  .filters { flex: 1 1 100%; overflow-x: auto; margin-inline: -14px; padding-inline: 14px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filters > * { flex-shrink: 0; }
+  .selBar { gap: 8px; padding: 10px 14px; }
+}

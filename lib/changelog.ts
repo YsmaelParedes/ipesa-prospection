@@ -43,6 +43,20 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.1.0',
+    date: '14 de diciembre, 2026',
+    title: 'Contactos y Agenda, más a la mano',
+    items: [
+      'En Contactos cada renglón dice en qué va el cliente y cuál es su siguiente paso, en rojo si ya se venció. También puedes llamarle desde ahí, sin abrir su ficha.',
+      { text: 'Si el contacto tiene WhatsApp, también puedes escribirle desde su renglón.', module: 'whatsapp' },
+      'Las pestañas de arriba separan a los que tienen WhatsApp, los fijos, los que faltan por verificar y los que no tienen teléfono, con cuántos hay en cada una.',
+      'Filtra tus contactos por avance (por ejemplo, Cotización o Cliente) y ordénalos por siguiente paso para ver primero lo vencido, o por nombre.',
+      'En la Agenda, en la computadora, escribe el pendiente arriba, elige cuándo y listo: ya no hace falta abrir una ventana. Si es para un cliente, elígelo ahí mismo.',
+      'La Agenda tiene calendario: los puntos marcan los días con pendientes. Toca un día para ver solo lo de esa fecha.',
+      'Si marcas un recordatorio como listo sin querer, tócalo otra vez y regresa a tus pendientes.',
+    ],
+  },
+  {
     version: '2.0.0',
     date: '14 de diciembre, 2026',
     title: 'El plan Litro, más claro',

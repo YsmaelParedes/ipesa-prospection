@@ -1,211 +1,34 @@
 'use client'
 
-import { dueWhen } from '@/lib/todayList'
-import { useDataReady, useQueryEffect } from '@/lib/useCachedQuery'
-import { cachedQueryData, apiFetch } from '@/lib/apiClient'
-import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
-import Link from 'next/link'
-import { useSession } from '@/lib/profile'
-import { REMINDER_TYPES, REMINDER_TYPE_INFO, remTypeInfo, reminderSubject, reminderTitle, type Reminder } from '@/lib/crm'
-import { notifyDataChanged, openQuickCreate, useDataChanged } from '@/lib/crmEvents'
-import { MESES, QUICK_WHEN, isSameDay, pad, quickDate, toDbLocal, type QuickWhen } from '@/lib/datetime'
-import { addDays, type CommercialContact } from '@/lib/commercial'
-import { StatusChip, fmtDay } from '@/components/CommercialUI'
-import s from './agenda.module.css'
-import { AgendaListSkeleton } from './AgendaSkeleton'
-import { SkText } from '@/components/Skeleton'
-import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { FollowupDateDialog } from '@/components/FollowupDateDialog'
+import { useCallback, useMemo, useState } from 'react'
+import { CalendarDays, Check, X } from 'lucide-react'
 import { LoadFailed } from '@/components/LoadFailed'
-import { Plus, Check, Trash2, SquarePen, AlarmClock, ChevronRight, UserRound, CalendarClock } from 'lucide-react'
+import { SkText } from '@/components/Skeleton'
+import { TopbarCount } from '@/components/TopbarCount'
+import { cachedQueryData, apiFetch } from '@/lib/apiClient'
+import { COMMERCIAL_TYPE, agendaGroups, byDate, dayOf, fmtDayLong, followupItem, reminderItem, type AgendaItem } from '@/lib/agenda'
+import type { CommercialContact } from '@/lib/commercial'
+import { REMINDER_TYPES, remTypeInfo, type Reminder } from '@/lib/crm'
+import { notifyDataChanged, useDataChanged } from '@/lib/crmEvents'
+import { QUICK_WHEN, quickDate, toDbLocal, type QuickWhen } from '@/lib/datetime'
+import { useSession } from '@/lib/profile'
+import { useDataReady, useQueryEffect } from '@/lib/useCachedQuery'
+import { AgendaListSkeleton, AgendaSideSkeleton } from './AgendaSkeleton'
+import { Capture } from './Capture'
+import { MonthCalendar } from './MonthCalendar'
+import { AgendaRow, type RowActions } from './rows'
+import s from './agenda.module.css'
 
 /** GET /api/data/commercial/agenda: seguimientos del sistema comercial con su fecha. */
 type CommercialData = { today: string; followUps: CommercialContact[]; total?: number }
-/** Un renglón de la Agenda: recordatorio o seguimiento comercial, ordenados juntos por fecha. */
-type AgendaItem = { kind: 'rem'; r: Reminder; at: number } | { kind: 'com'; c: CommercialContact; at: number }
-const COMMERCIAL_FILTER = 'commercial'
 
-const Ico = {
-  plus:    () => <Plus size={15} strokeWidth={2.4} />,
-  check:   () => <Check size={14} strokeWidth={2.6} />,
-  trash:   () => <Trash2 size={15} />,
-  edit:    () => <SquarePen size={15} />,
-  snooze:  () => <AlarmClock size={15} />,
-  date:    () => <CalendarClock size={15} />,
-  chevron: () => <ChevronRight className={s.chev} />,
-  client:  () => <UserRound size={15} />,
-}
-
-/** El punto de color de cada tipo; el seguimiento comercial lleva el rojo de la marca. */
-const COMMERCIAL_DOT = 'var(--brand)'
-const typeDot = (type?: string | null) => remTypeInfo(type).color
-
-const fmtTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
-const fmtShort = (d: Date) => `${d.getDate()} ${MESES[d.getMonth()]}`
-const fmtDoneAt = (iso: string | null) => {
-  if (!iso) return ''
-  const d = new Date(iso)
-  return `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}`
-}
-/** "domingo 1 de noviembre" para el encabezado del día. */
-const dayName = (d: Date) => new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).format(d)
-
-/* ── Posponer ── */
-function SnoozeMenu({ onPick }: { onPick: (when: QuickWhen) => void }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const click = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', click)
-    document.addEventListener('keydown', key)
-    return () => { document.removeEventListener('mousedown', click); document.removeEventListener('keydown', key) }
-  }, [open])
-  return (
-    <div className={s.snooze} ref={ref}>
-      <button onClick={() => setOpen(o => !o)} title="Posponer" aria-label="Posponer" aria-expanded={open}
-        className={`${s.icon} ${s.press} ${open ? '' : s.quiet}`}><Ico.snooze /></button>
-      {open && (
-        <div className={s.snoozeMenu} role="menu">
-          <div className={s.snoozeTitle}>Posponer a…</div>
-          {QUICK_WHEN.map(w => (
-            <button key={w.key} role="menuitem" className={s.press} onClick={() => { setOpen(false); onPick(w.key) }}>{w.label}</button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-/** La hora del renglón. Con showDate (vencidos y más adelante) lleva también el día. */
-function When({ date, time, showDate }: { date: Date; time: string | null; showDate: boolean }) {
-  if (!showDate) return <div className={s.when}>{time ?? 'Sin hora'}</div>
-  return <div className={s.when}>{fmtShort(date)}<small>{time ?? 'Sin hora'}</small></div>
-}
-
-/* ── Recordatorio ── */
-function RemRow({ r, overdue, showDate, readonly, onComplete, onDelete, onSnooze }: {
-  r: Reminder; overdue: boolean; showDate: boolean; readonly: boolean
-  onComplete?: () => void
-  onDelete: () => void
-  onSnooze?: (when: QuickWhen) => void
-}) {
-  const [confirmDel, setConfirmDel] = useState(false)
-  const info = remTypeInfo(r.type)
-  const subject = reminderSubject(r)
-  const date = new Date(r.fecha_recordatorio)
-  const title = reminderTitle(r)
-  const canEdit = !readonly && !r.completado
-
-  const meta = (
-    <div className={s.meta}>
-      <span className={s.kind}><i style={{ background: typeDot(r.type) }} />{info.label}</span>
-      {subject && <><span className={s.sep} /><span>{subject}</span></>}
-      {r.completado && <><span className={s.sep} /><span>Completado {fmtDoneAt(r.completado_at)}</span></>}
-      {r.priority === 'high' && !r.completado && <span className={s.flag}>Alta</span>}
-    </div>
-  )
-
-  return (
-    <div className={`${s.row} ${overdue ? s.overdue : ''} ${r.completado ? s.doneRow : ''}`}>
-      <When date={date} time={fmtTime(date)} showDate={showDate} />
-      {canEdit ? (
-        <button className={`${s.main} ${s.press}`} onClick={() => openQuickCreate({ kind: 'reminder', reminder: r })}>
-          <span className={s.title}>{title}</span>
-          {meta}
-        </button>
-      ) : (
-        <div className={s.main}><span className={s.title}>{title}</span>{meta}</div>
-      )}
-      <div className={s.actions}>
-        {/* Recordatorio ligado a un contacto: su ficha comercial, para registrar la llamada o la visita */}
-        {r.contact_id && (
-          <Link href={`/comercial?id=${r.contact_id}`} title={`Abrir la ficha de ${subject ?? 'su cliente'}`} aria-label={`Abrir la ficha de ${subject ?? 'su cliente'}`}
-            className={`${s.icon} ${s.quiet} ${s.press}`}><Ico.client /></Link>
-        )}
-        {canEdit && onSnooze && <SnoozeMenu onPick={onSnooze} />}
-        {canEdit && (
-          <button onClick={() => openQuickCreate({ kind: 'reminder', reminder: r })} title="Editar" aria-label="Editar"
-            className={`${s.icon} ${s.quiet} ${s.press}`}><Ico.edit /></button>
-        )}
-        {!readonly && (
-          <button onClick={() => setConfirmDel(true)} title="Eliminar" aria-label="Eliminar"
-            className={`${s.icon} ${s.danger} ${s.quiet} ${s.press}`}><Ico.trash /></button>
-        )}
-        {!readonly && onComplete && (
-          <button onClick={onComplete} className={`${s.doneBtn} ${s.press}`}><Ico.check /> Listo</button>
-        )}
-      </div>
-      <ConfirmDialog open={confirmDel} title="¿Eliminar este recordatorio?" confirmLabel="Eliminar"
-        onConfirm={() => { onDelete(); setConfirmDel(false) }} onCancel={() => setConfirmDel(false)}>
-        «{title}» se borra de tu agenda. Esta acción no se puede deshacer.
-      </ConfirmDialog>
-    </div>
-  )
-}
-
-/* ── Seguimiento del sistema comercial: se registra ahí; aquí se ve en su día y se le cambia la fecha ── */
-function FollowRow({ c, overdue, showDate, readonly, today, onDateSaved }: {
-  c: CommercialContact; overdue: boolean; showDate: boolean; readonly: boolean; today: string
-  onDateSaved: (msg: string) => void
-}) {
-  const date = new Date(`${c.next_action_at}T12:00`)
-  const [changing, setChanging] = useState(false)
-  const name = c.company?.trim() || c.name
-  return (
-    <div className={`${s.row} ${overdue ? s.overdue : ''}`}>
-      <When date={date} time={null} showDate={showDate} />
-      <Link href={`/comercial?id=${c.id}`} className={`${s.main} ${s.press}`}>
-        <span className={s.title}>{c.next_action || 'Dar seguimiento'}</span>
-        <span className={s.meta}>
-          <span className={s.kind}><i style={{ background: COMMERCIAL_DOT }} />Sistema comercial</span>
-          <span className={s.sep} /><span>{c.company?.trim() || c.name}</span>
-          <StatusChip value={c.commercial_status} />
-        </span>
-      </Link>
-      <div className={s.actions}>
-        {!readonly && today && (
-          // Siempre a la vista (no solo al pasar el mouse): es lo único que se hace aquí con un seguimiento
-          <button onClick={() => setChanging(true)} title="Cambiar fecha" aria-label={`Cambiar la fecha del seguimiento de ${name}`}
-            className={`${s.icon} ${s.press}`}><Ico.date /></button>
-        )}
-        <Ico.chevron />
-      </div>
-      {!readonly && today && (
-        <FollowupDateDialog open={changing} today={today} onClose={() => setChanging(false)}
-          onSaved={nc => onDateSaved(nc.next_action_at ? `${name}: ahora el ${fmtDay(nc.next_action_at)}` : `${name}: fecha cambiada`)}
-          contact={{ id: c.id, name, next_action: c.next_action, next_action_at: c.next_action_at }} />
-      )}
-    </div>
-  )
-}
-
-/* ── Grupo de un día ── */
-function AgendaGroup({ label, overdue, showDate, items, readonly, today, onComplete, onDelete, onSnooze, onDateSaved }: {
-  label: string; overdue?: boolean; showDate?: boolean; items: AgendaItem[]; readonly: boolean; today: string
-  onComplete: (id: string) => void; onDelete: (id: string) => void; onSnooze: (r: Reminder, when: QuickWhen) => void
-  onDateSaved: (msg: string) => void
-}) {
-  if (items.length === 0) return null
-  return (
-    <section className={s.group}>
-      <div className={s.groupHead}>
-        <span className={`${s.groupLabel} ${overdue ? s.overdueLabel : ''}`}>{label}</span>
-        <span className={s.groupCount}>{items.length}</span>
-        <span className={s.groupRule} />
-      </div>
-      <div className={s.list}>
-        {items.map(it => it.kind === 'com' ? (
-          <FollowRow key={`c-${it.c.id}`} c={it.c} overdue={!!overdue} showDate={!!showDate} readonly={readonly} today={today} onDateSaved={onDateSaved} />
-        ) : (
-          <RemRow key={it.r.id} r={it.r} overdue={!!overdue} showDate={!!showDate} readonly={readonly}
-            onComplete={() => onComplete(it.r.id)} onDelete={() => onDelete(it.r.id)} onSnooze={when => onSnooze(it.r, when)} />
-        ))}
-      </div>
-    </section>
-  )
-}
+/** Con muchos vencidos se ven los primeros y «Ver N más»: que no escondan lo de hoy. */
+const LATE_MAX = 5, LATE_SHOWN = 3
+const fmtN = (n: number) => n.toLocaleString('es-MX')
+const plural = (n: number, one: string) => `${fmtN(n)} ${one}${n !== 1 ? 's' : ''}`
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1)
+/** El seguimiento comercial lleva el rojo de la marca. */
+const typeInfo = (t: string) => t === COMMERCIAL_TYPE ? { label: 'Sistema Comercial', color: 'var(--brand)' } : remTypeInfo(t)
 
 /* ══════════════ AGENDA ══════════════ */
 export default function AgendaPage() {
@@ -216,10 +39,14 @@ export default function AgendaPage() {
   const [loading, setLoading] = useState(() => !cachedQueryData('/api/data/reminders'))
   useDataReady(loading, 'recordatorios')
   const [tab, setTab] = useState<'pending' | 'done'>('pending')
-  const [typeFilter, setTypeFilter] = useState<string>('all')
+  const [type, setType] = useState<string | null>(null)
+  const [day, setDay] = useState<string | null>(null)
+  const [allLate, setAllLate] = useState(false)
+  const [showSide, setShowSide] = useState(false)   // celular: el calendario se abre con su botón
+  // Los que se acaban de marcar siguen en su lugar, tachados, por si fue sin querer
+  const [justDone, setJustDone] = useState<Set<string>>(new Set())
   const [toast, setToast] = useState('')
-
-  const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 2400) }
+  const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 2600) }
 
   const [loadError, setLoadError] = useState('')
   const load = useCallback(async () => {
@@ -235,12 +62,11 @@ export default function AgendaPage() {
       if ((e as Error)?.name !== 'AbortError') setLoadError(e instanceof Error && e.message ? e.message : 'No se pudo cargar tu agenda')
     } finally { setLoading(false) }
   }, [])
-
   useQueryEffect(() => { load() }, [load])
   useDataChanged(['reminder', 'commercial'], load)
 
-  const mutate = async (url: string, init: RequestInit, okMsg: string) => {
-    const r = await apiFetch(url, { headers: { 'Content-Type': 'application/json' }, ...init }).catch(() => null)
+  const mutate = async (url: string, method: string, body: unknown, okMsg: string) => {
+    const r = await apiFetch(url, { method, headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) }).catch(() => null)
     if (!r?.ok) {
       const d = await r?.json().catch(() => ({}))
       showToast(d?.error || 'No se pudo guardar. Intenta de nuevo.')
@@ -250,133 +76,180 @@ export default function AgendaPage() {
     notifyDataChanged('reminder')
     return true
   }
+  const onToggle = async (r: Reminder) => {
+    const completado = !r.completado
+    const put = (v: Reminder) => setReminders(list => list.map(x => x.id === r.id ? v : x))
+    put({ ...r, completado, completado_at: completado ? new Date().toISOString() : null })
+    if (completado) setJustDone(prev => new Set(prev).add(r.id))
+    if (!await mutate(`/api/data/reminders/${r.id}`, 'PATCH', { completado }, completado ? '¡Listo!' : 'Regresó a pendientes')) put(r)
+  }
+  const rowActions: RowActions = {
+    readonly, today: commercial?.today ?? dayOf(new Date()), onToggle, onDateSaved: showToast,
+    onDelete: r => { mutate(`/api/data/reminders/${r.id}`, 'DELETE', null, 'Recordatorio eliminado') },
+    onSnooze: (r, when: QuickWhen) => { mutate(`/api/data/reminders/${r.id}`, 'PATCH', { fecha_recordatorio: toDbLocal(quickDate(when)) }, `Pospuesto: ${QUICK_WHEN.find(w => w.key === when)?.label.toLowerCase()}`) },
+  }
+  const onAdd = async (body: Record<string, unknown>, when: string) => {
+    const ok = await mutate('/api/data/reminders', 'POST', body, `Agregado para el ${when}`)
+    if (ok) { setTab('pending'); setDay(null); setType(null) }
+    return ok
+  }
 
-  const handleComplete = (id: string) =>
-    mutate(`/api/data/reminders/${id}`, { method: 'PATCH', body: JSON.stringify({ completado: true }) }, '¡Listo!')
-  const handleDelete = (id: string) =>
-    mutate(`/api/data/reminders/${id}`, { method: 'DELETE' }, 'Recordatorio eliminado')
-  const handleSnooze = (r: Reminder, when: QuickWhen) =>
-    mutate(`/api/data/reminders/${r.id}`, { method: 'PATCH', body: JSON.stringify({ fecha_recordatorio: toDbLocal(quickDate(when)) }) },
-      `Pospuesto: ${QUICK_WHEN.find(w => w.key === when)?.label.toLowerCase()}`)
-
-  /* Filtrado */
-  const now     = new Date()
-  const pending = reminders.filter(r => !r.completado).sort((a, b) => a.fecha_recordatorio.localeCompare(b.fecha_recordatorio))
-  const done    = reminders.filter(r =>  r.completado).sort((a, b) => String(b.completado_at || b.created_at).localeCompare(String(a.completado_at || a.created_at)))
-  const applyTypeFilter = (list: Reminder[]) => typeFilter === 'all' ? list : list.filter(r => (r.type || 'task') === typeFilter)
-  // Seguimientos del sistema comercial: cada uno en el día que le toca (los míos y los sin asignar ya vencidos)
-  const followUps = commercial?.followUps ?? []
-  const comToday = commercial?.today ?? ''
-  const comTomorrow = comToday ? addDays(comToday, 1) : ''
-
-  const pendingF = applyTypeFilter(pending)
-  const remsF    = typeFilter === COMMERCIAL_FILTER ? [] : pendingF
-  const followF  = typeFilter === 'all' || typeFilter === COMMERCIAL_FILTER ? followUps : []
-  const tomorrow = new Date(now); tomorrow.setDate(now.getDate() + 1)
-  // Recordatorios (fecha y hora) y seguimientos (solo fecha) juntos, en orden
-  const merge = (rems: Reminder[], coms: CommercialContact[]): AgendaItem[] => [
-    ...rems.map(r => ({ kind: 'rem' as const, r, at: new Date(r.fecha_recordatorio).getTime() })),
-    ...coms.map(c => ({ kind: 'com' as const, c, at: new Date(`${c.next_action_at}T00:00`).getTime() })),
-  ].sort((a, b) => a.at - b.at)
-  const comOn = (pred: (day: string) => boolean) => followF.filter(c => !!c.next_action_at && pred(c.next_action_at))
-  const overdue  = merge(remsF.filter(r => new Date(r.fecha_recordatorio) < now), comOn(d => dueWhen(d, comToday) === 'late'))
-  const todayRem = merge(remsF.filter(r => { const d = new Date(r.fecha_recordatorio); return d >= now && isSameDay(d, now) }), comOn(d => dueWhen(d, comToday) === 'today'))
-  const tomorrowRem = merge(remsF.filter(r => isSameDay(new Date(r.fecha_recordatorio), tomorrow)), comOn(d => d === comTomorrow))
-  const later    = merge(remsF.filter(r => { const d = new Date(r.fecha_recordatorio); return d >= now && !isSameDay(d, now) && !isSameDay(d, tomorrow) }), comOn(d => d > comTomorrow))
-  const doneF    = applyTypeFilter(done)
+  /* Recordatorios y seguimientos juntos */
+  const today = dayOf(new Date())
+  const { pending, done } = useMemo(() => {
+    const now = new Date()
+    const rems = reminders.map(r => reminderItem(r, now))
+    const follow = (commercial?.followUps ?? []).filter(c => c.next_action_at).map(c => followupItem(c, commercial!.today))
+    return {
+      pending: [...rems.filter(i => !i.done || justDone.has(i.key.slice(2))), ...follow],
+      done: rems.filter(i => i.done).sort((a, b) => doneAt(b).localeCompare(doneAt(a))),
+    }
+  }, [reminders, commercial, justDone])
+  const open = pending.filter(i => !i.done)
   // La lista de seguimientos llega recortada a los más próximos; el contador usa el total real
-  const followTotal = Math.max(commercial?.total ?? 0, followUps.length)
-  const pendingCount = pending.length + followTotal
+  const followShown = commercial?.followUps.length ?? 0
+  const followTotal = Math.max(commercial?.total ?? 0, followShown)
+  const openCount = open.length - followShown + followTotal
+  const lateCount = open.filter(i => i.late).length
+
+  const ofType = (list: AgendaItem[]) => type ? list.filter(i => i.type === type) : list
+  const shown = ofType(tab === 'pending' ? pending : done).filter(i => tab === 'done' || !day || i.day === day)
+  const groups = tab === 'done' || day ? [] : agendaGroups(shown, today)
+
   const typeCounts = useMemo(() => {
     const m = new Map<string, number>()
-    for (const r of (tab === 'pending' ? pending : done)) m.set(r.type || 'task', (m.get(r.type || 'task') ?? 0) + 1)
-    return m
-  }, [tab, pending, done])
+    for (const i of tab === 'pending' ? open : done) m.set(i.type, (m.get(i.type) ?? 0) + 1)
+    if (tab === 'pending' && followTotal) m.set(COMMERCIAL_TYPE, followTotal)
+    return [COMMERCIAL_TYPE, ...REMINDER_TYPES].filter(t => m.has(t) || type === t).map(t => ({ type: t, n: m.get(t) ?? 0 }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, pending, done, followTotal, type])
 
-  const groupProps = { readonly, today: comToday, onComplete: handleComplete, onDelete: handleDelete, onSnooze: handleSnooze, onDateSaved: showToast }
+  const pickTab = (t: 'pending' | 'done') => { setTab(t); setDay(null); setJustDone(new Set()) }
+  // En el celular, al elegir se cierra el calendario para ver la lista
+  const pickDay = (d: string | null) => { setDay(d); if (d) { setTab('pending'); setShowSide(false) } }
+
+  const countText = loading ? null : openCount === 0 ? 'Sin pendientes'
+    : <>{plural(openCount, 'pendiente')}{lateCount > 0 && <>, <b>{plural(lateCount, 'vencido')}</b></>}</>
+  const failed = !!loadError && reminders.length === 0 && !commercial
 
   return (
     <>
+      <TopbarCount>{countText ?? <SkText w={96} inline />}</TopbarCount>
+      <div className={s.agenda}>
       <div className={s.head}>
         <h2>Agenda</h2>
-        {pendingCount > 0 && (
-          <span className={s.sum}>
-            {overdue.length > 0 && <b>{overdue.length} vencido{overdue.length !== 1 ? 's' : ''}</b>}
-            {overdue.length > 0 ? ' · ' : ''}{pendingCount} pendiente{pendingCount !== 1 ? 's' : ''}
-          </span>
-        )}
-        {!readonly && (
-          <div className={s.headActions}>
-            <button className="btn btn-primary page-primary" onClick={() => openQuickCreate({ kind: 'reminder' })}>
-              <Ico.plus /> Nuevo recordatorio
-            </button>
-          </div>
-        )}
+        <span className={s.headCount}>{countText ?? <SkText w={110} inline />}</span>
       </div>
 
-      <div className={s.controls}>
-        <div className={s.seg} role="tablist" aria-label="Recordatorios">
-          {([{ key: 'pending', label: 'Pendientes', count: pendingCount }, { key: 'done', label: 'Completados', count: done.length }] as const).map(t => (
-            <button key={t.key} role="tab" aria-selected={tab === t.key} className={s.press} onClick={() => setTab(t.key)}>
-              {t.label}{loading ? <SkText w={14} inline style={{ marginLeft: 5 }} /> : <span className={s.segN}>{t.count}</span>}
-            </button>
-          ))}
+      <div className={s.layout}>
+        <div className={s.top}>
+          {!readonly && <Capture onAdd={onAdd} />}
+          <div className={s.controls}>
+            <div className={s.seg} role="group" aria-label="Qué ver">
+              {([['pending', 'Pendientes', openCount], ['done', 'Completados', done.length]] as const).map(([key, label, n]) => (
+                <button key={key} type="button" aria-pressed={tab === key} className={s.press} onClick={() => pickTab(key)}>
+                  {label}{loading ? <SkText w={14} inline style={{ marginLeft: 5 }} /> : <span className={s.segN}>{fmtN(n)}</span>}
+                </button>
+              ))}
+            </div>
+            <button type="button" className={`${s.chip} ${s.sideBtn} ${s.press}`} aria-expanded={showSide} aria-pressed={showSide} onClick={() => setShowSide(o => !o)}><CalendarDays aria-hidden="true" /> Calendario</button>
+            {day && <button type="button" className={`${s.chip} ${s.press}`} aria-pressed onClick={() => setDay(null)} aria-label={`Quitar el filtro: ${fmtDayLong(day)}`}>{cap(fmtDayLong(day))}<X aria-hidden="true" /></button>}
+            {type && <button type="button" className={`${s.chip} ${s.press}`} aria-pressed onClick={() => setType(null)} aria-label={`Quitar el filtro: ${typeInfo(type).label}`}>{typeInfo(type).label}<X aria-hidden="true" /></button>}
+          </div>
         </div>
-        <div className={s.chips}>
-          <button className={`${s.chip} ${s.press}`} aria-pressed={typeFilter === 'all'} onClick={() => setTypeFilter('all')}>Todos</button>
-          {tab === 'pending' && followUps.length > 0 && (
-            <button className={`${s.chip} ${s.press}`} aria-pressed={typeFilter === COMMERCIAL_FILTER} onClick={() => setTypeFilter(COMMERCIAL_FILTER)}>
-              Sistema comercial<span className={s.chipN}>{followTotal}</span>
-            </button>
+
+        <aside className={`${s.side} ${showSide ? s.sideOpen : ''}`} aria-label="Calendario y tipos">
+          {loading ? <AgendaSideSkeleton /> : (
+            <>
+              <MonthCalendar items={ofType(open)} today={today} day={day} onPick={pickDay} />
+              {typeCounts.length > 0 && (
+                <section className={`${s.panel} ${s.types}`} aria-labelledby="agenda-types">
+                  <h3 id="agenda-types">Por tipo</h3>
+                  {typeCounts.map(t => (
+                    <button key={t.type} type="button" aria-pressed={type === t.type} onClick={() => { setType(type === t.type ? null : t.type); setShowSide(false) }}>
+                      <i className={s.dot} style={{ background: typeInfo(t.type).color }} /><span>{typeInfo(t.type).label}</span><small>{fmtN(t.n)}</small>
+                    </button>
+                  ))}
+                </section>
+              )}
+            </>
           )}
-          {REMINDER_TYPES.filter(t => typeCounts.has(t) || typeFilter === t).map(t => (
-            <button key={t} className={`${s.chip} ${s.press}`} aria-pressed={typeFilter === t} onClick={() => setTypeFilter(t)}>
-              {REMINDER_TYPE_INFO[t].label}<span className={s.chipN}>{typeCounts.get(t) ?? 0}</span>
-            </button>
-          ))}
+        </aside>
+
+        <div className={s.lists}>
+          {loading ? (
+            <AgendaListSkeleton />
+          ) : failed ? (
+            <LoadFailed message={loadError} onRetry={() => { setLoading(true); load() }} />
+          ) : shown.length === 0 ? (
+            <Empty tab={tab} day={!!day} type={type} readonly={readonly} />
+          ) : tab === 'done' ? (
+            <section className={s.list} aria-label="Completados">{shown.map(i => <AgendaRow key={i.key} item={i} {...rowActions} />)}</section>
+          ) : day ? (
+            <Group label={cap(fmtDayLong(day))} items={[...shown].sort(byDate)} sameDay actions={rowActions} />
+          ) : (
+            <>
+              {groups.map(g => {
+                const short = g.id === 'late' && !allLate && g.items.length > LATE_MAX
+                return (
+                  <Group key={g.id} label={g.label} sub={g.sub} late={g.id === 'late'} items={short ? g.items.slice(0, LATE_SHOWN) : g.items} total={g.items.filter(i => !i.done).length} actions={rowActions}
+                    more={g.id === 'late' && g.items.length > LATE_MAX && (
+                      <button type="button" className={s.more} onClick={() => setAllLate(a => !a)}>{short ? `Ver ${fmtN(g.items.length - LATE_SHOWN)} más` : 'Ver menos'}</button>
+                    )} />
+                )
+              })}
+              {(!type || type === COMMERCIAL_TYPE) && followShown < followTotal && (
+                <p className={s.capNote}>Se muestran los {fmtN(followShown)} seguimientos más próximos de {fmtN(followTotal)}. Los demás aparecen conforme se acerque su fecha.</p>
+              )}
+            </>
+          )}
         </div>
       </div>
-
-      {loading ? (
-        <AgendaListSkeleton />
-      ) : loadError && reminders.length === 0 && !commercial ? (
-        <LoadFailed message={loadError} onRetry={() => { setLoading(true); load() }} />
-      ) : tab === 'pending' ? (
-        remsF.length === 0 && followF.length === 0 ? (
-          <div className={s.empty} style={{ marginTop: 26 }}>
-            <div className={s.mark}><Ico.check /></div>
-            <h3>{typeFilter === 'all' ? 'Todo al día' : typeFilter === COMMERCIAL_FILTER ? 'Sin seguimientos del sistema comercial' : `Sin pendientes de ${remTypeInfo(typeFilter).label.toLowerCase()}`}</h3>
-            {!readonly && <p>Programa llamadas, visitas o tareas con <button className="link-btn" onClick={() => openQuickCreate({ kind: 'reminder' })}>Nuevo recordatorio</button>.</p>}
-          </div>
-        ) : (
-          <>
-            <AgendaGroup label="Vencidos" overdue showDate items={overdue} {...groupProps} />
-            <AgendaGroup label={`Hoy · ${dayName(now)}`} items={todayRem} {...groupProps} />
-            <AgendaGroup label={`Mañana · ${dayName(tomorrow)}`} items={tomorrowRem} {...groupProps} />
-            <AgendaGroup label="Más adelante" showDate items={later} {...groupProps} />
-            {followF.length > 0 && followUps.length < followTotal && (
-              <p className={s.capNote}>Se muestran los {followUps.length.toLocaleString('es-MX')} seguimientos más próximos de {followTotal.toLocaleString('es-MX')}. Los demás aparecen conforme se acerque su fecha.</p>
-            )}
-          </>
-        )
-      ) : (
-        doneF.length === 0 ? (
-          <div className={s.empty} style={{ marginTop: 26 }}><p>Sin recordatorios completados aún.</p></div>
-        ) : (
-          <div className={s.list} style={{ marginTop: 26 }}>
-            {doneF.map(r => (
-              <RemRow key={r.id} r={r} overdue={false} showDate readonly={readonly} onDelete={() => handleDelete(r.id)} />
-            ))}
-          </div>
-        )
-      )}
+      </div>
 
       {toast && (
-        <div className="toast-fixed">
+        <div className="toast-fixed" role="status">
           <Check size={14} strokeWidth={2.4} style={{ color: 'var(--warning-fill)' }} />
           {toast}
         </div>
       )}
     </>
+  )
+}
+
+const doneAt = (i: AgendaItem) => i.kind === 'rem' ? String(i.r.completado_at || i.r.created_at || '') : ''
+
+/* ── Un grupo: su nombre, de cuándo es, cuántos y sus renglones ── */
+function Group({ label, sub, late, items, total, sameDay, more, actions }: {
+  label: string; sub?: string; late?: boolean; items: AgendaItem[]; total?: number; sameDay?: boolean; more?: React.ReactNode; actions: RowActions
+}) {
+  return (
+    <section className={s.group} aria-label={label}>
+      <div className={s.groupHead}>
+        <h3 className={late ? s.late : undefined}>{label}</h3>
+        {sub && <span>{sub}</span>}
+        <small>{fmtN(total ?? items.filter(i => !i.done).length)}</small>
+      </div>
+      <div className={s.list}>
+        {items.map(i => <AgendaRow key={i.key} item={i} sameDay={sameDay} {...actions} />)}
+        {more}
+      </div>
+    </section>
+  )
+}
+
+function Empty({ tab, day, type, readonly }: { tab: 'pending' | 'done'; day: boolean; type: string | null; readonly: boolean }) {
+  const title = tab === 'done' ? (type ? `Ninguno de ${typeInfo(type).label} completado` : 'Todavía no completas ninguno')
+    : day ? 'Nada para este día' : type ? `Sin pendientes de ${typeInfo(type).label}` : 'Todo al día'
+  return (
+    <div className={s.empty}>
+      <span className={s.emptyMark}><Check aria-hidden="true" /></span>
+      <div>
+        <h3>{title}</h3>
+        {tab === 'done' ? <p>Aquí quedan los que marques como listos.</p> : !readonly && (
+          <p><span className={s.wide}>Escribe arriba lo que sigue y elige cuándo.</span><span className={s.narrow}>Toca el botón + para programar una llamada, una visita o una tarea.</span></p>
+        )}
+      </div>
+    </div>
   )
 }

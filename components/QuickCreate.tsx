@@ -47,8 +47,15 @@ function QuickItems({ onPick }: { onPick: () => void }) {
   )
 }
 
-/** Botón "+ Nuevo" de la barra superior (computadora). */
-export function QuickCreateMenu() {
+/** El campo de la Agenda para escribir un pendiente ahí mismo (app/(app)/recordatorios/Capture.tsx). */
+export const AGENDA_CAPTURE_ID = 'agenda-capture'
+
+/**
+ * Botón "+ Nuevo" de la barra superior (computadora). En Contactos y Agenda
+ * crea directo lo de esa pantalla («Nuevo contacto») y la flecha abre lo demás:
+ * así queda un solo botón rojo. En la Agenda lleva al campo de captura.
+ */
+export function QuickCreateMenu({ primary }: { primary?: 'contact' | 'reminder' }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -60,11 +67,25 @@ export function QuickCreateMenu() {
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
   }, [open])
 
+  const create = () => {
+    setOpen(false)
+    const field = primary === 'reminder' ? document.getElementById(AGENDA_CAPTURE_ID) : null
+    if (field?.offsetParent) { field.scrollIntoView({ block: 'center' }); field.focus({ preventScroll: true }) }
+    else if (primary) openQuickCreate({ kind: primary })
+  }
+
   return (
     <div className="qc-wrap" ref={ref}>
-      <button className="btn btn-primary qc-btn" onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open}>
-        <Ico.plus /> Nuevo <span className="qc-chev"><Ico.chevron /></span>
-      </button>
+      {primary ? (
+        <div className="qc-split">
+          <button className="btn btn-primary qc-btn" onClick={create}><Ico.plus /> <span>Nuevo<span className="qc-long">{primary === 'contact' ? ' contacto' : ' recordatorio'}</span></span></button>
+          <button className="btn btn-primary qc-btn" onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="Crear otra cosa" title="Crear otra cosa"><Ico.chevron /></button>
+        </div>
+      ) : (
+        <button className="btn btn-primary qc-btn" onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open}>
+          <Ico.plus /> Nuevo <span className="qc-chev"><Ico.chevron /></span>
+        </button>
+      )}
       {open && <div className="qc-menu" role="menu"><QuickItems onPick={() => setOpen(false)} /></div>}
     </div>
   )

@@ -430,10 +430,20 @@ html[data-ventana='correo'] {
 }
 .topbar-sub { font-size: 13px; color: var(--muted); margin-left: 12px; white-space: nowrap; }
 @media (max-width: 1200px) { .topbar-sub { display: none; } }
+/* El total de la pantalla, en lugar del subtítulo (Contactos y Agenda): se ve también en laptop */
+.topbar-count { margin-left: 12px; font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.topbar-count b { font-weight: 700; color: var(--brand-strong); }
 .topbar-title-block { display: flex; flex-direction: column; min-width: 0; }
 .topbar-title { white-space: nowrap; }
 .topbar-slot:empty { display: none; }
 .topbar-actions { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+/* Si no cabe todo, cede el buscador: el título, su total y los botones se quedan completos */
+@media (min-width: 961px) {
+  .topbar > *, .topbar-actions > * { flex-shrink: 0; }
+  .topbar > .topbar-actions { flex: 1 1 0; min-width: 0; justify-content: flex-end; }
+  .topbar-actions > .gsearch { flex: 0 1 300px; min-width: 130px; }
+  .gsearch .gsearch-input { width: 100%; }
+}
 
 .content { padding: 26px 32px 64px; }
 
@@ -639,17 +649,6 @@ html[data-ventana='correo'] {
    TABLES
    ============================================================ */
 
-.table-wrap {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  overflow-x: auto;
-  box-shadow: var(--shadow-sm);
-}
-/* Columnas que se ocultan cuando no caben (siguen en la ficha): la secundaria hasta 1365 px
-   (laptops de 13" con la barra lateral del navegador abierta), la terciaria hasta 1100 px */
-@media (min-width: 641px) and (max-width: 1365px) { .col-secondary { display: none; } }
-@media (min-width: 641px) and (max-width: 1100px) { .col-tertiary { display: none; } }
 .table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .table thead th {
   text-align: left;
@@ -667,21 +666,9 @@ html[data-ventana='correo'] {
 .table tbody tr { cursor: pointer; transition: background 0.1s; }
 .table tbody tr:hover { background: var(--paper); }
 /* Columna de casillas: toda la celda es zona de clic */
-.table .check-cell { width: 46px; padding-right: 0; text-align: center; cursor: pointer; }
-.table .check-cell input { vertical-align: middle; }
 
 .cell-name { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .cell-name > div { min-width: 0; overflow-wrap: anywhere; }
-/* En tabla (tableta y computadora) el nombre no puede encogerse a una letra por renglón.
-   Hasta 1280 px la tabla se compacta para caber sin deslizarse de lado: nombre de 180,
-   segmento y canal recortados con "…" y WhatsApp solo con su logo (el texto queda para lectores de pantalla) */
-@media (min-width: 641px) { .contacts-table .cell-name { min-width: 220px; } }
-@media (min-width: 641px) and (max-width: 1280px) {
-  .contacts-table .cell-name { min-width: 180px; }
-  .contacts-table .table .chip { max-width: 150px; }
-  .contacts-table .line-chip.wa { padding-inline: 6px; }
-  .contacts-table .line-chip.wa .line-chip-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-}
 /* Teléfono con su tipo de línea: WhatsApp (verde) o Fijo (llamar) */
 .phone-cell { display: inline-flex; align-items: center; gap: 8px; }
 .line-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; white-space: nowrap; }
@@ -1153,7 +1140,6 @@ html[data-ventana='correo'] {
   /* Sangrado a sangre: debe igualar el padding de .content (si no, desborda 2 px) */
   .filter-bar { margin-left: -14px; margin-right: -14px; padding: 0 14px 4px; max-width: calc(100% + 28px); }
   .kanban { margin: 0 -14px; padding: 0 14px 6px; }
-  .table-wrap { background: transparent; border: none; border-radius: 0; box-shadow: none; overflow: visible; }
   .table, .table thead, .table tbody, .table tr, .table td { display: block; }
   .table thead { display: none; }
   .table tbody tr { background: var(--card); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; padding: 14px; box-shadow: var(--shadow-sm); cursor: pointer; }
@@ -1161,21 +1147,13 @@ html[data-ventana='correo'] {
   .table tbody td { padding: 0; border: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; min-width: 0; }
   /* td:first-child = cabecera de la card (funciona para leads: nombre es la 1ª col) */
   .table tbody td:first-child { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px dashed var(--line-strong); justify-content: flex-start; }
-  /* Labels en celdas de datos — omite la cabecera y el chevron */
+  /* Labels en celdas de datos — omite la cabecera */
   .table tbody td:not(:first-child)::before { content: attr(data-label); font-size: 10.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; flex-shrink: 0; min-width: 56px; }
   .table tbody td + td { margin-top: 8px; }
   .table tbody td::before { text-align: left; }
-  .table tbody td.cell-chevron { display: none; }
   /* Ocultar fecha en mobile para ahorrar espacio */
   .table tbody td[data-label="Fecha"] { display: none; }
 
-  /* ── Tabla de contactos: selección visible y táctil; nombre = 2ª col ── */
-  .contacts-table .table tbody tr { position: relative; }
-  .contacts-table .table tbody td:first-child { display: flex; position: absolute; top: 8px; right: 8px; width: 44px; min-height: 44px; padding: 0; margin: 0; border: none; cursor: pointer; justify-content: center; }
-  .contacts-table .table tbody td:nth-child(2) { padding-bottom: 10px; padding-right: 42px; margin-bottom: 10px; border-bottom: 1px dashed var(--line-strong); justify-content: flex-start; }
-  .contacts-table .table tbody td:nth-child(2)::before { content: none; } /* nombre sin label */
-  .contacts-table .table tbody td:not(:first-child):not(:nth-child(2))::before { content: attr(data-label); font-size: 10.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; flex-shrink: 0; min-width: 56px; }
-  .contacts-table .table tbody td[data-label="Registro"] { display: none; }
   .detail-head { padding: 22px 18px 16px; }
   .detail-body { padding: 18px 18px 22px; }
   .detail-title { font-size: 21px; }
@@ -2386,10 +2364,7 @@ body[data-wa-thread="1"] .plan-banner.push { display: none; }
 
 /* El título vive en la barra superior en computadora; en celular, en la página */
 @media (min-width: 961px) { .section-head h2 { display: none; } }
-.section-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-/* En celular el botón flotante hace la acción principal de la pantalla */
 @media (max-width: 960px) {
-  .page-primary { display: none !important; }
   .hide-sm { display: none; }
 }
 
@@ -2445,6 +2420,12 @@ body[data-wa-thread="1"] .plan-banner.push { display: none; }
 .qc-btn svg { width: 14px; height: 14px; }
 .qc-chev { display: inline-flex; opacity: .8; margin-left: -2px; }
 .qc-chev svg { width: 12px; height: 12px; }
+/* En Contactos y Agenda: crea lo de la pantalla y, en la flecha, lo demás. En ventanas
+   angostas el botón dice solo «Nuevo» y el buscador cede lugar al título con su total */
+@media (max-width: 1100px) { .qc-long { display: none; } }
+.qc-split { display: flex; gap: 1px; }
+.qc-split .btn:first-child { border-radius: 6px 0 0 6px; }
+.qc-split .btn:last-child { border-radius: 0 6px 6px 0; padding-inline: 9px; }
 .qc-menu {
   position: absolute; top: calc(100% + 8px); right: 0; width: 280px; padding: 6px; z-index: 60;
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-lg);
@@ -2491,8 +2472,6 @@ body[data-wa-thread="1"] .plan-banner.push { display: none; }
 /* ============================================================
    PIEZAS COMUNES: búsqueda de lista, pestañas, chips, formularios
    ============================================================ */
-.list-controls { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-.list-controls .filter-bar { margin-bottom: 0; flex: 1; min-width: 0; }
 .list-search {
   display: flex; align-items: center; gap: 8px; width: 320px; max-width: 100%;
   background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: 8px 12px;
@@ -2503,7 +2482,6 @@ body[data-wa-thread="1"] .plan-banner.push { display: none; }
 .list-search input::placeholder { color: var(--muted-2); }
 .list-search button { color: var(--muted); font-size: 18px; line-height: 1; padding: 0 2px; display: inline-grid; place-items: center; }
 @media (max-width: 960px) {
-  .list-controls { flex-direction: column; align-items: stretch; gap: 10px; }
   .list-search { width: 100%; padding: 10px 14px; }
   .list-search input { font-size: 16px; }
 }
@@ -2825,8 +2803,6 @@ input[type="checkbox"]:indeterminate::before {
 }
 @media (hover: hover) {
   input[type="checkbox"]:hover:not(:disabled):not(:checked):not(:indeterminate), input[type="radio"]:hover:not(:disabled):not(:checked) { border-color: var(--check, var(--brand)); background: var(--brand-softer); }
-  /* Pasar sobre la celda también anticipa la casilla */
-  .check-cell:hover input[type="checkbox"]:not(:checked):not(:indeterminate) { border-color: var(--check, var(--brand)); }
 }
 input[type="checkbox"]:active:not(:disabled), input[type="radio"]:active:not(:disabled) { scale: 0.96; }
 input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--brand-ring); }

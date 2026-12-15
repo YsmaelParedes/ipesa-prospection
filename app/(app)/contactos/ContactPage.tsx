@@ -388,8 +388,8 @@ function ContactWhatsApp({ contact: c, readonly, onUpdated }: { contact: any; re
   )
 }
 
-/* ── Teléfono con su tipo de línea (también en la tabla de Contactos) ── */
-export function PhoneCell({ contact: c }: { contact: any }) {
+/* ── Teléfono con su tipo de línea ── */
+function PhoneCell({ contact: c }: { contact: any }) {
   const kind = phoneKind(c)
   if (kind === 'sin_telefono') return <span className="cell-muted">Sin teléfono</span>
   return (

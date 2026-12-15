@@ -81,6 +81,8 @@ const FILL_ROUTES = ['/whatsapp', '/correo']
 const FAB_ROUTES: Record<string, 'contact' | 'reminder' | undefined> = {
   '/': undefined, '/contactos': 'contact', '/comercial': 'contact', '/recordatorios': 'reminder',
 }
+// Computadora: donde el botón rojo crea directo lo de la pantalla, y junto al título va su total (TopbarCount)
+const OWN_CREATE: Record<string, 'contact' | 'reminder' | undefined> = { '/contactos': 'contact', '/recordatorios': 'reminder' }
 
 function AppShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -466,7 +468,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
           <div className="topbar-title-block">
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 0 }}>
               <h1 className="topbar-title">{titlePage?.title ?? APP_NAME}</h1>
-              <div className="topbar-sub">{titlePage?.subtitle}</div>
+              {OWN_CREATE[pathname] ? <div id="topbar-count" className="topbar-count" /> : <div className="topbar-sub">{titlePage?.subtitle}</div>}
             </div>
           </div>
 
@@ -474,7 +476,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
             {/* Lo propio de la pantalla (computadora): «¿Cómo funciona?» del Sistema Comercial */}
             <div id="topbar-slot" className="topbar-slot" />
             {!onHold && <GlobalSearch />}
-            {!readonly && !onHold && <QuickCreateMenu />}
+            {!readonly && !onHold && <QuickCreateMenu primary={OWN_CREATE[pathname]} />}
 
             {/* Campana: recordatorios pendientes */}
             {!onHold && <div className="bell-wrap" ref={bellRef}>
@@ -763,13 +765,13 @@ function AppFrameSkeleton() {
           <div className="topbar-title-block">
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 0 }}>
               <h1 className="topbar-title">{title.t}</h1>
-              <div className="topbar-sub">{title.s}</div>
+              {OWN_CREATE[pathname] ? <div className="topbar-count"><SkText w={96} inline /></div> : <div className="topbar-sub">{title.s}</div>}
             </div>
           </div>
           <div className="topbar-actions" aria-hidden="true">
             <div className="gsearch"><div className="gsearch-input"><Search /><input placeholder="Buscar cliente…" disabled tabIndex={-1} /></div></div>
             <span className="btn-icon gsearch-mobile-btn"><Search /></span>
-            <Sk w={92} h={34} r={6} className="hide-sm" />
+            <Sk w={OWN_CREATE[pathname] ? 190 : 92} h={34} r={6} className="hide-sm" />
             <span className="btn-icon"><Icon.bell style={{ width: 16, height: 16, color: 'var(--ink-2)' }} /></span>
           </div>
         </div>

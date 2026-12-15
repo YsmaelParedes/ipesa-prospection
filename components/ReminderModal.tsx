@@ -11,7 +11,7 @@ import {
 } from '@/lib/crm'
 import type { ReminderDefaults } from '@/lib/crmEvents'
 import { QUICK_WHEN, localNow, quickDate, toDbLocal, type QuickWhen } from '@/lib/datetime'
-import { findContacts, type IndexContact } from '@/lib/searchIndex'
+import { ClientPicker } from '@/components/ClientPicker'
 import { REMINDER_TYPE_ICONS } from '@/components/icons'
 import { X } from 'lucide-react'
 
@@ -41,8 +41,6 @@ export default function ReminderModal({ reminder, defaults, onClose, onSaved }: 
   const [subject, setSubject]   = useState(initialSubject)
   // El contacto elegido (con su ficha); subject es su nombre
   const [contactId, setContactId] = useState<string | null>(reminder ? reminder.contact_id ?? null : defaults?.contact_id ?? null)
-  const [leadQ, setLeadQ]       = useState('')
-  const [contactMatches, setContactMatches] = useState<IndexContact[]>([])
   const [saving, setSaving]     = useState(false)
   const [error, setError]       = useState('')
   const notaRef = useRef<HTMLTextAreaElement>(null)
@@ -53,14 +51,6 @@ export default function ReminderModal({ reminder, defaults, onClose, onSaved }: 
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [onClose, saving])
-  // Busca el cliente en el servidor un momento después de dejar de escribir
-  useEffect(() => {
-    const text = leadQ.trim()
-    if (!text) { setContactMatches([]); return }
-    let alive = true
-    const t = setTimeout(() => { findContacts(text, 6).then(list => { if (alive) setContactMatches(list) }).catch(() => {}) }, 180)
-    return () => { alive = false; clearTimeout(t) }
-  }, [leadQ])
 
   const activeQuick = QUICK_WHEN.find(w => quickDate(w.key) === fecha)?.key
   const canSave = fecha.length >= 16 && (!!nota.trim() || !!leadId || !!subject) && !saving
@@ -164,19 +154,7 @@ export default function ReminderModal({ reminder, defaults, onClose, onSaved }: 
                 <button type="button" onClick={() => { setSubject(''); setContactId(null) }} aria-label="Quitar cliente"><X size={14} /></button>
               </div>
             ) : (
-              <div className="picker-search">
-                <input value={leadQ} onChange={e => setLeadQ(e.target.value)} placeholder="Buscar un cliente por nombre o teléfono…" aria-label="Buscar cliente" />
-                {contactMatches.length > 0 && (
-                  <div className="picker-results" role="listbox">
-                    {contactMatches.map(c => (
-                      <button key={c.id} type="button" role="option" aria-selected="false"
-                        onClick={() => { setSubject(c.name); setContactId(c.id); setLeadQ('') }}>
-                        <strong>{c.name}</strong><small>{c.company && c.company !== c.name ? c.company : c.segment ?? ''}</small>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <ClientPicker onPick={c => { setSubject(c.name); setContactId(c.id) }} />
             )}
           </div>
 

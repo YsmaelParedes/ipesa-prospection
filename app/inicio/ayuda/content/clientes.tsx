@@ -38,7 +38,9 @@ export const CLIENTES: Record<string, DocContent> = {
         id: 'buscar', title: 'Busca y filtra',
         body: (
           <>
-            <p>La búsqueda no distingue acentos y revisa toda tu base. Filtra por segmento, canal, zona o tipo de teléfono (con WhatsApp, fijo, sin verificar o sin teléfono).</p>
+            <p>Arriba de la lista, las pestañas separan a quién puedes escribirle (<b>Con WhatsApp</b>), a quién llamarle (<b>Fijo</b>), los que están <b>Sin verificar</b> y los que no tienen teléfono. Cada una dice cuántos hay.</p>
+            <p>La búsqueda no distingue acentos y revisa toda tu base. Filtra por segmento, zona, avance o canal, con una o varias opciones, y ordena por los más recientes, por siguiente paso (lo vencido primero) o por nombre.</p>
+            <p>En cada renglón ves en qué va el cliente y su <b>siguiente paso</b>, y puedes llamarle o escribirle por WhatsApp sin abrir su ficha.</p>
             <p>Contactos carga de 50 en 50; abajo tienes <Btn>Ver más contactos</Btn>. Toca un contacto para abrir su ficha con todo su historial.</p>
           </>
         ),
@@ -112,18 +114,24 @@ export const CLIENTES: Record<string, DocContent> = {
         id: 'agenda', title: 'La Agenda',
         body: (
           <>
-            <p>En <Where>Agenda</Where> ves todo lo que te toca, agrupado por día y con la hora a la izquierda:</p>
+            <p>En <Where>Agenda</Where> ves todo lo que te toca: lo vencido, lo de hoy, lo de mañana, lo de esta semana y lo que sigue.</p>
             <ul>
               <li>Tus <b>recordatorios</b>: llamadas, visitas o tareas que programaste.</li>
               <li>Los <b>seguimientos</b> del Sistema Comercial: cada cliente aparece el día que te toca volver.</li>
             </ul>
-            <p>Lo vencido se distingue en rojo. En cada pendiente puedes marcarlo <Btn>Listo</Btn>, posponerlo, editarlo o eliminarlo, y abrir la ficha del cliente con un toque.</p>
+            <p>El calendario marca con puntos los días que tienen pendientes, en rojo si ya se vencieron. Toca un día para ver solo lo de esa fecha, o un tipo (Llamada, Reunión, Sistema Comercial…) para ver solo esos. En el celular se abre con <Btn>Calendario</Btn>.</p>
+            <p>Toca el círculo de un recordatorio cuando esté listo; si fue sin querer, tócalo otra vez. También puedes posponerlo, editarlo o eliminarlo, y abrir la ficha de su cliente.</p>
           </>
         ),
       },
       {
         id: 'recordatorio', title: 'Programa un recordatorio',
-        body: <p>Con <Btn>+ Nuevo</Btn> › <Btn>Recordatorio</Btn>: escribe qué hay que hacer, la fecha y la hora, y elige el cliente si es para alguien. Queda ligado a él.</p>,
+        body: (
+          <>
+            <p>En la computadora, escríbelo arriba de tu <Where>Agenda</Where>, elige cuándo y toca <Btn>Agregar</Btn>. Si es para un cliente, elígelo en <Btn>Cliente</Btn> y queda ligado a él.</p>
+            <p>Desde cualquier pantalla, con <Btn>+ Nuevo</Btn> › <Btn>Recordatorio</Btn>: ahí también puedes ponerle prioridad.</p>
+          </>
+        ),
       },
       {
         id: 'avisos', title: 'Activa tus avisos',
