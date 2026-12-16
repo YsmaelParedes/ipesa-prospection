@@ -1,0 +1,108 @@
+// Variables de Matices en un ambiente de Amplify.
+//   node scripts/aws/variables.mjs check production
+//       Dice cuáles faltan. Solo lee nombres.
+//   node scripts/aws/variables.mjs apply production <archivo.env>
+//       Guarda las del archivo. Nunca imprime valores: las secretas entran
+//       cifradas y por la entrada estándar. El archivo va fuera de la carpeta
+//       del proyecto (el repositorio es público) y se borra al terminar.
+// Las de Vercel se bajan con `vercel env pull`; las que Vercel guarda como
+// «Sensitive» salen vacías y hay que copiarlas de cada servicio.
+import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { parseEnv } from 'node:util'
+
+const secret = true, optional = true, scope = 'BACKEND'
+export const VARIABLES = {
+  // Las pone este programa
+  MATICES_DB: { value: 'amplify' },
+  NEXT_PUBLIC_SITE_URL: { value: 'https://www.matices.app' },
+  AUTH_SMTP_USER: { value: 'resend', secret, scope },
+  AUTH_SMTP_PASSWORD: { from: 'RESEND_API_KEY', secret, scope },
+  // La misma de hoy: con otra no se abren las credenciales de WhatsApp y de correo ya guardadas
+  CREDENTIALS_ENCRYPTION_KEY: { secret },
+  RESEND_API_KEY: { secret },
+  STRIPE_SECRET_KEY: { secret },
+  STRIPE_WEBHOOK_SECRET: { secret },
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: {},
+  TURNSTILE_SECRET_KEY: { secret },
+  // Las mismas de hoy: con otras, los avisos activados dejan de llegar
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: {},
+  VAPID_PRIVATE_KEY: { secret },
+  VAPID_SUBJECT: { optional },
+  // WhatsApp
+  WHATSAPP_APP_SECRET: { secret },
+  WHATSAPP_WEBHOOK_VERIFY_TOKEN: { secret },
+  NEXT_PUBLIC_META_APP_ID: {},
+  NEXT_PUBLIC_WA_CONFIG_ID: {},
+  WHATSAPP_ACCESS_TOKEN: { secret, optional },        // solo si una tienda usa el número de las variables
+  WHATSAPP_PHONE_NUMBER_ID: { optional },
+  WHATSAPP_BUSINESS_ACCOUNT_ID: { optional },
+  WHATSAPP_GRAPH_VERSION: { optional },
+  // Correo conectado
+  MICROSOFT_OAUTH_CLIENT_ID: {},
+  MICROSOFT_OAUTH_CLIENT_SECRET: { secret },
+  GOOGLE_OAUTH_CLIENT_ID: {},
+  GOOGLE_OAUTH_CLIENT_SECRET: { secret },
+  // Sitio
+  NEXT_PUBLIC_LEGAL_NAME: { optional },
+  NEXT_PUBLIC_LEGAL_ADDRESS: { optional },
+  NEXT_PUBLIC_CONTACT_EMAIL: { optional },
+  NEXT_PUBLIC_CONTACT_WHATSAPP: { optional },
+  NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: { optional },
+  NEXT_PUBLIC_UMAMI_WEBSITE_ID: { optional },
+  UMAMI_COLLECT_URL: { optional },
+  UMAMI_SCRIPT_URL: { optional },
+}
+/** Las pone Amplify o Node, son de Supabase/Vercel, o solo se usan en el sitio viejo. */
+export const NOT_NEEDED = [
+  'AMPLIFY_BACKEND_URL', 'AMPLIFY_BACKEND_PUBLISHABLE_KEY', 'AMPLIFY_DEPLOYMENT_ID', 'BUCKET_NAME', 'BUCKET_REGION', 'NODE_ENV', 'NEXT_RUNTIME',
+  'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_KEY', 'CRON_SECRET', 'MATICES_PAUSA',
+]
+
+/** Qué guardar a partir de un archivo: { set: [[nombre, valor, reglas]], missing: [nombre], skipped: [nombre] } */
+export function plan(file) {
+  const out = { set: [], missing: [], skipped: [] }
+  for (const [name, rules] of Object.entries(VARIABLES)) {
+    const value = rules.value ?? file[rules.from ?? name]?.trim()
+    if (value) out.set.push([name, value, rules])
+    else (rules.optional ? out.skipped : out.missing).push(name)
+  }
+  return out
+}
+
+function aws(args, input) {
+  const run = spawnSync('aws', ['amplifygen3', ...args], { input, encoding: 'utf8' })
+  if (run.status !== 0) throw new Error((run.stderr || run.error?.message || 'aws falló').trim())
+  return run.stdout
+}
+
+if (import.meta.main) {
+  const [mode, env, source] = process.argv.slice(2)
+  if (!['check', 'apply'].includes(mode) || !['preview', 'production'].includes(env) || (mode === 'apply') !== !!source) {
+    console.error('Uso: node scripts/aws/variables.mjs check <preview|production>\n     node scripts/aws/variables.mjs apply <preview|production> <archivo.env>')
+    process.exit(1)
+  }
+  if (mode === 'apply') {
+    const root = path.resolve(import.meta.dirname, '../..'), from = path.relative(root, path.resolve(source))
+    if (!from.startsWith('..') && !path.isAbsolute(from)) throw new Error('Ese archivo está dentro del proyecto, que es público: guárdalo en otra carpeta')
+    const { set, missing, skipped } = plan(parseEnv(fs.readFileSync(source, 'utf8')))
+    if (missing.length) {
+      console.error(`No se guardó nada. Faltan en el archivo: ${missing.join(', ')}`)
+      process.exit(1)
+    }
+    for (const [name, value, rules] of set) {
+      const common = ['--env', env, ...(rules.scope ? ['--scope', rules.scope] : [])]
+      if (rules.secret) aws(['var', 'set', name, '--secret', ...common], value)
+      else aws(['var', 'set', name, value, ...common])
+      console.log('✔', name)
+    }
+    if (skipped.length) console.log('Opcionales sin valor:', skipped.join(', '))
+  }
+  const saved = new Set(JSON.parse(aws(['var', 'list', '--env', env, '--output', 'json'])).Variables?.map(v => v.Key))
+  const missing = Object.entries(VARIABLES).filter(([name, r]) => !r.optional && !saved.has(name)).map(([name]) => name)
+  const off = Object.entries(VARIABLES).filter(([name, r]) => r.optional && !saved.has(name)).map(([name]) => name)
+  console.log(missing.length ? `Faltan en ${env}: ${missing.join(', ')}` : `${env} tiene todas las variables necesarias`)
+  if (off.length) console.log('Opcionales sin poner:', off.join(', '))
+  process.exitCode = missing.length ? 2 : 0
+}

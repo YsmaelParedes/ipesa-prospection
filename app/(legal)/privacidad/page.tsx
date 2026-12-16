@@ -2,7 +2,11 @@ import type { Metadata } from 'next'
 import { pageMeta } from '@/lib/site'
 import { LEGAL } from '@/lib/legal'
 import { RETENTION_IDLE_MONTHS, RETENTION_LAST_NOTICE_DAYS, RETENTION_NOTICE_DAYS } from '@/lib/retention'
+import { usesAmplifyDb } from '@/lib/databaseKind'
 import { ContactEmail, LegalDoc, type LegalSection } from '../LegalDoc'
+
+// Mudanza a AWS: el aviso nombra a quien de verdad guarda los datos
+const onAws = usesAmplifyDb()
 
 export const metadata: Metadata = pageMeta({
   title: `Aviso de privacidad · ${LEGAL.product}`,
@@ -138,8 +142,14 @@ const sections: LegalSection[] = [
       <>
         <p>Para operar el servicio nos apoyamos en proveedores que tratan datos por nuestra cuenta, bajo obligaciones de confidencialidad y seguridad:</p>
         <ul>
-          <li><strong>Supabase</strong>: base de datos, autenticación y almacenamiento de archivos.</li>
-          <li><strong>Vercel</strong>: alojamiento y ejecución de la aplicación.</li>
+          {onAws ? (
+            <li><strong>Amazon Web Services</strong>: alojamiento y ejecución de la aplicación, base de datos, autenticación y almacenamiento de archivos.</li>
+          ) : (
+            <>
+              <li><strong>Supabase</strong>: base de datos, autenticación y almacenamiento de archivos.</li>
+              <li><strong>Vercel</strong>: alojamiento y ejecución de la aplicación.</li>
+            </>
+          )}
           <li><strong>Stripe</strong>: cobro de los planes de paga (nombre de la tienda, correo del administrador y datos de la tarjeta, que tratamos solo a través de Stripe).</li>
           <li><strong>Meta Platforms</strong> (WhatsApp Business Platform): solo si tu tienda conecta su número, para enviar y recibir mensajes.</li>
           <li><strong>Servicios de notificaciones del navegador</strong> (por ejemplo, de Google, Apple o Mozilla): solo si activas los avisos en tu dispositivo.</li>
@@ -274,7 +284,7 @@ export default function PrivacyPage() {
         <>Puedes ejercer tus derechos ARCO escribiendo a <ContactEmail key="email" kind="privacidad" />.</>,
       ]}
       sections={sections}
-      updatedAt="7 de diciembre de 2026"
+      updatedAt={onAws ? '16 de diciembre de 2026' : '7 de diciembre de 2026'}
     />
   )
 }

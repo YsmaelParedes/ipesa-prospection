@@ -4,6 +4,7 @@ import { sessionFingerprint } from '@/lib/sessionCookie'
 import { MFA_PAGE } from '@/lib/aal'
 import { safeNext } from '@/lib/safeNext'
 import { clientIp } from '@/lib/clientIp'
+import { pausedResponse } from '@/lib/pause'
 
 /**
  * Proxy (antes "middleware", renombrado en Next.js 16).
@@ -87,6 +88,8 @@ function checkApiRateLimit(key: string, max: number): boolean {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+  const paused = pausedResponse(request)
+  if (paused) return paused
 
   if (pathname.startsWith('/api/')) {
     if (RATE_LIMIT_EXEMPT.some(p => pathname.startsWith(p))) return NextResponse.next()

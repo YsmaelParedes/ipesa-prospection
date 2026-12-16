@@ -19,6 +19,10 @@ test('producción tiene las mismas reglas de cuentas, y nadie se registra direct
   for (const secret of [smtp.username, smtp.password]) assert.match(secret, /^\$\{env:[A-Z_]+\}$/)  // nunca la clave escrita aquí
 })
 
+test('producción guarda 7 días de respaldo, como hoy en Supabase', () => {
+  assert.deepEqual(config.env.production.backend.database, { maxBackendCapacityUnits: 2, backupRetentionDays: 7 })
+})
+
 test('cada correo de acceso lleva su enlace y su asunto', () => {
   for (const [flow, link] of [['verification', 'confirmationUrl'], ['resetPassword', 'resetUrl']]) {
     const html = fs.readFileSync(path.join(root, 'email-templates', `${flow}.html`), 'utf8')

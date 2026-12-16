@@ -3,6 +3,10 @@
   "env": {
     "production": {
       "backend": {
+        // Respaldo de 7 días, a la hora que se elija (de fábrica es 1 día). La
+        // base crece hasta 2 unidades en las horas pico y gasta solo lo que usa:
+        // una campaña grande ya la saturó una vez. Los dos piden el plan Pro.
+        "database": { "maxBackendCapacityUnits": 2, "backupRetentionDays": 7 },
         "auth": {
           // Este bloque reemplaza completo al de abajo: lleva lo mismo más el
           // correo propio (tests/amplify-config.test.cjs revisa que no se separen)
