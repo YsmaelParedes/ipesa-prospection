@@ -1,0 +1,2 @@
+# Amplify guarda la huella (sha256) de cada migración aplicada: los saltos de línea no deben cambiar al bajar el repo en Windows
+migrations/*.sql text eol=lf

@@ -34,6 +34,7 @@ const CATALOG = `
 /** Iguala lo que cambia a propósito (dónde viven las personas) y lo que es solo forma de escribirlo. */
 function normal(d) {
   d = d.replace(/\r/g, '').replace(/\bauth\.users\b/g, 'public.users').replace(/u\.raw_user_meta_data ->> 'display_name'/g, 'u.display_name')
+    .replace(/errcode = 'P0002'/g, "errcode = 'PT404'")  // ver migrations/*_errores_no_encontrado.sql
   if (!d.startsWith('regla ')) return d
   // Postgres escribe «a and b and c» con más o menos paréntesis según cómo se creó la regla
   return d.replace('REFERENCES public.users(', 'REFERENCES users(').replace(/[()]/g, '')
@@ -71,6 +72,12 @@ if (ONLY_CATALOG) {
     const open = await t.all(`select f.oid::regprocedure::text as f from pg_proc f where f.pronamespace = 'public'::regnamespace
       and (has_function_privilege('anon', f.oid, 'execute') or has_function_privilege('authenticated', f.oid, 'execute'))`)
     assert.deepEqual(open.map(x => x.f), ['reminders_due(text)'])
+  })
+
+  test('«no encontrado» usa PT404: ninguna función se queda con P0002', async () => {
+    assert.deepEqual(await t.all(`select proname from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%P0002%'`), [])
+    await assert.rejects(t.query(`select public.decide_quote($1, $2, $3, 'accepted', false, 'whatsapp', current_date)`, [IDS.STORE, IDS.ANA, IDS.OTHER]),
+      { code: 'PT404', message: 'Cotización no encontrada' })
   })
 
   test('users: un correo por persona, y al borrar su cuenta se va de sus tiendas sin perder el historial', async () => {

@@ -32,6 +32,7 @@ import { firstNameOf } from './campaignPlan'
 import { normalizePhone, toWhatsAppNumber } from './phone'
 import { SEND_LABELS, type SendKind } from './whatsappFiles'
 import { reportError } from './errorReport'
+import { isNotFound } from './validation'
 import type { ThreadMessage } from './whatsappThreadTypes'
 
 export const OUTBOX_MESSAGE_FIELDS = 'id, phone, direction, body, status, error_message, template_name, media_id, media_type, media_mime, profile_name, contact_id, user_id, origin, created_at'
@@ -147,7 +148,7 @@ async function sendCampaignBatch(sender: Sender, creds: WhatsAppCreds, message: 
         // Un error con un contacto no tumba el lote: los demás ya enviados
         // deben llegar al navegador. Si el fallo es del servidor (base lenta,
         // timeout), se detiene la campaña para no seguir cargándolo.
-        if ((error as { code?: string })?.code === 'P0002') {
+        if (isNotFound(error)) {
           o = { contactId: id, ok: false, reason: 'invalid_phone', error: 'El teléfono guardado de este contacto no es válido; revísalo en su ficha.' }
         } else {
           console.error('[whatsapp/campaña] contacto', id, error)

@@ -123,9 +123,15 @@ export function serverError(context: string, err: unknown, message = 'Error inte
   return NextResponse.json({ error: message }, { status: 500 })
 }
 
+/**
+ * Una función de la base dijo «no encontrado»: P0002 en Supabase, PT404 en
+ * Amplify (allá un P0002 con acentos en el mensaje llega vacío).
+ */
+export const isNotFound = (error: unknown): boolean => ['P0002', 'PT404'].includes((error as { code?: string } | null)?.code ?? '')
+
 /** Errores de funciones de la base (raise exception) con un mensaje para el usuario. */
 export function rpcUserError(error: { code?: string; message?: string } | null): { status: number; message: string } | null {
   if (error?.code === 'P0001') return { status: 409, message: error.message ?? 'No se pudo completar' }
-  if (error?.code === 'P0002') return { status: 404, message: error.message ?? 'No encontrado' }
+  if (isNotFound(error)) return { status: 404, message: error?.message ?? 'No encontrado' }
   return null
 }
