@@ -100,7 +100,7 @@ export function trialNoticeEmail(kind: TrialNoticeKind, f: NoticeFacts) {
   return { subject, html, text }
 }
 
-export async function runTrialNotices({ origin, dryRun = false, now = Date.now() }: { origin: string; dryRun?: boolean; now?: number }): Promise<TrialNoticesResult> {
+export async function runTrialNotices({ origin, dryRun = false, now = Date.now(), deadline = Infinity }: { origin: string; dryRun?: boolean; now?: number; deadline?: number }): Promise<TrialNoticesResult> {
   const result: TrialNoticesResult = { dryRun, soon: [], ended: [], errors: [] }
   if (!emailConfigured()) return result
 
@@ -115,6 +115,7 @@ export async function runTrialNotices({ origin, dryRun = false, now = Date.now()
 
   let prices: PriceTable | null | undefined
   for (const row of (data ?? []) as TrialRow[]) {
+    if (Date.now() > deadline) { result.errors.push('Se acabó el tiempo: las tiendas que faltan se revisan mañana'); break }
     const kind = trialNoticeFor(row, now)
     if (!kind) continue
     const label = row.name

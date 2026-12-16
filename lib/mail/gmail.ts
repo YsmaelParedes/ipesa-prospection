@@ -403,7 +403,7 @@ export class GmailClient implements MailClient {
       Buffer.from(`\r\n--${b}--\r\n`, 'utf8'),
     ])
     return providerJson<T>(this.account, `${UPLOAD}${path}?uploadType=multipart`, {
-      method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${b}` }, body, timeoutMs: 60_000,
+      method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${b}` }, body, timeoutMs: 45_000,
     })
   }
 

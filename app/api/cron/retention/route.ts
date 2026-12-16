@@ -9,26 +9,25 @@ import { cleanupMailJobs } from '@/lib/mail/jobs'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
+const RUN_MS = 40_000
 
 /**
  * Eliminación de tiendas inactivas (lib/storeRetention.ts): avisos a 30 y 7
  * días y eliminación al vencer. Además, los correos del fin de la prueba de
  * Cubeta (lib/trialNotices.ts) y los adjuntos de Correo que quedaron sueltos
- * (lib/mail/files.ts). Lo llama el cron diario de Vercel
- * (vercel.json: 15:00 UTC = 9:00 en el centro de México).
+ * (lib/mail/files.ts). Sale a las 15:00 UTC (9:00 en el centro de México): lo
+ * llama vercel.json o, en Amplify, el Worker de workers/avisos. Amplify corta a
+ * los 60 s: lo que no quepa en RUN_MS sigue al día siguiente y se reporta.
  * ?dry=1 responde qué haría sin enviar correos ni cambiar nada.
  */
 export async function GET(req: NextRequest) {
-  // Falla cerrado: sin CRON_SECRET configurado nadie puede dispararlo.
-  if (!(await authorizeCron(req))) {
-    if (!process.env.CRON_SECRET) console.error('[cron/retention] CRON_SECRET no configurado — cron deshabilitado')
-    return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
-  }
+  if (!(await authorizeCron(req))) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
   const dryRun = req.nextUrl.searchParams.get('dry') === '1'
   try {
     const origin = siteOrigin(req.nextUrl.origin)
+    const deadline = Date.now() + RUN_MS
     // Los avisos de la prueba no dependen de la limpieza: si uno falla, el otro sigue
-    const [retention, trial] = await Promise.allSettled([runRetention({ origin, dryRun }), runTrialNotices({ origin, dryRun })])
+    const [retention, trial] = await Promise.allSettled([runRetention({ origin, dryRun, deadline }), runTrialNotices({ origin, dryRun, deadline })])
     const mailFiles = dryRun ? 0 : await cleanupMailFiles().catch(error => { console.error('[cron/retention] correo', error?.message ?? error); return 0 })
     if (!dryRun) await cleanupMailJobs().catch(error => console.error('[cron/retention] programados', error?.message ?? error))
     const result = retention.status === 'fulfilled' ? retention.value : null

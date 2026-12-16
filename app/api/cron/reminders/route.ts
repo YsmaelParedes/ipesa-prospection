@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic'
  * minuto para nada). También acepta CRON_SECRET para probarlo a mano.
  */
 export async function GET(req: NextRequest) {
-  if (!(await authorizeCron(req, { allowKeys: true }))) {
+  if (!(await authorizeCron(req))) {
     return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
   }
   if (!configureWebPush()) {

@@ -1,0 +1,22 @@
+# El mismo Worker cuando Matices ya vive en Amplify. Se pone el día del cambio,
+# después de publicar en producción (docs/cambio-a-aws.md):
+#   npx wrangler deploy -c wrangler.amplify.toml
+# Para regresar a Vercel: npx wrangler deploy
+# CRON_KEY no cambia: su resumen viaja con los datos (cron_keys).
+name = "matices-avisos"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = false
+
+[vars]
+APP_URL = "https://www.matices.app"
+# Las dos salen de la publicación de producción (AMPLIFY_BACKEND_URL y
+# AMPLIFY_BACKEND_PUBLISHABLE_KEY). Vacías, llama a la app cada minuto.
+DUE_URL = ""
+DUE_KEY = ""
+
+[triggers]
+crons = ["* * * * *", "0 14 * * *", "0 15 * * *"]
+
+[observability]
+enabled = true

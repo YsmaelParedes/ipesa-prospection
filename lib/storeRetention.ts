@@ -61,7 +61,7 @@ ${lines.map(l => `<p style="margin:0 0 14px">${escapeHtml(l)}</p>`).join('\n')}
   return { subject, html, text }
 }
 
-export async function runRetention({ origin, dryRun = false, now = Date.now() }: { origin: string; dryRun?: boolean; now?: number }): Promise<RetentionResult> {
+export async function runRetention({ origin, dryRun = false, now = Date.now(), deadline = Infinity }: { origin: string; dryRun?: boolean; now?: number; deadline?: number }): Promise<RetentionResult> {
   const result: RetentionResult = { dryRun, candidates: 0, cancelled: [], firstNotice: [], lastNotice: [], deleted: [], errors: [] }
   if (!emailConfigured()) throw new Error('RESEND_API_KEY no configurada: no se avisa ni se elimina ninguna tienda')
 
@@ -72,6 +72,7 @@ export async function runRetention({ origin, dryRun = false, now = Date.now() }:
   const idleCutoff = new Date(now - RETENTION_IDLE_DAYS * DAY).toISOString()
 
   for (const st of rows) {
+    if (Date.now() > deadline) { result.errors.push('Se acabó el tiempo: las tiendas que faltan se revisan mañana'); break }
     const label = `${st.name} (${st.slug})`
     try {
       // Ya no es candidata (alguien la usó, pagó o la excluiste): se cancela la cuenta regresiva

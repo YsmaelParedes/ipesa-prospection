@@ -7,16 +7,11 @@ export const dynamic = 'force-dynamic'
 
 /**
  * Resumen de la mañana: un aviso por persona con lo que tiene hoy en la Agenda
- * y cuántos pendientes se le vencieron. Lo llama el cron diario de Vercel
- * (vercel.json: 14:00 UTC = 8:00 en el centro de México; en el plan Hobby
- * puede llegar en cualquier minuto de esa hora).
+ * y cuántos pendientes se le vencieron. Sale a las 14:00 UTC (8:00 en el centro
+ * de México): lo llama vercel.json o, en Amplify, el Worker de workers/avisos.
  */
 export async function GET(req: NextRequest) {
-  // Falla cerrado: sin CRON_SECRET configurado nadie puede dispararlo.
-  if (!(await authorizeCron(req))) {
-    if (!process.env.CRON_SECRET) console.error('[cron/agenda] CRON_SECRET no configurado — cron deshabilitado')
-    return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
-  }
+  if (!(await authorizeCron(req))) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
   if (!configureWebPush()) {
     console.error('[cron/agenda] VAPID keys no configuradas')
     reportError({ source: 'cron', context: 'cron/agenda', error: new Error('VAPID keys no configuradas') })

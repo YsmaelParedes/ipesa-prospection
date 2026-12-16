@@ -226,7 +226,7 @@ export class OutlookClient implements MailClient {
 
   async attachment(messageId: string, attachmentId: string): Promise<Buffer> {
     const res = await providerFetch(this.account, `${BASE}/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}/$value`, {
-      headers: this.headers(), timeoutMs: 60_000,
+      headers: this.headers(), timeoutMs: 45_000,
     })
     return Buffer.from(await res.arrayBuffer())
   }
@@ -344,7 +344,7 @@ export class OutlookClient implements MailClient {
         method: 'PUT',
         headers: { 'Content-Type': 'application/octet-stream', 'Content-Range': `bytes ${start}-${end - 1}/${f.data.length}` },
         body: new Uint8Array(f.data.subarray(start, end)),
-        signal: AbortSignal.timeout(60_000),
+        signal: AbortSignal.timeout(45_000),
       })
       if (!res.ok) throw mailError(res.status === 413 ? 'too_large' : 'provider', res.status === 413 ? 413 : 502)
     }

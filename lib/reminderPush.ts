@@ -15,7 +15,8 @@ import { DEFAULT_TZ, naiveIso, zonedIso } from './datetime'
  *    es una lectura sobre un índice parcial y solo se escribe cuando de verdad
  *    toca avisar (pg_cron agotaba el Disk IO de Supabase). reminders_due usa
  *    el mismo criterio que sendDueReminders: si cambia uno, cambia el otro.
- *  · Resumen de la mañana: el cron diario de Vercel llama a /api/cron/agenda.
+ *  · Resumen de la mañana: una vez al día se llama a /api/cron/agenda (el cron
+ *    de Vercel o, en Amplify, el mismo Worker).
  *    Junta los recordatorios de cada persona y sus seguimientos del sistema
  *    comercial (contacts.next_action_at de los clientes a su cargo), igual que
  *    la pantalla Agenda.
@@ -41,19 +42,18 @@ async function cronKeyHashes(): Promise<Buffer[]> {
 }
 
 /**
- * El cron de Vercel manda CRON_SECRET. Con `allowKeys`, también una llave de
+ * El cron de Vercel manda CRON_SECRET; el Worker de Cloudflare, una llave de
  * cron_keys: la base guarda solo su resumen y la llave vive en el Worker, así
  * que no hay un secreto que copiar entre servicios. Sin ninguno de los dos no
  * entra nadie (falla cerrado).
  */
-export async function authorizeCron(req: NextRequest, { allowKeys = false } = {}): Promise<boolean> {
+export async function authorizeCron(req: NextRequest): Promise<boolean> {
   const header = req.headers.get('authorization') ?? ''
   const secret = process.env.CRON_SECRET
   if (secret) {
     const expected = `Bearer ${secret}`
     if (header.length === expected.length && timingSafeEqual(Buffer.from(header), Buffer.from(expected))) return true
   }
-  if (!allowKeys) return false
   const token = /^Bearer ([0-9a-f]{64})$/.exec(header)?.[1]
   if (!token) return false
   const hash = createHash('sha256').update(token).digest()
