@@ -3,6 +3,7 @@ import { createServerClient } from '@supabase/ssr'
 import { SESSION_COOKIE_OPTIONS } from '@/lib/sessionCookie'
 import { MFA_PAGE, aalOf, needsMfa } from '@/lib/aal'
 import { safeNext } from '@/lib/safeNext'
+import { clientIp } from '@/lib/clientIp'
 
 /**
  * Proxy (antes "middleware", renombrado en Next.js 16).
@@ -28,7 +29,7 @@ const MFA_FREE_PATHS    = ['/inicio', '/terminos', '/privacidad', '/robots.txt',
 const MFA_FREE_PREFIXES = ['/auth/', '/inicio/', '/cotizacion/']
 
 // ── Límite de peticiones en memoria para /api/* ─────────────────────────────
-// Por instancia (Vercel reutiliza instancias, así que frena ráfagas). Lo
+// Por instancia (se reutilizan entre peticiones, así que frena ráfagas). Lo
 // sensible (iniciar sesión, cuentas, correos) además tiene límites
 // compartidos en la base: ver lib/rateLimit.ts.
 //  · Con sesión: 240 por minuto por sesión. Un equipo en el mismo wifi
@@ -99,10 +100,7 @@ export async function proxy(request: NextRequest) {
     if (isCrossSiteWrite(request)) {
       return NextResponse.json({ error: 'Origen no permitido' }, { status: 403 })
     }
-    // Vercel sobrescribe x-forwarded-for con la IP real del cliente
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-             ?? request.headers.get('x-real-ip')
-             ?? 'unknown'
+    const ip = clientIp(request)
     const session = sessionKey(request)
     const allowed = pathname === STATS_PATH
       ? checkApiRateLimit(`stats:${ip}`, LIMIT_STATS)

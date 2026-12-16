@@ -28,9 +28,7 @@ export function rateLimit(key: string, max: number, windowMs: number): boolean {
   return true
 }
 
-export function clientIp(req: Request): string {
-  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown'
-}
+export { clientIp } from './clientIp'
 
 /** Correo (u otro dato personal) resumido para usarlo como clave sin guardarlo en claro. */
 export const hashKey = (value: string) => createHash('sha256').update(value.trim().toLowerCase(), 'utf8').digest('base64url').slice(0, 32)
