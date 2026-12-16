@@ -5,6 +5,7 @@ import { renderSVG } from 'uqr'
 import { getServerSupabase } from '../database'
 import { CODE_COOKIE, SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from '../sessionCookie'
 import { accountOfSession, authCall, type AmplifyAccount, type AuthAnswer } from './amplifyHttp'
+import { isLeakedPassword } from './leakedPassword'
 import type { Accounts, SessionUser } from './types'
 
 // ─── Cookies ─────────────────────────────────────────────────────────────────
@@ -113,6 +114,7 @@ export const amplifyAccounts: Accounts = {
   },
 
   async register({ name, email, password, confirmUrl }) {
+    if (await isLeakedPassword(password)) return 'weak'
     const { error } = await admin().createUser({ name, email, password })
     if (error) {
       if (/password/i.test(error.message)) return 'weak'
@@ -156,6 +158,7 @@ export const amplifyAccounts: Accounts = {
         key: `link:${createHash('sha256').update(token).digest('base64url')}`,
         fromLink: true,
         async change(newPassword) {
+          if (await isLeakedPassword(newPassword)) return 'weak'
           const answer = await authCall('POST', '/reset-password', { body: { token, newPassword } })
           if (['INVALID_TOKEN', 'TOKEN_EXPIRED'].includes(answer.code)) { await dropCookie(RESET_COOKIE); return 'expired' }
           if (/PASSWORD/.test(answer.code)) return 'weak'
@@ -175,6 +178,7 @@ export const amplifyAccounts: Accounts = {
       fromLink: false,
       async change(newPassword, currentPassword) {
         if (newPassword === currentPassword) return 'same'
+        if (await isLeakedPassword(newPassword)) return 'weak'
         const answer = await authCall('POST', '/change-password', { session, body: { currentPassword, newPassword, revokeOtherSessions: true } })
         if (answer.code === 'INVALID_PASSWORD') return 'wrong-current'
         if (/PASSWORD/.test(answer.code)) return 'weak'

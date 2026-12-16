@@ -1,7 +1,36 @@
 {
   "name": "matices",
   "env": {
-    "production": {},
+    "production": {
+      "backend": {
+        "auth": {
+          // Este bloque reemplaza completo al de abajo: lleva lo mismo más el
+          // correo propio (tests/amplify-config.test.cjs revisa que no se separen)
+          "appName": "Matices",
+          "emailAndPassword": { "enabled": true, "disableSignUp": true, "requireEmailVerification": true },
+          "emailVerification": { "sendOnSignIn": false, "expiresIn": 86400 },
+          "session": { "expiresIn": 2592000, "updateAge": 86400 },
+          "plugins": { "twoFactor": { "enabled": true } },
+          // Confirmar correo y restablecer contraseña salen por Resend con el
+          // diseño de email-templates/. Sin esto salen de una dirección
+          // compartida de AWS, con tope de 100 al día. Antes de publicar:
+          //   aws amplifygen3 var set AUTH_SMTP_USER --secret --scope BACKEND --env production      (resend)
+          //   aws amplifygen3 var set AUTH_SMTP_PASSWORD --secret --scope BACKEND --env production  (clave de Resend)
+          "platform": {
+            "customEmail": {
+              "smtp": {
+                "host": "smtp.resend.com",
+                "port": 465,
+                "username": "${env:AUTH_SMTP_USER}",
+                "password": "${env:AUTH_SMTP_PASSWORD}",
+                "from": "Matices <no-responder@mail.matices.app>",
+                "replyTo": "soporte@matices.app"
+              }
+            }
+          }
+        }
+      }
+    },
     "preview": {}
   },
   "deploy": {
