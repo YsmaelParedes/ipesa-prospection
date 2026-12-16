@@ -12,6 +12,9 @@
 //   const { useTestDb, uuid, IDS } = require('./test-db.cjs')
 //   const t = useTestDb({ seed: async db => { … } })   // before/after de node:test
 //   test('…', async () => { const row = await t.one('select …') })
+//
+// Con MATICES_DB=amplify la base se arma con migrations/ (el esquema de AWS,
+// ver tests/amplify-db.test.cjs) en lugar del de Supabase.
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
@@ -20,6 +23,8 @@ const zlib = require('node:zlib')
 const { before, after } = require('node:test')
 const { PGlite } = require('@electric-sql/pglite')
 
+const AMPLIFY = process.env.MATICES_DB === 'amplify'
+const AMPLIFY_MIGRATIONS = path.join(__dirname, '..', 'migrations')
 const ROOT = path.join(__dirname, '..', 'supabase')
 const MIGRATIONS = path.join(ROOT, 'migrations')
 /** La copia guardada solo sirve con la misma versión de PGlite. */
@@ -82,6 +87,24 @@ const SHIMS = `
   create table public.project_quotes (id uuid primary key, created_by uuid);
 `
 
+/**
+ * Lo mínimo de Amplify: sus roles, sus cuentas (id de texto, sin permiso para
+ * tocarlas) y que los permisos de omisión de una tabla o función nueva no
+ * lleguen a anon ni authenticated.
+ */
+const AMPLIFY_SHIMS = `
+  create role anon nologin;
+  create role authenticated nologin;
+  create role service_role nologin bypassrls;
+  create schema auth;
+  create table auth."user" (
+    id text primary key, name text not null, email text not null unique,
+    "emailVerified" boolean not null default false, "createdAt" timestamptz not null default now()
+  );
+  create function auth.uid() returns text language sql stable as $$ select null::text $$;
+  create schema extensions;
+`
+
 /** pg_cron y pg_net no existen en PGlite: sus cuñas viven arriba. */
 const stripExtensions = sql => sql.replace(/^\s*(create|drop) extension[^;]*;/gim, '-- (extensión omitida en la base de prueba)')
 
@@ -89,6 +112,12 @@ const migrationFiles = () => fs.readdirSync(MIGRATIONS).filter(f => f.endsWith('
 
 /** Los pedazos de SQL, en orden, hasta la migración `until` (exclusiva, por prefijo de versión). */
 function buildSteps(until) {
+  if (AMPLIFY) {
+    if (until) throw new Error('`until` es del historial de Supabase: con MATICES_DB=amplify no aplica')
+    // Como Amplify: cada archivo completo en una transacción
+    return [{ name: 'shims', sql: AMPLIFY_SHIMS }, ...fs.readdirSync(AMPLIFY_MIGRATIONS).filter(f => f.endsWith('.sql')).sort()
+      .map(f => ({ name: f, sql: `begin;\n${fs.readFileSync(path.join(AMPLIFY_MIGRATIONS, f), 'utf8')}\ncommit;` }))]
+  }
   const steps = [{ name: 'shims', sql: SHIMS }, {
     name: 'schema.sql',
     // pg_dump pone las funciones antes que las tablas: como al restaurarlo, sin validar cuerpos
@@ -171,11 +200,18 @@ async function createTestDb({ until, seed } = {}) {
       }
       pending = []
     },
-    /** Una persona (auth.users); `name` va en display_name como en el registro. */
+    /** Dónde viven las personas en esta base. */
+    usersTable: AMPLIFY ? 'public.users' : 'auth.users',
+    /** Una persona; `name` va en display_name como en el registro. */
     addUser: async (id, { email, name, lastSignIn = null } = {}) => {
+      if (AMPLIFY) {
+        await db.query(`insert into public.users (id, email, display_name, last_sign_in_at) values ($1, $2, $3, $4) on conflict (id) do nothing`,
+          [id, email ?? `${id}@prueba.mx`, name ?? null, lastSignIn])
+        return id
+      }
       await db.query(
         `insert into auth.users (id, email, raw_user_meta_data, last_sign_in_at) values ($1, $2, $3, $4) on conflict (id) do nothing`,
-        [id, email ?? `${id.slice(0, 8)}@prueba.mx`, name ? { display_name: name } : {}, lastSignIn])
+        [id, email ?? `${id}@prueba.mx`, name ? { display_name: name } : {}, lastSignIn])
       return id
     },
     /** Una tienda; por omisión Cubeta activa (sin el tope de contactos de Litro). */

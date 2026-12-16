@@ -8,5 +8,15 @@
     "install": "npm ci",
     "build": "npx @aws-amplifygen3/adapter-nextjs",
     "output_directory": ".amplify"
+  },
+  // Base de datos y cuentas. El esquema está en migrations/ y cada publicación
+  // aplica los archivos nuevos (nunca se edita uno ya aplicado).
+  "backend": {
+    "auth": {
+      "appName": "Matices",
+      // Registro cerrado mientras el acceso siga en Supabase: la dirección de
+      // esta base es pública y nadie debe crear cuentas por fuera de Matices
+      "emailAndPassword": { "enabled": true, "disableSignUp": true }
+    }
   }
 }
