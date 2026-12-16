@@ -35,7 +35,7 @@
   },
   "deploy": {
     "install": "npm ci",
-    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "build": "npx @aws-amplifygen3/adapter-nextjs && node scripts/aws/package.mjs",
     "output_directory": ".amplify"
   },
   // Base de datos y cuentas. El esquema está en migrations/ y cada publicación

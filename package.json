@@ -36,6 +36,7 @@
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
+    "@aws-amplifygen3/adapter-nextjs": "1.1.0",
     "@electric-sql/pglite": "0.5.10",
     "@types/node": "^20",
     "@types/papaparse": "^5.5.2",
