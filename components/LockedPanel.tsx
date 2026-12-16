@@ -4,6 +4,7 @@ import { BarChart3, CheckCheck, Download, FileText, Lock, Mail, MessageCircle, P
 import { useLockSeen, useUpgradeDialog } from '@/components/UpgradeDialog'
 import { useCachedQuery } from '@/lib/useCachedQuery'
 import { fmtMoney, type PriceResponse } from '@/lib/billing'
+import { GMAIL_SOON_NOTE } from '@/lib/mailAccess'
 import { ANNUAL_FREE_MONTHS, PAID_PLAN } from '@/lib/planCatalog'
 import s from './Upgrade.module.css'
 
@@ -66,7 +67,7 @@ const PANELS: Record<'campanas' | 'plantillas' | 'correo' | 'reportes', Panel> =
       ['Carlos Ruiz', '¿Tienen este color?', 'Ayer'],
     ],
     previewNote: 'Correos inventados para mostrar cómo se ve. Cada persona conecta su cuenta y nadie más la ve.',
-    foot: 'En Litro sigues mandando tus cotizaciones por correo. Cubeta agrega tu bandeja completa.',
+    foot: `En Litro sigues mandando tus cotizaciones por correo. Cubeta agrega tu bandeja completa. ${GMAIL_SOON_NOTE}`.trim(),
   },
   reportes: {
     title: 'Mide a tu equipo con gráficas',

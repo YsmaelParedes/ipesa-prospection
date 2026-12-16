@@ -43,10 +43,11 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: '2.1.1',
+    version: '2.2.0',
     date: '15 de diciembre, 2026',
-    title: 'El sitio de Matices, al día',
+    title: 'Correo, para todas las tiendas con Cubeta',
     items: [
+      { text: 'Correo ya viene en el plan Cubeta para todas las tiendas.', module: 'mail' },
       'En el sitio, la demostración de Contactos ya es como la de tu CRM: pestañas por teléfono, en qué va cada cliente y qué sigue.',
       'Nueva página de Correo, con una demostración de cómo se ve tu Gmail u Outlook dentro de Matices.',
     ],

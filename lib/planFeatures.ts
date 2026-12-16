@@ -87,7 +87,10 @@ export const PLAN_COMPARE: { label: string; values: Record<PublicPlanId, string 
   { label: 'WhatsApp: los chats de tu tienda en el CRM', values: { litro: false, cubeta: true } },
   { label: 'Campañas de WhatsApp a tus grupos de clientes, con quién leyó y quién respondió', values: { litro: false, cubeta: true } },
   { label: 'Plantillas de WhatsApp: créalas y ve si WhatsApp ya las aprobó', values: { litro: false, cubeta: true } },
-  { label: 'Correo: tu Gmail u Outlook en el CRM', values: { litro: false, cubeta: !MAIL_OPEN_TO_ALL ? 'Muy pronto' : GMAIL_OPEN_TO_ALL ? true : 'Outlook (Gmail, muy pronto)' } },
+  {
+    label: MAIL_OPEN_TO_ALL && !GMAIL_OPEN_TO_ALL ? 'Correo: tu Outlook en el CRM (Gmail, muy pronto)' : 'Correo: tu Gmail u Outlook en el CRM',
+    values: { litro: false, cubeta: MAIL_OPEN_TO_ALL ? true : 'Muy pronto' },
+  },
   { label: 'Productos con listas de precios (importa tu Excel)', values: { litro: fmt(PLANS.litro.maxProducts ?? 0), cubeta: 'Sin límite' } },
   { label: 'Sistema Comercial: lista de Hoy y registro de llamadas', values: { litro: true, cubeta: true } },
   { label: 'Oportunidades: cada cotización abierta, con su monto', values: { litro: true, cubeta: true } },

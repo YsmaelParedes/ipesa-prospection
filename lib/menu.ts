@@ -47,7 +47,7 @@ export type MenuAccess = {
   modules: StoreModules | null
   /** Reportes incluidos en su plan. */
   reports: boolean
-  /** Sección Correo (Cubeta; mientras se prueba, solo algunas tiendas). */
+  /** Sección Correo (Cubeta). */
   mail?: boolean
   /** Lo que su plan no trae y Cubeta sí: se ve con candado. */
   locks?: readonly Need[]

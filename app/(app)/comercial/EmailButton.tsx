@@ -140,7 +140,7 @@ export function EmailButton({ email: raw, store, client, className, label, child
           <p className={s.mailPopText}>
             {q.error && !q.data
               ? 'Ábrelo en Correo para intentarlo otra vez.'
-              : `Conecta ${which} una vez y el correo se abre aquí mismo, con el cliente y el asunto puestos.`}
+              : `Conecta ${which} una vez y el correo se abre aquí mismo, con el cliente y el asunto puestos.${access?.google === false ? ' Gmail, muy pronto.' : ''}`}
           </p>
           <Link href="/correo" className="btn btn-primary btn-block" onClick={() => close()}>
             {q.error && !q.data ? 'Ir a Correo' : 'Conectar mi correo'}

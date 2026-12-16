@@ -9,7 +9,7 @@ import { MailDemo } from './MailDemo'
 import { QuoteDemo } from './QuoteDemo'
 import { TeamDemo } from './TeamDemo'
 import { demoUsed } from './shared'
-import { MAIL_SOON } from '../correo/availability'
+import { MAIL_STATUS } from '../correo/availability'
 import s from './demos.module.css'
 import { ChartColumn, FileText, Mail, Megaphone, Phone, Users } from 'lucide-react'
 
@@ -59,7 +59,7 @@ const DEMOS: Record<DemoKey, {
   },
   mail: {
     tab: 'Correo', icon: <Mail aria-hidden="true" />,
-    title: 'Correo', text: `Tu bandeja dentro de Matices, con la forma de Gmail o de Outlook.${MAIL_SOON ? ' Muy pronto en Cubeta.' : ''}`,
+    title: 'Correo', text: `Tu bandeja dentro de Matices, con la forma de Gmail o de Outlook. ${MAIL_STATUS}.`,
     steps: ['Abre el correo de un cliente.', 'Respóndele, cotízale o ponte un recordatorio.', 'Cambia de Gmail a Outlook.'],
     tryIt: 'Pruébalo: responde el correo de Constructora Ávila y cambia a Outlook.', href: '/inicio/correo', more: 'Conoce Correo',
     Demo: MailDemo, wide: true,

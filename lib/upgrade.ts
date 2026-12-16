@@ -3,7 +3,7 @@
  * (aviso «Cambiar a Cubeta» y pantallas de muestra). Litro es para trabajar
  * solo; lo que conecta la tienda con su equipo o su WhatsApp es de Cubeta.
  */
-import { mailAccess } from './mailAccess'
+import { GMAIL_SOON_NOTE, mailAccess } from './mailAccess'
 import type { Need } from './screenAccess'
 import { PAID_PLAN, PLANS, planOf } from './stores'
 
@@ -12,7 +12,7 @@ export type LockedFeature = 'equipo' | 'whatsapp' | 'campanas' | 'plantillas' | 
 /**
  * Lo que el plan de la tienda no trae y Cubeta sí: sus secciones se ven en el
  * menú con candado. Correo solo si al cambiar a Cubeta lo tendría de verdad
- * (mientras se prueba, no es para todas las tiendas).
+ * (lib/mailAccess.ts).
  */
 export function planLocks(store: { plan: string; mail_pilot?: boolean | null }): Need[] {
   const now = planOf(store.plan), paid = PLANS[PAID_PLAN]
@@ -46,7 +46,7 @@ export const LOCKS: Record<LockedFeature, LockCopy> = {
   },
   correo: {
     title: 'Correo viene en Cubeta',
-    text: 'Lee y responde tu Gmail u Outlook sin salir de Matices, con los datos de cada cliente a un lado.',
+    text: `Lee y responde tu Gmail u Outlook sin salir de Matices, con los datos de cada cliente a un lado. ${GMAIL_SOON_NOTE}`.trim(),
   },
   reportes: {
     title: 'Reportes viene en Cubeta',

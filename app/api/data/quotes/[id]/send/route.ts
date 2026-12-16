@@ -3,8 +3,7 @@ import { getServerSupabase, getUserNameMap, requireStore, type StoreContext } fr
 import { isUUID, jsonError, readJson, rpcUserError, serverError } from '@/lib/validation'
 import { DAY, limitShared, tooMany } from '@/lib/rateLimit'
 import { emailConfigured, escapeHtml, sendEmail } from '@/lib/email'
-import { mailFailure, mailOf, SEND_LIMIT_ERROR, SEND_LIMITS } from '@/lib/mail/server'
-import { mailAccess } from '@/lib/mailAccess'
+import { mailFailure, mailOf, quoteFromAccount, SEND_LIMIT_ERROR, SEND_LIMITS } from '@/lib/mail/server'
 import { textToHtml } from '@/lib/mail/mime'
 import { openOutbox } from '@/lib/whatsappOutbox'
 import { WHATSAPP_NOT_CONNECTED } from '@/lib/storeWhatsApp'
@@ -121,10 +120,11 @@ async function sendFromMatices(ctx: StoreContext, q: QuoteRow, m: Mail): Promise
 
 /**
  * POST /api/data/quotes/[id]/send — { via, message?, email?, subject? }
- *  · correo en tiendas con la sección Correo: sale de la cuenta que el
- *    vendedor conectó ahí (Gmail u Outlook), queda en sus Enviados y ahí le
- *    responden. Sin cuenta conectada no se envía (MAIL_NOT_CONNECTED).
- *  · correo en tiendas sin Correo: Matices lo manda a nombre de la tienda; las
+ *  · correo con la cuenta que el vendedor conectó en Correo (Gmail u Outlook):
+ *    sale de ahí, queda en sus Enviados y ahí le responden. Donde puede
+ *    conectar cualquiera de las dos, sin cuenta no se envía (MAIL_NOT_CONNECTED).
+ *  · correo sin cuenta, en tiendas sin Correo o que aún no pueden usar Gmail
+ *    (quotesNeedAccount): Matices lo manda a nombre de la tienda; las
  *    respuestas le llegan al vendedor.
  *  · chat: el PDF por el WhatsApp de la tienda (Cubeta), dentro de las 24 h.
  *  · whatsapp, compartir, enlace, en_persona: el vendedor lo manda por su cuenta.
@@ -164,8 +164,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
         const typed = typeof body.subject === 'string' ? body.subject.replace(/[\r\n]+/g, ' ').trim() : ''
         const subject = (typed || `${clientQuoteName(q.folio)} de ${ctx.store.name}`).slice(0, 200)
         const mail: Mail = { to, subject, message, url, file: () => attachmentOf(q, renderPdf, ctx.store.name) }
-        const withMail = mailAccess({ plan: ctx.plan, mail_pilot: ctx.store.mail_pilot }).section
-        const failed = withMail ? await sendFromAccount(ctx, q, mail) : await sendFromMatices(ctx, q, mail)
+        const failed = await quoteFromAccount(ctx) ? await sendFromAccount(ctx, q, mail) : await sendFromMatices(ctx, q, mail)
         if (failed) return failed
       } else {
         if (!ctx.modules.whatsapp) return jsonError('WhatsApp no está activo en tu tienda', 403)

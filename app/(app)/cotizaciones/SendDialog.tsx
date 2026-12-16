@@ -8,6 +8,7 @@ import { EVENTS, track } from '@/lib/analytics'
 import { notifyDataChanged } from '@/lib/crmEvents'
 import { refreshMailLists, useMailAccount } from '@/lib/mail/client'
 import { FOLDER_LABEL } from '@/lib/mail/types'
+import { quotesNeedAccount } from '@/lib/mailAccess'
 import { toWhatsAppNumber, waChatPhone } from '@/lib/phone'
 import { clientQuoteName, emailMessage, folioLabel, pdfFilename, quotePublicPath, whatsappMessage, type SendVia } from '@/lib/quotes'
 import type { Quote } from './ui'
@@ -25,10 +26,10 @@ const MAIL_FIX = ['MAIL_RECONNECT', 'MAIL_NOT_CONNECTED', 'MAIL_SCOPE']
  * enlace o entregarla en persona). Al enviarla se registra en el sistema
  * comercial.
  *
- * Correo: en tiendas con la sección Correo sale siempre de la cuenta que el
- * vendedor conectó ahí (queda en sus Enviados); sin cuenta conectada no se
- * puede enviar por correo y la ventana lleva a conectarla. En tiendas sin
- * Correo la manda Matices a nombre de la tienda.
+ * Correo: si el vendedor conectó su cuenta en la sección Correo, sale de ahí
+ * (queda en sus Enviados). Sin cuenta, donde puede conectar Gmail u Outlook la
+ * ventana lo lleva a conectarla; en tiendas sin Correo, o que aún no pueden
+ * usar Gmail, la manda Matices a nombre de la tienda (quotesNeedAccount).
  */
 export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent }: {
   quote: Quote
@@ -62,8 +63,8 @@ export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent 
   const access = mail.data?.access
   const account = mail.data?.account && access?.[mail.data.account.provider] !== false ? mail.data.account : null
   const checkingMail = mail.enabled && !mail.data && mail.loading
-  // Con Correo en la tienda, sin cuenta conectada no se envía por correo
-  const needsConnect = mail.enabled && !checkingMail && !account
+  // Sin cuenta conectada: hay que conectarla, o la manda Matices si la tienda aún no puede usar Gmail
+  const needsConnect = mail.enabled && !checkingMail && !account && (!access || quotesNeedAccount(access))
   const mailFailed = needsConnect && !!mail.error && !mail.data
   const sentFolder = account ? FOLDER_LABEL[account.provider].sent : ''
   const signature = account?.signature ?? ''
@@ -207,7 +208,7 @@ export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent 
               <h4>{mailFailed ? 'No pudimos revisar tu correo' : 'Conecta tu correo para enviarla'}</h4>
               <p>{mailFailed
                 ? 'Ábrelo en Correo para revisar que siga conectado y vuelve a intentarlo.'
-                : <>Las cotizaciones por correo salen de {access?.google === false ? 'tu Outlook' : 'tu Gmail u Outlook'}: quedan en tus enviados y ahí te responden. Lo conectas una sola vez en Correo.</>}</p>
+                : <>Las cotizaciones por correo salen de tu Gmail u Outlook: quedan en tus enviados y ahí te responden. Lo conectas una sola vez en Correo.</>}</p>
               <p className={s.alt}>
                 Mientras, puedes mandarla por <button type="button" onClick={() => setTab('whatsapp')}>WhatsApp</button> o
                 desde <button type="button" onClick={() => setTab('otro')}>Otra forma</button>.
@@ -222,7 +223,7 @@ export function SendDialog({ quote, storeName, userEmail, chat, onClose, onSent 
               ) : account ? (
                 <p className={s.lead}>Sale de tu correo <b>{account.email}</b> con {fileWord} adjunt{photo ? 'a' : 'o'}. Queda en tus {sentFolder} y, si el cliente responde, lo ves en Correo.</p>
               ) : (
-                <p className={s.lead}>Lo mandamos a nombre de <b>{storeName}</b> con {fileWord} adjunt{photo ? 'a' : 'o'}. Si el cliente responde, te llega a <b>{userEmail}</b>.</p>
+                <p className={s.lead}>Lo mandamos a nombre de <b>{storeName}</b> con {fileWord} adjunt{photo ? 'a' : 'o'}. Si el cliente responde, te llega a <b>{userEmail}</b>.{mail.enabled && <> ¿Usas Outlook? <Link href="/correo" className={s.fix} onClick={onClose}>Conéctalo en Correo</Link> y saldrá de tu cuenta.</>}</p>
               )}
               <div className="field">
                 <label htmlFor="mail-to">Para</label>

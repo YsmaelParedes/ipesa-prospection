@@ -28,11 +28,12 @@ test('vendedor: sin Campañas, así que WhatsApp no se despliega; Reportes es un
 
 test('Litro: todas las secciones, con candado las de Cubeta, y sin Fórmulas no queda línea al final', () => {
   const litro = pilot => ({ isAdmin: true, modules: NONE, reports: false, locks: planLocks({ plan: 'litro', mail_pilot: pilot }) })
-  assert.deepEqual(outline(litro(true)), [
-    ...LOOSE, 'Correo*', 'WhatsApp: Conversaciones*, Campañas*, Plantillas*', ...SALES, 'Reportes*',
-  ])
-  // Correo todavía no es para todas las tiendas: no se promete si al pagar Cubeta no lo tendrían
-  assert.equal(outline(litro(false)).some(l => l.startsWith('Correo')), false)
+  // Correo ya es para todas las tiendas con Cubeta: igual estén marcadas o no
+  for (const pilot of [true, false]) {
+    assert.deepEqual(outline(litro(pilot)), [
+      ...LOOSE, 'Correo*', 'WhatsApp: Conversaciones*, Campañas*, Plantillas*', ...SALES, 'Reportes*',
+    ])
+  }
   assert.deepEqual([planLocks({ plan: 'cubeta' }), planLocks({ plan: 'interno', mail_pilot: true })], [[], []])
 })
 

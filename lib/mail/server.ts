@@ -5,7 +5,7 @@
  */
 import { NextResponse } from 'next/server'
 import { getServerSupabase, requireStore, type StoreContext } from '../supabase-server'
-import { mailAccess, type MailAccess } from '../mailAccess'
+import { mailAccess, quotesNeedAccount, type MailAccess } from '../mailAccess'
 import { DAY, HOUR } from '../rateLimit'
 import { getMailAccount, type MailAccountRow } from './account'
 import { GmailClient } from './gmail'
@@ -62,6 +62,19 @@ export async function mailOf(ctx: StoreContext): Promise<MailContext | Response>
   const access = mailAccess({ plan: ctx.plan, mail_pilot: ctx.store.mail_pilot })
   if (!access.section) return mailJsonError('Correo todavía no está disponible para tu tienda', 403, 'MAIL_UNAVAILABLE')
   return connected(ctx, access, 'Conecta tu correo en la sección Correo para enviar cotizaciones por correo')
+}
+
+/**
+ * ¿Esta cotización sale de la cuenta de la persona? Donde cualquiera puede
+ * conectar la suya, siempre (sin cuenta, mailOf explica que falta); si la
+ * tienda aún no puede usar Gmail, solo cuando ya conectó una que sirve.
+ */
+export async function quoteFromAccount(ctx: StoreContext): Promise<boolean> {
+  const access = mailAccess({ plan: ctx.plan, mail_pilot: ctx.store.mail_pilot })
+  if (!access.section) return false
+  if (quotesNeedAccount(access)) return true
+  const account = await getMailAccount(ctx.uid)
+  return !!account && access[account.provider]
 }
 
 /** Freno contra envíos masivos desde una cuenta (Gmail y Outlook también tienen los suyos). */

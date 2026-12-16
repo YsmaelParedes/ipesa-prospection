@@ -1,5 +1,5 @@
 import { Ic } from './_ui'
-import { MAIL_SOON } from './correo/availability'
+import { GMAIL_SOON, MAIL_SOON } from './correo/availability'
 import s from './inicio.module.css'
 
 /**
@@ -36,7 +36,7 @@ const PRODUCT: MenuGroup[] = [
     items: [
       { href: '/inicio/whatsapp', label: 'WhatsApp', desc: 'Los chats de tu tienda en el CRM', icon: Ic.chat, tone: s.tWa },
       { href: '/inicio/campanas', label: 'Campañas', desc: 'Promociones a tus grupos de clientes', icon: Ic.megaphone, tone: s.tMagenta },
-      { href: '/inicio/correo', label: 'Correo', desc: MAIL_SOON ? 'Muy pronto: tu Gmail u Outlook en el CRM' : 'Tu Gmail u Outlook en el CRM', icon: Ic.mail, tone: s.tBlue },
+      { href: '/inicio/correo', label: 'Correo', desc: MAIL_SOON ? 'Muy pronto: tu Gmail u Outlook en el CRM' : GMAIL_SOON ? 'Tu Outlook en el CRM. Gmail, muy pronto' : 'Tu Gmail u Outlook en el CRM', icon: Ic.mail, tone: s.tBlue },
     ],
   },
 ]

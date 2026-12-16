@@ -1,4 +1,4 @@
-require('./register-typescript.cjs')
+const { loadIsolated } = require('./register-typescript.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { buildSearch, parseSearch, EMPTY_SEARCH } = require('../lib/mail/search.ts')
@@ -9,7 +9,7 @@ const {
 const { parseLater } = require('../lib/mail/later.ts')
 const { zonedDayBoundary, dayOf } = require('../lib/mail/dates.ts')
 const { parseCompose, parseAction, isProviderId } = require('../lib/mail/validate.ts')
-const { mailAccess } = require('../lib/mailAccess.ts')
+const { mailAccess, quotesNeedAccount } = require('../lib/mailAccess.ts')
 const { menuFor, menuPages, pageAt } = require('../lib/menu.ts')
 const { changelogFor } = require('../lib/changelog.ts')
 const { LABEL_COLORS } = require('../lib/mail/types.ts')
@@ -22,11 +22,41 @@ const msg = (over = {}) => ({
 
 // ─── Quién y en qué plan ─────────────────────────────────────────────────────
 
-test('Correo solo en Cubeta (o Interno) y, mientras se prueba, en las tiendas marcadas; Gmail igual', () => {
+test('Correo en todas las tiendas con Cubeta (o Interno); Gmail, solo en las marcadas', () => {
   assert.deepEqual(mailAccess({ plan: 'cubeta', mail_pilot: true }), { section: true, google: true, microsoft: true })
   assert.deepEqual(mailAccess({ plan: 'interno', mail_pilot: true }), { section: true, google: true, microsoft: true })
-  assert.deepEqual(mailAccess({ plan: 'cubeta', mail_pilot: false }), { section: false, google: false, microsoft: false })
+  assert.deepEqual(mailAccess({ plan: 'cubeta', mail_pilot: false }), { section: true, google: false, microsoft: true })
+  assert.deepEqual(mailAccess({ plan: 'cubeta' }), { section: true, google: false, microsoft: true })
+  assert.deepEqual(mailAccess({ plan: 'litro', mail_pilot: false }), { section: false, google: false, microsoft: false })
   assert.deepEqual(mailAccess({ plan: 'litro', mail_pilot: true }), { section: false, google: false, microsoft: false })
+})
+
+test('cotizaciones por correo: se exige la cuenta solo donde cualquiera puede conectar la suya', () => {
+  // IPESA y Prueba, con Gmail y Outlook: siempre de su cuenta
+  assert.equal(quotesNeedAccount(mailAccess({ plan: 'cubeta', mail_pilot: true })), true)
+  // Las demás, sin Gmail todavía: quien no conectó cuenta las manda desde Matices
+  assert.equal(quotesNeedAccount(mailAccess({ plan: 'cubeta', mail_pilot: false })), false)
+  // Litro, sin Correo: siempre desde Matices
+  assert.equal(quotesNeedAccount(mailAccess({ plan: 'litro', mail_pilot: true })), false)
+})
+
+test('de dónde sale una cotización por correo: la cuenta conectada, o Matices si la tienda aún no puede usar Gmail', async () => {
+  const from = async (store, account) => {
+    const { quoteFromAccount } = loadIsolated('lib/mail/server.ts', {
+      mocks: {
+        'next/server': { NextResponse: {} }, '../supabase-server': {}, './gmail': {}, './http': {}, './outlook': {}, '../rateLimit': {},
+        '../mailAccess': require('../lib/mailAccess.ts'),
+        './account': { getMailAccount: async () => account },
+      },
+    })
+    return quoteFromAccount({ uid: 'u1', plan: store.plan, store })
+  }
+  const nueva = { plan: 'cubeta', mail_pilot: false }, piloto = { plan: 'cubeta', mail_pilot: true }
+  assert.equal(await from(nueva, null), false, 'sin cuenta: desde Matices')
+  assert.equal(await from(nueva, { provider: 'microsoft' }), true, 'con Outlook: desde su cuenta')
+  assert.equal(await from(nueva, { provider: 'google' }), false, 'Gmail conectado en otra tienda: aquí no sirve')
+  assert.equal(await from(piloto, null), true, 'con Gmail abierto: de su cuenta (si falta, se le pide)')
+  assert.equal(await from({ plan: 'litro', mail_pilot: true }, { provider: 'microsoft' }), false, 'Litro: desde Matices')
 })
 
 test('menú: Correo arriba de WhatsApp solo si la tienda lo tiene', () => {

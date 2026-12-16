@@ -46,7 +46,7 @@ export function ConnectMail({ access }: { access: MailAccess }) {
             <div className={`${s.provider} ${s.providerOff}`} aria-disabled="true">
               <span className={s.providerLogo}><SiGmail size={24} color="default" title="" aria-hidden /></span>
               <span className={s.providerName}>Gmail</span>
-              <span className={s.providerDesc}>Muy pronto para todas las tiendas.</span>
+              <span className={s.providerDesc}>Muy pronto.</span>
             </div>
           )}
           <a className={s.provider} href="/api/email/connect?provider=microsoft">
@@ -60,6 +60,10 @@ export function ConnectMail({ access }: { access: MailAccess }) {
             Si al conectar Gmail aparece «Google no verificó esta app», elige <b>Configuración avanzada</b> y luego <b>Ir a Matices</b>. Es normal mientras Google termina de revisar el permiso de Gmail.
           </div>
         )}
+        <div className={s.note}>
+          Si tu Outlook es de empresa, es posible que Microsoft pida que el administrador de tu empresa lo apruebe antes.
+          {!access.google && ' Si usas Gmail, por ahora tus cotizaciones por correo salen de Matices y las respuestas te llegan a ti.'}
+        </div>
         <ul className={s.points}>
           {POINTS.map(p => <li key={p}><Check size={17} aria-hidden="true" /><span>{p}</span></li>)}
         </ul>
