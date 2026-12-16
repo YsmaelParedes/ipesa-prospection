@@ -157,6 +157,7 @@ function amplify(s = service(), cookies = jar()) {
       'next/headers': { cookies: async () => cookies },
       '@aws-amplifygen3/auth-js/server': { createServerAdmin: ({ baseUrl }) => { assert.equal(baseUrl, `${SITE}/auth`); return s.admin } },
       '../database': { getServerSupabase: () => db }, '../sessionCookie': cookieNames, './amplifyHttp': loadHttp(s),
+      './leakedPassword': { isLeakedPassword: async password => password === 'Filtrada1' },
     },
     globals: { process: { env: ENV }, URL, URLSearchParams, Error, Date, Promise, encodeURIComponent },
   })
@@ -219,6 +220,7 @@ test('registro: crea sin sesión y manda el correo; no revela quién ya tiene cu
   assert.equal(await go('luis@prueba.mx', 'Otra12345'), 'confirm-email')
   assert.equal(s.users[1].password, 'Otra12345')
   assert.equal(await go('eva@prueba.mx', 'corta'), 'weak')
+  assert.equal(await go('eva@prueba.mx', 'Filtrada1'), 'weak')
   s.mailStatus = 429
   assert.equal(await go('eva@prueba.mx'), 'busy')
   s.mailStatus = 500
@@ -357,4 +359,21 @@ test('páginas: pregunta una vez por sesión, y una caída del servicio no saca 
   assert.deepEqual(await page({ [CODE_COOKIE]: 'x' }), { needsCode: true, twoStepDone: false })
   s.down = 2
   assert.deepEqual(await page({ [SESSION_COOKIE]: 'otra' }), signedIn)
+})
+
+test('contraseñas filtradas: solo sale el inicio de su resumen y, sin respuesta, no estorba', async () => {
+  const { isLeakedPassword } = require('../lib/accounts/leakedPassword.ts')
+  const real = globalThis.fetch
+  let url, answer
+  globalThis.fetch = async u => { url = String(u); return answer() }
+  try {
+    // SHA-1 de «password»: 5BAA61E4C9B93F3F0682250B6CF8331B7EE68FD8
+    answer = () => new Response('0018A45C4D1DEF81644B54AB7F969B88D65:3\r\n1E4C9B93F3F0682250B6CF8331B7EE68FD8:9545824')
+    assert.equal(await isLeakedPassword('password'), true)
+    assert.equal(url, 'https://api.pwnedpasswords.com/range/5BAA6')
+    assert.equal(await isLeakedPassword('otra'), false)
+    answer = () => new Response('1E4C9B93F3F0682250B6CF8331B7EE68FD8:0')  // relleno
+    assert.equal(await isLeakedPassword('password'), false)
+    for (answer of [() => new Response('', { status: 503 }), () => { throw new Error('sin red') }]) assert.equal(await isLeakedPassword('password'), false)
+  } finally { globalThis.fetch = real }
 })
