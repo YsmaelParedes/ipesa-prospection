@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Manrope, Outfit } from 'next/font/google'
 import { APP_NAME, APP_TAGLINE } from '@/lib/brand'
-import { SHARE_IMAGE, SITE_DESCRIPTION, SITE_URL } from '@/lib/site'
+import { IS_REAL_SITE, SHARE_IMAGE, SITE_DESCRIPTION, SITE_URL } from '@/lib/site'
 import { Analytics } from '@/components/Analytics'
 import { THEME_SCRIPT } from '@/lib/theme'
 import { FRAME_SCRIPT } from '@/lib/frameScript'
@@ -26,6 +26,7 @@ const body = Manrope({
 export const metadata: Metadata = {
   // Con esto, las direcciones relativas (canonical, imágenes) salen completas
   metadataBase: new URL(SITE_URL),
+  ...(IS_REAL_SITE ? {} : { robots: { index: false, follow: false } }),
   title: `${APP_NAME} · ${APP_TAGLINE}`,
   description: SITE_DESCRIPTION,
   applicationName: APP_NAME,

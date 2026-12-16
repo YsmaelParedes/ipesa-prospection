@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
-import { SESSION_COOKIE_OPTIONS } from '@/lib/sessionCookie'
-import { readJson } from '@/lib/validation'
+import { accounts, type SignInResult } from '@/lib/accounts'
+import { readJson, serverError } from '@/lib/validation'
 import { clientIp, DAY, hashKey, limitShared, MIN, tooMany } from '@/lib/rateLimit'
 import { TURNSTILE_ERROR, verifyTurnstile } from '@/lib/turnstile'
 
@@ -38,38 +37,23 @@ export async function POST(req: NextRequest) {
   }
   if (!(await limitShared([{ key: `login:acct:${hashKey(email)}`, max: 8, windowMs: 15 * MIN }]))) return tooManyLogins()
 
-  // Las cookies de sesión se juntan aquí y se ponen en la respuesta final
-  const sessionCookies: { name: string; value: string; options: Parameters<NextResponse['cookies']['set']>[2] }[] = []
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookieOptions: SESSION_COOKIE_OPTIONS,
-      cookies: {
-        getAll: () => req.cookies.getAll(),
-        setAll: (list) => { sessionCookies.push(...list) },
-      },
-    }
-  )
-
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-
-  if (error) {
-    // Supabase solo lo reporta si la contraseña es correcta: no revela cuentas a terceros
-    if (error.code === 'email_not_confirmed') {
-      return NextResponse.json(
-        { error: 'Tu correo aún no está confirmado. Abre el enlace que te enviamos al registrarte.', code: 'EMAIL_NOT_CONFIRMED' },
-        { status: 403 }
-      )
-    }
+  let result: SignInResult
+  try {
+    result = await accounts().signIn(email, password)
+  } catch (error) {
+    return serverError('POST /api/auth/login', error, 'No pudimos iniciar sesión. Intenta de nuevo en un momento.')
+  }
+  if (result === 'unconfirmed') {
+    return NextResponse.json(
+      { error: 'Tu correo aún no está confirmado. Abre el enlace que te enviamos al registrarte.', code: 'EMAIL_NOT_CONFIRMED' },
+      { status: 403 }
+    )
+  }
+  if (result === 'invalid') {
     return NextResponse.json(
       { error: 'Credenciales incorrectas. Verifica tu correo y contraseña.' },
       { status: 401 }
     )
   }
-
-  const res = NextResponse.json({ ok: true, home: '/' })
-  sessionCookies.forEach(({ name, value, options }) => res.cookies.set(name, value, options))
-  return res
+  return NextResponse.json({ ok: true, home: '/' })
 }

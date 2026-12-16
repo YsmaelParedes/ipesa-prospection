@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getAuthClient } from '@/lib/supabase-server'
+import { accounts } from '@/lib/accounts'
 import { EMAIL_RE, siteOrigin } from '@/lib/invitations'
 import { clientIp, DAY, hashKey, HOUR, limitShared, tooMany } from '@/lib/rateLimit'
 import { jsonError, readJson } from '@/lib/validation'
@@ -17,15 +17,10 @@ export async function POST(req: NextRequest) {
     { key: `resend:acct:${hashKey(email)}`, max: 3, windowMs: HOUR },
   ]))) return tooMany('Ya reenviamos el correo varias veces. Revisa spam o intenta en una hora.', 60 * 60)
 
-  const supabase = await getAuthClient()
-  const { error } = await supabase.auth.resend({
-    type: 'signup',
-    email,
-    options: { emailRedirectTo: `${siteOrigin(req.nextUrl.origin)}/auth/confirm?next=/bienvenida` },
-  })
+  const error = await accounts().resendConfirmation(email, `${siteOrigin(req.nextUrl.origin)}/auth/confirm?next=/bienvenida`)
   if (error) {
     console.error('[POST /api/auth/resend]', error.message)
-    if (!/rate limit/i.test(error.message) && error.status !== 429) reportError({ source: 'server', context: 'POST /api/auth/resend', error })
+    reportError({ source: 'server', context: 'POST /api/auth/resend', error })
   }
   // Misma respuesta exista o no la cuenta (no revelar qué correos están registrados)
   return NextResponse.json({ ok: true })

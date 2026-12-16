@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getMainAdmin, getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { accounts } from '@/lib/accounts'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 
 /**
@@ -27,12 +28,7 @@ export async function POST(req: NextRequest) {
     if (!member.data) return jsonError('Esa persona no está en tu equipo', 404)
     if (userId === main) return jsonError('Al administrador principal solo lo restablece soporte de Matices: escríbenos a soporte@matices.app.', 403)
 
-    const { data, error } = await db.auth.admin.mfa.listFactors({ userId })
-    if (error) throw error
-    for (const f of data.factors) {
-      const { error: delError } = await db.auth.admin.mfa.deleteFactor({ id: f.id, userId })
-      if (delError) throw delError
-    }
+    await accounts().resetTwoStep(userId)
     return NextResponse.json({ ok: true })
   } catch (error) {
     return serverError('POST /api/store/members/mfa', error, 'No se pudo restablecer la verificación')

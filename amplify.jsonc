@@ -14,9 +14,14 @@
   "backend": {
     "auth": {
       "appName": "Matices",
-      // Registro cerrado mientras el acceso siga en Supabase: la dirección de
-      // esta base es pública y nadie debe crear cuentas por fuera de Matices
-      "emailAndPassword": { "enabled": true, "disableSignUp": true }
+      // Nadie se registra directo contra esta dirección, que es pública: las
+      // cuentas las crea el servidor de Matices, con su captcha y sus límites
+      "emailAndPassword": { "enabled": true, "disableSignUp": true, "requireEmailVerification": true },
+      // El enlace para confirmar dura un día; solo lo manda Matices (registro o «Reenviar»)
+      "emailVerification": { "sendOnSignIn": false, "expiresIn": 86400 },
+      // 30 días sin usar Matices cierran la sesión; cada día de uso la alarga
+      "session": { "expiresIn": 2592000, "updateAge": 86400 },
+      "plugins": { "twoFactor": { "enabled": true } }
     }
   }
 }

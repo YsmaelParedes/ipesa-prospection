@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getAuthClient } from '@/lib/supabase-server'
+import { accounts, type RegisterResult } from '@/lib/accounts'
 import { EMAIL_RE, passwordProblem, siteOrigin } from '@/lib/invitations'
 import { clientIp, DAY, HOUR, limitShared, tooMany } from '@/lib/rateLimit'
-import { jsonError, readJson } from '@/lib/validation'
-import { reportError } from '@/lib/errorReport'
+import { jsonError, readJson, serverError } from '@/lib/validation'
 import { TURNSTILE_ERROR, verifyTurnstile } from '@/lib/turnstile'
 
 /**
@@ -38,28 +37,20 @@ export async function POST(req: NextRequest) {
     { key: 'register:allday', max: 60, windowMs: DAY },
   ]))) return tooMany('Demasiados registros desde esta conexión. Intenta más tarde.', 60 * 60)
 
-  const supabase = await getAuthClient()
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password: password as string,
-    options: {
-      data: { display_name: name },
-      emailRedirectTo: `${siteOrigin(req.nextUrl.origin)}/auth/confirm?next=/bienvenida`,
-    },
-  })
-
-  if (error) {
-    const msg = error.message.toLowerCase()
-    if (msg.includes('already registered')) return jsonError('Ya existe una cuenta con ese correo. Inicia sesión o recupera tu contraseña.', 409)
-    if (msg.includes('rate limit') || error.status === 429) return jsonError('Se enviaron demasiados correos. Espera unos minutos e intenta de nuevo.', 429)
-    if (msg.includes('sending') && msg.includes('email')) return jsonError('No pudimos enviar el correo de confirmación. Intenta más tarde.', 502)
-    if (msg.includes('password')) return jsonError('Esa contraseña no cumple los requisitos de seguridad (prueba una más larga, sin palabras comunes).')
-    console.error('[POST /api/auth/register]', error.message)
-    reportError({ source: 'server', context: 'POST /api/auth/register', error })
-    return jsonError('No se pudo crear la cuenta. Intenta de nuevo.', 500)
+  let result: RegisterResult
+  try {
+    result = await accounts().register({
+      name, email, password: password as string,
+      confirmUrl: `${siteOrigin(req.nextUrl.origin)}/auth/confirm?next=/bienvenida`,
+    })
+  } catch (error) {
+    return serverError('POST /api/auth/register', error, 'No se pudo crear la cuenta. Intenta de nuevo.')
   }
-
-  // Con confirmación de correo activa no hay sesión hasta que abra el enlace.
-  // (Si el correo ya existía, Supabase responde igual para no revelarlo.)
-  return NextResponse.json({ ok: true, needsConfirmation: !data.session })
+  switch (result) {
+    case 'taken': return jsonError('Ya existe una cuenta con ese correo. Inicia sesión o recupera tu contraseña.', 409)
+    case 'busy': return jsonError('Se enviaron demasiados correos. Espera unos minutos e intenta de nuevo.', 429)
+    case 'mail-failed': return jsonError('No pudimos enviar el correo de confirmación. Intenta más tarde.', 502)
+    case 'weak': return jsonError('Esa contraseña no cumple los requisitos de seguridad (prueba una más larga, sin palabras comunes).')
+  }
+  return NextResponse.json({ ok: true, needsConfirmation: result === 'confirm-email' })
 }

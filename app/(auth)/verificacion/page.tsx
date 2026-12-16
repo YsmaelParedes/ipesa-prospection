@@ -3,12 +3,12 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { ShieldCheck } from 'lucide-react'
-import { AuthAlert, AuthField, AuthHeader, AuthIcon, SubmitButton } from '@/components/AuthUI'
+import { AuthAlert, AuthField, AuthHeader, AuthIcon, PasswordField, SubmitButton } from '@/components/AuthUI'
 import { Loading, Sk } from '@/components/Skeleton'
 import { safeNext } from '@/lib/safeNext'
 
-type Status = { enrolled: boolean; aal: string; email?: string }
-type Setup = { factorId: string; qr: string; secret: string }
+type Status = { enrolled: boolean; aal: string; email?: string; asksPassword?: boolean }
+type Setup = { factorId?: string; qr: string; secret: string }
 
 /**
  * Verificación en dos pasos (lib/aal.ts). Se llega aquí después de iniciar sesión:
@@ -26,6 +26,7 @@ function Verification() {
   const [status, setStatus] = useState<Status | null>(null)
   const [setup, setSetup] = useState<Setup | null>(null)
   const [activating, setActivating] = useState(false)
+  const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -35,9 +36,10 @@ function Verification() {
     setActivating(true)
     setError('')
     try {
-      const r = await fetch('/api/auth/mfa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'enroll' }) })
+      const r = await fetch('/api/auth/mfa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'enroll', ...(password ? { password } : {}) }) })
       const d = await r.json().catch(() => ({}))
       if (!r.ok) { setError(d.error || 'No se pudo preparar el código QR. Intenta de nuevo.'); setActivating(false); return }
+      setPassword('')
       setSetup(d)
     } catch {
       setError('Error de conexión. Intenta de nuevo.')
@@ -56,7 +58,7 @@ function Verification() {
         if (!r.ok) { setError((s as { error?: string }).error || 'No se pudo revisar la verificación.'); return }
         if (s.enrolled && s.aal === 'aal2') { window.location.replace(next); return }
         setStatus(s)
-        if (!s.enrolled && params.get('activar') === '1') activate()
+        if (!s.enrolled && params.get('activar') === '1' && !s.asksPassword) activate()
       } catch {
         setError('Error de conexión. Recarga la página.')
       }
@@ -74,6 +76,7 @@ function Verification() {
         body: JSON.stringify({ action: 'verify', code, factorId: setup?.factorId }),
       })
       const d = await r.json().catch(() => ({}))
+      if (r.status === 401) { window.location.replace(`/login?next=${encodeURIComponent(next)}`); return }
       if (!r.ok) { setError(d.error || 'No se pudo verificar el código.'); setCode(''); return }
       window.location.href = next
     } catch {
@@ -136,6 +139,7 @@ function Verification() {
           <li><ShieldCheck size={16} aria-hidden="true" />Toma un minuto y se hace una sola vez, con una app gratis.</li>
         </ul>
         <form className="auth-form" onSubmit={e => { e.preventDefault(); activate() }}>
+          {status.asksPassword && <PasswordField label="Tu contraseña, para activarla" value={password} onChange={setPassword} />}
           <SubmitButton dark loading={activating}>{activating ? 'Preparando…' : 'Activar ahora'}</SubmitButton>
           <button type="button" className="btn btn-ghost mfa-skip" onClick={skip}>Ahora no</button>
         </form>

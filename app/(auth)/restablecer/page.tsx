@@ -10,7 +10,7 @@ export default function ResetPasswordPage() {
   const [loading, setLoading]   = useState(false)
   const [error, setError]       = useState('')
   const [expired, setExpired]   = useState(false)
-  const [done, setDone]         = useState(false)
+  const [done, setDone]         = useState<'' | 'enter' | 'sign-in'>('')
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -24,8 +24,9 @@ export default function ResetPasswordPage() {
       const data = await res.json().catch(() => ({}))
       if (res.status === 401) { setExpired(true); return }
       if (!res.ok) { setError(data.error || 'No se pudo cambiar la contraseña.'); return }
-      setDone(true)
-      setTimeout(() => { window.location.href = '/' }, 1400)
+      // A veces cambiarla cierra también esta sesión: hay que entrar con la nueva
+      setDone(data.signIn ? 'sign-in' : 'enter')
+      setTimeout(() => { window.location.href = data.signIn ? '/login' : '/' }, data.signIn ? 2200 : 1400)
     } catch {
       setError('Error de conexión. Intenta de nuevo.')
     } finally {
@@ -45,12 +46,12 @@ export default function ResetPasswordPage() {
   return (
     <>
       <AuthHeader title="Crea tu nueva contraseña" subtitle="Elige una que no uses en otros sitios." />
-      {done && <AuthAlert kind="success">Listo, tu contraseña se cambió. Entrando…</AuthAlert>}
+      {done && <AuthAlert kind="success">{done === 'enter' ? 'Listo, tu contraseña se cambió. Entrando…' : 'Listo, tu contraseña se cambió. Ahora entra con ella.'}</AuthAlert>}
       {error && <AuthAlert>{error}</AuthAlert>}
       <form onSubmit={submit} className="auth-form">
         <PasswordField label="Nueva contraseña" value={password} onChange={setPassword} showStrength autoComplete="new-password" autoFocus />
         <PasswordField label="Confirma la contraseña" value={confirm} onChange={setConfirm} autoComplete="new-password" id="f-password-confirm" />
-        <SubmitButton loading={loading} disabled={done}>Guardar contraseña</SubmitButton>
+        <SubmitButton loading={loading} disabled={!!done}>Guardar contraseña</SubmitButton>
       </form>
     </>
   )

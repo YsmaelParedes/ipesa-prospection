@@ -4,21 +4,21 @@ const { loadIsolated } = require('./register-typescript.cjs')
 const stores = require('../lib/stores.ts')
 
 // Caché corta de sesión y tienda (lib/supabase-server.ts): cuántas veces se
-// valida el token contra Supabase Auth y se leen las membresías.
+// valida el token con el servicio de cuentas y se leen las membresías.
 function setup({ now = 1_000_000 } = {}) {
   const state = {
     now, token: 'token-a', expiresAt: (now + 3_600_000) / 1000,
-    authCalls: 0, memberCalls: 0, authFails: false, cookie: undefined, plan: 'cubeta', aal: 'aal2', factors: [],
+    authCalls: 0, memberCalls: 0, authFails: false, cookie: undefined, plan: 'cubeta', needsCode: false, waiting: false,
   }
-  const client = {
-    auth: {
-      getSession: async () => ({ data: { session: state.token ? { access_token: state.token, expires_at: state.expiresAt } : null } }),
-      getUser: async token => {
-        state.authCalls++
-        await new Promise(r => setImmediate(r))
-        return state.authFails ? { data: { user: null }, error: new Error('invalid') } : { data: { user: { id: `user-${token}`, email: 'a@b.mx', factors: state.factors } }, error: null }
-      },
+  const person = token => ({ id: `user-${token}`, email: 'a@b.mx', name: 'Ana' })
+  const accounts = {
+    sessionToken: async () => state.token ? { token: state.token, expiresAt: state.expiresAt * 1000 } : null,
+    checkSession: async token => {
+      state.authCalls++
+      await new Promise(r => setImmediate(r))
+      return state.authFails ? null : { user: person(token), needsCode: state.needsCode }
     },
+    waitingForCode: async () => state.waiting,
   }
   const memberships = async () => {
     state.memberCalls++
@@ -36,14 +36,11 @@ function setup({ now = 1_000_000 } = {}) {
   const storesQuery = { select() { return this }, eq() { return this }, maybeSingle: async () => ({ data: { created_by: 'user-token-a' }, error: null }) }
   const mocks = {
     'node:crypto': require('node:crypto'),
-    './serverTiming': { databaseFetch: fetch, measure: (_, fn) => fn() },
-    '@supabase/ssr': { createServerClient: () => client },
-    '@supabase/supabase-js': { createClient: () => ({ from: table => (table === 'stores' ? storesQuery : membershipQuery) }) },
+    './serverTiming': { measure: (_, fn) => fn() },
+    './database': { getServerSupabase: () => ({ from: table => (table === 'stores' ? storesQuery : membershipQuery) }) },
+    './accounts': { accounts: () => accounts },
     'next/headers': { cookies: async () => ({ getAll: () => [], set() {}, get: () => state.cookie }) },
-    './databaseKind': { usesAmplifyDb: () => false },
     './paged': { byList: (ids, query) => query([...ids]).then(r => r.data ?? []) },
-    './sessionCookie': { SESSION_COOKIE_OPTIONS: {} },
-    './aal': { needsMfa: factors => !!factors?.some(f => f.status === 'verified') && state.aal !== 'aal2' },
     './stores': stores,
   }
   const api = loadIsolated('lib/supabase-server.ts', {
@@ -79,28 +76,25 @@ test('cada token se valida por separado y sin sesión no se llama a Auth', async
   assert.equal(state.authCalls, 2)
 })
 
-test('verificación en dos pasos: sin activarla entra con su contraseña', async () => {
+test('verificación en dos pasos: si la activó, sin el código no hay sesión (401 MFA_REQUIRED)', async () => {
   const { api, state } = setup()
-  state.aal = 'aal1'
-  assert.equal((await api.getSessionUser()).id, 'user-token-a')
-})
-
-test('verificación en dos pasos: si la activó, sin el código no hay sesión (401 MFA_REQUIRED), salvo para verificarse', async () => {
-  const { api, state } = setup()
-  state.aal = 'aal1'
-  state.factors = [{ status: 'verified' }]
+  state.needsCode = true
   assert.equal(await api.getSessionUser(), null)
-  assert.equal((await api.getSessionUser({ anyLevel: true })).id, 'user-token-a')
   const res = await api.requireStore()
   assert.equal(res.status, 401)
   assert.equal((await res.json()).code, 'MFA_REQUIRED')
-  // Un alta sin terminar no cuenta
-  const other = setup()
-  other.state.aal = 'aal1'
-  other.state.factors = [{ status: 'unverified' }]
-  assert.equal((await other.api.getSessionUser()).id, 'user-token-a')
-  state.aal = 'aal2'
-  assert.equal((await api.getSessionUser()).id, 'user-token-a')
+  // Con el código (otro token) ya entra
+  state.needsCode = false
+  state.token = 'token-b'
+  assert.equal((await api.getSessionUser()).id, 'user-token-b')
+})
+
+test('a medio entrar (Amplify no da sesión hasta el código): también MFA_REQUIRED; sin nada, UNAUTHENTICATED', async () => {
+  const { api, state } = setup()
+  state.token = null
+  assert.equal((await (await api.requireUser()).json()).code, 'UNAUTHENTICATED')
+  state.waiting = true
+  assert.equal((await (await api.requireUser()).json()).code, 'MFA_REQUIRED')
 })
 
 test('un token rechazado no se guarda; fresh y forgetSessionUser obligan a validar otra vez', async () => {

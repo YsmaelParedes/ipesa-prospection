@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getAuthClient } from '@/lib/supabase-server'
+import { accounts } from '@/lib/accounts'
 import { EMAIL_RE, siteOrigin } from '@/lib/invitations'
 import { clientIp, DAY, hashKey, HOUR, limitShared, tooMany } from '@/lib/rateLimit'
 import { jsonError, readJson } from '@/lib/validation'
@@ -24,14 +24,10 @@ export async function POST(req: NextRequest) {
     { key: `recover:acct:${hashKey(email)}`, max: 3, windowMs: HOUR },
   ]))) return tooManyLinks()
 
-  const supabase = await getAuthClient()
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${siteOrigin(req.nextUrl.origin)}/auth/confirm?next=/restablecer`,
-  })
+  const error = await accounts().sendPasswordReset(email, `${siteOrigin(req.nextUrl.origin)}/auth/confirm?next=/restablecer`)
   if (error) {
     console.error('[POST /api/auth/recover]', error.message)
-    // Un límite de correos no es una falla; el envío de correo que no funciona, sí
-    if (!/rate limit/i.test(error.message) && error.status !== 429) reportError({ source: 'server', context: 'POST /api/auth/recover', error })
+    reportError({ source: 'server', context: 'POST /api/auth/recover', error })
   }
   // Misma respuesta exista o no la cuenta (no revelar qué correos están registrados)
   return NextResponse.json({ ok: true })

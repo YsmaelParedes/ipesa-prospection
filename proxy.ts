@@ -1,20 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
-import { SESSION_COOKIE_OPTIONS } from '@/lib/sessionCookie'
-import { MFA_PAGE, aalOf, needsMfa } from '@/lib/aal'
+import { pageSession } from '@/lib/accounts/pageSession'
+import { sessionFingerprint } from '@/lib/sessionCookie'
+import { MFA_PAGE } from '@/lib/aal'
 import { safeNext } from '@/lib/safeNext'
 import { clientIp } from '@/lib/clientIp'
 
 /**
  * Proxy (antes "middleware", renombrado en Next.js 16).
  *  - /api/*: bloqueo de escrituras desde otros sitios (CSRF) y límite de
- *    peticiones por IP. Cada route valida su propia sesión con getUser()
- *    (validación real contra Supabase Auth).
+ *    peticiones por IP. Cada route valida su propia sesión con
+ *    getSessionUser() (validación real contra el servicio de cuentas).
  *  - Páginas: sin sesión, "/" muestra la página pública (/inicio) y el resto
- *    de la app manda a /login (con ?next= para volver). Usa getSession()
- *    porque solo lee el JWT de la cookie (sin llamada de red mientras no
- *    expire): basta para decidir redirect vs render; los datos los protege
- *    la API, que valida sesión, tienda y rol en cada petición.
+ *    de la app manda a /login (con ?next= para volver). pageSession() basta
+ *    para decidir redirect vs render; los datos los protege la API, que
+ *    valida sesión, tienda y rol en cada petición.
  */
 
 // Páginas que no requieren sesión
@@ -86,12 +85,6 @@ function checkApiRateLimit(key: string, max: number): boolean {
   return true
 }
 
-/** Huella de la cookie de sesión (sin validarla: solo para contar por persona). */
-function sessionKey(request: NextRequest): string | null {
-  const c = request.cookies.getAll().find(x => x.name.startsWith('sb-') && x.name.includes('auth-token'))
-  return c?.value ? c.value.slice(-48) : null
-}
-
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
@@ -101,7 +94,7 @@ export async function proxy(request: NextRequest) {
       return NextResponse.json({ error: 'Origen no permitido' }, { status: 403 })
     }
     const ip = clientIp(request)
-    const session = sessionKey(request)
+    const session = sessionFingerprint(request.cookies.getAll())
     const allowed = pathname === STATS_PATH
       ? checkApiRateLimit(`stats:${ip}`, LIMIT_STATS)
       : ACCESS_PATHS.some(p => pathname.startsWith(p))
@@ -116,25 +109,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next()
   }
 
-  // ── Respuesta que transporta las cookies de sesión renovadas ─────────────
-  let response = NextResponse.next({ request })
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookieOptions: SESSION_COOKIE_OPTIONS,
-      cookies: {
-        getAll: () => request.cookies.getAll(),
-        setAll: (list) => {
-          list.forEach(({ name, value }) => request.cookies.set(name, value))
-          response = NextResponse.next({ request })
-          list.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
-        },
-      },
-    },
-  )
-
-  const { data: { session } } = await supabase.auth.getSession()
+  const { session, response } = await pageSession(request)
   const isPublic = PUBLIC_PATHS.includes(pathname) || PUBLIC_PREFIXES.some(p => pathname.startsWith(p))
 
   if (!session) {
@@ -152,10 +127,10 @@ export async function proxy(request: NextRequest) {
   // no la tiene ve en MFA_PAGE la invitación a activarla.
   if (pathname === MFA_PAGE) {
     // Ya verificada (con su app activada): sigue a donde iba
-    if (aalOf(session.access_token) !== 'aal2' || !session.user?.factors?.some(f => f.status === 'verified')) return response
+    if (!session.twoStepDone) return response
     return NextResponse.redirect(new URL(safeNext(request.nextUrl.searchParams.get('next')), request.url))
   }
-  if (needsMfa(session.user?.factors, session.access_token) && !MFA_FREE_PATHS.includes(pathname) && !MFA_FREE_PREFIXES.some(p => pathname.startsWith(p))) {
+  if (session.needsCode && !MFA_FREE_PATHS.includes(pathname) && !MFA_FREE_PREFIXES.some(p => pathname.startsWith(p))) {
     const url = request.nextUrl.clone()
     url.pathname = MFA_PAGE
     url.search = ''

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { APP_NAME } from '@/lib/brand'
-import { pageMeta } from '@/lib/site'
+import { IS_REAL_SITE, pageMeta } from '@/lib/site'
 
 // La página es de cliente (formulario): los metadatos viven en su layout
 export const metadata: Metadata = {
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     description: 'Crea tu cuenta gratis en Matices, el CRM para tiendas de pintura: contactos, cotizaciones y agenda desde el primer día. Sin tarjeta.',
     path: '/registro',
   }),
-  robots: { index: true, follow: true },
+  robots: { index: IS_REAL_SITE, follow: IS_REAL_SITE },
 }
 
 export default function RegistroLayout({ children }: { children: React.ReactNode }) {

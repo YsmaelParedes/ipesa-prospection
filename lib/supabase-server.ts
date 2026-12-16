@@ -1,64 +1,22 @@
 import { createHash } from 'node:crypto'
-import { databaseFetch, measure } from './serverTiming'
-import { usesAmplifyDb } from './databaseKind'
+import { measure } from './serverTiming'
+import { getServerSupabase } from './database'
+import { accounts, type CheckedSession, type SessionUser } from './accounts'
 import { byList } from './paged'
-import { createServerClient } from '@supabase/ssr'
-import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
-import { SESSION_COOKIE_OPTIONS } from './sessionCookie'
-import { needsMfa } from './aal'
 import {
   PLAN_FEATURE_REQUIRED, audienceUsers, effectiveModules, effectivePlan, isStoreAdminRole, mainAdminOf, normalizeModules, planOf, storeAccess,
   type PlanFeature, type PlanId, type StoreAccess, type StoreModule, type StoreModules, type StoreRole, type StoreStatus,
 } from './stores'
 
-const SUPABASE_URL  = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const SUPABASE_ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+export { getServerSupabase }
+export type { SessionUser }
 
 /** Cookie con la tienda activa (solo una preferencia: se valida contra la membresía). */
 export const ACTIVE_STORE_COOKIE = 'crm_store'
 
-// ─── Cliente admin (service key) — para operaciones de datos en API routes ───
-// Bypasses RLS: el aislamiento entre tiendas y los permisos se aplican aquí,
-// en el servidor, con el contexto de requireStore(). anon/authenticated no
-// tienen privilegios sobre las tablas.
-// Con MATICES_DB=amplify, from() y rpc() van a la base de Amplify (lib/amplifyDb.ts).
-let serviceClient: SupabaseClient | null = null
-export function getServerSupabase(): SupabaseClient {
-  if (serviceClient) return serviceClient
-  if (usesAmplifyDb()) {
-    // require: el cliente de AWS solo se carga donde se usa (nunca en Vercel)
-    const { amplifyDatabase } = require('./amplifyDb') as typeof import('./amplifyDb')
-    return serviceClient = amplifyDatabase(databaseFetch)
-  }
-  const key = process.env.SUPABASE_SERVICE_KEY
-  if (!key) throw new Error('SUPABASE_SERVICE_KEY no está configurada en el entorno')
-  serviceClient = createClient(SUPABASE_URL, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: databaseFetch } })
-  return serviceClient
-}
-
-// ─── Cliente auth-aware con cookies — para leer la sesión del usuario ─────────
-export async function getAuthClient() {
-  const cookieStore = await cookies()
-  return createServerClient(SUPABASE_URL, SUPABASE_ANON, {
-    cookieOptions: SESSION_COOKIE_OPTIONS,
-    cookies: {
-      getAll: () => cookieStore.getAll(),
-      setAll: (list) => {
-        try {
-          list.forEach(({ name, value, options }) => cookieStore.set(name, value, options))
-        } catch {}
-      },
-    },
-  })
-}
-
-export function displayNameOf(user: Pick<User, 'user_metadata' | 'email'>): string {
-  return (user.user_metadata?.display_name as string | undefined)?.trim() || user.email?.split('@')[0] || 'Usuario'
-}
-
 // ─── Caché corta por instancia ───────────────────────────────────────────────
-// Cada petición a la API validaba la sesión contra Supabase Auth y volvía a
+// Cada petición a la API validaba la sesión con el servicio de cuentas y volvía a
 // leer membresías y tienda: 2 consultas extra por petición, y una pantalla
 // pide varias a la vez. Se guarda la promesa (las peticiones simultáneas
 // comparten una sola consulta) por unos segundos. Un fallo no se guarda.
@@ -83,37 +41,29 @@ function remember<T>(map: Map<string, CacheEntry<T>>, key: string, ttl: number, 
 
 /** Sesión validada: 30 s por token (nunca más allá de su vencimiento). */
 const SESSION_USER_TTL = 30_000
-const userCache = new Map<string, CacheEntry<User | null>>()
+const userCache = new Map<string, CacheEntry<CheckedSession | null>>()
 const tokenKey = (token: string) => createHash('sha256').update(token).digest('base64url')
 
-// getUser() valida el JWT contra Supabase Auth (a diferencia de getSession(),
-// que solo lee la cookie) — es lo correcto para autorizar. getSession() solo se
-// usa para obtener el token (y renovarlo si venció), nunca para confiar en él.
+// checkSession() valida el token con quien guarda las cuentas (a diferencia de
+// sessionToken(), que solo lee la cookie): es lo correcto para autorizar.
 // Con { fresh: true } se valida otra vez aunque haya una validación reciente
-// (cambiar contraseña o nombre).
+// (cambiar el nombre).
 // Verificación en dos pasos (lib/aal.ts): quien la activó y aún no escribe el
-// código en esta sesión cuenta como sin sesión, salvo con { anyLevel: true },
-// que solo usan las rutas para verificarse (/api/auth/mfa).
-export async function getSessionUser(opts: { fresh?: boolean; anyLevel?: boolean } = {}): Promise<User | null> {
-  const user = await validatedUser(opts)
-  return user && (opts.anyLevel || !needsMfa(user.user.factors, user.token)) ? user.user : null
+// código en esta sesión cuenta como sin sesión.
+export async function getSessionUser(opts: { fresh?: boolean } = {}): Promise<SessionUser | null> {
+  const session = await checkedSession(opts)
+  return session && !session.needsCode ? session.user : null
 }
 
-async function validatedUser(opts: { fresh?: boolean }): Promise<{ user: User; token: string } | null> {
+async function checkedSession(opts: { fresh?: boolean } = {}): Promise<CheckedSession | null> {
   try {
-    const client = await getAuthClient()
-    const { data: { session } } = await client.auth.getSession()
-    const token = session?.access_token
-    if (!token) return null
-    const key = tokenKey(token)
+    const session = await accounts().sessionToken()
+    if (!session) return null
+    const key = tokenKey(session.token)
     if (opts.fresh) userCache.delete(key)
-    const expiresIn = session.expires_at ? session.expires_at * 1000 - Date.now() : SESSION_USER_TTL
-    const load = async () => {
-      const { data: { user }, error } = await measure('auth', () => client.auth.getUser(token))
-      return error || !user ? null : user
-    }
-    const user = expiresIn <= 0 ? await load() : await remember(userCache, key, Math.min(SESSION_USER_TTL, expiresIn), load)
-    return user ? { user, token } : null
+    const expiresIn = session.expiresAt ? session.expiresAt - Date.now() : SESSION_USER_TTL
+    const load = () => measure('auth', () => accounts().checkSession(session.token))
+    return expiresIn <= 0 ? await load() : await remember(userCache, key, Math.min(SESSION_USER_TTL, expiresIn), load)
   } catch {
     return null
   }
@@ -122,8 +72,8 @@ async function validatedUser(opts: { fresh?: boolean }): Promise<{ user: User; t
 /** Olvida la validación de la sesión de esta petición (al cambiar datos del usuario). */
 export async function forgetSessionUser() {
   try {
-    const { data: { session } } = await (await getAuthClient()).auth.getSession()
-    if (session?.access_token) userCache.delete(tokenKey(session.access_token))
+    const session = await accounts().sessionToken()
+    if (session) userCache.delete(tokenKey(session.token))
   } catch {}
 }
 
@@ -153,7 +103,7 @@ export type Membership = { storeId: string; role: StoreRole; store: StoreRow }
 
 export type StoreContext = {
   uid: string
-  user: User
+  user: SessionUser
   storeId: string
   role: StoreRole
   /** Administrador de la tienda activa */
@@ -244,7 +194,7 @@ export function invalidateStoreContextCache() {
 }
 
 /** Tienda activa: la de la cookie si el usuario pertenece a ella; si no, la más antigua. */
-export async function resolveStoreContext(user: User): Promise<StoreContext | null> {
+export async function resolveStoreContext(user: SessionUser): Promise<StoreContext | null> {
   const memberships = await remember(membershipCache, user.id, STORE_CONTEXT_TTL, () => getMemberships(user.id))
   if (!memberships.length) return null
   const wanted = (await cookies()).get(ACTIVE_STORE_COOKIE)?.value
@@ -285,13 +235,13 @@ export function forbiddenResponse(message = 'Sin permisos de administrador') {
 
 /** Sin sesión: 401. Con la contraseña pero sin el código de su app (lib/aal.ts): 401 MFA_REQUIRED, el navegador manda a verificarse. */
 async function noSessionResponse() {
-  return (await getSessionUser({ anyLevel: true }))
+  return (await checkedSession())?.needsCode || await accounts().waitingForCode().catch(() => false)
     ? errorResponse(401, 'MFA_REQUIRED', 'Escribe el código de tu app de autenticación para continuar')
     : unauthorizedResponse()
 }
 
 /** Exige sesión (sin tienda): registro de tienda, aceptar invitación, push. */
-export async function requireUser(): Promise<User | Response> {
+export async function requireUser(): Promise<SessionUser | Response> {
   return (await getSessionUser()) ?? await noSessionResponse()
 }
 

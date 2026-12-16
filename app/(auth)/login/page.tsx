@@ -16,6 +16,7 @@ function LoginForm() {
   const params = useSearchParams()
   const nextParam = params.get('next')
   const linkError = params.get('error') === 'enlace'
+  const confirmed = params.get('confirmado') === '1'
 
   const [email, setEmail]       = useState('')
   const [password, setPassword] = useState('')
@@ -54,6 +55,7 @@ function LoginForm() {
     <>
       <AuthHeader title="Hola de nuevo" subtitle="Entra para ver lo que toca hoy en tu tienda." />
       {linkError && <AuthAlert kind="info">El enlace no es válido o ya venció. Inicia sesión o solicita uno nuevo.</AuthAlert>}
+      {confirmed && !error && <AuthAlert kind="success">Listo, tu correo quedó confirmado. Entra con tu contraseña para continuar.</AuthAlert>}
       {error && <AuthAlert>{error}</AuthAlert>}
       {unconfirmed && (
         <AuthAlert kind="info">

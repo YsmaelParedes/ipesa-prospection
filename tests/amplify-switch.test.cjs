@@ -1,5 +1,6 @@
 // Interruptor de la mudanza a AWS (lib/databaseKind.ts): sin MATICES_DB todo
-// sigue en Supabase; con MATICES_DB=amplify los datos van a Amplify y lo que
+// sigue en Supabase; con MATICES_DB=amplify los datos van a Amplify (las cuentas,
+// en tests/accounts.test.cjs) y lo que
 // aún no se muda nunca toca Supabase. También el reparto de listas largas.
 const { test, beforeEach, after } = require('node:test')
 const assert = require('node:assert/strict')
@@ -14,7 +15,7 @@ after(() => KEYS.forEach(k => { if (before[k] === undefined) delete process.env[
 
 /** lib/supabase-server.ts recién cargado, y las direcciones a las que llamó. */
 function freshServer() {
-  for (const f of ['supabase-server', 'amplifyDb', 'serverTiming']) delete require.cache[require.resolve(`../lib/${f}.ts`)]
+  for (const f of ['supabase-server', 'database', 'amplifyDb', 'serverTiming']) delete require.cache[require.resolve(`../lib/${f}.ts`)]
   const calls = []
   const real = globalThis.fetch
   globalThis.fetch = async (input, init) => {
@@ -44,7 +45,7 @@ test('apagado: los datos van a Supabase con su llave, aunque exista la base de A
   } finally { restore() }
 })
 
-test('encendido: los datos van a Amplify firmados, y cuentas y archivos fallan sin llamar a nadie', async () => {
+test('encendido: los datos van a Amplify firmados, y los archivos fallan sin llamar a nadie', async () => {
   Object.assign(process.env, {
     MATICES_DB: 'amplify', AMPLIFY_BACKEND_URL: 'https://b.backend.amplify.app', AWS_REGION: 'us-east-2',
     AWS_ACCESS_KEY_ID: 'AKIDEXAMPLE', AWS_SECRET_ACCESS_KEY: 'ejemplo',
@@ -63,7 +64,6 @@ test('encendido: los datos van a Amplify firmados, y cuentas y archivos fallan s
     const n = calls.length
     for (const r of [
       await db.storage.from('store-assets').upload('a', 'b'), await db.storage.from('store-assets').list('a'),
-      await db.auth.admin.deleteUser('u'), await db.auth.admin.mfa.listFactors({ userId: 'u' }),
     ]) assert.match(r.error.message, /todavía no disponible en Amplify/)
     assert.equal(db.storage.from('store-assets').getPublicUrl('a').data.publicUrl, '')
     assert.equal(calls.length, n)

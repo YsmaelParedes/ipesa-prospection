@@ -13,7 +13,10 @@ import { PAID_PLAN, PLANS } from './stores'
  */
 
 /** Dirección pública, sin diagonal final. NEXT_PUBLIC_SITE_URL permite probar en otro dominio. */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.matices.app').replace(/\/+$/, '')
+const REAL_SITE = 'https://www.matices.app'
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || REAL_SITE).replace(/\/+$/, '')
+/** Una copia en otra dirección (la vista previa de AWS) no debe salir en buscadores. */
+export const IS_REAL_SITE = SITE_URL === REAL_SITE
 
 export const SITE_DESCRIPTION =
   'El CRM para tiendas de pintura: a quién llamar hoy, cotizaciones con seguimiento, metas por vendedor y tu base de clientes por zonas. Empieza gratis.'

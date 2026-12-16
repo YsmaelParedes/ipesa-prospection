@@ -51,7 +51,7 @@ if (ONLY_CATALOG) {
   test('el esquema de AWS es igual al de Supabase (falta una migración en migrations/ si no)', async () => {
     const supabase = JSON.parse(execFileSync(process.execPath, [__filename, '--catalogo'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }))
     const aws = await catalog()
-    const own = /^(columna users\.|indice .* ON public\.users |regla (public\.)?users |rls users |permiso service_role users )/
+    const own = /^(columna users\.|indice .* ON public\.users |regla (public\.)?users |rls users |permiso service_role users |funcion .*public\.account_person\(|ejecutar service_role account_person\()/
     assert.deepEqual({
       faltan: supabase.filter(x => !aws.includes(x)),
       sobran: aws.filter(x => !supabase.includes(x) && !own.test(x)),
@@ -78,6 +78,28 @@ if (ONLY_CATALOG) {
     assert.deepEqual(await t.all(`select proname from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%P0002%'`), [])
     await assert.rejects(t.query(`select public.decide_quote($1, $2, $3, 'accepted', false, 'whatsapp', current_date)`, [IDS.STORE, IDS.ANA, IDS.OTHER]),
       { code: 'PT404', message: 'Cotización no encontrada' })
+  })
+
+  test('account_person: encuentra, une por correo o crea a la persona de una cuenta', async () => {
+    const person = async (account, email, name = 'Nombre', signedIn = false) =>
+      t.scalar('select public.account_person($1, $2, $3, $4)', [account, email, name, signedIn])
+    const account = (id, email) => t.query(`insert into auth."user" (id, name, email) values ($1, 'X', $2)`, [id, email])
+    await t.addUser(IDS.ANA, { email: 'Ana@prueba.mx', name: 'Ana' })
+    await account('c-ana', 'ana@prueba.mx'); await account('c-nueva', 'nueva@prueba.mx'); await account('c-otra', 'ana2@prueba.mx')
+    // Viene de Supabase: se une a su persona de siempre (aunque cambien mayúsculas) y conserva su nombre
+    assert.deepEqual(await person('c-ana', 'ana@prueba.mx', 'Otro nombre'), { id: IDS.ANA, email: 'Ana@prueba.mx', name: 'Ana' })
+    assert.equal((await t.one('select last_sign_in_at from public.users where id = $1', [IDS.ANA])).last_sign_in_at, null)
+    assert.equal((await person('c-ana', 'ana@prueba.mx', '', true)).id, IDS.ANA)
+    assert.ok((await t.one('select last_sign_in_at from public.users where id = $1', [IDS.ANA])).last_sign_in_at)
+    // Nueva: se crea una vez
+    const made = await person('c-nueva', 'Nueva@prueba.mx', '  Nueva  ')
+    assert.deepEqual([made.email, made.name], ['nueva@prueba.mx', 'Nueva'])
+    assert.equal((await person('c-nueva', 'nueva@prueba.mx')).id, made.id)
+    // Nadie se queda con la persona de otra cuenta por traer su correo
+    await assert.rejects(person('c-otra', 'ana@prueba.mx'))
+    assert.equal((await t.one('select auth_id from public.users where id = $1', [IDS.ANA])).auth_id, 'c-ana')
+    await t.query(`delete from auth."user"`)  // y con sus cuentas se van sus personas
+    assert.equal(await t.scalar('select count(*)::int from public.users'), 0)
   })
 
   test('users: un correo por persona, y al borrar su cuenta se va de sus tiendas sin perder el historial', async () => {

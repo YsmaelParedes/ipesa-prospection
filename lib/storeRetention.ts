@@ -10,6 +10,7 @@
  * vuelve a comprobar cada condición al eliminar (delete_inactive_store).
  * Sin correo configurado no hace nada: nadie se elimina sin aviso.
  */
+import { accounts } from './accounts'
 import { APP_NAME } from './brand'
 import { emailConfigured, escapeHtml, sendEmail } from './email'
 import { RETENTION_IDLE_DAYS, RETENTION_IDLE_MONTHS, RETENTION_LAST_NOTICE_DAYS, RETENTION_NOTICE_DAYS } from './retention'
@@ -145,8 +146,7 @@ async function deleteStore(storeId: string) {
     }
   }
   for (const userId of (data.orphans ?? []) as string[]) {
-    const { error: userError } = await db.auth.admin.deleteUser(userId)
-    if (userError) problems.push(`cuenta ${userId}: ${userError.message}`)
+    try { await accounts().remove(userId) } catch (error) { problems.push(`cuenta ${userId}: ${(error as Error).message}`) }
   }
   if (problems.length) throw new Error(`Tienda eliminada, pero quedó pendiente: ${problems.join('; ')}`)
 }
