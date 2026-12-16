@@ -37,6 +37,9 @@ export const MARKETING_RETRY_HOURS = 24
 // poca concurrencia, muy por debajo de los 80 mensajes/s de Meta.
 export const CAMPAIGN_BATCH_SIZE  = 20
 export const CAMPAIGN_CONCURRENCY = 4
+// Un lote deja de empezar envíos a los 30 s: la petición se corta a los 60 y el
+// navegador debe alcanzar a saber quién sí recibió el mensaje.
+export const CAMPAIGN_BATCH_MS   = 30_000
 
 // Errores de Meta que afectan a todo el número, la cuenta o la plantilla:
 // seguir enviando solo acumula fallos, así que la campaña se detiene.

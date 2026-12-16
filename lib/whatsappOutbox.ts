@@ -21,7 +21,7 @@ import {
   sendWhatsAppText, uploadWhatsAppMedia,
   type WhatsAppCreds, type WhatsAppSendResult, type WhatsAppTemplateComponent,
 } from './whatsapp'
-import { CAMPAIGN_CONCURRENCY, MARKETING_RETRY_HOURS, STOP_CAMPAIGN_CODES } from './whatsappSafety'
+import { CAMPAIGN_BATCH_MS, CAMPAIGN_CONCURRENCY, MARKETING_RETRY_HOURS, STOP_CAMPAIGN_CODES } from './whatsappSafety'
 import { getMessagingLimit, markOptOut, type MessagingLimit } from './whatsappQuota'
 import { contactForPhone } from './whatsappInbox'
 import { noWhatsAppByPhone, noWhatsAppFor } from './campaignPeople'
@@ -130,6 +130,7 @@ async function sendTemplateToOne(sender: Sender, creds: WhatsAppCreds, message: 
 }
 
 async function sendCampaignBatch(sender: Sender, creds: WhatsAppCreds, message: TemplateMessage, contactIds: string[], tag: CampaignTag | null) {
+  const started = Date.now()
   const limit = await getMessagingLimit(sender.storeId, creds)
   const blocked = blockedReason(limit)
   if (blocked) return { results: [], stop: blocked }
@@ -140,6 +141,10 @@ async function sendCampaignBatch(sender: Sender, creds: WhatsAppCreds, message: 
   let next = 0
   const worker = async () => {
     while (!stop && next < contactIds.length) {
+      if (Date.now() - started > CAMPAIGN_BATCH_MS) {
+        stop ??= 'Envío detenido: WhatsApp está tardando en responder. Los contactos restantes no recibieron nada; continúa la campaña en unos minutos.'
+        break
+      }
       const id = contactIds[next++]
       let o: TemplateOutcome
       try {

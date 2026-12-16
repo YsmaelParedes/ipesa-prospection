@@ -135,6 +135,20 @@ test('campaña: al llegar al límite de Meta se detiene', async () => {
   assert.equal(h.meta.sent.length, 0)
 })
 
+test('campaña: si WhatsApp tarda, el lote contesta a tiempo con lo que sí salió', async t => {
+  await refreshLimit()
+  const people = Array.from({ length: 10 }, (_, i) => h.addContact({ name: `P${i}`, phone: `222111330${i}` }))
+  // Cada lectura del reloj avanza 5 s: a la séptima ya pasaron 30
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => (now += 5000))
+  const { status, body } = await send({ ...base, recipients: people.map(c => ({ contactId: c.id })), campaignId: CAMPAIGN })
+  t.mock.restoreAll()
+  assert.equal(status, 200)
+  assert.match(body.stop, /tardando en responder/)
+  assert.ok(body.results.length < people.length)
+  assert.equal(h.meta.sent.length, body.results.filter(r => r.ok).length)
+})
+
 test('campaña: sin el extra de Campañas, o con lote inválido, se rechaza', async () => {
   const ana = h.addContact()
   h.session.ctx = h.ctxFor({ modules: { whatsapp: true, campaigns: false } })

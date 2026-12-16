@@ -35,9 +35,10 @@ export const VARIABLES = {
   WHATSAPP_WEBHOOK_VERIFY_TOKEN: { secret },
   NEXT_PUBLIC_META_APP_ID: {},
   NEXT_PUBLIC_WA_CONFIG_ID: {},
-  WHATSAPP_ACCESS_TOKEN: { secret, optional },        // solo si una tienda usa el número de las variables
-  WHATSAPP_PHONE_NUMBER_ID: { optional },
-  WHATSAPP_BUSINESS_ACCOUNT_ID: { optional },
+  // Una tienda todavía usa el número de estas tres (store_whatsapp.credentials_source = 'env')
+  WHATSAPP_ACCESS_TOKEN: { secret },
+  WHATSAPP_PHONE_NUMBER_ID: {},
+  WHATSAPP_BUSINESS_ACCOUNT_ID: {},
   WHATSAPP_GRAPH_VERSION: { optional },
   // Correo conectado
   MICROSOFT_OAUTH_CLIENT_ID: {},
