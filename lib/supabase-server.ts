@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
 import { databaseFetch, measure } from './serverTiming'
+import { usesAmplifyDb } from './databaseKind'
+import { byList } from './paged'
 import { createServerClient } from '@supabase/ssr'
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
@@ -20,9 +22,15 @@ export const ACTIVE_STORE_COOKIE = 'crm_store'
 // Bypasses RLS: el aislamiento entre tiendas y los permisos se aplican aquí,
 // en el servidor, con el contexto de requireStore(). anon/authenticated no
 // tienen privilegios sobre las tablas.
+// Con MATICES_DB=amplify, from() y rpc() van a la base de Amplify (lib/amplifyDb.ts).
 let serviceClient: SupabaseClient | null = null
 export function getServerSupabase(): SupabaseClient {
   if (serviceClient) return serviceClient
+  if (usesAmplifyDb()) {
+    // require: el cliente de AWS solo se carga donde se usa (nunca en Vercel)
+    const { amplifyDatabase } = require('./amplifyDb') as typeof import('./amplifyDb')
+    return serviceClient = amplifyDatabase(databaseFetch)
+  }
   const key = process.env.SUPABASE_SERVICE_KEY
   if (!key) throw new Error('SUPABASE_SERVICE_KEY no está configurada en el entorno')
   serviceClient = createClient(SUPABASE_URL, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: databaseFetch } })
@@ -207,14 +215,14 @@ export async function storeAudience(storeIds: string[]): Promise<Map<string, Sto
   if (!storeIds.length) return out
   const db = getServerSupabase()
   const [stores, members] = await Promise.all([
-    db.from('stores').select('id, plan, paid_until, modules, status, timezone, created_by').in('id', storeIds),
-    db.from('store_members').select('store_id, user_id, role').in('store_id', storeIds).eq('status', 'active')
-      .order('created_at', { ascending: true }).order('user_id', { ascending: true }),
+    byList<StoreAudience['store'] & { id: string; created_by: string | null }>(storeIds, part =>
+      db.from('stores').select('id, plan, paid_until, modules, status, timezone, created_by').in('id', part)),
+    byList<{ store_id: string; user_id: string; role: string }>(storeIds, part =>
+      db.from('store_members').select('store_id, user_id, role').in('store_id', part).eq('status', 'active')
+        .order('created_at', { ascending: true }).order('user_id', { ascending: true })),
   ])
-  const error = stores.error ?? members.error
-  if (error) throw error
-  for (const s of stores.data ?? []) {
-    const rows = (members.data ?? []).filter(m => m.store_id === s.id)
+  for (const s of stores) {
+    const rows = members.filter(m => m.store_id === s.id)
     out.set(s.id, { store: s, users: new Set(audienceUsers(s, rows)) })
   }
   return out

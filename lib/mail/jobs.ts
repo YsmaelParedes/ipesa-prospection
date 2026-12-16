@@ -17,6 +17,7 @@ import { GmailClient } from './gmail'
 import { MailApiError } from './http'
 import { OutlookClient } from './outlook'
 import type { MailClient } from './provider'
+import { byList } from '../paged'
 
 const NOTIFY_EVERY_MS = 2 * 60_000
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
@@ -33,8 +34,9 @@ async function stillAllowed(row: MailAccountRow): Promise<boolean> {
 async function devicesOf(uids: string[]): Promise<Map<string, PushSub[]>> {
   const out = new Map<string, PushSub[]>()
   if (!uids.length) return out
-  const { data } = await getServerSupabase().from('push_subscriptions').select('user_id, endpoint, p256dh, auth').in('user_id', uids)
-  for (const { user_id, ...sub } of (data ?? []) as (PushSub & { user_id: string })[]) out.set(user_id, [...(out.get(user_id) ?? []), sub])
+  const subs = await byList<PushSub & { user_id: string }>(uids, part =>
+    getServerSupabase().from('push_subscriptions').select('user_id, endpoint, p256dh, auth').in('user_id', part)).catch(() => [])
+  for (const { user_id, ...sub } of subs) out.set(user_id, [...(out.get(user_id) ?? []), sub])
   return out
 }
 
@@ -107,7 +109,7 @@ export async function runMailJobs(now = new Date()): Promise<Result> {
       // Si Gmail u Outlook fallan, se reintenta en la siguiente vuelta (salvo que ya no exista)
       if (!(error instanceof MailApiError && error.code === 'not_found')) { console.error('[mail/jobs] pospuestos', error instanceof Error ? error.message : error); continue }
     }
-    await db.from('mail_snoozed').delete().in('id', rows.map(r => r.id))
+    await byList(rows.map(r => r.id), part => db.from('mail_snoozed').delete().in('id', part)).catch(error => console.error('[mail/jobs] pospuestos', error.message))
     result.woke += rows.length
   }
 

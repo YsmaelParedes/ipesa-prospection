@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { storeDays } from '@/lib/storeActivity'
 import { getServerSupabase, getTestUserIds, getUserNameMap, requireStore } from '@/lib/supabase-server'
 import { serverError } from '@/lib/validation'
-import { fetchPaged } from '@/lib/paged'
+import { byList, fetchPaged } from '@/lib/paged'
 import { COMMERCIAL_COLUMNS, hasSalesTeam } from '@/lib/commercialServer'
 import { openQuoteContactIds, openQuotesOf } from '@/lib/openQuoteServer'
 import { STAGE_PROBABILITY, daysSince } from '@/lib/commercial'
@@ -31,11 +31,8 @@ export async function GET(req: NextRequest) {
       getUserNameMap(ctx.storeId).catch(() => new Map<string, string>()),
       team ? getTestUserIds(ctx.storeId) : Promise.resolve(new Set<string>()),
     ])
-    const allRows: Row[] = []
-    for (let i = 0; i < ids.length; i += 200) {
-      allRows.push(...await fetchPaged<Row>((from, to) => supabase.from('contacts').select(COMMERCIAL_COLUMNS)
-        .eq('store_id', ctx.storeId).in('id', ids.slice(i, i + 200)).order('id', { ascending: true }).range(from, to), 5000))
-    }
+    const allRows = await byList<Row>(ids, part => fetchPaged<Row>((from, to) => supabase.from('contacts').select(COMMERCIAL_COLUMNS)
+      .eq('store_id', ctx.storeId).in('id', part).order('id', { ascending: true }).range(from, to), 5000))
     // La más vieja primero (sin actividad, arriba)
     allRows.sort((a, b) => (a.last_activity_at ?? '').localeCompare(b.last_activity_at ?? '') || a.id.localeCompare(b.id))
     // Vista del equipo: sin las oportunidades de las cuentas de prueba

@@ -4,6 +4,8 @@ import { CONTACT_SCHEMA } from './contactSchema'
 import { normalizePhone } from './phone'
 import { isOptOutMessage } from './whatsappSafety'
 import { markOptOut } from './whatsappQuota'
+import { byList, fetchPaged, fewAtATime } from './paged'
+import { reportError } from './errorReport'
 
 /** Columnas que se devuelven al cliente (sin columnas heredadas sin uso). */
 export const CONTACT_COLUMNS = 'id, name, phone, email, company, address, postal_code, colonia, zone, segment, acquisition_channel, wa_opt_out, line_type, owner_id, commercial_status, next_action, next_action_at, last_note, priority, potential_monthly, origin, created_at, updated_at'
@@ -47,18 +49,35 @@ export function duplicateContactMessage(dbMessage = ''): string {
  * de su número que llegaron cuando aún no estaban registrados. Si en esos
  * mensajes pidió la baja («BAJA», «STOP», botón «Detener promociones»), el
  * contacto nace dado de baja: así no le llegan campañas por haberlo
- * registrado después.
+ * registrado después. El contacto ya quedó guardado: si esto falla se reporta
+ * y no se le muestra un error a la persona.
  */
 export async function linkWhatsAppMessages(storeId: string, contacts: { id: string; phone: string | null }[]) {
-  await Promise.all(contacts.filter(c => c.phone).map(async c => {
-    const { data } = await getServerSupabase()
+  try { await linkMessages(storeId, contacts) } catch (error) {
+    console.error('[linkWhatsAppMessages]', (error as { message?: string })?.message ?? error)
+    reportError({ source: 'server', context: 'linkWhatsAppMessages', error, storeId })
+  }
+}
+
+async function linkMessages(storeId: string, contacts: { id: string; phone: string | null }[]) {
+  const phoneOf = (c: { phone: string | null }) => normalizePhone(c.phone)
+  const unlinked = (phones: string[]) => byList<{ phone: string }>(phones, part => fetchPaged((from, to) =>
+    getServerSupabase().from('whatsapp_messages').select('phone')
+      .eq('store_id', storeId).is('contact_id', null).in('phone', part)
+      .order('id', { ascending: true }).range(from, to), 200000))
+  const withPhone = contacts.filter(c => c.phone)
+  // Casi ninguno tiene mensajes sueltos: se pregunta por todos juntos y solo se tocan esos
+  const pending = new Set((await unlinked(withPhone.map(phoneOf))).map(m => m.phone))
+  await fewAtATime(withPhone.filter(c => pending.has(phoneOf(c))), async c => {
+    const { data, error } = await getServerSupabase()
       .from('whatsapp_messages')
       .update({ contact_id: c.id })
       .eq('store_id', storeId)
-      .eq('phone', normalizePhone(c.phone))
+      .eq('phone', phoneOf(c))
       .is('contact_id', null)
       .select('direction, body')
+    if (error) throw error
     const askedOut = (data ?? []).some(m => m.direction === 'inbound' && typeof m.body === 'string' && isOptOutMessage(m.body))
     if (askedOut) await markOptOut(storeId, c.id)
-  }))
+  })
 }

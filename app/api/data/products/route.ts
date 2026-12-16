@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSupabase, requireStore } from '@/lib/supabase-server'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 import { parsePlanLimitError, planLimitResponse } from '@/lib/planLimits'
+import { byList } from '@/lib/paged'
 import { PRODUCT_ORDERS, PRODUCT_PAGE } from '@/lib/products'
 import {
   PRODUCT_COLUMNS, PRODUCT_WRITE, getPriceLists, parseProductInput, productToClient, type ProductRow,
@@ -88,10 +89,9 @@ export async function DELETE(req: NextRequest) {
   const ids = body?.ids
   if (!Array.isArray(ids) || !ids.length || ids.length > 500 || !ids.every(isUUID)) return jsonError('Productos inválidos')
   try {
-    const { error, count } = await getServerSupabase().from('products').delete({ count: 'exact' })
-      .eq('store_id', ctx.storeId).in('id', ids)
-    if (error) throw error
-    return NextResponse.json({ deleted: count ?? 0 })
+    const deleted = await byList<{ id: string }>(ids, part =>
+      getServerSupabase().from('products').delete().eq('store_id', ctx.storeId).in('id', part).select('id'))
+    return NextResponse.json({ deleted: deleted.length })
   } catch (error) {
     return serverError('DELETE /api/data/products', error, 'No se pudieron borrar los productos')
   }

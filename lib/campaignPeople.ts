@@ -5,7 +5,8 @@
  * fijo útil para llamar): solo deja de recibir campañas. Solo servidor.
  */
 import { getServerSupabase } from './supabase-server'
-import { bucketOf, failureKindOf, fetchPaged } from './campaignHistory'
+import { bucketOf, failureKindOf } from './campaignHistory'
+import { byList, fetchPaged } from './paged'
 import {
   PEOPLE_WINDOW_DAYS, REPLY_WINDOW_MS,
   type CampaignPerson, type FailureKind, type NoWhatsApp, type PersonState,
@@ -28,7 +29,6 @@ const DAY = 24 * 60 * 60 * 1000
 const PERSON_FIELDS = 'phone, direction, status, error_message, template_name, created_at, updated_at'
 
 const sinceIso = () => new Date(Date.now() - PEOPLE_WINDOW_DAYS * DAY).toISOString()
-const chunks = <T,>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size))
 
 // Rechazos que Meta solo da a usuarios de WhatsApp: el número sí existe
 const REACHABLE_FAILURES = new Set<FailureKind>(['marketing_limit', 'opt_out'])
@@ -144,18 +144,16 @@ export async function noWhatsAppAmong(storeId: string, phones: string[]): Promis
 
 /** Igual que noWhatsAppFor, pero para varios números con una sola consulta (lotes de campaña). */
 export async function noWhatsAppByPhone(storeId: string, phones: string[]): Promise<Map<string, NoWhatsApp>> {
-  const unique = [...new Set(phones)]
-  if (!unique.length) return new Map()
+  if (!phones.length) return new Map()
   const supabase = getServerSupabase()
   const since = sinceIso()
-  const parts = await Promise.all(chunks(unique, 150).map(part =>
+  const rows = await byList<ReachRow & { phone: string }>(phones, part =>
     fetchPaged<ReachRow & { phone: string }>((from, to) =>
       supabase.from('whatsapp_messages').select('phone, direction, status, error_message, created_at')
         .eq('store_id', storeId).in('phone', part).gte('created_at', since)
-        .order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to)),
-  ))
+        .order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to)))
   const byPhone = new Map<string, ReachRow[]>()
-  for (const r of parts.flat()) {
+  for (const r of rows) {
     const list = byPhone.get(r.phone)
     if (list) list.push(r)
     else byPhone.set(r.phone, [r])

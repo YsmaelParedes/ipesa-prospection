@@ -40,6 +40,8 @@ function setup({ now = 1_000_000 } = {}) {
     '@supabase/ssr': { createServerClient: () => client },
     '@supabase/supabase-js': { createClient: () => ({ from: table => (table === 'stores' ? storesQuery : membershipQuery) }) },
     'next/headers': { cookies: async () => ({ getAll: () => [], set() {}, get: () => state.cookie }) },
+    './databaseKind': { usesAmplifyDb: () => false },
+    './paged': { byList: (ids, query) => query([...ids]).then(r => r.data ?? []) },
     './sessionCookie': { SESSION_COOKIE_OPTIONS: {} },
     './aal': { needsMfa: factors => !!factors?.some(f => f.status === 'verified') && state.aal !== 'aal2' },
     './stores': stores,

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { getServerSupabase } from '@/lib/supabase-server'
 import { LATER_LIMIT, parseLater } from '@/lib/mail/later'
 import { mailFailure, requireMail } from '@/lib/mail/server'
+import { byList } from '@/lib/paged'
 import { isProviderId } from '@/lib/mail/validate'
 import { jsonError, readJson } from '@/lib/validation'
 
@@ -44,8 +45,7 @@ export async function DELETE(req: NextRequest) {
   const ids = idsOf(body)
   if (!ids) return jsonError('Elige hasta 50 correos')
   try {
-    const { error } = await getServerSupabase().from('mail_snoozed').delete().eq('user_id', m.ctx.uid).in('item_id', ids)
-    if (error) throw error
+    await byList(ids, part => getServerSupabase().from('mail_snoozed').delete().eq('user_id', m.ctx.uid).in('item_id', part))
     await m.client.act(ids, 'inbox')
     return NextResponse.json({ ok: true })
   } catch (error) {

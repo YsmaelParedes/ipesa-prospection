@@ -75,7 +75,7 @@ function opportunities(ctx) {
       },
       '@/lib/validation': { serverError: (_w, e) => { throw e } },
       // Cada quien trae lo suyo, o todo si no se pide un vendedor
-      '@/lib/paged': { fetchPaged: async () => contacts.filter(c => asked.includes(c.id)) },
+      '@/lib/paged': { byList: (ids, query) => query(ids), fetchPaged: async () => contacts.filter(c => asked.includes(c.id)) },
       '@/lib/commercialServer': { COMMERCIAL_COLUMNS: '*', hasSalesTeam },
       '@/lib/openQuoteServer': {
         openQuoteContactIds: async (_c, uid) => (asked = contacts.filter(c => !uid || c.owner_id === uid).map(c => c.id)),

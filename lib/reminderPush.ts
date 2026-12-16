@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import type { NextRequest } from 'next/server'
 import { dueWhen } from './todayList'
 import { getServerSupabase, storeAudience } from './supabase-server'
-import { fetchPaged } from './paged'
+import { byList, fetchPaged } from './paged'
 import { sendPushToSubscriptions, type PushPayload, type PushSub } from './push'
 import { DEFAULT_TZ, naiveIso, zonedIso } from './datetime'
 
@@ -82,9 +82,9 @@ async function loadAudience(rows: { store_id: string; user_id: string }[], now: 
   const supabase = getServerSupabase()
   const [audience, subs] = await Promise.all([
     storeAudience(storeIds),
-    supabase.from('push_subscriptions').select('user_id, endpoint, p256dh, auth').in('user_id', userIds),
+    byList<PushSub & { user_id: string }>(userIds, part =>
+      supabase.from('push_subscriptions').select('user_id, endpoint, p256dh, auth').in('user_id', part)),
   ])
-  if (subs.error) throw subs.error
 
   const zone = new Map<string, string>()
   // El aviso lleva nombres y notas de clientes de la tienda: solo para quien
@@ -98,7 +98,7 @@ async function loadAudience(rows: { store_id: string; user_id: string }[], now: 
   }
 
   const devices = new Map<string, PushSub[]>()
-  for (const { user_id, ...sub } of subs.data ?? []) devices.set(user_id, [...(devices.get(user_id) ?? []), sub])
+  for (const { user_id, ...sub } of subs) devices.set(user_id, [...(devices.get(user_id) ?? []), sub])
 
   const nowByZone = new Map<string, string>()
   return {
@@ -115,9 +115,8 @@ async function loadAudience(rows: { store_id: string; user_id: string }[], now: 
 }
 
 async function markSent(ids: string[]) {
-  for (let i = 0; i < ids.length; i += 200) {
-    await getServerSupabase().from('reminders').update({ push_sent: true }).in('id', ids.slice(i, i + 200)).eq('push_sent', false)
-  }
+  await byList(ids, part => getServerSupabase().from('reminders').update({ push_sent: true }).in('id', part).eq('push_sent', false))
+    .catch(error => console.error('[reminderPush] marcar', error.message))
 }
 
 /* ── Textos ─────────────────────────────────────────────────────────────── */
@@ -237,14 +236,13 @@ export async function sendDueReminders(now = new Date()) {
   if (!due.length) return empty
 
   // Se apartan antes de enviar: si dos vueltas se cruzan, cada aviso sale una sola vez.
-  const { data: claimed, error: claimError } = await supabase
+  const claimed = await byList<{ id: string }>(due.map(d => d.r.id), part => supabase
     .from('reminders')
     .update({ push_sent: true })
-    .in('id', due.map(d => d.r.id))
+    .in('id', part)
     .eq('push_sent', false)
-    .select('id')
-  if (claimError) throw claimError
-  const mine = new Set((claimed ?? []).map(c => c.id as string))
+    .select('id'))
+  const mine = new Set(claimed.map(c => c.id))
   const toSend = due.filter(d => mine.has(d.r.id))
   if (!toSend.length) return { ...empty, due: due.length }
 
@@ -263,7 +261,8 @@ export async function sendDueReminders(now = new Date()) {
     if (result.expired.length) aud.devices.set(r.user_id, devices.filter(d => !result.expired.includes(d.endpoint)))
     if (result.sent === 0 && result.failed > 0 && lateMs < RETRY_FOR_MS) retry.push(r.id)
   }
-  if (retry.length) await supabase.from('reminders').update({ push_sent: false }).in('id', retry)
+  await byList(retry, part => supabase.from('reminders').update({ push_sent: false }).in('id', part))
+    .catch(error => console.error('[reminderPush] reintento', error.message))
   return { due: due.length, sent, failed, expired, retry: retry.length, skipped }
 }
 

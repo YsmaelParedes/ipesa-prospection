@@ -7,7 +7,7 @@ import { reportActivities } from '@/lib/reportsServer'
 import { activityClient, liveContactIds } from '@/lib/commercialServer'
 import { quoteOutcomes } from '@/lib/openQuoteServer'
 import type { QuoteOutcome } from '@/lib/openQuote'
-import { fetchPaged } from '@/lib/paged'
+import { byList, fetchPaged } from '@/lib/paged'
 
 type Activity = {
   /** null si el contacto se borró: contact_name dice cómo se llamaba */
@@ -17,7 +17,6 @@ type Activity = {
 type Contact = { id: string; name: string; company: string | null; commercial_status: string }
 export type QuoteStatus = QuoteOutcome
 
-const CHUNK = 200
 
 /**
  * GET /api/data/commercial/summary/detail?kind=quoted|sold&period=…(filtros de Reportes)
@@ -66,11 +65,10 @@ export async function GET(req: NextRequest) {
       ({ contacts, outcome } = await quoteOutcomes(ctx, rows, calendar.startOf(from)))
     } else {
       const ids = liveContactIds(rows)
-      for (let i = 0; i < ids.length; i += CHUNK) {
-        const found = await fetchPaged<Contact>((f, t) => supabase.from('contacts').select('id, name, company, commercial_status')
-          .eq('store_id', ctx.storeId).in('id', ids.slice(i, i + CHUNK)).order('id', { ascending: true }).range(f, t), 5000)
-        for (const c of found) contacts.set(c.id, c)
-      }
+      const found = await byList<Contact>(ids, part =>
+        fetchPaged<Contact>((f, t) => supabase.from('contacts').select('id, name, company, commercial_status')
+          .eq('store_id', ctx.storeId).in('id', part).order('id', { ascending: true }).range(f, t), 5000))
+      for (const c of found) contacts.set(c.id, c)
     }
 
     const items = rows.map(r => {

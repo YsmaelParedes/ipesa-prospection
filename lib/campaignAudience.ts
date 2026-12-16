@@ -5,7 +5,7 @@
  * Campañas deja elegir es lo que después sale. Solo servidor.
  */
 import { getServerSupabase, getUserNameMap } from './supabase-server'
-import { fetchPaged } from './paged'
+import { byList, fetchPaged } from './paged'
 import { loadReach, noWhatsAppByPhone, noWhatsAppOf, summarizePerson } from './campaignPeople'
 import type { PersonState } from './campaignKinds'
 import { freesLimit, holdSince } from './campaignPlan'
@@ -77,21 +77,14 @@ export async function loadAudience(storeId: string): Promise<AudienceContact[]> 
 
 export type ChosenContact = Omit<AudienceContact, 'history' | 'block' | 'zone' | 'stage' | 'owner' | 'channel' | 'free'> & { block: ChosenBlock | null }
 
-const chunks = <T,>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size))
-
 /**
  * Contactos elegidos a mano (desde Contactos) con la misma regla: sin leer el
  * historial de toda la tienda, solo el de sus números.
  */
 export async function audienceOf(storeId: string, contactIds: string[]): Promise<ChosenContact[]> {
   const supabase = getServerSupabase()
-  const parts = await Promise.all(chunks([...new Set(contactIds)], 150).map(async part => {
-    const { data, error } = await supabase.from('contacts').select('id, name, phone, segment, wa_opt_out, line_type')
-      .eq('store_id', storeId).in('id', part)
-    if (error) throw error
-    return (data ?? []) as ContactRow[]
-  }))
-  const contacts = parts.flat()
+  const contacts = await byList<ContactRow>(contactIds, part =>
+    supabase.from('contacts').select('id, name, phone, segment, wa_opt_out, line_type').eq('store_id', storeId).in('id', part))
   const phoneOf = new Map(contacts.map(c => [c.id, normalizePhone(c.phone ?? '')]))
   const phones = [...phoneOf.values()].filter(p => p.length === 10)
   const [noWhatsApp, hold] = await Promise.all([noWhatsAppByPhone(storeId, phones), marketingHoldPhones(storeId)])

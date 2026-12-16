@@ -12,6 +12,7 @@ import { isOptOutMessage } from './whatsappSafety'
 import { markOptOut } from './whatsappQuota'
 import { configureWebPush, sendPushToSubscriptions } from './push'
 import { stripMessagePrefixes } from './messagePrefix'
+import { byList } from './paged'
 
 const clipText = (t: string, max: number) => (t.length > max ? `${t.slice(0, max - 3)}…` : t)
 
@@ -152,12 +153,12 @@ async function applyEvents(supabase: Supabase, storeId: string, value: any): Pro
     }
   }
   for (const [status, ids] of advance) {
-    const { error } = await supabase.from('whatsapp_messages')
+    await byList(ids, part => supabase.from('whatsapp_messages')
       .update({ status, updated_at: new Date().toISOString() })
       .eq('store_id', storeId)
-      .in('wa_message_id', [...new Set(ids)])
-      .in('status', LOWER_THAN(status))
-    if (error) throw new Error(`No se guardó el estado: ${error.message}`)
+      .in('wa_message_id', part)
+      .in('status', LOWER_THAN(status)))
+      .catch(error => { throw new Error(`No se guardó el estado: ${error.message}`) })
   }
 
   // ── Mensajes entrantes ──
@@ -233,36 +234,26 @@ async function saveBusinessEchoes(supabase: Supabase, storeId: string, echoes: a
 
 const HISTORY_STATUS: Record<string, string> = { sent: 'sent', delivered: 'delivered', read: 'read', played: 'read' }
 const HISTORY_BATCH = 500
-// Las búsquedas por lista van en la URL: con lotes chicos no pasan de ~8 KB (414 URI Too Long)
-const ID_LOOKUP_BATCH = 80
-const PHONE_LOOKUP_BATCH = 60
 
 /** Contactos de la tienda para muchos números a la vez (teléfono de 10 dígitos → id). */
 async function contactsFor(supabase: Supabase, storeId: string, phones: string[]): Promise<Map<string, string>> {
   const found = new Map<string, string>()
-  const unique = [...new Set(phones)]
-  for (let i = 0; i < unique.length; i += PHONE_LOOKUP_BATCH) {
-    const { data, error } = await supabase.from('contacts').select('id, phone')
-      .eq('store_id', storeId).in('phone', unique.slice(i, i + PHONE_LOOKUP_BATCH).flatMap(phoneVariants))
-    if (error) throw new Error(`No se leyeron los contactos del historial: ${error.message}`)
-    for (const c of (data ?? []) as { id: string; phone: string }[]) {
-      const key = normalizePhone(c.phone)
-      if (key && !found.has(key)) found.set(key, c.id)
-    }
+  const rows = await byList<{ id: string; phone: string }>([...new Set(phones)].flatMap(phoneVariants), part =>
+    supabase.from('contacts').select('id, phone').eq('store_id', storeId).in('phone', part))
+    .catch(error => { throw new Error(`No se leyeron los contactos del historial: ${error.message}`) })
+  for (const c of rows) {
+    const key = normalizePhone(c.phone)
+    if (key && !found.has(key)) found.set(key, c.id)
   }
   return found
 }
 
 /** Ids de mensaje que ya están guardados (Meta reintenta y el índice único es global). */
 async function existingMessageIds(supabase: Supabase, ids: string[]): Promise<Set<string>> {
-  const seen = new Set<string>()
-  for (let i = 0; i < ids.length; i += ID_LOOKUP_BATCH) {
-    const { data, error } = await supabase.from('whatsapp_messages')
-      .select('wa_message_id').in('wa_message_id', ids.slice(i, i + ID_LOOKUP_BATCH))
-    if (error) throw new Error(`No se leyó el historial: ${error.message}`)
-    for (const r of data ?? []) seen.add(r.wa_message_id as string)
-  }
-  return seen
+  const rows = await byList<{ wa_message_id: string }>(ids, part =>
+    supabase.from('whatsapp_messages').select('wa_message_id').in('wa_message_id', part))
+    .catch(error => { throw new Error(`No se leyó el historial: ${error.message}`) })
+  return new Set(rows.map(r => r.wa_message_id))
 }
 
 /**

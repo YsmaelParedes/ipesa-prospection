@@ -6,7 +6,7 @@
  * mensajes de antes de eso se agrupan como antes: misma plantilla y menos de
  * BATCH_GAP_MS entre uno y otro. Solo servidor.
  */
-import { fetchPaged } from './paged'
+import { byList, fetchPaged } from './paged'
 import { getServerSupabase } from './supabase-server'
 import { FRIENDLY_ERRORS } from './whatsapp'
 import { contactsForPhones } from './whatsappInbox'
@@ -212,24 +212,18 @@ export function summarizeBatch(batch: Batch, replied: ReadonlySet<string>): Camp
 
 // ── Consultas ────────────────────────────────────────────────────────────────
 
-const chunks = <T,>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size))
-
-// fetchPaged vive en lib/paged.ts; se reexporta aquí porque campaignPeople la importa de este archivo
-export { fetchPaged }
-
+type PriorFailure = { phone: string; error_message: string | null; created_at: string }
 type InboundRow = { phone: string; created_at: string; body?: string | null }
 
 async function inboundFor(storeId: string, phones: string[], fromIso: string, toIso?: string, withBody = false) {
   const supabase = getServerSupabase()
-  const parts = await Promise.all(chunks([...new Set(phones)], 150).map(part =>
+  return byList<InboundRow>(phones, part =>
     fetchPaged<InboundRow>((from, to) => {
       let q = supabase.from('whatsapp_messages').select(withBody ? 'phone, created_at, body' : 'phone, created_at')
         .eq('store_id', storeId).eq('direction', 'inbound').in('phone', part).gte('created_at', fromIso)
       if (toIso) q = q.lte('created_at', toIso)
       return q.order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to)
-    }),
-  ))
-  return parts.flat()
+    }))
 }
 
 /** Campañas de los últimos `days` días, la más reciente primero. */
@@ -277,12 +271,12 @@ export async function loadCampaignDetail(storeId: string, id: string): Promise<C
 
   const [contacts, priorFailures, inboundRows] = await Promise.all([
     contactsForPhones(storeId, batch.rows.map(r => r.phone), batch.rows.map(r => r.contact_id).filter((x): x is string => !!x)),
-    Promise.all(chunks([...new Set(failedPhones)], 150).map(part =>
-      fetchPaged<{ phone: string; error_message: string | null; created_at: string }>((from, to) =>
+    byList<PriorFailure>(failedPhones, part =>
+      fetchPaged<PriorFailure>((from, to) =>
         supabase.from('whatsapp_messages').select('phone, error_message, created_at')
           .eq('store_id', storeId).eq('direction', 'outbound').eq('status', 'failed')
           .in('phone', part).lt('created_at', startIso)
-          .order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to)))).then(p => p.flat()),
+          .order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to))),
     inboundFor(storeId, okPhones, startIso, new Date(batch.endMs + REPLY_WINDOW_MS).toISOString(), true),
   ])
 

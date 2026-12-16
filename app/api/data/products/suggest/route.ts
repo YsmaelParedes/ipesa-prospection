@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSupabase, requireStore } from '@/lib/supabase-server'
 import { isUUID, jsonError, serverError } from '@/lib/validation'
+import { byList } from '@/lib/paged'
 import { lineFromProduct, mainListOf } from '@/lib/products'
 import { PRODUCT_COLUMNS, getPriceLists, productToClient, type ProductRow } from '@/lib/productsServer'
 
@@ -27,8 +28,7 @@ export async function GET(req: NextRequest) {
     const [lists, rows] = await Promise.all([
       getPriceLists(ctx.storeId),
       ids.length
-        ? db.from('products').select(PRODUCT_COLUMNS).eq('store_id', ctx.storeId).in('id', ids)
-            .then(({ data, error }) => { if (error) throw error; return (data ?? []) as unknown as ProductRow[] })
+        ? byList<ProductRow>(ids, part => db.from('products').select(PRODUCT_COLUMNS).eq('store_id', ctx.storeId).in('id', part))
         : db.rpc('search_products', { p_store: ctx.storeId, p_query: q, p_category: null, p_brand: null, p_order: 'name', p_limit: 6, p_offset: 0 })
             .then(({ data, error }) => { if (error) throw error; return ((data as { rows: ProductRow[] }).rows ?? []) }),
     ])

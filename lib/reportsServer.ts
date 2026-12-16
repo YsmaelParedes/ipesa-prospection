@@ -5,11 +5,9 @@
  * vendedor, solo lo suyo, aunque cambie la dirección para pedir a otro.
  */
 import { getServerSupabase, type StoreContext } from './supabase-server'
-import { fetchPaged } from './paged'
+import { byList, fetchPaged } from './paged'
 import { teamActivities, type InstantRange } from './storeActivity'
 import type { ReportFilters } from './reports'
-
-const CHUNK = 150
 
 type Located = { user_id: string | null; contact_id: string | null }
 
@@ -50,12 +48,9 @@ export type Place = { zone: string | null; segment: string | null }
 export async function contactPlaces(ctx: Pick<StoreContext, 'storeId'>, ids: string[]): Promise<Map<string, Place>> {
   const supabase = getServerSupabase()
   const out = new Map<string, Place>()
-  for (let i = 0; i < ids.length; i += CHUNK) {
-    const { data, error } = await supabase.from('contacts').select('id, zone, segment')
-      .eq('store_id', ctx.storeId).in('id', ids.slice(i, i + CHUNK))
-    if (error) throw error
-    for (const c of data ?? []) out.set(c.id, { zone: c.zone, segment: c.segment })
-  }
+  const rows = await byList<Place & { id: string }>(ids, part =>
+    supabase.from('contacts').select('id, zone, segment').eq('store_id', ctx.storeId).in('id', part))
+  for (const c of rows) out.set(c.id, { zone: c.zone, segment: c.segment })
   return out
 }
 
@@ -78,13 +73,11 @@ export async function firstSaleCount(ctx: Pick<StoreContext, 'storeId'>, sales: 
   const ids = [...new Set(sales.map(r => r.contact_id).filter((x): x is string => !!x))]
   if (!ids.length) return 0
   const supabase = getServerSupabase()
-  const before = new Set<string>()
-  for (let i = 0; i < ids.length; i += CHUNK) {
-    const { data, error } = await supabase.from('commercial_activities').select('contact_id')
-      .eq('store_id', ctx.storeId).in('contact_id', ids.slice(i, i + CHUNK)).eq('result', 'venta').lt('created_at', since)
-    if (error) throw error
-    for (const a of data ?? []) if (a.contact_id) before.add(a.contact_id)
-  }
+  const earlier = await byList<{ contact_id: string }>(ids, part => fetchPaged((f, t) =>
+    supabase.from('commercial_activities').select('contact_id')
+      .eq('store_id', ctx.storeId).in('contact_id', part).eq('result', 'venta').lt('created_at', since)
+      .order('id', { ascending: true }).range(f, t), 200000))
+  const before = new Set(earlier.map(a => a.contact_id))
   return ids.filter(id => !before.has(id)).length
 }
 

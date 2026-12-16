@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSupabase, requireStore } from '@/lib/supabase-server'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 import { CONTACT_COLUMNS, duplicateContactMessage, linkWhatsAppMessages, parseContact } from '@/lib/contacts'
-import { fetchPaged } from '@/lib/paged'
+import { byList, fetchPaged } from '@/lib/paged'
 import { parsePlanLimitError, planLimitMessage, planLimitResponse, remainingSlots } from '@/lib/planLimits'
 import { planOf } from '@/lib/stores'
 import { normalizePhone } from '@/lib/phone'
@@ -170,10 +170,11 @@ export async function POST(req: NextRequest) {
     if (limit !== null) {
       const [{ count, error: countError }, { data: existing, error: existingError }] = await Promise.all([
         supabase.from('contacts').select('id', { count: 'exact', head: true }).eq('store_id', ctx.storeId),
-        supabase.from('contacts').select('phone').eq('store_id', ctx.storeId).in('phone', rows.map(r => r.phone as string)),
+        byList<{ phone: string }>(rows.map(r => r.phone as string), part =>
+          supabase.from('contacts').select('phone').eq('store_id', ctx.storeId).in('phone', part)).then(data => ({ data, error: null }), error => ({ data: null, error })),
       ])
-      if (countError || existingError) return serverError('POST /api/data/contacts (bulk)', countError ?? existingError, 'Error al importar contactos')
-      const known = new Set((existing ?? []).map(e => e.phone as string))
+      if (countError || !existing) return serverError('POST /api/data/contacts (bulk)', countError ?? existingError, 'Error al importar contactos')
+      const known = new Set(existing.map(e => e.phone))
       const fresh = rows.filter(r => !known.has(r.phone as string))
       duplicates = rows.length - fresh.length
       const free = remainingSlots(limit, count ?? 0) ?? fresh.length
@@ -257,8 +258,11 @@ export async function DELETE(req: NextRequest) {
   if (ids.length > MAX_BULK) return jsonError(`Se permite eliminar máximo ${MAX_BULK} contactos a la vez`)
   if (!ids.every(isUUID)) return jsonError('ids inválidos')
 
-  const { error } = await getServerSupabase().from('contacts').delete().eq('store_id', ctx.storeId).in('id', ids)
-  if (error) return serverError('DELETE /api/data/contacts', error, 'Error al eliminar contactos')
+  try {
+    await byList(ids, part => getServerSupabase().from('contacts').delete().eq('store_id', ctx.storeId).in('id', part))
+  } catch (error) {
+    return serverError('DELETE /api/data/contacts', error, 'Error al eliminar contactos')
+  }
   return NextResponse.json({ success: true, deleted: ids.length })
 }
 

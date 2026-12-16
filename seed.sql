@@ -61,7 +61,7 @@ cross join (values ('Litro', 1, 1.0), ('Galón', 2, 3.6), ('Cubeta', 3, 16.5)) s
 insert into public.quotes (id, store_id, folio, created_by, contact_id, client_name, items, issued_on, valid_until, subtotal, tax, total, share_token)
 values ('99999999-9999-4999-8999-999999999999', '11111111-1111-4111-8111-111111111111',
         public.next_quote_folio('11111111-1111-4111-8111-111111111111'), 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-        '00000000-0000-4000-8000-000000000003', 'Contacto Domínguez 3', '[{"name":"Vinílica lavable blanca Cubeta","qty":2,"price":1980}]',
+        '00000000-0000-4000-8000-000000000003', 'Contacto Domínguez 3', '[{"description":"Vinílica lavable blanca Cubeta","quantity":2,"unit":"Cubeta","price":1980}]',
         current_date, current_date + 15, 3960, 633.60, 4593.60, 'cotizacion-de-prueba-000000001');
 select public.send_quote('11111111-1111-4111-8111-111111111111', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
   '99999999-9999-4999-8999-999999999999', 'whatsapp', 'whatsapp', current_date);

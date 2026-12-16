@@ -1,5 +1,6 @@
 import webpush from 'web-push'
 import { getServerSupabase } from './supabase-server'
+import { byList } from './paged'
 import { validPushEndpoint, validPushKeys } from './pushEndpoint'
 
 export type PushSub = { endpoint: string; p256dh: string; auth: string }
@@ -61,7 +62,7 @@ export async function sendPushToSubscriptions(subs: PushSub[], payload: PushPayl
   }
 
   if (expired.length) {
-    await getServerSupabase().from('push_subscriptions').delete().in('endpoint', expired)
+    await byList(expired, part => getServerSupabase().from('push_subscriptions').delete().in('endpoint', part)).catch(error => console.error('[push] vencidos', error.message))
   }
   return { sent, failed, expired }
 }

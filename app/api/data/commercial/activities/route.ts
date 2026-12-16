@@ -5,6 +5,7 @@ import { isUUID, jsonError, parseFields, readJson, rpcUserError, serverError, ty
 import { ACTIVITY_COLUMNS, COMMERCIAL_COLUMNS, activityClient, getVisibleContact, liveContactIds } from '@/lib/commercialServer'
 import { ACTIVITY_KINDS, RESULTS } from '@/lib/commercial'
 import { followupStep } from '@/lib/followup'
+import { byList } from '@/lib/paged'
 import { addDaysIso, type SendVia } from '@/lib/quotes'
 import { clientFromContact, getQuoteSettings, storeToday } from '@/lib/quotesServer'
 import { insertUploadedQuote, removeQuoteFile, verifyQuoteFile, type QuoteFile } from '@/lib/quoteFilesServer'
@@ -79,11 +80,9 @@ export async function GET(req: NextRequest) {
     const rows = data ?? []
     const ids = liveContactIds(rows)
     const contactName = new Map<string, string>()
-    for (let i = 0; i < ids.length; i += 150) {
-      const { data: part } = await supabase.from('contacts').select('id, name, company')
-        .eq('store_id', ctx.storeId).in('id', ids.slice(i, i + 150))
-      for (const c of part ?? []) contactName.set(c.id, c.company?.trim() || c.name)
-    }
+    const contacts = await byList<{ id: string; name: string; company: string | null }>(ids, part =>
+      supabase.from('contacts').select('id, name, company').eq('store_id', ctx.storeId).in('id', part))
+    for (const c of contacts) contactName.set(c.id, c.company?.trim() || c.name)
     return NextResponse.json({
       truncated: rows.length === LOG_LIMIT,
       activities: rows.map(a => ({

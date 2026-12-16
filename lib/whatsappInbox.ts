@@ -1,5 +1,6 @@
 import { getServerSupabase } from './supabase-server'
 import { normalizePhone, phoneVariants } from './phone'
+import { byList } from './paged'
 
 export type ContactSummary = {
   id: string
@@ -23,19 +24,15 @@ export async function contactsForPhones(storeId: string, phones: string[], conta
   const supabase = getServerSupabase()
   const variants = [...new Set([...new Set(phones)].flatMap(phoneVariants))]
   const ids = [...new Set(contactIds)]
-  // Lotes chicos para no rebasar el largo máximo de URL de PostgREST
-  const chunks = <T,>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size))
-
-  const results = await Promise.all([
-    ...chunks(ids, 150).map(part => supabase.from('contacts').select(CONTACT_FIELDS).eq('store_id', storeId).in('id', part)),
-    ...chunks(variants, 300).map(part => supabase.from('contacts').select(CONTACT_FIELDS).eq('store_id', storeId).in('phone', part)),
-  ])
+  // Si la consulta falla, la bandeja sale sin nombres en vez de no salir
+  const find = (column: 'id' | 'phone', values: string[]) => byList<ContactSummary>(values, part =>
+    supabase.from('contacts').select(CONTACT_FIELDS).eq('store_id', storeId).in(column, part))
+    .catch(error => { console.error('[contactsForPhones]', error.message); return [] as ContactSummary[] })
+  const [linked, found] = await Promise.all([find('id', ids), find('phone', variants)])
   const map = new Map<string, ContactSummary>()
-  for (const { data } of results) {
-    for (const c of (data ?? []) as ContactSummary[]) {
-      const key = normalizePhone(c.phone)
-      if (!map.has(key)) map.set(key, c)
-    }
+  for (const c of [...linked, ...found]) {
+    const key = normalizePhone(c.phone)
+    if (!map.has(key)) map.set(key, c)
   }
   return map
 }

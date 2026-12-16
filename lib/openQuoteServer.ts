@@ -4,7 +4,7 @@
  * La usan Oportunidades, la lista de Hoy, cerrar un seguimiento y Reportes.
  */
 import { getServerSupabase, type StoreContext } from './supabase-server'
-import { fetchPaged } from './paged'
+import { byList, fetchPaged } from './paged'
 import { LOST_STATUSES } from './commercial'
 import { liveContactIds } from './commercialServer'
 import {
@@ -12,23 +12,19 @@ import {
   type OpenQuote, type QuoteEvent, type QuoteOutcome,
 } from './openQuote'
 
-const CHUNK = 200
-
 /** Actividades de cotización y venta de esos clientes, agrupadas por cliente. */
 export async function quoteEventsOf(ctx: StoreContext, contactIds: readonly string[]): Promise<Map<string, QuoteEvent[]>> {
   const supabase = getServerSupabase()
-  const ids = Array.from(new Set(contactIds))
   const byContact = new Map<string, QuoteEvent[]>()
-  for (let i = 0; i < ids.length; i += CHUNK) {
-    // Todas las páginas: un bloque puede juntar más de 1,000 actividades
-    const rows = await fetchPaged<QuoteEvent & { contact_id: string }>((from, to) =>
+  // Todas las páginas: un bloque puede juntar más de 1,000 actividades
+  const rows = await byList<QuoteEvent & { contact_id: string }>(contactIds, part =>
+    fetchPaged<QuoteEvent & { contact_id: string }>((from, to) =>
       supabase.from('commercial_activities').select(QUOTE_EVENT_COLUMNS)
-        .eq('store_id', ctx.storeId).in('contact_id', ids.slice(i, i + CHUNK)).or(QUOTE_EVENT_FILTER)
-        .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to), 200000)
-    for (const r of rows) {
-      const list = byContact.get(r.contact_id)
-      if (list) list.push(r); else byContact.set(r.contact_id, [r])
-    }
+        .eq('store_id', ctx.storeId).in('contact_id', part).or(QUOTE_EVENT_FILTER)
+        .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to), 200000))
+  for (const r of rows) {
+    const list = byContact.get(r.contact_id)
+    if (list) list.push(r); else byContact.set(r.contact_id, [r])
   }
   return byContact
 }
@@ -67,16 +63,13 @@ export async function openQuoteContactIds(ctx: StoreContext, owner: string | nul
   ])
   const ids = new Set(quoting.map(c => c.id))
   const others = liveContactIds(quoted.filter(isQuote)).filter(id => !ids.has(id))
-  for (let i = 0; i < others.length; i += CHUNK) {
-    const rows = await fetchPaged<{ id: string; commercial_status: string }>((from, to) => {
-      let q = supabase.from('contacts').select('id, commercial_status').eq('store_id', ctx.storeId)
-        .in('id', others.slice(i, i + CHUNK)).not('commercial_status', 'in', `(${[...LOST_STATUSES].join(',')})`)
-      if (owner) q = q.eq('owner_id', owner)
-      return q.order('id', { ascending: true }).range(from, to)
-    }, 5000)
-    const open = await openQuotesOf(ctx, rows)
-    for (const [id, q] of open) if (q.open) ids.add(id)
-  }
+  const rows = await byList<{ id: string; commercial_status: string }>(others, part => fetchPaged((from, to) => {
+    let q = supabase.from('contacts').select('id, commercial_status').eq('store_id', ctx.storeId)
+      .in('id', part).not('commercial_status', 'in', `(${[...LOST_STATUSES].join(',')})`)
+    if (owner) q = q.eq('owner_id', owner)
+    return q.order('id', { ascending: true }).range(from, to)
+  }, 5000))
+  for (const [id, q] of await openQuotesOf(ctx, rows)) if (q.open) ids.add(id)
   return [...ids]
 }
 
@@ -94,19 +87,19 @@ export async function quoteOutcomes(ctx: StoreContext, rows: QuotedRow[], since:
   const ids = liveContactIds(rows)
   const contacts = new Map<string, OutcomeContact>()
   const lastSale = new Map<string, string>()
-  for (let i = 0; i < ids.length; i += CHUNK) {
-    const part = ids.slice(i, i + CHUNK)
-    const [found, sales] = await Promise.all([
+  const [found, sales] = await Promise.all([
+    byList<OutcomeContact>(ids, part =>
       fetchPaged<OutcomeContact>((f, t) => supabase.from('contacts').select('id, name, company, commercial_status')
-        .eq('store_id', ctx.storeId).in('id', part).order('id', { ascending: true }).range(f, t), 5000),
+        .eq('store_id', ctx.storeId).in('id', part).order('id', { ascending: true }).range(f, t), 5000)),
+    byList<{ contact_id: string; created_at: string }>(ids, part =>
       fetchPaged<{ contact_id: string; created_at: string }>((f, t) => supabase.from('commercial_activities')
         .select('contact_id, created_at').eq('store_id', ctx.storeId).in('contact_id', part)
         .or('result.eq.venta,sale_amount.gt.0').gte('created_at', since)
-        .order('created_at', { ascending: false }).order('id', { ascending: false }).range(f, t), 200000),
-    ])
-    for (const c of found) contacts.set(c.id, c)
-    for (const s of sales) if (!lastSale.has(s.contact_id)) lastSale.set(s.contact_id, s.created_at)
-  }
+        .order('created_at', { ascending: false }).order('id', { ascending: false }).range(f, t), 200000)),
+  ])
+  for (const c of found) contacts.set(c.id, c)
+  // Cada cliente viene completo en un solo trozo, con su última venta primero
+  for (const s of sales) if (!lastSale.has(s.contact_id)) lastSale.set(s.contact_id, s.created_at)
   const outcome = new Map<string, QuoteOutcome>()
   for (const r of rows) {
     const c = r.contact_id ? contacts.get(r.contact_id) : undefined
