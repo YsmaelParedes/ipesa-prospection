@@ -34,9 +34,14 @@ Si la sesión de AWS venció: `aws login --profile matices`.
 
 ## Parte 1 · Preparar (los clientes no notan nada)
 
-### 1. Contratar Amplify Pro y ponerle tope
+### 1. Pasar la cuenta a plan de pago y contratar Amplify Pro
 
-En la consola de Amplify, en el plan de la cuenta. Cuesta 20 USD al mes. Hace falta por tres cosas:
+La cuenta de AWS está en el plan gratuito, que **se cierra el 10 de mayo de
+2027** o al acabarse los créditos. No puede sostener producción: pásala al plan
+de pago en AWS Settings → Billing. Si ahí pones un límite de gasto, que sea
+holgado, porque al alcanzarlo AWS pausa todo el proyecto.
+
+Amplify Pro se contrata en la consola de Amplify y cuesta 20 USD al mes. Hace falta por tres cosas:
 
 - **Cortafuegos propio.** El gratis responde 403 a textos legítimos: un mensaje de WhatsApp con un enlace a una IP, o un correo con HTML, se perdería.
 - **Respaldo de 7 días** (el gratis guarda 1). Sin Pro, publicar en producción falla, porque `amplify.jsonc` ya pide 7.
@@ -44,7 +49,9 @@ En la consola de Amplify, en el plan de la cuenta. Cuesta 20 USD al mes. Hace fa
 
 Pro incluye 300 horas de base al mes. De fábrica, al llegar al límite el
 servicio **se detiene**. Activa el cobro por excedente con un tope (por
-ejemplo, 10 USD) para que nunca se apague. El consumo se ve así:
+ejemplo, 10 USD) para que nunca se apague. En las pruebas, la vista previa gastó
+1.1 horas en medio día; con el reloj de avisos tocándola cada minuto se
+calculan unas 200 al mes. Es una estimación, por eso el tope. El consumo se ve así:
 
 ```powershell
 aws amplifygen3 app get --app matices
