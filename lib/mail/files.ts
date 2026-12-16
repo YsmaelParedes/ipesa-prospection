@@ -8,6 +8,7 @@
  * Todo vive bajo <user_id>/ y lo que quede suelto lo borra el cron diario.
  */
 import { randomUUID } from 'node:crypto'
+import { uploadTarget, type UploadTarget } from '../files'
 import { getServerSupabase } from '../supabase-server'
 import type { UploadedAttachment } from './types'
 import type { MimeAttachment } from './mime'
@@ -16,12 +17,7 @@ export const MAIL_FILES_BUCKET = 'mail-files'
 const bucket = () => getServerSupabase().storage.from(MAIL_FILES_BUCKET)
 const PATH_RE = /^([0-9a-f-]{36})\/(up|down)\/[0-9a-f-]{36}$/
 
-export async function uploadUrl(uid: string): Promise<{ path: string; signedUrl: string }> {
-  const path = `${uid}/up/${randomUUID()}`
-  const { data, error } = await bucket().createSignedUploadUrl(path)
-  if (error || !data) throw error ?? new Error('Sin dirección de subida')
-  return { path, signedUrl: data.signedUrl }
-}
+export const uploadUrl = (uid: string, size: number): Promise<UploadTarget> => uploadTarget(MAIL_FILES_BUCKET, `${uid}/up/${randomUUID()}`, { size })
 
 /** Lee los adjuntos que subió esta persona (rechaza rutas de otra persona). */
 export async function readUploads(uid: string, list: UploadedAttachment[]): Promise<MimeAttachment[]> {

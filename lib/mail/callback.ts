@@ -6,7 +6,7 @@
  */
 import { cookies } from 'next/headers'
 import { NextResponse, type NextRequest } from 'next/server'
-import { siteOrigin } from '../invitations'
+import { siteOrigin } from '../siteOrigin'
 import { mailAccess, type MailProvider } from '../mailAccess'
 import { reportError } from '../errorReport'
 import { saveMailAccount } from './account'

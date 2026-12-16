@@ -17,6 +17,7 @@ import {
 } from '@/lib/quotes'
 import { isImageFile } from '@/lib/quoteFiles'
 import { readQuoteFile } from '@/lib/quoteFilesServer'
+import { siteOrigin } from '@/lib/siteOrigin'
 import {
   getQuote, getQuoteSettings, quoteStoreOf, quoteToClient, renderQuotePdf, sellerNameOf, storeToday, type QuoteRow,
 } from '@/lib/quotesServer'
@@ -148,7 +149,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     if (!q.client_name.trim()) return jsonError('Escribe el nombre del cliente')
     if (!q.file_path && !q.items.some(isFilled)) return jsonError('Agrega al menos un producto')
 
-    const origin = req.nextUrl.origin
+    const origin = siteOrigin(req.nextUrl.origin)
     const url = `${origin}${quotePublicPath(q.share_token)}`
 
     if (via === 'correo' || via === 'chat') {

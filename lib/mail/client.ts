@@ -56,8 +56,8 @@ export const refreshMailLists = () => invalidateQueries(['/api/email/messages', 
 
 /** Sube un adjunto al almacenamiento de paso (directo, sin pasar por Vercel). */
 export async function uploadAttachment(file: File): Promise<UploadedAttachment> {
-  const { path, signedUrl } = await call<{ path: string; signedUrl: string }>('/api/email/uploads', json('POST', { size: file.size }))
-  const put = await fetch(signedUrl, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false' }, body: file })
+  const { path, signedUrl, headers } = await call<{ path: string; signedUrl: string; headers: Record<string, string> }>('/api/email/uploads', json('POST', { size: file.size }))
+  const put = await fetch(signedUrl, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/octet-stream', ...headers }, body: file })
   if (!put.ok) throw new Error('No se pudo subir el archivo. Revisa tu conexión e intenta de nuevo.')
   return { path, name: file.name, mime: file.type || 'application/octet-stream', size: file.size }
 }

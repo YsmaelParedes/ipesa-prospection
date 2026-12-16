@@ -5,6 +5,7 @@ import { cookies } from 'next/headers'
 import type { User } from '@supabase/supabase-js'
 import { ACTIVE_STORE_COOKIE, STORE_COLUMNS, getServerSupabase, invalidateStoreContextCache, type StoreContext, type StoreRow } from './supabase-server'
 import { randomToken } from './crypto'
+import { publicFileUrl } from './files'
 import {
   DEFAULT_CANALES, DEFAULT_MODULES, DEFAULT_PLAN, DEFAULT_SEGMENTS,
   activeTrialEnd, effectiveModules, effectivePlan, newStoreTrial, normalizeModules, planOf, slugify, storeAccess,
@@ -28,7 +29,7 @@ export function storeLogoUrl(path: string | null): string | null {
   if (!path) return null
   // Logos incluidos en la app (public/logos/), como el de la tienda original
   if (/^\/logos\/[\w.-]+\.(png|jpe?g|webp)$/.test(path)) return path
-  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/store-assets/${path}`
+  return publicFileUrl('store-assets', path)
 }
 
 /** Lo que el navegador necesita saber de la tienda activa (sin datos internos ni ids de Stripe). */

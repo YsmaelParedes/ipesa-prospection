@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authorizeCron } from '@/lib/reminderPush'
 import { reportError } from '@/lib/errorReport'
-import { siteOrigin } from '@/lib/invitations'
+import { siteOrigin } from '@/lib/siteOrigin'
 import { runRetention } from '@/lib/storeRetention'
 import { runTrialNotices } from '@/lib/trialNotices'
 import { cleanupMailFiles } from '@/lib/mail/files'

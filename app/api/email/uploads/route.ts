@@ -6,7 +6,7 @@ import { HOUR, limitShared } from '@/lib/rateLimit'
 import { jsonError, readJson, serverError } from '@/lib/validation'
 
 /**
- * POST /api/email/uploads — { size } → { path, signedUrl }: dónde subir un
+ * POST /api/email/uploads — { size } → { path, signedUrl, headers }: dónde subir un
  * adjunto antes de enviarlo (directo al almacenamiento, sin pasar por Vercel).
  */
 export async function POST(req: NextRequest) {
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     return jsonError('Subiste muchos archivos seguidos. Espera un momento.', 429)
   }
   try {
-    return NextResponse.json(await uploadUrl(m.ctx.uid))
+    return NextResponse.json(await uploadUrl(m.ctx.uid, size))
   } catch (error) {
     return serverError('POST /api/email/uploads', error, 'No se pudo preparar la subida')
   }

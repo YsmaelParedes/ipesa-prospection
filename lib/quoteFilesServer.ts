@@ -7,6 +7,7 @@
 import { randomUUID } from 'node:crypto'
 import { getServerSupabase, type StoreContext } from './supabase-server'
 import { randomToken } from './crypto'
+import { uploadTarget, type UploadTarget } from './files'
 import { cleanFilename, contentMatches } from './whatsappFiles'
 import { MAX_QUOTE_FILE, QUOTE_FILES_BUCKET, QUOTE_FILE_EXT, QUOTE_FILE_PATH, type QuoteFileMime } from './quoteFiles'
 import { QUOTE_COLUMNS, storeToday, type QuoteRow } from './quotesServer'
@@ -15,13 +16,9 @@ import type { SendVia } from './quotes'
 const bucket = () => getServerSupabase().storage.from(QUOTE_FILES_BUCKET)
 const MIME_BY_EXT: Record<string, QuoteFileMime> = { pdf: 'application/pdf', jpg: 'image/jpeg', png: 'image/png' }
 
-/** Dónde subir el archivo (la ruta la arma el servidor; la dirección dura 2 horas). */
-export async function quoteUploadUrl(storeId: string, mime: QuoteFileMime): Promise<{ path: string; signedUrl: string }> {
-  const path = `${storeId}/${randomUUID()}.${QUOTE_FILE_EXT[mime]}`
-  const { data, error } = await bucket().createSignedUploadUrl(path)
-  if (error || !data) throw error ?? new Error('Sin dirección de subida')
-  return { path, signedUrl: data.signedUrl }
-}
+/** Dónde subir el archivo (la ruta la arma el servidor). */
+export const quoteUploadUrl = (storeId: string, mime: QuoteFileMime, size: number): Promise<UploadTarget> =>
+  uploadTarget(QUOTE_FILES_BUCKET, `${storeId}/${randomUUID()}.${QUOTE_FILE_EXT[mime]}`, { mime, size })
 
 export type QuoteFile = { path: string; mime: QuoteFileMime; size: number }
 

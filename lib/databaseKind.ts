@@ -1,8 +1,7 @@
 /**
  * Interruptor de la mudanza a AWS: MATICES_DB=amplify usa la base de Amplify;
- * sin la variable (Vercel, producción) sigue Supabase. Mueve los datos y las
- * cuentas (lib/accounts), que van juntos; los archivos todavía no están
- * (ver lib/amplifyDb.ts).
+ * sin la variable (Vercel, producción) sigue Supabase. Mueve juntos los datos
+ * (lib/amplifyDb.ts), las cuentas (lib/accounts) y los archivos (lib/files.ts).
  */
 export function usesAmplifyDb(): boolean {
   const kind = process.env.MATICES_DB

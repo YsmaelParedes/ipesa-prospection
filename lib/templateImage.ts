@@ -3,6 +3,7 @@
  * (bucket whatsapp-media, <store_id>/<plantilla>.<ext>) y Campañas la reusa
  * en cada envío. Solo servidor.
  */
+import { publicFileUrl } from './files'
 import { getServerSupabase } from './supabase-server'
 import { getStoreWhatsAppRow } from './storeWhatsApp'
 
@@ -37,8 +38,8 @@ export async function findTemplateImage(storeId: string, template: string) {
 }
 
 export function publicImageUrl(path: string, version?: string | number | null): string {
-  const { data } = getServerSupabase().storage.from(TEMPLATE_IMAGE_BUCKET).getPublicUrl(path)
-  return version ? `${data.publicUrl}?v=${version}` : data.publicUrl
+  const url = publicFileUrl(TEMPLATE_IMAGE_BUCKET, path)
+  return version ? `${url}?v=${version}` : url
 }
 
 /** Guarda (o reemplaza) la foto de una plantilla y devuelve su dirección pública. */

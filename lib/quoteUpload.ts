@@ -16,7 +16,7 @@ export async function uploadQuoteFile(file: File): Promise<string> {
   })
   const d = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error(d.error || 'No se pudo subir el archivo')
-  const put = await fetch(d.signedUrl as string, { method: 'PUT', headers: { 'Content-Type': mime, 'x-upsert': 'false' }, body: file })
+  const put = await fetch(d.signedUrl as string, { method: 'PUT', headers: { 'Content-Type': mime, ...d.headers }, body: file })
   if (!put.ok) throw new Error('No se pudo subir el archivo. Revisa tu conexión e intenta de nuevo.')
   return d.path as string
 }

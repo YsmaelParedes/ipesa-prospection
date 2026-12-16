@@ -4,6 +4,7 @@
  */
 import { getServerSupabase } from './supabase-server'
 import { hashToken, randomToken } from './crypto'
+import { siteOrigin } from './siteOrigin'
 
 export const INVITATION_DAYS = 7
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -65,12 +66,6 @@ export function maskEmail(email: string): string {
   const [user, domain] = email.split('@')
   if (!domain) return email
   return `${user.slice(0, 2)}${'•'.repeat(Math.max(3, user.length - 2))}@${domain}`
-}
-
-/** URL pública del sitio para armar enlaces (o el origen de la petición). */
-export function siteOrigin(reqOrigin: string): string {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '')
-  return configured || reqOrigin
 }
 
 /** Reglas mínimas de contraseña (Supabase puede exigir más). */

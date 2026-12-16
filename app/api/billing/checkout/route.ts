@@ -3,7 +3,7 @@ import { requireStore } from '@/lib/supabase-server'
 import { stripeConfigured } from '@/lib/stripe'
 import { CheckoutConflict, openStripeCheckout } from '@/lib/stripeCheckout'
 import { isPaidPlanId, isPlanInterval, subscriptionGivesPlan } from '@/lib/billing'
-import { siteOrigin } from '@/lib/invitations'
+import { siteOrigin } from '@/lib/siteOrigin'
 import { clientIp, rateLimit } from '@/lib/rateLimit'
 import { jsonError, readJson, serverError } from '@/lib/validation'
 

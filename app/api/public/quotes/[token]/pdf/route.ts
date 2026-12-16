@@ -4,6 +4,7 @@ import { jsonError, serverError } from '@/lib/validation'
 import { pdfFilename } from '@/lib/quotes'
 import { getPublicQuote, pdfResponse, quoteStoreOf, renderQuotePdf } from '@/lib/quotesServer'
 import { quoteFileResponse } from '@/lib/quoteFilesServer'
+import { siteOrigin } from '@/lib/siteOrigin'
 
 type Ctx = { params: Promise<{ token: string }> }
 
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
     const inline = req.nextUrl.searchParams.get('inline') === '1'
     // Una subida lleva a su archivo (PDF o foto)
     if (found.quote.file_path) return await quoteFileResponse(found.quote, inline)
-    const pdf = await renderQuotePdf(found.quote, quoteStoreOf(found.store, found.settings), found.seller, req.nextUrl.origin)
+    const pdf = await renderQuotePdf(found.quote, quoteStoreOf(found.store, found.settings), found.seller, siteOrigin(req.nextUrl.origin))
     return pdfResponse(pdf, pdfFilename(found.quote.folio ?? 0, found.store.name), inline)
   } catch (error) {
     return serverError('GET /api/public/quotes/[token]/pdf', error, 'No se pudo generar el PDF')

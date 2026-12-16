@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { accounts, type RegisterResult } from '@/lib/accounts'
-import { EMAIL_RE, passwordProblem, siteOrigin } from '@/lib/invitations'
+import { EMAIL_RE, passwordProblem } from '@/lib/invitations'
+import { siteOrigin } from '@/lib/siteOrigin'
 import { clientIp, DAY, HOUR, limitShared, tooMany } from '@/lib/rateLimit'
 import { jsonError, readJson, serverError } from '@/lib/validation'
 import { TURNSTILE_ERROR, verifyTurnstile } from '@/lib/turnstile'

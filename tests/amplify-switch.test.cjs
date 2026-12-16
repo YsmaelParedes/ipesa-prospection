@@ -45,7 +45,7 @@ test('apagado: los datos van a Supabase con su llave, aunque exista la base de A
   } finally { restore() }
 })
 
-test('encendido: los datos van a Amplify firmados, y los archivos fallan sin llamar a nadie', async () => {
+test('encendido: los datos van a Amplify firmados, y los archivos nunca a Supabase', async () => {
   Object.assign(process.env, {
     MATICES_DB: 'amplify', AMPLIFY_BACKEND_URL: 'https://b.backend.amplify.app', AWS_REGION: 'us-east-2',
     AWS_ACCESS_KEY_ID: 'AKIDEXAMPLE', AWS_SECRET_ACCESS_KEY: 'ejemplo',
@@ -64,8 +64,8 @@ test('encendido: los datos van a Amplify firmados, y los archivos fallan sin lla
     const n = calls.length
     for (const r of [
       await db.storage.from('store-assets').upload('a', 'b'), await db.storage.from('store-assets').list('a'),
-    ]) assert.match(r.error.message, /todavía no disponible en Amplify/)
-    assert.equal(db.storage.from('store-assets').getPublicUrl('a').data.publicUrl, '')
+    ]) assert.match(r.error.message, /Faltan BUCKET_NAME y BUCKET_REGION/)
+    assert.match(db.storage.from('store-assets').getPublicUrl('a').data.publicUrl, /\/archivos\/store-assets\/a$/)
     assert.equal(calls.length, n)
   } finally { restore() }
 })

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { siteOrigin } from '@/lib/invitations'
+import { siteOrigin } from '@/lib/siteOrigin'
 import { mailAccess } from '@/lib/mailAccess'
 import { OAUTH_COOKIE, isConfigured, startAuthorization } from '@/lib/mail/oauth'
 import { requireMailStore } from '@/lib/mail/server'

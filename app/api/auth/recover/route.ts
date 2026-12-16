@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { accounts } from '@/lib/accounts'
-import { EMAIL_RE, siteOrigin } from '@/lib/invitations'
+import { EMAIL_RE } from '@/lib/invitations'
+import { siteOrigin } from '@/lib/siteOrigin'
 import { clientIp, DAY, hashKey, HOUR, limitShared, tooMany } from '@/lib/rateLimit'
 import { jsonError, readJson } from '@/lib/validation'
 import { reportError } from '@/lib/errorReport'

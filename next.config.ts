@@ -10,16 +10,24 @@ const scriptSrc = isDev
   ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://connect.facebook.net"
   : "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://connect.facebook.net"
 
+// Archivos que el navegador sube directo al almacén: el de Amazon S3 de este
+// ambiente (BUCKET_* las pone Amplify al compilar) o, sin él, Supabase
+const { BUCKET_NAME, BUCKET_REGION } = process.env
+const onAmplify = process.env.MATICES_DB === 'amplify'
+const uploadSrc = onAmplify
+  ? (BUCKET_NAME && BUCKET_REGION ? ` https://${BUCKET_NAME}.s3.${BUCKET_REGION}.amazonaws.com` : '')
+  : ' https://*.supabase.co wss://*.supabase.co'
+
 const csp = [
   "default-src 'self'",
   scriptSrc,
   "style-src 'self' 'unsafe-inline'",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://graph.facebook.com https://*.facebook.com",
+  `connect-src 'self'${uploadSrc} https://challenges.cloudflare.com https://graph.facebook.com https://*.facebook.com`,
   // Cloudflare Turnstile (captcha) y el SDK de Meta (ventana para conectar WhatsApp)
   // 'self': el cuerpo de cada correo se muestra en un recuadro aislado (/api/email/frame)
   "frame-src 'self' https://challenges.cloudflare.com https://*.facebook.com",
-  // Imágenes de encabezado de plantillas guardadas en Supabase Storage (y las del SDK de Meta)
-  "img-src 'self' data: blob: https://*.supabase.co https://*.facebook.com https://*.fbcdn.net",
+  // Imágenes de encabezado de plantillas (en Amplify las entrega /archivos) y las del SDK de Meta
+  `img-src 'self' data: blob:${onAmplify ? '' : ' https://*.supabase.co'} https://*.facebook.com https://*.fbcdn.net`,
   // Audio/video de WhatsApp: llegan por el proxy autenticado /api/whatsapp/media
   "media-src 'self' blob:",
   // Fuentes auto-hospedadas por next/font

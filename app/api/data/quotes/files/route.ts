@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
     return tooMany(`Tu tienda llegó al máximo de ${perDay} archivos de cotizaciones por día. Intenta mañana.`, 3600)
   }
   try {
-    return NextResponse.json(await quoteUploadUrl(ctx.storeId, mime))
+    return NextResponse.json(await quoteUploadUrl(ctx.storeId, mime, file.size))
   } catch (error) {
     return serverError('POST /api/data/quotes/files', error, 'No se pudo preparar la subida del archivo')
   }
