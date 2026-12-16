@@ -8,11 +8,13 @@ import s from '../inicio.module.css'
 
 export const metadata: Metadata = pageMeta({
   title: `Contactos y base de clientes para tu tienda · ${APP_NAME}`,
-  description: 'Tu base de clientes por zonas, con WhatsApp o fijo, importada desde Excel y lista para visitar. Busca sin acentos y encuentra a cualquier cliente en segundos.',
+  description: 'Tu base de clientes por zonas, con WhatsApp o fijo, con lo que sigue con cada uno. Importa tu Excel, busca sin acentos y llama o escribe desde la lista.',
   path: '/inicio/contactos',
 })
 
 const POINTS = [
+  { icon: Ic.calendar, tone: s.tMagenta, title: 'Qué sigue con cada uno', text: 'Al lado de cada cliente ves en qué va y su siguiente paso. Lo vencido sale en rojo.' },
+  { icon: Ic.phone, tone: s.tTeal, title: 'Llama o escribe desde la lista', text: 'Un toque para marcarle o abrir su WhatsApp, sin entrar a su ficha.' },
   { icon: Ic.download, tone: s.tCyan, title: 'Importa tu Excel', text: 'Sube tu lista y relaciona cada columna en un paso.' },
   { icon: Ic.grid, tone: s.tAmber, title: 'Por zonas', text: 'Ordena tu base por zona y filtra para armar tu ruta del día.' },
   { icon: Ic.chat, tone: s.tWa, title: 'WhatsApp o fijo', text: 'Se marca solo con los mensajes, o lo marcas al llamar.' },
@@ -25,14 +27,14 @@ export default function ContactosPage() {
       <JsonLd data={breadcrumbJsonLd('Contactos', '/inicio/contactos')} />
       <PageHero
         title={<>Toda tu base, <span className={s.spectrumText}>lista para vender</span></>}
-        lead="Miles de contactos sin que la app se vuelva lenta: búscalos sin acentos, fíltralos por zona o por tipo de teléfono y abre su ficha con todo su historial."
+        lead="Miles de contactos sin que la app se vuelva lenta: búscalos sin acentos, fíltralos por teléfono, zona o avance y mira de un vistazo qué sigue con cada uno."
       />
 
       <section className={`${s.section} ${s.sectionAlt}`}>
         <div className={s.wrap}>
           <div className={s.center}>
-            <h2 className={s.h2}>Encuentra a cualquier cliente en segundos</h2>
-            <p className={s.sub}>Escribe «jose» y aparece José. Filtra los que tienen WhatsApp, los fijos o los que hay que visitar.</p>
+            <h2 className={s.h2}>A quién llamarle y qué sigue, en una sola lista</h2>
+            <p className={s.sub}>Filtra los que tienen WhatsApp, los fijos o los que hay que visitar, y ordena por siguiente paso para empezar por lo vencido.</p>
           </div>
           <div className={s.demoWrap}><SingleDemo k="contacts" /></div>
         </div>
@@ -68,7 +70,7 @@ export default function ContactosPage() {
             {[
               ['José Pérez', 'Puebla · Pintor', 'WhatsApp'],
               ['Ferretería Arce', 'Atlixco · Ferretería', 'Fijo'],
-              ['Ferre Materiales del Valle', 'San Andrés · Ferretería', 'Para visita'],
+              ['Ferre Materiales del Valle', 'San Andrés · Ferretería', 'Sin teléfono'],
             ].map(([name, sub, tag]) => (
               <div key={name} className={s.mockRow}><span className={s.rowName}>{name}<small>{sub}</small></span><em className={s.mockTag}>{tag}</em></div>
             ))}

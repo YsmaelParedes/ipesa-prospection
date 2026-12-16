@@ -7,6 +7,8 @@ import { Bullets, CtaBand, Ic, MoreLink, PageHero } from '../_ui'
 import { SingleDemo } from '../demos/DemoTabs'
 import { QuoteListMock } from '../cotizaciones/mocks'
 import { ResultsMock } from '../campanas/mocks'
+import { MAIL_SOON, MAIL_STATUS } from '../correo/availability'
+import { MailClientMock } from '../correo/mocks'
 import s from '../inicio.module.css'
 
 export const metadata: Metadata = pageMeta({
@@ -20,6 +22,7 @@ const MAX_USERS = PLANS.cubeta.maxUsers
 const JUMPS = [
   ['#contactos', 'Contactos'], ['#comercial', 'Sistema Comercial'], ['#cotizaciones', 'Cotizaciones'], ['#agenda', 'Agenda'],
   ['#equipo', 'Equipo y permisos'], ['#avisos', 'Avisos'], ['#whatsapp', 'WhatsApp y campañas'],
+  ['#correo', 'Correo'],
 ]
 
 export default function FuncionesPage() {
@@ -41,21 +44,21 @@ export default function FuncionesPage() {
           <div>
             <h2 className={s.h2}>Tus clientes, ordenados por tipo</h2>
             <p className={s.sub}>Hogar, constructor, arquitecto, pintor o empresa: cada cliente con su segmento, su zona, cómo te conoció y su historial.</p>
-            <Bullets items={['Búsqueda sin acentos por nombre o teléfono', 'Sabes quién tiene WhatsApp y quién es fijo', 'Importa tu lista de Excel en un paso', 'Toda la historia del cliente en su ficha']} />
+            <Bullets items={['Búsqueda sin acentos por nombre o teléfono', 'Sabes quién tiene WhatsApp y quién es fijo', 'En qué va cada uno y qué sigue, con lo vencido en rojo', 'Importa tu lista de Excel en un paso', 'Toda la historia del cliente en su ficha']} />
             <MoreLink href="/inicio/contactos">Conoce Contactos</MoreLink>
           </div>
           <div className={s.mock} aria-hidden="true">
             <div className={s.mockSearch}><Ic.search />Buscar nombre o teléfono…</div>
             {[
-              ['KL', 'Karen López', 'Hogar', s.avBrand, s.segHogar],
-              ['CR', 'Constructora Ríos', 'Constructor', s.avAmber, s.segCons],
-              ['AS', 'Arq. Andrea Solís', 'Arquitecto', s.avCyan, s.segArq],
-              ['HP', 'Hotel Las Palmas', 'Empresa', s.avPurple, s.segEmp],
-            ].map(([ini, name, seg, av, tone]) => (
-              <div key={name} className={s.mockRow}>
-                <span className={`${s.av} ${av}`}>{ini}</span>
-                <span className={s.rowName}>{name}<small>222 ••• ••••</small></span>
-                <span className={`${s.segChip} ${tone}`}><i />{seg}</span>
+              ['KL', 'Karen López', 'Hogar', 'Llamar por su cotización · hace 2 días', 'Cotización', s.qsWarn, true],
+              ['CR', 'Constructora Ríos', 'Constructor', 'Enviar precio · hoy', 'Contactado', s.tTeal, false],
+              ['AS', 'Arq. Andrea Solís', 'Arquitecto', 'Visitar la obra · mañana', 'Contactado', s.tTeal, false],
+              ['HP', 'Hotel Las Palmas', 'Empresa', 'Ver cómo quedó · 18 dic', 'Cliente', s.qsOk, false],
+            ].map(([ini, name, seg, next, stage, tone, late]) => (
+              <div key={String(name)} className={s.mockRow}>
+                <span className={`${s.av} ${s.avPlain}`}>{ini}</span>
+                <span className={s.rowName}>{name}<small>{seg}</small><small className={late ? s.mockLate : undefined}>{next}</small></span>
+                <em className={`${s.mockTag} ${tone}`}>{stage}</em>
               </div>
             ))}
           </div>
@@ -174,6 +177,25 @@ export default function FuncionesPage() {
             <MoreLink href="/inicio/campanas">Conoce Campañas</MoreLink>
           </div>
           <ResultsMock />
+        </div>
+      </section>
+
+      {/* Correo */}
+      <section id="correo" className={`${s.section} ${s.sectionAlt}`}>
+        <div className={`${s.wrap} ${s.split} ${s.splitRev}`}>
+          <div>
+            <h2 className={s.h2}>Tu Gmail u Outlook, dentro de tu CRM</h2>
+            <p className={s.sub}>Conecta tu correo y atiéndelo junto a tus clientes, con la forma que ya conoces.</p>
+            <p className={s.status}>{MAIL_SOON ? <Ic.clock /> : <Ic.check />}{MAIL_STATUS}</p>
+            <Bullets items={[
+              'Sabes si quien te escribe está en tus Contactos',
+              'Cotiza o ponte un recordatorio desde el mismo correo',
+              'Manda tus cotizaciones desde tu cuenta, con el PDF adjunto',
+              'Cada quien ve solo su bandeja',
+            ]} />
+            <MoreLink href="/inicio/correo">Conoce Correo</MoreLink>
+          </div>
+          <MailClientMock />
         </div>
       </section>
 

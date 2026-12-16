@@ -5,20 +5,21 @@ import Link from 'next/link'
 import { CallDemo } from './CallDemo'
 import { CampaignDemo } from './CampaignDemo'
 import { ContactsDemo } from './ContactsDemo'
+import { MailDemo } from './MailDemo'
 import { QuoteDemo } from './QuoteDemo'
 import { TeamDemo } from './TeamDemo'
 import { demoUsed } from './shared'
+import { MAIL_SOON } from '../correo/availability'
 import s from './demos.module.css'
-import { ChartColumn, FileText, Megaphone, Phone, Users } from 'lucide-react'
+import { ChartColumn, FileText, Mail, Megaphone, Phone, Users } from 'lucide-react'
 
 /** Las demos del sitio. En la portada van en pestañas; cada página de producto muestra la suya. */
-export type DemoKey = 'call' | 'quote' | 'contacts' | 'team' | 'campaign'
-
+export type DemoKey = 'call' | 'quote' | 'contacts' | 'team' | 'campaign' | 'mail'
 
 const DEMOS: Record<DemoKey, {
   tab: string; icon: React.ReactNode; title: string; text: string; steps: string[]; tryIt: string; href: string; more: string
   Demo: () => React.ReactElement
-  /** A todo lo ancho: la explicación va abajo, en un renglón (la cotización necesita espacio para la hoja). */
+  /** A todo lo ancho: la explicación va abajo, en un renglón (la hoja de la cotización y la bandeja necesitan espacio). */
   wide?: boolean
 }> = {
   call: {
@@ -37,9 +38,9 @@ const DEMOS: Record<DemoKey, {
   },
   contacts: {
     tab: 'Contactos', icon: <Users aria-hidden="true" />,
-    title: 'Contactos', text: 'Encuentra a cualquier cliente aunque escribas sin acentos, y sabe si tiene WhatsApp o hay que llamarle.',
-    steps: ['Escribe «jose» o «ferre».', 'Filtra por WhatsApp, fijo o sin teléfono.', 'Toca un contacto para ver su ficha.'],
-    tryIt: 'Pruébalo: escribe «jose» y encuentra a José.', href: '/inicio/contactos', more: 'Conoce Contactos',
+    title: 'Contactos', text: 'De un vistazo: a quién puedes escribirle o llamarle, en qué va cada uno y qué sigue.',
+    steps: ['Filtra por WhatsApp, fijo o sin teléfono.', 'Ordena por «Siguiente paso»: lo vencido sale primero.', 'Llama, escribe o toca el nombre para ver su ficha.'],
+    tryIt: 'Pruébalo: escribe «jose», sin acento, y encuentra a José.', href: '/inicio/contactos', more: 'Conoce Contactos',
     Demo: ContactsDemo,
   },
   team: {
@@ -56,8 +57,15 @@ const DEMOS: Record<DemoKey, {
     tryIt: 'Pruébalo: elige «Todos tus clientes» y mira qué pasa con el límite del día.', href: '/inicio/campanas', more: 'Conoce Campañas',
     Demo: CampaignDemo,
   },
+  mail: {
+    tab: 'Correo', icon: <Mail aria-hidden="true" />,
+    title: 'Correo', text: `Tu bandeja dentro de Matices, con la forma de Gmail o de Outlook.${MAIL_SOON ? ' Muy pronto en Cubeta.' : ''}`,
+    steps: ['Abre el correo de un cliente.', 'Respóndele, cotízale o ponte un recordatorio.', 'Cambia de Gmail a Outlook.'],
+    tryIt: 'Pruébalo: responde el correo de Constructora Ávila y cambia a Outlook.', href: '/inicio/correo', more: 'Conoce Correo',
+    Demo: MailDemo, wide: true,
+  },
 }
-const ORDER: DemoKey[] = ['call', 'quote', 'contacts', 'team', 'campaign']
+const ORDER: DemoKey[] = ['call', 'quote', 'contacts', 'team', 'campaign', 'mail']
 
 function Side({ k, link }: { k: DemoKey; link: boolean }) {
   const d = DEMOS[k]
@@ -73,12 +81,12 @@ function Side({ k, link }: { k: DemoKey; link: boolean }) {
 }
 
 /** La explicación de una demo ancha: una línea abajo, con su enlace. */
-function WideNote({ k }: { k: DemoKey }) {
+function WideNote({ k, link }: { k: DemoKey; link: boolean }) {
   const d = DEMOS[k]
   return (
     <div className={s.wideNote}>
-      <p><strong>{d.title}.</strong> {d.text} {d.tryIt}</p>
-      <Link href={d.href} className={s.sideLink}>{d.more} →</Link>
+      <p>{link && <><strong>{d.title}.</strong> {d.text} </>}{d.tryIt}</p>
+      {link && <Link href={d.href} className={s.sideLink}>{d.more} →</Link>}
     </div>
   )
 }
@@ -115,7 +123,7 @@ export function DemoTabs({ bare = false }: { bare?: boolean }) {
         >
           <Demo key={active} />
         </div>
-        {!bare && (wide ? <WideNote k={active} /> : <Side k={active} link />)}
+        {!bare && (wide ? <WideNote k={active} link /> : <Side k={active} link />)}
       </div>
     </div>
   )
@@ -123,11 +131,11 @@ export function DemoTabs({ bare = false }: { bare?: boolean }) {
 
 /** Una sola demo con su explicación (páginas de producto). */
 export function SingleDemo({ k }: { k: DemoKey }) {
-  const { Demo } = DEMOS[k]
+  const { Demo, wide } = DEMOS[k]
   return (
-    <div className={s.layout}>
+    <div className={`${s.layout} ${wide ? s.layoutWide : ''}`}>
       <div className={s.stage} onPointerDownCapture={() => demoUsed(k)} onKeyDownCapture={() => demoUsed(k)}><Demo /></div>
-      <Side k={k} link={false} />
+      {wide ? <WideNote k={k} link={false} /> : <Side k={k} link={false} />}
     </div>
   )
 }

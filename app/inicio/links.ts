@@ -1,4 +1,5 @@
 import { Ic } from './_ui'
+import { MAIL_SOON } from './correo/availability'
 import s from './inicio.module.css'
 
 /**
@@ -31,10 +32,11 @@ const PRODUCT: MenuGroup[] = [
     ],
   },
   {
-    title: 'WhatsApp',
+    title: 'WhatsApp y correo',
     items: [
       { href: '/inicio/whatsapp', label: 'WhatsApp', desc: 'Los chats de tu tienda en el CRM', icon: Ic.chat, tone: s.tWa },
       { href: '/inicio/campanas', label: 'Campañas', desc: 'Promociones a tus grupos de clientes', icon: Ic.megaphone, tone: s.tMagenta },
+      { href: '/inicio/correo', label: 'Correo', desc: MAIL_SOON ? 'Muy pronto: tu Gmail u Outlook en el CRM' : 'Tu Gmail u Outlook en el CRM', icon: Ic.mail, tone: s.tBlue },
     ],
   },
 ]
@@ -61,7 +63,7 @@ export const NAV: NavEntry[] = [
 
 /** Pie de página: los mismos grupos, más ayuda. */
 export const FOOTER_GROUPS: { title: string; links: { href: string; label: string }[] }[] = [
-  { title: 'Producto', links: [{ href: '/inicio/sistema-comercial', label: 'Sistema Comercial' }, { href: '/inicio/cotizaciones', label: 'Cotizaciones' }, { href: '/inicio/contactos', label: 'Contactos' }, { href: '/inicio/whatsapp', label: 'WhatsApp' }, { href: '/inicio/campanas', label: 'Campañas' }, { href: '/inicio/funciones', label: 'Funciones' }] },
+  { title: 'Producto', links: [{ href: '/inicio/sistema-comercial', label: 'Sistema Comercial' }, { href: '/inicio/cotizaciones', label: 'Cotizaciones' }, { href: '/inicio/contactos', label: 'Contactos' }, { href: '/inicio/whatsapp', label: 'WhatsApp' }, { href: '/inicio/campanas', label: 'Campañas' }, { href: '/inicio/correo', label: 'Correo' }, { href: '/inicio/funciones', label: 'Funciones' }] },
   { title: 'Para tu tienda', links: STORES[0].items.map(i => ({ href: i.href, label: i.label })) },
   { title: 'Empieza', links: [{ href: '/inicio/precios', label: 'Precios' }, { href: '/inicio/como-empezar', label: 'Cómo empezar' }, { href: '/inicio/ayuda', label: 'Centro de ayuda' }, { href: '/inicio/ayuda/preguntas-frecuentes', label: 'Preguntas frecuentes' }, { href: '/registro', label: 'Crear cuenta gratis' }, { href: '/login', label: 'Iniciar sesión' }] },
 ]

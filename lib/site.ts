@@ -3,6 +3,7 @@ import { APP_NAME, APP_TAGLINE } from './brand'
 import type { PublicPrices } from './billing'
 import { EMAILS } from './legal'
 import { HELP_DOCS, helpHref } from './helpDocs'
+import { MAIL_OPEN_TO_ALL } from './mailAccess'
 import { PAID_PLAN, PLANS } from './stores'
 
 /**
@@ -31,6 +32,7 @@ export const PUBLIC_PAGES: { path: string; priority: number; changeFrequency: 'w
   { path: '/inicio/precios', priority: 0.9, changeFrequency: 'monthly' },
   { path: '/inicio/whatsapp', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/inicio/campanas', priority: 0.8, changeFrequency: 'monthly' },
+  { path: '/inicio/correo', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/inicio/como-empezar', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/inicio/contacto', priority: 0.6, changeFrequency: 'yearly' },
   // Centro de ayuda: la portada y cada página (lib/helpDocs.ts)
@@ -118,6 +120,8 @@ export function softwareAppJsonLd(prices: PublicPrices | null) {
       'Agenda y resumen diario en el celular',
       'Bandeja de WhatsApp para todo el equipo, con cada chat ligado a su cliente (plan Cubeta)',
       'Campañas de WhatsApp a grupos de clientes, con plantillas propias y quién leyó y respondió (plan Cubeta)',
+      // Solo cuando cualquier tienda con Cubeta ya lo puede usar
+      ...(MAIL_OPEN_TO_ALL ? ['Correo: la bandeja de cada persona junto a sus clientes (plan Cubeta)'] : []),
     ],
   }
 }

@@ -6,7 +6,9 @@ import { APP_NAME, APP_TAGLINE } from '@/lib/brand'
 import { PLANS, TRIAL_DAYS } from '@/lib/planCatalog'
 import { EVENTS, trackAttrs } from '@/lib/analytics'
 import { getPublicPriceTable } from '@/lib/publicPrices'
-import { CtaBand, Ic, MoreLink, SectionHead } from './_ui'
+import { Bullets, CtaBand, Ic, MoreLink, SectionHead } from './_ui'
+import { MAIL_SOON, MAIL_STATUS } from './correo/availability'
+import { MailClientMock } from './correo/mocks'
 import { DemoTabs } from './demos/DemoTabs'
 import { HeroVideo } from './demos/HeroVideo'
 import { PricingCards } from './Pricing'
@@ -115,8 +117,26 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      {/* ── Correo ── */}
+      <section id="correo" className={`${s.section} ${s.sectionAlt}`}>
+        <div className={`${s.wrap} ${s.split}`}>
+          <div>
+            <h2 className={s.h2}>Tu correo, junto a tus clientes</h2>
+            <p className={s.sub}>Conecta tu Gmail u Outlook y atiende tu bandeja sin salir de Matices. Se ve como el correo que ya usas.</p>
+            <p className={s.status}>{MAIL_SOON ? <Ic.clock /> : <Ic.check />}{MAIL_STATUS}</p>
+            <Bullets items={[
+              'Sabes si quien te escribe ya es tu cliente y le cotizas desde ahí',
+              'Cada quien conecta su cuenta: nadie más de tu equipo la ve',
+              'Programa un envío, pospón un correo o deshaz el que se te fue',
+            ]} />
+            <MoreLink href="/inicio/correo">Conoce Correo</MoreLink>
+          </div>
+          <MailClientMock />
+        </div>
+      </section>
+
       {/* ── Cómo empezar ── */}
-      <section className={`${s.section} ${s.sectionAlt}`}>
+      <section className={s.section}>
         <div className={s.wrap}>
           <SectionHead title="Empieza hoy, en tres pasos" />
           <ol className={s.steps}>
@@ -133,7 +153,7 @@ export default async function LandingPage() {
       </section>
 
       {/* ── Precios ── */}
-      <section className={s.section}>
+      <section className={`${s.section} ${s.sectionAlt}`}>
         <div className={s.wrap}>
           <SectionHead title="Empieza gratis, crece cuando quieras" sub={`Prueba Cubeta ${TRIAL_DAYS} días sin tarjeta. Después, pago mensual o anual con factura; cambia o cancela desde tu CRM.`} />
           <div style={{ marginTop: 44 }}><PricingCards initial={priceTable} /></div>
