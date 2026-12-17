@@ -90,7 +90,7 @@ Con Amplify Pro se quita poniendo el cortafuegos propio, unos 9 USD más al mes
 ### 3. Almacén de archivos (hecho el 16 de diciembre de 2026)
 
 ```powershell
-node scripts/aws/files.mjs production https://www.matices.app https://prueba.matices.app
+node scripts/aws/files.mjs production https://www.matices.app
 ```
 
 ### 4. Variables (hecho el 16 de diciembre de 2026)
@@ -297,11 +297,11 @@ Las contraseñas no se pueden copiar. Cada persona entra en «¿La olvidaste?» 
 Subir a `main` publica solo en producción, con sus migraciones. Se comprobó el
 día del cambio. Para probar antes: `aws amplifygen3 deploy -e preview`.
 
-**La dirección de ensayo**
+**La dirección de ensayo (quitada el 16 de diciembre de 2026)**
 
-`prueba.matices.app` abre lo mismo que `www`. Cuando ya no sirva, quítala con
-`aws amplifygen3 domain remove prueba.matices.app`, borra sus 3 registros en
-Cloudflare y vuelve a correr `files.mjs production https://www.matices.app`.
+`prueba.matices.app` ya no existe: se borró de Amplify, sus 3 registros de
+Cloudflare y su permiso para subir archivos. Los pasos de arriba la mencionan
+porque así se ensayó. Los cambios nuevos se prueban en la vista previa.
 
 **Cuando ya no haga falta regresar (un mes)**
 
