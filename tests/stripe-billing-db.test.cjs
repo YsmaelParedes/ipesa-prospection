@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
 const { useTestDb, uuid } = require('./test-db.cjs')
 const { PLANS } = require('../lib/stores.ts')
 
-// Cobros con Stripe en PostgreSQL real en memoria (sin Supabase ni Stripe), con
+// Cobros con Stripe en PostgreSQL real en memoria (sin Stripe), con
 // las funciones vigentes y los límites de los planes tal como los manda la app.
 const STORE = '11111111-1111-4111-8111-111111111111'
 const OTHER = '22222222-2222-4222-8222-222222222222'

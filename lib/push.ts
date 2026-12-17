@@ -56,7 +56,12 @@ export async function sendPushToSubscriptions(subs: PushSub[], payload: PushPayl
         sent++
       } catch (err: any) {
         if (err?.statusCode === 410 || err?.statusCode === 404) expired.push(sub.endpoint)
-        else { failed++; console.error('[push]', err?.statusCode, err?.message) }
+        else {
+          // El motivo viene en el cuerpo: «VapidPkHashMismatch» es un registro de
+          // llaves anteriores, que se renueva al abrir Matices en ese dispositivo
+          failed++
+          console.error('[push]', err?.statusCode, String(err?.body || err?.message).slice(0, 200))
+        }
       }
     }))
   }

@@ -1,6 +1,6 @@
 // Último paso de `deploy.build` (amplify.jsonc): ajusta el paquete que arma
 // @aws-amplifygen3/adapter-nextjs (versión fija en package.json) para que
-// Matices se sienta igual que en Vercel. Tal como sale del adaptador 1.1.0:
+// Matices cargue rápido. Tal como sale del adaptador 1.1.0:
 //
 //   · Nada va comprimido, ni lo hace la red de Amplify: la portada baja 1 MB
 //     de código en vez de 300 KB. Y a un archivo guardado no se le puede poner

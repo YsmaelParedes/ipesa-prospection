@@ -1,19 +1,20 @@
 # Seguridad — Matices
 
-**Última revisión estática:** 16 de octubre de 2026 (código y metadatos de Supabase; pruebas visuales y build final pendientes).
+**Última puesta al día:** 16 de diciembre de 2026, al mudar Matices a AWS. Las dos revisiones
+de abajo son de octubre de 2026, con Supabase y Vercel: sus correcciones siguen en el código y
+en la base.
 **Alcance:** rutas de `app/api/*`, `proxy.ts`, páginas y componentes, configuración (Next.js
-y Vercel), dependencias, base de datos, Auth y Storage de Supabase, integración con WhatsApp
-Cloud API y Web Push, y el aislamiento entre tiendas.
-**Riesgo antes:** crítico · **Riesgo después:** bajo (quedan acciones manuales, abajo).
+y Amplify), dependencias, base de datos, cuentas y archivos, integración con WhatsApp Cloud
+API y Web Push, y el aislamiento entre tiendas.
 
 ## Modelo de seguridad
 
 ### Aislamiento entre tiendas
 
 - **Una tienda nunca ve datos de otra.** Cada tabla de negocio tiene `store_id` y cada ruta
-  de la API obtiene la tienda con `requireStore()` (`lib/supabase-server.ts`): sesión válida
-  (`getUser()`), membresía **activa** en `store_members`, rol suficiente, módulo encendido y,
-  para escrituras, tienda con acceso completo. Todas las consultas filtran por ese
+  de la API obtiene la tienda con `requireStore()` (`lib/storeContext.ts`): sesión válida
+  (comprobada con el servicio de cuentas), membresía **activa** en `store_members`, rol
+  suficiente, módulo encendido y, para escrituras, tienda con acceso completo. Todas las consultas filtran por ese
   `store_id`; ningún id que mande el navegador se usa sin comprobar que sea de la tienda.
 - **La base también lo impide**: llaves foráneas compuestas `(store_id, id)` entre contactos,
   leads, actividades, recordatorios y mensajes, así que un registro no puede apuntar a datos
@@ -44,35 +45,45 @@ Cloud API y Web Push, y el aislamiento entre tiendas.
   bloqueada: revisa el plan vigente (lugares y administradores), marca el enlace y crea la
   membresía.
 - **Contraseñas**: cambiarla desde la app exige la actual; desde un enlace de recuperación se
-  permite durante 15 minutos con una cookie firmada (HMAC) ligada a ese usuario. Al cambiarla
-  se cierran las demás sesiones.
+  permite durante 15 minutos y el enlace sirve una sola vez. Al cambiarla se cierran las demás
+  sesiones. Las que aparecen en filtraciones conocidas se rechazan (`lib/accounts/leakedPassword.ts`).
+- **Verificación en dos pasos** opcional, con app de códigos (`/verificacion`).
 
 ### Base
 
-- **El navegador nunca toca las tablas.** Toda lectura y escritura pasa por `app/api/*` con
-  la llave `service_role`. `anon` y `authenticated` no tienen ningún privilegio sobre
+- **El navegador nunca toca las tablas.** Toda lectura y escritura pasa por `app/api/*`, que
+  entra a la base como `service_role`. `anon` y `authenticated` no tienen ningún privilegio sobre
   `public` (ni sobre objetos futuros); RLS está activo en todas las tablas y las tablas por
   usuario tienen políticas "solo tus filas" como segunda barrera.
-- **Sesión validada en cada ruta** con `getUser()` (verificación real contra Supabase
-  Auth), no con la cookie sola. `proxy.ts` solo decide redirecciones de páginas.
-- **Rol de administrador en `app_metadata.role`**, que el usuario no puede editar. Solo un
-  admin lo cambia (Configuración → Usuarios) y nadie puede quitarse a sí mismo el rol.
+- **El servidor no guarda llaves de AWS.** A la base, a las cuentas y a los archivos entra con
+  la firma temporal de su propio rol.
+- **Sesión validada en cada ruta** contra el servicio de cuentas, no con la cookie sola.
+  `proxy.ts` solo decide redirecciones de páginas. El registro directo está cerrado
+  (`disableSignUp`): las cuentas las crea el servidor, con Turnstile y límites.
+- **Archivos privados.** El almacén no es público: el navegador sube cada archivo con un
+  permiso firmado para ese archivo y por 15 minutos, y los ve desde Matices o con un enlace
+  firmado que vence. Se revisan los bytes reales, no solo la extensión.
 - **Validación por lista blanca** (`lib/validation.ts`): cada ruta declara los campos
   permitidos, su tipo y su longitud; lo demás se descarta (sin asignación masiva). Los
   errores internos se registran en el servidor y al cliente le llega un mensaje genérico.
-- **Webhooks y cron autenticados**: firma HMAC-SHA256 de Meta (`X-Hub-Signature-256`) y
-  `CRON_SECRET`, ambos comparados en tiempo constante. El cron falla cerrado si no hay
-  secreto. El reloj de los avisos a la hora (Worker de Cloudflare) usa una llave aleatoria
-  de 256 bits; la base guarda solo su SHA-256 (`cron_keys`, solo `service_role`), así que
-  la llave no se copia a Vercel ni a la base.
+- **Webhooks y tareas autenticados**: firma HMAC-SHA256 de Meta (`X-Hub-Signature-256`) y de
+  Stripe, comparadas en tiempo constante. El reloj de las tareas (Worker de Cloudflare) usa una
+  llave aleatoria de 256 bits; la base guarda solo su SHA-256 (`cron_keys`, solo
+  `service_role`) y sin llave válida la tarea no corre.
+- **Cortafuegos** (AWS WAF, `scripts/aws/firewall.mjs`): las protecciones administradas de AWS.
+  Las cuatro reglas que leen el cuerpo del mensaje solo cuentan, porque detenían correos y
+  mensajes legítimos; de eso se encargan la validación de cada ruta y la CSP.
 - **Cabeceras** definidas en un solo lugar (`next.config.ts`): CSP estricta (sin
   `unsafe-eval` en producción, `object-src 'none'`, `frame-ancestors 'none'`), HSTS con
   preload, COOP, `nosniff`, `X-Frame-Options: DENY`, Permissions-Policy restrictiva y sin
   `X-Powered-By`.
 - **CSRF**: cookies de sesión `SameSite=Lax` y, además, `proxy.ts` rechaza con 403 cualquier
   escritura a `/api/*` cuyo `Origin` no sea el propio dominio.
-- **Límites de peticiones** en memoria: 10 intentos de login por IP cada 15 min y 120
-  peticiones por IP por minuto en `/api/*` (webhooks y cron exentos porque van firmados).
+- **Límites de peticiones**: los de acceso (inicio de sesión, registro, correos) se llevan en la
+  base y los comparten todos los servidores (`limitShared`): 10 intentos por IP y 8 por cuenta
+  cada 15 minutos. Además, `proxy.ts` pone topes por persona y por IP en `/api/*`, en memoria.
+  Webhooks y tareas quedan fuera porque van firmados. La IP la da CloudFront
+  (`cloudfront-viewer-address`), no una cabecera que el visitante pueda inventar.
 
 ## Revisión multi-tienda (2026-10-02)
 
@@ -124,24 +135,10 @@ teléfonos que partía una misma conversación de WhatsApp en dos.
 
 ## Acciones manuales pendientes
 
-0. **Multi-tienda**: configurar `CREDENTIALS_ENCRYPTION_KEY` (`openssl rand -base64 32`),
-   `NEXT_PUBLIC_SITE_URL` y **`WHATSAPP_APP_SECRET`** (sin él, el webhook de la tienda
-   original ahora rechaza los mensajes) en Vercel; SMTP propio, *Site URL*, *Redirect URLs*,
-   plantillas de correo y *Secure password change* en Supabase Auth (ver README).
-   Las migraciones de multi-tienda, pagos, invitaciones y la corrección
-   `20261016161647_audit_membership_quotas_reference_indexes.sql` ya se observaron aplicadas
-   en Supabase el 16 de octubre de 2026. Los cambios locales de la app requieren despliegue.
-1. **Configurar `WHATSAPP_APP_SECRET` en Vercel** (Meta → tu app → Configuración → Básica →
-   Clave secreta). Desde la versión multi-tienda el webhook falla cerrado: mientras falte, los
-   mensajes entrantes de la tienda original se rechazan.
-2. ~~Confirmar `CRON_SECRET` en Vercel.~~ Verificado el 2026-10-02: el cron diario corre
-   (los recordatorios quedan marcados como avisados).
-3. **Activar "Leaked password protection"** en Supabase → Authentication → Sign In / Providers
-   → Email (bloquea contraseñas filtradas en HaveIBeenPwned).
-4. **Rotar el token de INEGI DENUE**: quedó en el historial de git aunque el archivo ya no
+1. **Rotar el token de INEGI DENUE**: quedó en el historial de git aunque el archivo ya no
    esté en el repositorio.
-5. Opcional: cambiar los límites en memoria por `@upstash/ratelimit` si el tráfico crece
-   (los contadores actuales se reinician con cada arranque en frío).
+2. **Guardar las llaves** de AWS en un administrador de contraseñas y borrar el archivo con el
+   que se cargaron (ver [docs/operacion-aws.md](docs/operacion-aws.md)).
 
 ## Reportar un problema
 

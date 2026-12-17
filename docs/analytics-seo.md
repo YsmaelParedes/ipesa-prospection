@@ -18,11 +18,11 @@ El script y los envíos pasan por matices.app. Así los bloqueadores de anuncios
 
 El ID del sitio (`84f8fcbb-…`) está en `lib/analytics.ts`. No es secreto: va en el HTML de todas las páginas.
 
-**Para cambiarlo**, pon otro ID en `NEXT_PUBLIC_UMAMI_WEBSITE_ID` (Vercel, Production) y vuelve a publicar. La variable `NEXT_PUBLIC_*` se fija al compilar.
+**Para cambiarlo**, pon otro ID en `NEXT_PUBLIC_UMAMI_WEBSITE_ID` (Amplify, ambiente `production`) y vuelve a publicar. La variable `NEXT_PUBLIC_*` se fija al compilar.
 
 **Para apagarlo**, pon `NEXT_PUBLIC_UMAMI_WEBSITE_ID=off` y vuelve a publicar. Así no se carga nada y `/api/send` responde 404.
 
-**Solo envía desde www.matices.app**, nunca desde localhost ni desde las vistas previas de Vercel (`data-domains`).
+**Solo envía desde www.matices.app**, nunca desde localhost ni desde la vista previa (`data-domains`).
 
 **Para comprobar que funciona**, entra a www.matices.app sin sesión y revisa **Realtime** en Umami. La visita debe aparecer con país **México**.
 

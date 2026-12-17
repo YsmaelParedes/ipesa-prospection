@@ -28,10 +28,10 @@ ver [WhatsApp](#whatsapp)). No hay panel de la plataforma: todo se hace dentro d
 | Capa | Tecnología |
 |---|---|
 | App | Next.js 16 (App Router, Turbopack) · React 19 · TypeScript |
-| Datos y Auth | Supabase (Postgres + Auth + Storage) |
+| Datos, cuentas y archivos | Backend de AWS Amplify (Postgres y cuentas) · Amazon S3 |
 | Mensajería | WhatsApp Cloud API de Meta (Graph API, sin intermediarios) |
 | Notificaciones | Web Push (VAPID) + service worker propio (`public/sw.js`) |
-| Hosting | Vercel (crons diarios: resumen de la agenda y limpieza de tiendas) + Worker de Cloudflare (reloj de los avisos a la hora, `workers/avisos`) |
+| Hosting | AWS Amplify (us-east-2) + Worker de Cloudflare (reloj de las tareas automáticas, `workers/avisos`) |
 
 > Next.js 16 cambia varias convenciones respecto a versiones anteriores (por ejemplo,
 > `middleware.ts` ahora es `proxy.ts`). Antes de tocar código revisa la guía incluida en
@@ -39,48 +39,64 @@ ver [WhatsApp](#whatsapp)). No hay panel de la plataforma: todo se hace dentro d
 
 ## Puesta en marcha
 
-```bash
-npm ci
-# crea .env.local con las variables de abajo (o: vercel env pull .env.local)
-npm run dev       # http://localhost:3000
-npm run build     # compila para producción (lo mismo que corre Vercel)
-```
+En tu computadora se trabaja con la **vista previa** (datos inventados), nunca con producción.
+
+1. `npm ci`
+2. Inicia sesión en AWS: `aws login --profile matices`.
+3. Crea `.env.local`. Los dos primeros valores los da
+   `aws amplifygen3 backend info --env preview`:
+
+   ```
+   AMPLIFY_BACKEND_URL=https://….backend.amplify.app
+   AMPLIFY_BACKEND_PUBLISHABLE_KEY=…
+   BUCKET_NAME=matices-archivos-preview
+   BUCKET_REGION=us-east-2
+   AWS_PROFILE=matices
+   AWS_REGION=us-east-2
+   NEXT_PUBLIC_SITE_URL=http://localhost:3000
+   CREDENTIALS_ENCRYPTION_KEY=…
+   ```
+
+4. `npm run dev` y abre http://localhost:3000.
+
+Antes de subir cambios: `npx tsc --noEmit`, `npm test` y `npm run build`.
+
+Publicar, regresar una versión, cuidar el consumo y lo demás de AWS:
+[docs/operacion-aws.md](docs/operacion-aws.md).
 
 ## Variables de entorno
 
+La lista completa, con las que son secretas, está en `scripts/aws/variables.mjs`
+(`check production` dice cuáles faltan).
+
 | Variable | Requerida | Para qué sirve |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Sí | URL del proyecto de Supabase |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Sí | Llave pública; el navegador solo la usa para la sesión |
-| `SUPABASE_SERVICE_KEY` | Sí | Llave `service_role`; **solo servidor**. Sin ella la API no arranca |
+| `AMPLIFY_BACKEND_URL` / `AMPLIFY_BACKEND_PUBLISHABLE_KEY` | Sí | Base de datos y cuentas. Las pone Amplify en cada publicación |
+| `BUCKET_NAME` / `BUCKET_REGION` | Sí | Almacén de archivos. Las pone Amplify al conectarlo (`scripts/aws/files.mjs`) |
 | `NEXT_PUBLIC_SITE_URL` | Sí | Dominio público (`https://…`, sin `/` final). Se usa en los enlaces de los correos, invitaciones y webhooks |
-| `CREDENTIALS_ENCRYPTION_KEY` | Sí | Llave AES-256 para cifrar las credenciales de WhatsApp de cada tienda. Generar con `openssl rand -base64 32`. **No cambiarla** después: las credenciales guardadas dejarían de abrirse |
-| `CRON_SECRET` | Sí | Protege los crons: Vercel la manda sola a `/api/cron/agenda`. Sin ella el resumen diario queda deshabilitado |
+| `CREDENTIALS_ENCRYPTION_KEY` | Sí | Llave AES-256 para cifrar las credenciales de WhatsApp y de Correo. Generar con `openssl rand -base64 32`. **No cambiarla** después: lo guardado dejaría de abrirse |
+| `RESEND_API_KEY` | Sí | Correos de Matices. `variables.mjs` la pone también como `AUTH_SMTP_PASSWORD`, para los correos de acceso |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Para push | Generar con `npx web-push generate-vapid-keys` |
 | `VAPID_SUBJECT` | No | Contacto que se envía a los servicios de push (`mailto:…`) |
 | `NEXT_PUBLIC_LEGAL_NAME` | Para vender | Razón social o nombre del responsable en Términos y Aviso de privacidad |
 | `NEXT_PUBLIC_LEGAL_ADDRESS` | Para vender | Domicilio del responsable |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | Para vender | Correo de contacto (derechos ARCO, facturas, sucursales adicionales) |
-| `WHATSAPP_*` | Solo tienda original | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN` y `WHATSAPP_APP_SECRET`: el número que ya usaba la tienda original. **Sin `WHATSAPP_APP_SECRET` el webhook rechaza los mensajes entrantes.** Las tiendas nuevas capturan sus credenciales en la app |
+| `WHATSAPP_APP_SECRET` / `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | Para WhatsApp | App de Meta. **Sin `WHATSAPP_APP_SECRET` el webhook rechaza los mensajes entrantes** |
+| `NEXT_PUBLIC_META_APP_ID` / `NEXT_PUBLIC_WA_CONFIG_ID` | Para WhatsApp | Ventana de Meta con la que cada tienda conecta su número |
+| `WHATSAPP_ACCESS_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_BUSINESS_ACCOUNT_ID` | Solo tienda original | El número que ya usaba. Las tiendas nuevas conectan el suyo en la app |
 | `WHATSAPP_GRAPH_VERSION` | No | Versión de Graph API (por defecto `v21.0`) |
+| `MICROSOFT_OAUTH_CLIENT_ID` / `…_SECRET` y `GOOGLE_OAUTH_CLIENT_ID` / `…_SECRET` | Para Correo | Conectar Outlook y Gmail |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Recomendada | Cloudflare Turnstile (anti-robots) en registro, login y recuperar contraseña. Widget "Matices - acceso" en Cloudflare. Si falta alguna, la verificación se omite |
 | `STRIPE_SECRET_KEY` | Para cobrar | Llave secreta de Stripe (`sk_test_…` en pruebas, `sk_live_…` en producción). Sin ella los planes de paga dicen "Disponible pronto" |
 | `STRIPE_WEBHOOK_SECRET` | Para cobrar | Secreto de firma del webhook `https://<dominio>/api/webhooks/stripe` (`whsec_…`). Sin él se rechazan los avisos de Stripe |
 
-## Supabase Auth (registro, confirmación y recuperación)
+## Cuentas (registro, confirmación y recuperación)
 
-En Supabase → **Authentication**:
-
-1. **URL Configuration** → *Site URL* = `NEXT_PUBLIC_SITE_URL` y en *Redirect URLs* agrega
-   `https://<tu-dominio>/**`.
-2. **Emails → SMTP Settings**: configura un SMTP propio (Resend, SendGrid, Amazon SES…).
-   El SMTP de prueba de Supabase solo envía a miembros del equipo y con un límite muy bajo.
-3. **Emails → Templates** (para que los enlaces funcionen en cualquier dispositivo):
-   - *Confirm signup*: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup&next=/bienvenida`
-   - *Reset password*: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
-4. **Sign In / Providers → Email**: deja *Confirm email* activo (las cuentas nuevas,
-   también las de invitados, solo entran después de confirmar su correo) y activa
-   *Leaked password protection* y *Secure password change*.
+Las guarda Amplify (`lib/accounts`, reglas en `amplify.jsonc`). Nadie se registra
+directo contra su servicio: el servidor de Matices crea la cuenta, con Turnstile,
+límites de intentos y la revisión de contraseñas filtradas. Los correos de
+confirmar y de recuperar salen por Resend con el diseño de `email-templates/`. La
+verificación en dos pasos es opcional y se recomienda al iniciar sesión.
 
 ## Cómo funciona el SaaS
 
@@ -180,7 +196,7 @@ Qué hace la sección **WhatsApp** del CRM:
   - El selector muestra la calidad de cada plantilla y avisa si Meta la califica como baja.
 - Notificación push al equipo cuando llega un mensaje (se puede desactivar por dispositivo).
 - Enviar archivos desde el chat (clip 📎): fotos JPG/PNG, PDF, Word, Excel, PowerPoint, texto y
-  video MP4 de hasta 4 MB (el límite lo pone Vercel: 4.5 MB por petición), con comentario
+  video MP4 de hasta 4 MB (pasan por el servidor, que recibe 6 MB por petición), con comentario
   opcional y dentro de la ventana de 24 h. Se suben a Meta (`POST /{phone_number_id}/media`),
   se envían por su id y se guardan en el historial como los recibidos (`lib/whatsappFiles.ts`,
   `/api/whatsapp/conversations/[phone]/media`). Se revisa el contenido real del archivo, no
@@ -194,8 +210,8 @@ la pantalla de inicio (iOS 16.4+).
 
 | Aviso | Quién lo dispara |
 |---|---|
-| A la hora de cada recordatorio (solo a quien lo creó) | Worker de Cloudflare `matices-avisos` (`workers/avisos`): cada minuto pregunta a Supabase `reminders_due()` y solo si ya toca alguno llama a `/api/cron/reminders` con su llave (en la base solo su SHA-256, tabla `cron_keys`). Así Vercel no corre cada minuto para nada |
-| Resumen de la agenda a las 8:00 (cada quien lo suyo) | Cron diario de Vercel → `/api/cron/agenda` (con `CRON_SECRET`) |
+| A la hora de cada recordatorio (solo a quien lo creó) | Worker de Cloudflare `matices-avisos` (`workers/avisos`): cada minuto lee en `/reloj.txt` la hora de lo siguiente y, solo cuando llega, llama a `/api/cron/reminders` con su llave (en la base solo su SHA-256, tabla `cron_keys`) |
+| Resumen de la agenda a las 8:00 (cada quien lo suyo) | El mismo Worker, una vez al día → `/api/cron/agenda` |
 | Mensaje nuevo de WhatsApp (todo el equipo de la tienda) | El webhook, al guardar el mensaje |
 
 Las suscripciones son por dominio: **si cambia el dominio de la app**, cada persona debe
@@ -206,25 +222,22 @@ Los avisos personales (recordatorios y resumen) van solo a los dispositivos de s
 mientras siga activo en la tienda; los de WhatsApp, a todos los del equipo que los tengan
 encendidos en ese dispositivo.
 
-El reloj de los avisos a la hora vive fuera de Supabase a propósito: con pg_cron cada minuto
-(octubre de 2026) se agotaba el Disk IO del plan. Cada vuelta del Worker es una lectura sobre
-`reminders_pending_push_idx`; solo se escribe cuando un recordatorio llega a su hora. **Si cambia
-el dominio de la app**, actualiza `TARGET_URL` del Worker. Si el reloj se detiene, el resumen de
-las 8:00 lo detecta (recordatorios del día anterior sin avisar) y manda un aviso de error.
+La hora de `/reloj.txt` se calcula al guardar algo con hora (`lib/clock.ts`) y queda en la red de
+Amplify: leerla no despierta al servidor ni a la base, que se duerme a los 5 minutos sin uso.
+**Si cambia el dominio de la app**, actualiza `APP_URL` y `CLOCK_URL` del Worker. Si el reloj se
+detiene, el resumen de las 8:00 lo detecta (recordatorios del día anterior sin avisar) y manda un
+aviso de error.
 
 ## Base de datos
 
-- `supabase/schema.sql`: foto del esquema multi-tienda (tablas, llaves, vista, funciones,
-  RLS y permisos).
-- `supabase/migrations/`: cambios con fecha, todos aplicados en producción.
-  `20261003120100_multi_store_finalize.sql` se aplicó el 2026-10-15: quitó los valores por
-  omisión de `store_id` (una inserción sin tienda ahora falla) y los únicos globales de
-  teléfono y catálogos (cada tienda tiene los suyos).
+El esquema está en `migrations/`: un archivo con todo lo inicial y uno por cada cambio. Se aplican
+solos al publicar y uno ya aplicado no se edita. Las pruebas arman con ellos una base en memoria
+(`tests/test-db.cjs`).
 
-Modelo de acceso: **toda** lectura y escritura pasa por `app/api/*` con la llave
-`service_role`; `anon` y `authenticated` no tienen permisos sobre `public`. Cada ruta
-resuelve la tienda activa con `requireStore()` (`lib/supabase-server.ts`): valida la
-sesión con `getUser()`, la membresía activa en `store_members`, el rol y el estado de la
+Modelo de acceso: **toda** lectura y escritura pasa por `app/api/*`, que entra a la base
+como `service_role` con la firma de AWS (no hay llave que guardar); `anon` y `authenticated` no tienen permisos sobre `public`. Cada ruta
+resuelve la tienda activa con `requireStore()` (`lib/storeContext.ts`): valida la
+sesión con el servicio de cuentas, la membresía activa en `store_members`, el rol y el estado de la
 tienda, y **todas** las consultas filtran por `store_id`. Las llaves foráneas compuestas
 `(store_id, id)` impiden que un registro apunte a datos de otra tienda.
 
@@ -246,10 +259,13 @@ app/
   auth/confirm/   destino de los enlaces de los correos
   api/            rutas del servidor (datos, tiendas, equipo, WhatsApp, push, cron, webhooks, auth)
 components/       AppShell (navegación), AuthUI, Brand (logo), CrmUI, correo y componentes de WhatsApp
-lib/              tiendas y planes, Supabase, cifrado, invitaciones, validación, Comercial, cotizaciones, WhatsApp, correo y push
+lib/              tiendas y planes, base y cuentas, cifrado, invitaciones, validación, Comercial, cotizaciones, WhatsApp, correo y push
 proxy.ts          páginas públicas/privadas, CSRF y límite de peticiones por IP en /api
 public/           service worker, manifest, íconos de la PWA, el símbolo de la marca y logos de tiendas
-supabase/         esquema y migraciones
+migrations/       esquema de la base
+email-templates/  correos de acceso
+workers/avisos/   reloj de las tareas automáticas (Cloudflare)
+scripts/aws/      almacén de archivos, variables, cortafuegos y paquete para Amplify
 ```
 
 Más detalles de seguridad en [SECURITY.md](SECURITY.md).

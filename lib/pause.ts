@@ -3,7 +3,7 @@ import { sessionFingerprint } from './sessionCookie'
 
 /**
  * Sitio en pausa (MATICES_PAUSA=1 y volver a publicar): nadie lee ni escribe
- * datos mientras se copian a otro lado (docs/cambio-a-aws.md). Todo /api
+ * datos (docs/operacion-aws.md). Todo /api
  * contesta 503 con Retry-After, así que Meta y Stripe guardan sus avisos y los
  * reintentan solos hasta que el sitio vuelve. El sitio de presentación sigue.
  */
