@@ -1,6 +1,8 @@
 // Variables de Matices en un ambiente de Amplify.
 //   node scripts/aws/variables.mjs check production
 //       Dice cuáles faltan. Solo lee nombres.
+//   node scripts/aws/variables.mjs file <archivo.env>
+//       Revisa el archivo sin conectarse a nada: qué falta y qué no parece correcto.
 //   node scripts/aws/variables.mjs apply production <archivo.env>
 //       Guarda las del archivo. Nunca imprime valores: las secretas entran
 //       cifradas y por la entrada estándar. El archivo va fuera de la carpeta
@@ -13,6 +15,9 @@ import path from 'node:path'
 import { parseEnv } from 'node:util'
 
 const secret = true, optional = true, scope = 'BACKEND'
+// `looks`: la forma que debe tener el valor. Atrapa una llave de prueba, incompleta o puesta en otro renglón
+const id = v => /^\d{5,30}$/.test(v), uuid = v => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v)
+const starts = (...list) => v => list.some(x => v.startsWith(x)), bytes = n => v => Buffer.from(v, 'base64').length === n
 export const VARIABLES = {
   // Las pone este programa
   MATICES_DB: { value: 'amplify' },
@@ -20,30 +25,31 @@ export const VARIABLES = {
   AUTH_SMTP_USER: { value: 'resend', secret, scope },
   AUTH_SMTP_PASSWORD: { from: 'RESEND_API_KEY', secret, scope },
   // La misma de hoy: con otra no se abren las credenciales de WhatsApp y de correo ya guardadas
-  CREDENTIALS_ENCRYPTION_KEY: { secret },
-  RESEND_API_KEY: { secret },
-  STRIPE_SECRET_KEY: { secret },
-  STRIPE_WEBHOOK_SECRET: { secret },
+  CREDENTIALS_ENCRYPTION_KEY: { secret, looks: bytes(32) },
+  RESEND_API_KEY: { secret, looks: starts('re_') },
+  STRIPE_SECRET_KEY: { secret, looks: starts('sk_live_', 'rk_live_') },
+  STRIPE_WEBHOOK_SECRET: { secret, looks: starts('whsec_') },
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: {},
   TURNSTILE_SECRET_KEY: { secret },
   // Las mismas de hoy: con otras, los avisos activados dejan de llegar
-  NEXT_PUBLIC_VAPID_PUBLIC_KEY: {},
-  VAPID_PRIVATE_KEY: { secret },
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: { looks: bytes(65) },
+  VAPID_PRIVATE_KEY: { secret, looks: bytes(32) },
   VAPID_SUBJECT: { optional },
   // WhatsApp
-  WHATSAPP_APP_SECRET: { secret },
+  WHATSAPP_APP_SECRET: { secret, looks: v => /^[0-9a-f]{32}$/i.test(v) },
   WHATSAPP_WEBHOOK_VERIFY_TOKEN: { secret },
-  NEXT_PUBLIC_META_APP_ID: {},
-  NEXT_PUBLIC_WA_CONFIG_ID: {},
+  NEXT_PUBLIC_META_APP_ID: { looks: id },
+  NEXT_PUBLIC_WA_CONFIG_ID: { looks: id },
   // Una tienda todavía usa el número de estas tres (store_whatsapp.credentials_source = 'env')
   WHATSAPP_ACCESS_TOKEN: { secret },
-  WHATSAPP_PHONE_NUMBER_ID: {},
-  WHATSAPP_BUSINESS_ACCOUNT_ID: {},
+  WHATSAPP_PHONE_NUMBER_ID: { looks: id },
+  WHATSAPP_BUSINESS_ACCOUNT_ID: { looks: id },
   WHATSAPP_GRAPH_VERSION: { optional },
   // Correo conectado
-  MICROSOFT_OAUTH_CLIENT_ID: {},
-  MICROSOFT_OAUTH_CLIENT_SECRET: { secret },
-  GOOGLE_OAUTH_CLIENT_ID: {},
+  MICROSOFT_OAUTH_CLIENT_ID: { looks: uuid },
+  // Entra muestra un «Id. de secreto» (uuid) junto al «Valor»: sirve el valor
+  MICROSOFT_OAUTH_CLIENT_SECRET: { secret, looks: v => !uuid(v) },
+  GOOGLE_OAUTH_CLIENT_ID: { looks: v => v.endsWith('.apps.googleusercontent.com') },
   GOOGLE_OAUTH_CLIENT_SECRET: { secret },
   // Sitio
   NEXT_PUBLIC_LEGAL_NAME: { optional },
@@ -61,13 +67,15 @@ export const NOT_NEEDED = [
   'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_KEY', 'CRON_SECRET', 'MATICES_PAUSA',
 ]
 
-/** Qué guardar a partir de un archivo: { set: [[nombre, valor, reglas]], missing: [nombre], skipped: [nombre] } */
+/** Qué guardar a partir de un archivo: { set: [[nombre, valor, reglas]], missing: [nombre], skipped: [nombre], odd: [nombre] } */
 export function plan(file) {
-  const out = { set: [], missing: [], skipped: [] }
+  const out = { set: [], missing: [], skipped: [], odd: [] }
   for (const [name, rules] of Object.entries(VARIABLES)) {
     const value = rules.value ?? file[rules.from ?? name]?.trim()
     if (value) out.set.push([name, value, rules])
-    else (rules.optional ? out.skipped : out.missing).push(name)
+    // La clave del correo sale de la de Resend: si falta, se pide esa y no una que no está en el archivo
+    else if (!rules.from) (rules.optional ? out.skipped : out.missing).push(name)
+    if (value && rules.looks && !rules.looks(value)) out.odd.push(name)
   }
   return out
 }
@@ -78,18 +86,30 @@ function aws(args, input) {
   return run.stdout
 }
 
-if (import.meta.main) {
+/** Lee el archivo y dice qué le falta, sin mostrar ningún valor. */
+function readFile(source) {
+  const root = path.resolve(import.meta.dirname, '../..'), from = path.relative(root, path.resolve(source))
+  if (!from.startsWith('..') && !path.isAbsolute(from)) throw new Error('Ese archivo está dentro del proyecto, que es público: guárdalo en otra carpeta')
+  const result = plan(parseEnv(fs.readFileSync(source, 'utf8')))
+  if (result.missing.length) console.error(`Faltan en el archivo: ${result.missing.join(', ')}`)
+  if (result.odd.length) console.error(`No parecen correctas (de prueba, incompletas o de otro renglón): ${result.odd.join(', ')}`)
+  return result
+}
+
+if (import.meta.main && process.argv[2] === 'file' && process.argv[3]) {
+  const { set, missing, odd } = readFile(process.argv[3])
+  if (!missing.length && !odd.length) console.log(`El archivo está completo: ${set.length} variables`)
+  process.exitCode = missing.length || odd.length ? 2 : 0
+} else if (import.meta.main) {
   const [mode, env, source] = process.argv.slice(2)
   if (!['check', 'apply'].includes(mode) || !['preview', 'production'].includes(env) || (mode === 'apply') !== !!source) {
-    console.error('Uso: node scripts/aws/variables.mjs check <preview|production>\n     node scripts/aws/variables.mjs apply <preview|production> <archivo.env>')
+    console.error('Uso: node scripts/aws/variables.mjs file <archivo.env>\n     node scripts/aws/variables.mjs check <preview|production>\n     node scripts/aws/variables.mjs apply <preview|production> <archivo.env>')
     process.exit(1)
   }
   if (mode === 'apply') {
-    const root = path.resolve(import.meta.dirname, '../..'), from = path.relative(root, path.resolve(source))
-    if (!from.startsWith('..') && !path.isAbsolute(from)) throw new Error('Ese archivo está dentro del proyecto, que es público: guárdalo en otra carpeta')
-    const { set, missing, skipped } = plan(parseEnv(fs.readFileSync(source, 'utf8')))
-    if (missing.length) {
-      console.error(`No se guardó nada. Faltan en el archivo: ${missing.join(', ')}`)
+    const { set, missing, skipped, odd } = readFile(source)
+    if (missing.length || (odd.length && env === 'production')) {
+      console.error('No se guardó nada.')
       process.exit(1)
     }
     for (const [name, value, rules] of set) {

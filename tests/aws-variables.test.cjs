@@ -32,6 +32,7 @@ test('lo secreto va cifrado y nada secreto llega al navegador', async () => {
 test('si falta una necesaria lo dice; la clave del correo sale de Resend', async () => {
   const { plan, VARIABLES } = await load()
   assert.ok(plan({}).missing.includes('STRIPE_SECRET_KEY'))
+  assert.ok(plan({}).missing.includes('RESEND_API_KEY') && !plan({}).missing.includes('AUTH_SMTP_PASSWORD'))
   assert.ok(plan({ STRIPE_SECRET_KEY: '  ' }).missing.includes('STRIPE_SECRET_KEY'))
   const { set, missing, skipped } = plan(Object.fromEntries(Object.keys(VARIABLES).filter(n => !VARIABLES[n].optional).map(n => [n, 'x-' + n])))
   assert.deepEqual(missing, [])
@@ -39,4 +40,13 @@ test('si falta una necesaria lo dice; la clave del correo sale de Resend', async
   const value = Object.fromEntries(set)
   assert.equal(value.AUTH_SMTP_PASSWORD, 'x-RESEND_API_KEY')
   assert.equal(value.MATICES_DB, 'amplify')
+})
+
+test('avisa si una llave es de prueba, está incompleta o va en otro renglón', async () => {
+  const { plan } = await load()
+  const uuid = '11111111-1111-4111-8111-111111111111'
+  const bad = { STRIPE_SECRET_KEY: 'sk_test_x', CREDENTIALS_ENCRYPTION_KEY: 'corta', WHATSAPP_PHONE_NUMBER_ID: '+52 222', MICROSOFT_OAUTH_CLIENT_SECRET: uuid }
+  assert.deepEqual(plan(bad).odd.sort(), Object.keys(bad).sort())
+  const good = { STRIPE_SECRET_KEY: 'sk_live_x', CREDENTIALS_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'), WHATSAPP_PHONE_NUMBER_ID: '123456789', MICROSOFT_OAUTH_CLIENT_ID: uuid }
+  assert.deepEqual(plan(good).odd, [])
 })

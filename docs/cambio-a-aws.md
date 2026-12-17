@@ -59,6 +59,10 @@ aws amplifygen3 app get --app matices
 
 ### 2. Cortafuegos
 
+Se cobra aparte de Amplify Pro: unos 9 USD al mes (5 del cortafuegos y 1 por
+cada una de sus 4 reglas) más 0.60 USD por millón de peticiones. Desde el 1 de
+febrero de 2027 AWS cambia el cobro a unos 7.30 USD al mes más las peticiones.
+
 Primero revisa las reglas, luego lo crea, y el último comando lo conecta (usa
 el ARN que imprime `apply`):
 
@@ -88,14 +92,22 @@ node scripts/aws/files.mjs production https://www.matices.app
 
 ### 4. Variables
 
-Se baja el archivo de Vercel a una carpeta **fuera** del proyecto. Las marcadas
-«Sensitive» salen vacías: se copian del panel de cada servicio.
+Las llaves van en un archivo **fuera** del proyecto. La mayoría se copia de
+Vercel (Settings → Environment Variables → Production); las marcadas
+«Sensitive» no se pueden ver y salen del panel de cada servicio. Este comando
+revisa el archivo sin conectarse a nada y sin mostrar valores:
+
+```powershell
+node scripts/aws/variables.mjs file C:\ruta\fuera\del\proyecto\matices.env
+```
+
+Cuando diga que está completo, se guardan en AWS:
 
 ```powershell
 node scripts/aws/variables.mjs apply production C:\ruta\fuera\del\proyecto\matices.env
 ```
 
-Si falta alguna no guarda nada y dice cuál. Dos deben ser **las mismas de hoy**:
+Si falta alguna o es de prueba, no guarda nada y dice cuál. Dos deben ser **las mismas de hoy**:
 
 - `CREDENTIALS_ENCRYPTION_KEY`: con otra, no se abren las conexiones de WhatsApp y de correo guardadas.
 - El par `VAPID`: con otro, los avisos activados dejan de llegar.
@@ -121,8 +133,9 @@ aws amplifygen3 domain add prueba.matices.app -e preview --dns-type manual
 ```
 
 Los registros que imprime se agregan en Cloudflare, con la nube en gris («DNS
-only»). Anota si el certificado sale antes de poner el registro que apunta al
-sitio. Al terminar se quita:
+only»): primero el CNAME del certificado y el TXT, y el que apunta al sitio solo
+cuando el certificado ya salió. Así se sabe que `www` puede tenerlo listo antes
+de moverse. Al terminar se quita:
 
 ```powershell
 aws amplifygen3 domain remove prueba.matices.app
