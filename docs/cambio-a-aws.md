@@ -125,6 +125,17 @@ La primera vez crea la base: puede tardar hasta una hora. Queda en la dirección
 
 ### 6. Ensayar el dominio con una dirección de prueba
 
+**Antes que nada, el permiso para Amazon.** `matices.app` limita quién puede
+emitir sus certificados (registros CAA) y el 16 de diciembre de 2026 Amazon no
+estaba: sin él, el certificado falla. En Cloudflare se **agrega** un registro
+CAA con nombre `@`, etiqueta `issue` y valor `amazon.com`. No se borra ninguno:
+Vercel y Cloudflare usan los que ya están. Se comprueba así (debe salir
+`amazon.com` y seguir `letsencrypt.org`):
+
+```powershell
+(Invoke-RestMethod 'https://dns.google/resolve?name=matices.app&type=CAA').Answer.data
+```
+
 El sitio obliga a usar HTTPS, así que el certificado debe estar listo **antes**
 de mover www. Se ensaya con `prueba.matices.app` en la vista previa:
 
