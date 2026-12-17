@@ -7,6 +7,7 @@ import { mailFailure, requireMail } from '@/lib/mail/server'
 import { parseCompose } from '@/lib/mail/validate'
 import { DAY, HOUR, limitShared } from '@/lib/rateLimit'
 import { jsonError, readJson } from '@/lib/validation'
+import { clockChanged } from '@/lib/clock'
 
 export const maxDuration = 120
 
@@ -38,6 +39,7 @@ export async function POST(req: NextRequest) {
     const { error } = await db.from('mail_scheduled')
       .upsert({ user_id: m.ctx.uid, draft_id: draftId, send_at: sendAt.toISOString(), status: 'pending', error: null }, { onConflict: 'user_id,draft_id' })
     if (error) throw error
+    clockChanged()
     await removeUploads(m.ctx.uid, parsed.value.attachments.map(a => a.path))
     return NextResponse.json({ ok: true, draftId, sendAt: sendAt.toISOString() })
   } catch (error) {

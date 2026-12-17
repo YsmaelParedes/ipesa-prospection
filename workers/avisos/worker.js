@@ -12,9 +12,13 @@
 // vercel.json: el reloj que está puesto es el que tenga su horario en la
 // configuración (wrangler.toml o wrangler.amplify.toml), nunca los dos.
 //
+// En Amplify no se pregunta a la base, que así nunca dormiría (lib/clock.ts):
+// la app publica en /reloj.txt la hora de lo siguiente y aquí solo se compara.
+//
 //   CRON_KEY  (secreto) llave de 64 caracteres hex; la base guarda solo su
 //             SHA-256 en public.cron_keys (name = 'cloudflare-avisos').
 //   APP_URL   (variable) https://www.matices.app
+//   CLOCK_URL (variable) https://www.matices.app/reloj.txt — solo con Amplify
 //   DUE_URL   (variable) dirección de reminders_due en la base
 //   DUE_KEY   (variable) llave publicable de la base: es pública, la misma que
 //             va en la app; sola no basta, hace falta CRON_KEY.
@@ -46,6 +50,7 @@ async function callApp(env, path) {
 
 /** ¿Ya toca algo? Ante la duda (sin configurar o con error), sí. */
 async function somethingDue(env) {
+  if (env.CLOCK_URL) return clockReached(env.CLOCK_URL)
   if (!env.DUE_URL || !env.DUE_KEY) return true
   try {
     const res = await fetch(env.DUE_URL, {
@@ -61,6 +66,19 @@ async function somethingDue(env) {
     return (await res.json()) !== false
   } catch (err) {
     console.error('reminders_due', err)
+    return true
+  }
+}
+
+/** ¿Ya es la hora publicada? Es una hora ISO, «nada» o «ahora». */
+async function clockReached(url) {
+  try {
+    const res = await fetch(url, { headers: { 'User-Agent': 'matices-avisos' }, cache: 'no-store', signal: AbortSignal.timeout(10_000) })
+    if (!res.ok) { console.error(`reloj HTTP ${res.status}`); return true }
+    const next = (await res.text()).trim()
+    return next !== 'nada' && !(Date.parse(next) > Date.now())
+  } catch (err) {
+    console.error('reloj', err)
     return true
   }
 }

@@ -19,8 +19,11 @@ test('producción tiene las mismas reglas de cuentas, y nadie se registra direct
   for (const secret of [smtp.username, smtp.password]) assert.match(secret, /^\$\{env:[A-Z_]+\}$/)  // nunca la clave escrita aquí
 })
 
-test('producción guarda 7 días de respaldo, como hoy en Supabase', () => {
-  assert.deepEqual(config.env.production.backend.database, { maxBackendCapacityUnits: 2, backupRetentionDays: 7 })
+test('nada pasa de lo que permite el plan gratis: 1 unidad de base y 1 día de respaldo', () => {
+  for (const backend of [config.backend, config.env.production.backend]) {
+    const { maxBackendCapacityUnits = 1, backupRetentionDays = 1 } = backend.database ?? {}
+    assert.deepEqual([maxBackendCapacityUnits, backupRetentionDays], [1, 1])
+  }
 })
 
 test('cada correo de acceso lleva su enlace y su asunto', () => {

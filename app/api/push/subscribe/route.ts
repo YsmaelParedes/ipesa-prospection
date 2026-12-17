@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSupabase, requireUser } from '@/lib/supabase-server'
 import { jsonError, readJson, serverError } from '@/lib/validation'
 import { validPushEndpoint as validEndpoint, validPushKeys } from '@/lib/pushEndpoint'
+import { clockChanged } from '@/lib/clock'
 
 // GET /api/push/subscribe?endpoint=… — preferencias de este dispositivo
 async function GETImpl(req: NextRequest) {
@@ -57,6 +58,7 @@ export async function POST(req: NextRequest) {
   const { error } = await supabase.from('push_subscriptions').upsert(row, { onConflict: 'endpoint' })
   if (error) return serverError('POST /api/push/subscribe', error, 'Error al registrar suscripción')
   if (oldEndpoint) await supabase.from('push_subscriptions').delete().eq('endpoint', oldEndpoint).eq('user_id', user.id)
+  clockChanged()  // con un dispositivo nuevo, su correo ya se revisa
   return NextResponse.json({ ok: true })
 }
 

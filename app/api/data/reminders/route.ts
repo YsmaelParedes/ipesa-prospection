@@ -7,6 +7,7 @@ import { getAccessibleLead } from '@/lib/leads'
 import { getVisibleContact } from '@/lib/commercialServer'
 import { naiveIso, zonedIso } from '@/lib/datetime'
 import { fetchPaged } from '@/lib/paged'
+import { clockChanged } from '@/lib/clock'
 
 const COLUMNS = 'id, user_id, lead_id, contact_id, lead_name, nota, reminder_date, completado, completado_at, created_at, type, priority'
 
@@ -58,6 +59,7 @@ export async function POST(req: NextRequest) {
     .insert([{ ...reminderToDB(parsed.data), user_id: ctx.uid, store_id: ctx.storeId, push_sent: pushSent }])
     .select()
   if (error) return serverError('POST /api/data/reminders', error, 'Error al crear recordatorio')
+  if (!pushSent) clockChanged()
   return NextResponse.json(data?.[0] ? reminderToApp(data[0]) : {})
 }
 

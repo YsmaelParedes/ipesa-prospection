@@ -10,10 +10,8 @@ workers_dev = false
 
 [vars]
 APP_URL = "https://www.matices.app"
-# Las dos salen de la publicación de producción (AMPLIFY_BACKEND_URL y
-# AMPLIFY_BACKEND_PUBLISHABLE_KEY). Vacías, llama a la app cada minuto.
-DUE_URL = ""
-DUE_KEY = ""
+# La hora de lo siguiente que toca (lib/clock.ts): no despierta a la base
+CLOCK_URL = "https://www.matices.app/reloj.txt"
 
 [triggers]
 crons = ["* * * * *", "0 14 * * *", "0 15 * * *"]

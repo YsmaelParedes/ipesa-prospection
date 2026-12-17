@@ -5,6 +5,7 @@ import { mailFailure, requireMail } from '@/lib/mail/server'
 import { byList } from '@/lib/paged'
 import { isProviderId } from '@/lib/mail/validate'
 import { jsonError, readJson } from '@/lib/validation'
+import { clockChanged } from '@/lib/clock'
 
 const idsOf = (body: Record<string, unknown>) =>
   Array.isArray(body.ids) && body.ids.length > 0 && body.ids.length <= 50 && body.ids.every(isProviderId) ? [...new Set(body.ids as string[])] : null
@@ -30,6 +31,7 @@ export async function POST(req: NextRequest) {
     const { error } = await db.from('mail_snoozed')
       .upsert(ids.map(id => ({ user_id: m.ctx.uid, item_id: id, until: until.toISOString() })), { onConflict: 'user_id,item_id' })
     if (error) throw error
+    clockChanged()
     return NextResponse.json({ ok: true, until: until.toISOString() })
   } catch (error) {
     return mailFailure('POST /api/email/snooze', error, 'No se pudo posponer')

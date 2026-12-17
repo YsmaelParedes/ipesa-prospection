@@ -8,6 +8,7 @@ import { decryptSecret, encryptSecret, hasEncryptionKey } from '../crypto'
 import type { MailProvider } from '../mailAccess'
 import { TABS, type MailAccountInfo, type MailTab } from './types'
 import { hasSettingsScope, OAuthError, refreshAccess, revokeAccess, type TokenSet } from './oauth'
+import { clockChanged } from '../clock'
 
 export type MailAccountRow = {
   user_id: string
@@ -69,6 +70,7 @@ export async function saveMailAccount(uid: string, provider: MailProvider, ident
   const { error } = await getServerSupabase().from('mail_accounts').upsert(row, { onConflict: 'user_id' })
   if (error) throw error
   memo.delete(uid)
+  clockChanged()
   // Si cambió de cuenta, la anterior deja de tener acceso y sus programados y pospuestos ya no aplican
   if (previous && (previous.email !== identity.email || previous.provider !== provider)) {
     const db = getServerSupabase()
@@ -93,6 +95,7 @@ export async function updateMailSettings(uid: string, patch: MailSettingsPatch):
   const { error } = await getServerSupabase().from('mail_accounts')
     .update({ ...patch, updated_at: new Date().toISOString() }).eq('user_id', uid)
   if (error) throw error
+  if (patch.notify) clockChanged()
 }
 
 /** Acceso de corta duración en memoria de esta instancia (se renueva 2 minutos antes de vencer). */

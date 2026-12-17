@@ -5,7 +5,8 @@
  *  · Enviar los correos programados que ya llegaron a su hora.
  *  · Regresar a Recibidos los pospuestos.
  *  · Revisar cada 2 minutos si llegó correo nuevo y avisar con push a quien
- *    tiene avisos en algún dispositivo.
+ *    tiene avisos en algún dispositivo (en Amplify, cada hora de 8 a 20 h:
+ *    cada revisión despierta a la base, ver lib/clock.ts).
  * Solo servidor. Nunca guarda los correos: el aviso se arma y se manda.
  */
 import { getServerSupabase, getMemberships } from '../supabase-server'
@@ -18,6 +19,8 @@ import { MailApiError } from './http'
 import { OutlookClient } from './outlook'
 import type { MailClient } from './provider'
 import { byList } from '../paged'
+import { nextMailCheck } from '../clock'
+import { usesAmplifyDb } from '../databaseKind'
 
 const NOTIFY_EVERY_MS = 2 * 60_000
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
@@ -120,7 +123,8 @@ export async function runMailJobs(now = new Date()): Promise<Result> {
   for (const { user_id: uid } of watch ?? []) {
     const subs = devices.get(uid)
     // Sin dispositivos con avisos no hay a quién avisar: se revisa más tarde
-    await db.from('mail_accounts').update({ notify_check_at: new Date(now.getTime() + (subs?.length ? NOTIFY_EVERY_MS : 30 * 60_000)).toISOString() }).eq('user_id', uid)
+    const again = usesAmplifyDb() ? nextMailCheck(now.getTime()) : now.getTime() + (subs?.length ? NOTIFY_EVERY_MS : 30 * 60_000)
+    await db.from('mail_accounts').update({ notify_check_at: new Date(again).toISOString() }).eq('user_id', uid)
     if (!subs?.length) continue
     const row = await accountOf(uid)
     if (!row) continue

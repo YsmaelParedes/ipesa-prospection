@@ -5,6 +5,7 @@ import { REMINDER_SCHEMA, reminderToApp, reminderToDB } from '@/lib/reminders'
 import { getAccessibleLead } from '@/lib/leads'
 import { getVisibleContact } from '@/lib/commercialServer'
 import { naiveIso, zonedIso } from '@/lib/datetime'
+import { clockChanged } from '@/lib/clock'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -54,6 +55,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     .eq('store_id', ctx.storeId)
     .select()
   if (error) return serverError('PATCH /api/data/reminders/[id]', error, 'Error al actualizar recordatorio')
+  if (pushSent === false) clockChanged()
   return NextResponse.json(data?.[0] ? reminderToApp(data[0]) : {})
 }
 
