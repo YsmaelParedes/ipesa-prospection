@@ -5,6 +5,12 @@ datos. Nada de aquí afecta a los clientes hasta la **Parte 2**.
 
 El repositorio es público: aquí no van llaves, correos ni datos de personas.
 
+> **Hecho el 16 de diciembre de 2026, de 21:10 a 21:20 (hora de México).**
+> `www.matices.app` y `matices.app` ya viven en Amplify. Se copiaron 42,758
+> renglones de 35 tablas, idénticos, y 8 archivos. Vercel quedó en pausa
+> (`MATICES_PAUSA=1`) y Supabase, sin tocar, como respaldo de ese momento.
+> Subir a `main` ya publica solo en producción. Sigue la sección «Después».
+
 ## Cómo queda
 
 | Pieza | Hoy | Después |
@@ -286,13 +292,16 @@ Las contraseñas no se pueden copiar. Cada persona entra en «¿La olvidaste?» 
 - Revisa las horas de base a los 3 y a los 7 días: si van arriba de 3.2 al día, no alcanzan para el mes.
 - Confirma que se puede restaurar: `aws amplifygen3 backend restore-window`.
 
-**Publicar como hoy, al subir a `main`**
+**Publicar**
 
-```powershell
-aws amplifygen3 app edit --git https://github.com/<cuenta>/<repositorio> --git-branch main
-```
+Subir a `main` publica solo en producción, con sus migraciones. Se comprobó el
+día del cambio. Para probar antes: `aws amplifygen3 deploy -e preview`.
 
-Pide autorizar a Amplify en GitHub. Mientras tanto se publica con `aws amplifygen3 deploy`.
+**La dirección de ensayo**
+
+`prueba.matices.app` abre lo mismo que `www`. Cuando ya no sirva, quítala con
+`aws amplifygen3 domain remove prueba.matices.app`, borra sus 3 registros en
+Cloudflare y vuelve a correr `files.mjs production https://www.matices.app`.
 
 **Cuando ya no haga falta regresar (un mes)**
 
