@@ -33,7 +33,7 @@ import { ROLE_LABELS, STATUS_LABELS, whatsappPendingTag } from '@/lib/stores'
 import { reminderSubject, reminderTitle, type Reminder } from '@/lib/crm'
 import { notifyDataChanged, openQuickCreate, useDataChanged } from '@/lib/crmEvents'
 import { fmtDue, isDueToday, isOverdue } from '@/lib/datetime'
-import { enableDevicePush, pushSupport, resumeDevicePush, testDevicePush } from '@/lib/pushClient'
+import { enableDevicePush, pushSupport, refreshDevicePush, resumeDevicePush, testDevicePush } from '@/lib/pushClient'
 import { CopyGuard } from '@/components/CopyGuard'
 import { ThemeMenu } from '@/components/ThemeMenu'
 import { Sk, SkCircle, SkText } from '@/components/Skeleton'
@@ -229,7 +229,8 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
     }
     navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(reg => {
       swRegRef.current = reg
-      reg.pushManager.getSubscription().then(async sub => {
+      reg.pushManager.getSubscription().then(async found => {
+        const sub = found && userId ? await refreshDevicePush(found) : found
         // Volvió a entrar quien los tenía activos aquí (al salir se dieron de baja): se reactivan solos
         if (!sub && userId && await resumeDevicePush(userId)) { setPushState('on'); return }
         setPushState(pushStateOf(sub))

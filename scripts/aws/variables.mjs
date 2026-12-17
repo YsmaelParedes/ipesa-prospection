@@ -25,14 +25,14 @@ export const VARIABLES = {
   NEXT_PUBLIC_SITE_URL: { value: 'https://www.matices.app' },
   AUTH_SMTP_USER: { value: 'resend', secret, scope },
   AUTH_SMTP_PASSWORD: { from: 'RESEND_API_KEY', secret, scope },
-  // La misma de hoy: con otra no se abren las credenciales de WhatsApp y de correo ya guardadas
+  // Puede ser nueva: los correos conectados se vuelven a conectar (2 el 2026-12-16; ninguna tienda tenía WhatsApp cifrado)
   CREDENTIALS_ENCRYPTION_KEY: { secret, looks: bytes(32) },
   RESEND_API_KEY: { secret, looks: starts('re_') },
   STRIPE_SECRET_KEY: { secret, looks: starts('sk_live_', 'rk_live_') },
   STRIPE_WEBHOOK_SECRET: { secret, looks: starts('whsec_') },
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: {},
   TURNSTILE_SECRET_KEY: { secret },
-  // Las mismas de hoy: con otras, los avisos activados dejan de llegar
+  // Pueden ser nuevas: cada dispositivo se registra otra vez al entrar (refreshDevicePush en lib/pushClient.ts)
   NEXT_PUBLIC_VAPID_PUBLIC_KEY: { looks: bytes(65) },
   VAPID_PRIVATE_KEY: { secret, looks: bytes(32) },
   VAPID_SUBJECT: { optional },

@@ -55,6 +55,37 @@ async function saveSubscription(sub: PushSubscription, notifyWhatsapp?: boolean)
   }
 }
 
+/** ¿Se registró con las llaves de avisos de ahora? Si el navegador no lo dice, se da por bueno. */
+function madeWithCurrentKey(sub: PushSubscription): boolean {
+  const used = sub.options?.applicationServerKey
+  const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+  if (!used || !key) return true
+  const a = new Uint8Array(used), b = new Uint8Array(urlBase64ToUint8Array(key))
+  return a.length === b.length && a.every((byte, i) => byte === b[i])
+}
+
+/**
+ * Al entrar: si el registro de este dispositivo es de unas llaves anteriores, ya
+ * no le llegaría ningún aviso. Se hace otra vez, sin preguntar y con la misma
+ * preferencia de WhatsApp. null: hay que activarlos con un toque.
+ */
+export async function refreshDevicePush(sub: PushSubscription): Promise<PushSubscription | null> {
+  if (madeWithCurrentKey(sub)) return sub
+  try {
+    const res = await fetch(`/api/push/subscribe?endpoint=${encodeURIComponent(sub.endpoint)}`)
+    const saved = res.ok ? await res.json() : null
+    await fetch('/api/push/subscribe', {
+      method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }),
+    })
+    await sub.unsubscribe()
+    const fresh = await subscribeDevice()
+    await saveSubscription(fresh, saved?.subscribed ? saved.notifyWhatsapp !== false : undefined)
+    return fresh
+  } catch {
+    return currentSubscription().catch(() => null)
+  }
+}
+
 /**
  * Pide permiso, suscribe este dispositivo y lo registra a nombre del usuario.
  * Debe llamarse desde un toque/clic (el navegador lo exige para pedir permiso).

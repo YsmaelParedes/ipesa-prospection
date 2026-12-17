@@ -112,10 +112,10 @@ Cuando diga que está completo, se guardan en AWS:
 node scripts/aws/variables.mjs apply production C:\ruta\fuera\vercel.env C:\ruta\fuera\matices.env
 ```
 
-Si falta alguna o es de prueba, no guarda nada y dice cuál. Dos deben ser **las mismas de hoy**:
+Si falta alguna o es de prueba, no guarda nada y dice cuál. Vercel ya no deja ver las de hoy, así que dos son **nuevas** (hechas el 16 de diciembre de 2026, solo para AWS):
 
-- `CREDENTIALS_ENCRYPTION_KEY`: con otra, no se abren las conexiones de WhatsApp y de correo guardadas.
-- El par `VAPID`: con otro, los avisos activados dejan de llegar.
+- `CREDENTIALS_ENCRYPTION_KEY`: los correos conectados piden «Vuelve a conectarlo». Ese día eran 2 de Outlook y ninguna tienda tenía WhatsApp guardado con ella. Vuelve a contarlo antes del cambio: `select count(*) from store_whatsapp where access_token_enc is not null`. Si ya hay alguna, también tiene que reconectar WhatsApp.
+- El par `VAPID`: cada dispositivo con avisos se registra solo en cuanto su dueño vuelve a entrar.
 
 Al terminar, borra el archivo.
 
@@ -270,7 +270,7 @@ node scripts/aws/firewall.mjs test https://www.matices.app
 
 ### 7. Contraseñas
 
-Las contraseñas no se pueden copiar. Cada persona entra en «¿La olvidaste?» y crea una. El resto de su cuenta queda igual.
+Las contraseñas no se pueden copiar. Cada persona entra en «¿La olvidaste?» y crea una. El resto de su cuenta queda igual. Quien tenía Outlook en Correo lo conecta otra vez.
 
 ---
 

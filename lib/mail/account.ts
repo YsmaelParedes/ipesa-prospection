@@ -4,7 +4,7 @@
  * no se puede descifrar), y sus preferencias. Los correos nunca se guardan.
  */
 import { getServerSupabase } from '../supabase-server'
-import { decryptSecret, encryptSecret } from '../crypto'
+import { decryptSecret, encryptSecret, hasEncryptionKey } from '../crypto'
 import type { MailProvider } from '../mailAccess'
 import { TABS, type MailAccountInfo, type MailTab } from './types'
 import { hasSettingsScope, OAuthError, refreshAccess, revokeAccess, type TokenSet } from './oauth'
@@ -119,7 +119,14 @@ export async function accessToken(row: MailAccountRow, force = false): Promise<s
   const running = pending.get(uid)
   if (running) return running
   const job = (async () => {
-    const tokens = await refreshAccess(row.provider, decryptSecret(row.refresh_token_enc, ctx(uid)))
+    let refreshToken: string
+    // Guardado con otra llave de cifrado: no se puede abrir, y la persona debe volver a conectarlo
+    try {
+      refreshToken = decryptSecret(row.refresh_token_enc, ctx(uid))
+    } catch (error) {
+      throw hasEncryptionKey() ? new OAuthError('Acceso guardado con otra llave de cifrado', 'invalid_grant') : error
+    }
+    const tokens = await refreshAccess(row.provider, refreshToken)
     memo.set(uid, { token: tokens.accessToken, expires: tokens.expiresAt.getTime() })
     const update: Record<string, string> = {
       access_token_enc: encryptSecret(tokens.accessToken, ctx(uid)),
