@@ -131,7 +131,7 @@ La primera vez crea la base: puede tardar hasta una hora. Queda en la dirección
 ### 6. Ensayar el dominio con una dirección de prueba
 
 **Hecho el 16 de diciembre de 2026.** El permiso para Amazon ya está en
-Cloudflare. El certificado salió unos 4 minutos después de poner sus registros,
+Cloudflare. El certificado salió unos 3 minutos después de poner sus registros,
 **antes** de apuntar la dirección. Al apuntarla, AWS respondió 404 unos 3 minutos
 y luego el sitio cargó con su certificado. Ese será el corte al mover `www`.
 
