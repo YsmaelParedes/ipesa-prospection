@@ -54,6 +54,8 @@ async function openTarget() {
   if (target === 'ensayo') {
     process.env.MATICES_DB = 'amplify'
     const t = await require('../../tests/test-db.cjs').createTestDb()
+    // Como queda el sitio nuevo con solo abrirse: ya con algo suyo guardado
+    await t.all(`insert into public.stripe_events (id, type) values ('evt_ensayo', 'ensayo')`)
     return { all: t.all, close: t.close }
   }
   const { Client } = require('pg')
@@ -118,10 +120,9 @@ async function copyData() {
     try {
       await db.all(`set local timezone to 'UTC'`)
       const [{ n }] = await db.all('select count(*)::int as n from public.stores')
-      if (n) {
-        if (!flags.includes('--borrar-destino')) throw new Error(`Ya hay ${n} tiendas en ${target}. Si es una copia anterior, repite con --borrar-destino`)
-        await db.all(`truncate ${list.map(t => `public."${t.name}"`).join(', ')}, public.users`)
-      }
+      if (n && !flags.includes('--borrar-destino')) throw new Error(`Ya hay ${n} tiendas en ${target}. Si es una copia anterior, repite con --borrar-destino`)
+      // También sin tiendas: con solo abrirse, el sitio nuevo ya guardó los precios de Stripe
+      await db.all(`truncate ${list.map(t => `public."${t.name}"`).join(', ')}, public.users`)
       await db.all('create temp table origen (tabla text not null, x jsonb not null) on commit drop')
       // Los datos ya traen lo que calculan los disparadores (cupos, resumen de chats, responsables)
       for (const t of list) await db.all(`alter table public."${t.name}" disable trigger user`)
@@ -187,14 +188,21 @@ async function createAccounts() {
   try {
     const waiting = await db.all(`select id, email, coalesce(display_name, split_part(email, '@', 1)) as name from public.users where auth_id is null and email_confirmed_at is not null`)
     for (const u of waiting) {
-      const { data, error } = await admin.createUser({ email: u.email, name: u.name, password: `Aa1${crypto.randomBytes(30).toString('base64url')}`, data: { emailVerified: true } })
-      let account = data?.user
-      if (error) {
-        if (!/already exists/i.test(error.message)) throw new Error(`cuenta: ${error.message}`)
+      const create = () => admin.createUser({ email: u.email, name: u.name, password: `Aa1${crypto.randomBytes(30).toString('base64url')}`, data: { emailVerified: true } })
+      let { data, error } = await create()
+      if (error && /already exists/i.test(error.message)) {
+        // De una prueba o de alguien que se registró con ese correo antes del cambio: se
+        // borra con su contraseña y sus sesiones, para que solo entre el dueño del correo
         const found = await admin.listUsers({ search: { field: 'email', value: u.email } })
-        account = found.data?.users.find(a => a.email?.toLowerCase() === u.email.toLowerCase())
+        const old = found.data?.users.find(a => a.email?.toLowerCase() === u.email.toLowerCase())
+        if (!old) throw new Error('cuenta: existe pero no se encontró')
+        const removed = await admin.deleteUser({ userId: old.id })
+        if (removed.error) throw new Error(`cuenta: ${removed.error.message}`)
+        ;({ data, error } = await create())
       }
-      if (!account) throw new Error('cuenta: existe pero no se encontró')
+      if (error) throw new Error(`cuenta: ${error.message}`)
+      const account = data?.user
+      if (!account) throw new Error('cuenta: no se creó')
       await db.all('update public.users set auth_id = $1, updated_at = now() where id = $2 and auth_id is null', [account.id, u.id])
     }
     console.log(`✔ cuentas listas: ${waiting.length}`)

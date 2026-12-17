@@ -34,63 +34,60 @@ Si la sesión de AWS venció: `aws login --profile matices`.
 
 ## Parte 1 · Preparar (los clientes no notan nada)
 
-### 1. Pasar la cuenta a plan de pago y contratar Amplify Pro
+### 1. Plan gratis de Amplify: qué implica
 
-La cuenta de AWS está en el plan gratuito, que **se cierra el 10 de mayo de
-2027** o al acabarse los créditos. No puede sostener producción: pásala al plan
-de pago en AWS Settings → Billing. Si ahí pones un límite de gasto, que sea
-holgado, porque al alcanzarlo AWS pausa todo el proyecto.
+El 16 de diciembre de 2026 se decidió publicar **sin Amplify Pro y sin
+cortafuegos propio**. Lo que hay que vigilar:
 
-Amplify Pro se contrata en la consola de Amplify y cuesta 20 USD al mes. Hace falta por tres cosas:
+| Qué trae el plan gratis | Qué pasa al pasarse |
+|---|---|
+| 100 horas de base al mes (200 horas despierta) | La base **se apaga** hasta el día 1; hay que encenderla con `backend resume` |
+| 1 GB de base (hoy usa 28 MB) | La base se apaga hasta borrar datos o subir de plan |
+| 5 horas de procesador y 400 GB-hora de memoria, con las publicaciones incluidas | El servidor se detiene hasta el mes siguiente |
+| 1 millón de peticiones y 100 GB de tráfico | El sitio deja de responder hasta el mes siguiente |
+| 1 día de respaldo | Un daño que se note después no se puede deshacer |
 
-- **Cortafuegos propio.** El gratis responde 403 a textos legítimos: un mensaje de WhatsApp con un enlace a una IP, o un correo con HTML, se perdería.
-- **Respaldo de 7 días** (el gratis guarda 1). Sin Pro, publicar en producción falla, porque `amplify.jsonc` ya pide 7.
-- **Más base de datos.** Al agotar las horas del plan gratis, la base se apaga hasta el mes siguiente.
+- **Horas de base.** En un día normal el equipo la tuvo despierta unas 4.5
+  horas: de 60 a 70 de las 100 al mes. La base se duerme a los 5 minutos sin
+  uso, y una pantalla de Matices abierta y a la vista cuenta como uso. El reloj
+  de avisos ya no la despierta (`lib/clock.ts`) y el correo nuevo se revisa
+  cada hora, de 8 a 20 h.
+- **Cortafuegos de fábrica.** No se puede ajustar ni apagar, y responde 403 a
+  algunos textos legítimos. Ver «Textos que detiene el cortafuegos», abajo.
+- **La cuenta de AWS también está en el plan gratuito**: se cierra el 10 de
+  mayo de 2027 o al acabarse los créditos. Antes de esa fecha hay que pasarla al
+  plan de pago en AWS Settings → Billing.
 
-Pro incluye 300 horas de base al mes. De fábrica, al llegar al límite el
-servicio **se detiene**. Activa el cobro por excedente con un tope (por
-ejemplo, 10 USD) para que nunca se apague. En las pruebas, la vista previa gastó
-1.1 horas en medio día; con el reloj de avisos tocándola cada minuto se
-calculan unas 200 al mes. Es una estimación, por eso el tope. El consumo se ve así:
+El consumo se ve así, y en la página de uso de la consola de Amplify
+(https://console.aws.amazon.com/amplifygen3/plan/usage):
 
 ```powershell
 aws amplifygen3 app get --app matices
 ```
 
-### 2. Cortafuegos
+Amplify Pro cuesta 20 USD al mes y trae 300 horas de base y 7 días de respaldo.
+Al contratarlo, agrega en `amplify.jsonc` la línea `database` que ahí está
+comentada y activa el cobro por excedente con un tope.
 
-Se cobra aparte de Amplify Pro: unos 9 USD al mes (5 del cortafuegos y 1 por
-cada una de sus 4 reglas) más 0.60 USD por millón de peticiones. Desde el 1 de
-febrero de 2027 AWS cambia el cobro a unos 7.30 USD al mes más las peticiones.
+### 2. Textos que detiene el cortafuegos
 
-Primero revisa las reglas, luego lo crea, y el último comando lo conecta (usa
-el ARN que imprime `apply`):
+Probado el 16 de diciembre de 2026 en `prueba.matices.app`. Pasan los mensajes
+de WhatsApp de todos los días (emojis, enlaces, mapas, precios, RFC), las notas,
+las cotizaciones y los correos con negritas, listas, enlaces y logo. **No pasan:**
 
-```powershell
-node scripts/aws/firewall.mjs check
-```
-```powershell
-node scripts/aws/firewall.mjs apply
-```
-```powershell
-aws amplifygen3 app edit --firewall-web-acl <arn>
-```
+- Un correo con color o tamaño de letra, ni la respuesta a un correo que trae el original citado con formato.
+- Un mensaje de WhatsApp con código (`<script>`), rutas como `../../` o un enlace a una dirección IP.
 
-Protege a los dos ambientes, así que se prueba en la vista previa antes de que exista producción:
+Con Amplify Pro se quita poniendo el cortafuegos propio, unos 9 USD más al mes
+(`firewall.mjs check`, `apply`, `app edit --firewall-web-acl <arn>` y `test <sitio>`).
+
+### 3. Almacén de archivos (hecho el 16 de diciembre de 2026)
 
 ```powershell
-node scripts/aws/firewall.mjs test https://preview-ejue--matices.amplify.app
+node scripts/aws/files.mjs production https://www.matices.app https://prueba.matices.app
 ```
 
-Todos los textos legítimos deben pasar y todos los ataques dar 403.
-
-### 3. Almacén de archivos
-
-```powershell
-node scripts/aws/files.mjs production https://www.matices.app
-```
-
-### 4. Variables
+### 4. Variables (hecho el 16 de diciembre de 2026)
 
 Las llaves van en archivos **fuera** del proyecto. Primero se exportan de Vercel:
 
@@ -117,24 +114,21 @@ Si falta alguna o es de prueba, no guarda nada y dice cuál. Vercel ya no deja v
 - `CREDENTIALS_ENCRYPTION_KEY`: los correos conectados piden «Vuelve a conectarlo». Ese día eran 2 de Outlook y ninguna tienda tenía WhatsApp guardado con ella. Vuelve a contarlo antes del cambio: `select count(*) from store_whatsapp where access_token_enc is not null`. Si ya hay alguna, también tiene que reconectar WhatsApp.
 - El par `VAPID`: cada dispositivo con avisos se registra solo en cuanto su dueño vuelve a entrar.
 
-Al terminar, borra el archivo.
+AWS no deja volver a leer las llaves. Antes de borrar los dos archivos, guarda `matices.env` en tu administrador de contraseñas.
 
-### 5. Publicar producción (sin dominio todavía)
+### 5. Publicar producción, sin dominio todavía (hecho el 16 de diciembre de 2026)
 
 ```powershell
 aws amplifygen3 deploy -e production
 ```
 
-La primera vez crea la base: puede tardar hasta una hora. Queda en la dirección
-`amplify.app` que imprime el comando, vacía y sin que nadie la conozca.
+Queda en https://matices.amplify.app, con la base vacía.
 
 Ahí no se puede iniciar sesión: la protección contra robots (Turnstile) solo
 acepta `matices.app` y sus subdominios. Producción se prueba en
-`prueba.matices.app`, que ya tiene certificado; se pasa de la vista previa así:
-
-```powershell
-aws amplifygen3 domain edit prueba.matices.app -e production
-```
+`prueba.matices.app`, que ya tiene certificado y ya apunta a producción. Lo que
+se registre ahí es de ensayo: la copia de datos lo borra, junto con sus cuentas.
+Para probar un cambio nuevo, publícalo primero en la vista previa y luego aquí.
 
 ### 6. Ensayar el dominio con una dirección de prueba
 
@@ -246,25 +240,13 @@ aws amplifygen3 domain add matices.app --redirect-to www.matices.app --dns-type 
 
 ### 5. Cambiar el reloj de las tareas
 
-En `workers/avisos/wrangler.amplify.toml` llena `DUE_URL`
-(`<AMPLIFY_BACKEND_URL>/rest/v1/rpc/reminders_due`) y `DUE_KEY` (la llave
-publicable, que es pública). Las dos salen de:
-
-```powershell
-aws amplifygen3 backend info --env production
-```
-
-Y desde `workers/avisos`:
+Desde `workers/avisos`. La hora de cada tarea la lee de `www.matices.app/reloj.txt`, así que va después de mover el dominio:
 
 ```powershell
 npx wrangler deploy -c wrangler.amplify.toml
 ```
 
 ### 6. Comprobar
-
-```powershell
-node scripts/aws/firewall.mjs test https://www.matices.app
-```
 
 - [ ] Entrar, salir y volver a entrar.
 - [ ] Mandar un WhatsApp al número de la tienda: aparece en el chat y llega el aviso.
@@ -290,7 +272,7 @@ Las contraseñas no se pueden copiar. Cada persona entra en «¿La olvidaste?» 
 | Dominio movido, pero nadie ha escrito | Regresar el registro `www` a Vercel, quitar la pausa y `npx wrangler deploy` | Nada |
 | La gente ya trabajó en el sitio nuevo | **No regresar**: lo capturado solo está en AWS. Se corrige hacia adelante | — |
 | Una publicación nueva salió mal | `aws amplifygen3 rollback --env production` | Nada (no toca la base) |
-| Se dañaron datos | `aws amplifygen3 backend restore --restore-to-time <hora>` crea una copia aparte, de hasta 7 días atrás | Nada: de ahí se rescata |
+| Se dañaron datos | `aws amplifygen3 backend restore --restore-to-time <hora>` crea una copia aparte, de hasta 1 día atrás (7 con Pro) | Nada: de ahí se rescata |
 
 ---
 
@@ -301,7 +283,7 @@ Las contraseñas no se pueden copiar. Cada persona entra en «¿La olvidaste?» 
 - Deja Vercel en pausa al menos 7 días, para que ningún aviso atrasado escriba en la base anterior. Luego borra el proyecto de Vercel.
 - Pon caducidad a los registros, que pueden llevar datos de clientes:
   `aws logs put-retention-policy --log-group-name <grupo> --retention-in-days 30` en los grupos de `/aws/amplifygen3/matices/` que no la tengan.
-- Revisa las horas de base a los 3 y a los 7 días.
+- Revisa las horas de base a los 3 y a los 7 días: si van arriba de 3.2 al día, no alcanzan para el mes.
 - Confirma que se puede restaurar: `aws amplifygen3 backend restore-window`.
 
 **Publicar como hoy, al subir a `main`**
