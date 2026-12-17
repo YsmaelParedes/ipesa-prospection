@@ -128,6 +128,14 @@ aws amplifygen3 deploy -e production
 La primera vez crea la base: puede tardar hasta una hora. Queda en la dirección
 `amplify.app` que imprime el comando, vacía y sin que nadie la conozca.
 
+Ahí no se puede iniciar sesión: la protección contra robots (Turnstile) solo
+acepta `matices.app` y sus subdominios. Producción se prueba en
+`prueba.matices.app`, que ya tiene certificado; se pasa de la vista previa así:
+
+```powershell
+aws amplifygen3 domain edit prueba.matices.app -e production
+```
+
 ### 6. Ensayar el dominio con una dirección de prueba
 
 **Hecho el 16 de diciembre de 2026.** El permiso para Amazon ya está en
@@ -155,7 +163,7 @@ aws amplifygen3 domain add prueba.matices.app -e preview --dns-type manual
 
 Los registros que imprime se agregan en Cloudflare, con la nube en gris («DNS
 only»): primero el CNAME del certificado y el TXT, y el que apunta al sitio solo
-cuando el certificado ya salió. Al terminar se quita:
+cuando el certificado ya salió. Se queda para probar producción y se quita al final del cambio:
 
 ```powershell
 aws amplifygen3 domain remove prueba.matices.app
@@ -212,10 +220,10 @@ quedó idéntico, no guarda nada. Si hubo una copia anterior, agrega `--borrar-d
 
 ### 3. Revisar antes de abrir
 
-En la dirección `amplify.app` de producción, con tu cuenta:
+En `prueba.matices.app`, ya apuntando a producción, con tu cuenta:
 
 1. En «¿La olvidaste?» pide el correo. Confirma que llega por Resend con el diseño de Matices.
-2. El enlace apunta a www, que sigue en pausa. Cambia `www.matices.app` por la dirección `amplify.app` y crea tu contraseña.
+2. El enlace apunta a www, que sigue en pausa. Cambia `www.matices.app` por `prueba.matices.app` y crea tu contraseña.
 3. Revisa Contactos, Sistema Comercial, una cotización con su PDF, los chats de WhatsApp y Configuración → Plan.
 
 Si algo no cuadra, para aquí: quita `MATICES_PAUSA` en Vercel, publica, y todo vuelve a como estaba.
