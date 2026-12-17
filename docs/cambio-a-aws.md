@@ -92,19 +92,24 @@ node scripts/aws/files.mjs production https://www.matices.app
 
 ### 4. Variables
 
-Las llaves van en un archivo **fuera** del proyecto. La mayoría se copia de
-Vercel (Settings → Environment Variables → Production); las marcadas
-«Sensitive» no se pueden ver y salen del panel de cada servicio. Este comando
-revisa el archivo sin conectarse a nada y sin mostrar valores:
+Las llaves van en archivos **fuera** del proyecto. Primero se exportan de Vercel:
 
 ```powershell
-node scripts/aws/variables.mjs file C:\ruta\fuera\del\proyecto\matices.env
+vercel env pull C:\ruta\fuera\vercel.env --environment=production --cwd C:\ruta\del\proyecto
+```
+
+Las marcadas «Sensitive» no salen: se copian del panel de cada servicio a un
+segundo archivo, `matices.env`. Este comando junta los dos, dice qué falta y no
+se conecta a nada ni muestra valores:
+
+```powershell
+node scripts/aws/variables.mjs file C:\ruta\fuera\vercel.env C:\ruta\fuera\matices.env
 ```
 
 Cuando diga que está completo, se guardan en AWS:
 
 ```powershell
-node scripts/aws/variables.mjs apply production C:\ruta\fuera\del\proyecto\matices.env
+node scripts/aws/variables.mjs apply production C:\ruta\fuera\vercel.env C:\ruta\fuera\matices.env
 ```
 
 Si falta alguna o es de prueba, no guarda nada y dice cuál. Dos deben ser **las mismas de hoy**:
@@ -124,6 +129,11 @@ La primera vez crea la base: puede tardar hasta una hora. Queda en la dirección
 `amplify.app` que imprime el comando, vacía y sin que nadie la conozca.
 
 ### 6. Ensayar el dominio con una dirección de prueba
+
+**Hecho el 16 de diciembre de 2026.** El permiso para Amazon ya está en
+Cloudflare. El certificado salió unos 4 minutos después de poner sus registros,
+**antes** de apuntar la dirección. Al apuntarla, AWS respondió 404 unos 3 minutos
+y luego el sitio cargó con su certificado. Ese será el corte al mover `www`.
 
 **Antes que nada, el permiso para Amazon.** `matices.app` limita quién puede
 emitir sus certificados (registros CAA) y el 16 de diciembre de 2026 Amazon no
@@ -145,8 +155,7 @@ aws amplifygen3 domain add prueba.matices.app -e preview --dns-type manual
 
 Los registros que imprime se agregan en Cloudflare, con la nube en gris («DNS
 only»): primero el CNAME del certificado y el TXT, y el que apunta al sitio solo
-cuando el certificado ya salió. Así se sabe que `www` puede tenerlo listo antes
-de moverse. Al terminar se quita:
+cuando el certificado ya salió. Al terminar se quita:
 
 ```powershell
 aws amplifygen3 domain remove prueba.matices.app
@@ -213,7 +222,9 @@ Si algo no cuadra, para aquí: quita `MATICES_PAUSA` en Vercel, publica, y todo 
 
 ### 4. Mover el dominio
 
-En Cloudflare, cambia el registro `www` por el que dio `domain add`, en gris («DNS only»). Espera a que quede activo:
+En Cloudflare, cambia el registro `www` por el que dio `domain add`, en gris («DNS only»). Hoy son dos registros A: se quitan y se pone el CNAME.
+Durante unos 3 minutos AWS responde 404 (medido en el ensayo); WhatsApp y Stripe
+reintentan. Espera a que quede activo:
 
 ```powershell
 aws amplifygen3 domain verify www.matices.app --watch --timeout 10m

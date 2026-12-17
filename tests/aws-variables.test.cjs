@@ -50,3 +50,12 @@ test('avisa si una llave es de prueba, está incompleta o va en otro renglón', 
   const good = { STRIPE_SECRET_KEY: 'sk_live_x', CREDENTIALS_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'), WHATSAPP_PHONE_NUMBER_ID: '123456789', MICROSOFT_OAUTH_CLIENT_ID: uuid }
   assert.deepEqual(plan(good).odd, [])
 })
+
+test('junta el archivo de Vercel con el propio; lo que Vercel no deja ver cuenta como faltante', async () => {
+  const { merge, plan } = await load()
+  const vercel = 'RESEND_API_KEY="re_de_vercel"\nSTRIPE_SECRET_KEY=""\nTURNSTILE_SECRET_KEY="[SENSITIVE]"\nWHATSAPP_ACCESS_TOKEN="de_vercel"\n'
+  assert.deepEqual(merge(vercel), { RESEND_API_KEY: 're_de_vercel', WHATSAPP_ACCESS_TOKEN: 'de_vercel' })
+  const both = merge(vercel, 'RESEND_API_KEY=\nSTRIPE_SECRET_KEY=sk_live_mia\nWHATSAPP_ACCESS_TOKEN=mio\n')
+  assert.deepEqual(both, { RESEND_API_KEY: 're_de_vercel', STRIPE_SECRET_KEY: 'sk_live_mia', WHATSAPP_ACCESS_TOKEN: 'mio' })
+  assert.ok(plan(both).missing.includes('TURNSTILE_SECRET_KEY'))
+})

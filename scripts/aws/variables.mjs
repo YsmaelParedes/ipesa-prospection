@@ -1,8 +1,9 @@
 // Variables de Matices en un ambiente de Amplify.
 //   node scripts/aws/variables.mjs check production
 //       Dice cuáles faltan. Solo lee nombres.
-//   node scripts/aws/variables.mjs file <archivo.env>
-//       Revisa el archivo sin conectarse a nada: qué falta y qué no parece correcto.
+//   node scripts/aws/variables.mjs file <archivo.env> [otro.env]
+//       Revisa sin conectarse a nada: qué falta y qué no parece correcto. Con dos
+//       archivos se juntan, y manda el segundo donde tenga valor (Vercel + los que no deja ver).
 //   node scripts/aws/variables.mjs apply production <archivo.env>
 //       Guarda las del archivo. Nunca imprime valores: las secretas entran
 //       cifradas y por la entrada estándar. El archivo va fuera de la carpeta
@@ -67,6 +68,11 @@ export const NOT_NEEDED = [
   'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_KEY', 'CRON_SECRET', 'MATICES_PAUSA',
 ]
 
+/** Junta varios archivos; un renglón vacío o el aviso que deja Vercel en las «Sensitive» no cuenta como valor. */
+export function merge(...texts) {
+  return Object.assign({}, ...texts.map(t => Object.fromEntries(Object.entries(parseEnv(t)).filter(([, v]) => v.trim() && !/^[[<].*[\]>]$|^\W*(sensitive|secret|encrypted)\W*$/i.test(v.trim())))))
+}
+
 /** Qué guardar a partir de un archivo: { set: [[nombre, valor, reglas]], missing: [nombre], skipped: [nombre], odd: [nombre] } */
 export function plan(file) {
   const out = { set: [], missing: [], skipped: [], odd: [] }
@@ -86,28 +92,31 @@ function aws(args, input) {
   return run.stdout
 }
 
-/** Lee el archivo y dice qué le falta, sin mostrar ningún valor. */
-function readFile(source) {
-  const root = path.resolve(import.meta.dirname, '../..'), from = path.relative(root, path.resolve(source))
-  if (!from.startsWith('..') && !path.isAbsolute(from)) throw new Error('Ese archivo está dentro del proyecto, que es público: guárdalo en otra carpeta')
-  const result = plan(parseEnv(fs.readFileSync(source, 'utf8')))
+/** Lee los archivos y dice qué les falta, sin mostrar ningún valor. */
+function readFiles(sources) {
+  const root = path.resolve(import.meta.dirname, '../..')
+  for (const source of sources) {
+    const from = path.relative(root, path.resolve(source))
+    if (!from.startsWith('..') && !path.isAbsolute(from)) throw new Error('Ese archivo está dentro del proyecto, que es público: guárdalo en otra carpeta')
+  }
+  const result = plan(merge(...sources.map(source => fs.readFileSync(source, 'utf8'))))
   if (result.missing.length) console.error(`Faltan en el archivo: ${result.missing.join(', ')}`)
   if (result.odd.length) console.error(`No parecen correctas (de prueba, incompletas o de otro renglón): ${result.odd.join(', ')}`)
   return result
 }
 
 if (import.meta.main && process.argv[2] === 'file' && process.argv[3]) {
-  const { set, missing, odd } = readFile(process.argv[3])
+  const { set, missing, odd } = readFiles(process.argv.slice(3))
   if (!missing.length && !odd.length) console.log(`El archivo está completo: ${set.length} variables`)
   process.exitCode = missing.length || odd.length ? 2 : 0
 } else if (import.meta.main) {
-  const [mode, env, source] = process.argv.slice(2)
-  if (!['check', 'apply'].includes(mode) || !['preview', 'production'].includes(env) || (mode === 'apply') !== !!source) {
-    console.error('Uso: node scripts/aws/variables.mjs file <archivo.env>\n     node scripts/aws/variables.mjs check <preview|production>\n     node scripts/aws/variables.mjs apply <preview|production> <archivo.env>')
+  const [mode, env, ...sources] = process.argv.slice(2)
+  if (!['check', 'apply'].includes(mode) || !['preview', 'production'].includes(env) || (mode === 'apply') !== sources.length > 0) {
+    console.error('Uso: node scripts/aws/variables.mjs file <archivo.env> [otro.env]\n     node scripts/aws/variables.mjs check <preview|production>\n     node scripts/aws/variables.mjs apply <preview|production> <archivo.env> [otro.env]')
     process.exit(1)
   }
   if (mode === 'apply') {
-    const { set, missing, skipped, odd } = readFile(source)
+    const { set, missing, skipped, odd } = readFiles(sources)
     if (missing.length || (odd.length && env === 'production')) {
       console.error('No se guardó nada.')
       process.exit(1)
