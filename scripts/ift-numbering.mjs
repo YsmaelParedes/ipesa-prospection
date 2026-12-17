@@ -12,6 +12,7 @@
  * Entra a la base con tu sesión de AWS (aws login --profile matices y
  * AWS_PROFILE=matices) y llama a replace_ift_numbering, que reemplaza el plan
  * completo y clasifica los contactos sin verificar de todas las tiendas.
+ * Si contesta un error pasajero (HTTP 502), se corre otra vez: carga todo o nada.
  *
  * El archivo (formato desde julio de 2025): ZONA, NUMERACION_INICIAL,
  * NUMERACION_FINAL, OCUPACION, MODALIDAD (CPP o MPP = celular, FIJO = fijo),
