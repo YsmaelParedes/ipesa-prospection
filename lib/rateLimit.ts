@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { getServerSupabase } from './supabase-server'
+import { getDb } from './storeContext'
 
 /**
  * Límites de intentos.
@@ -43,7 +43,7 @@ export type Limit = { key: string; max: number; windowMs: number }
 export async function limitShared(limits: Limit[]): Promise<boolean> {
   for (const l of limits) if (!rateLimit(l.key, l.max, l.windowMs)) return false
   try {
-    const db = getServerSupabase()
+    const db = getDb()
     const results = await Promise.all(limits.map(l =>
       db.rpc('rate_limit_take', { p_key: l.key, p_max: l.max, p_window_seconds: Math.round(l.windowMs / 1000) })))
     for (const r of results) {

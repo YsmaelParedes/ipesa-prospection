@@ -1,6 +1,6 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextRequest, NextResponse } from 'next/server'
-import { requireStore } from '@/lib/supabase-server'
+import { requireStore } from '@/lib/storeContext'
 import { audienceOf, loadAudience } from '@/lib/campaignAudience'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 

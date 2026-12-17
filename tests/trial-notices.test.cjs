@@ -12,7 +12,7 @@ function load() {
       './billing': require('../lib/billing.ts'),
       './stores': require('../lib/stores.ts'),
       './email': { emailConfigured: () => false, escapeHtml: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'), sendEmail: async () => assert.fail('no envía') },
-      './supabase-server': { getServerSupabase: () => assert.fail('no consulta'), getStoreMembers: async () => [] },
+      './storeContext': { getDb: () => assert.fail('no consulta'), getStoreMembers: async () => [] },
       './stripe': { getPriceTable: async () => null, stripeConfigured: () => false },
     },
     globals: { Date, Math, Number, String, Array, Object, Error, JSON, Promise, Intl },

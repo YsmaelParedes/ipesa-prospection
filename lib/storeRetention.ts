@@ -14,7 +14,7 @@ import { accounts } from './accounts'
 import { APP_NAME } from './brand'
 import { emailConfigured, escapeHtml, sendEmail } from './email'
 import { RETENTION_IDLE_DAYS, RETENTION_IDLE_MONTHS, RETENTION_LAST_NOTICE_DAYS, RETENTION_NOTICE_DAYS } from './retention'
-import { getServerSupabase, invalidateStoreContextCache } from './supabase-server'
+import { getDb, invalidateStoreContextCache } from './storeContext'
 
 const DAY = 86_400_000
 const BUCKETS = ['store-assets', 'whatsapp-media', 'quote-files']
@@ -65,7 +65,7 @@ export async function runRetention({ origin, dryRun = false, now = Date.now(), d
   const result: RetentionResult = { dryRun, candidates: 0, cancelled: [], firstNotice: [], lastNotice: [], deleted: [], errors: [] }
   if (!emailConfigured()) throw new Error('RESEND_API_KEY no configurada: no se avisa ni se elimina ninguna tienda')
 
-  const db = getServerSupabase()
+  const db = getDb()
   const { data, error } = await db.rpc('store_retention_status', { p_idle_days: RETENTION_IDLE_DAYS })
   if (error) throw error
   const rows = (data ?? []) as StatusRow[]
@@ -130,7 +130,7 @@ export async function runRetention({ origin, dryRun = false, now = Date.now(), d
 
 /** Elimina la tienda (la base decide si procede), luego sus archivos y las cuentas huérfanas. */
 async function deleteStore(storeId: string) {
-  const db = getServerSupabase()
+  const db = getDb()
   const { data, error } = await db.rpc('delete_inactive_store', { p_store: storeId, p_idle_days: RETENTION_IDLE_DAYS })
   if (error) throw error
   if (!data?.deleted) throw new Error(`La base no la eliminó (${data?.reason ?? 'sin motivo'})`)

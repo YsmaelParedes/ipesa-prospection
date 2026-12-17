@@ -3,7 +3,7 @@
  * regla de lib/todayList.ts. La usan la lista de Hoy, su número en el menú y
  * la Agenda, para que siempre cuenten lo mismo.
  */
-import { getServerSupabase, type StoreContext } from './supabase-server'
+import { getDb, type StoreContext } from './storeContext'
 import { withContactSearch } from './contactSearch'
 import { COMMERCIAL_COLUMNS } from './commercialServer'
 
@@ -24,7 +24,7 @@ function narrowed<Q>(query: Q, f: TodayFilters): Q {
  * los que no tienen responsable (isDue y mineOrFree). `head`: solo contar.
  */
 export function dueToday(ctx: StoreContext, today: string, columns: string, head = false) {
-  return getServerSupabase().from('contacts').select(columns, { count: 'exact', head }).eq('store_id', ctx.storeId)
+  return getDb().from('contacts').select(columns, { count: 'exact', head }).eq('store_id', ctx.storeId)
     .or(`owner_id.eq.${ctx.uid},owner_id.is.null`)
     .not('next_action_at', 'is', null).lte('next_action_at', today).neq('commercial_status', 'depurar')
 }
@@ -39,9 +39,9 @@ export function dueToday(ctx: StoreContext, today: string, columns: string, head
 export async function loadTodayList(ctx: StoreContext, today: string, f: TodayFilters & {
   offset: number; freshLimit: number; visitLimit: number; maxDue: number
 }) {
-  const supabase = getServerSupabase()
+  const db = getDb()
   // Sin trabajar: nadie ha registrado nada
-  const untouched = () => narrowed(supabase.from('contacts').select(COMMERCIAL_COLUMNS, { count: 'exact' })
+  const untouched = () => narrowed(db.from('contacts').select(COMMERCIAL_COLUMNS, { count: 'exact' })
     .eq('store_id', ctx.storeId).is('last_activity_at', null), f)
   const freshOf = () => untouched().is('next_action_at', null).eq('commercial_status', 'nuevo').not('phone', 'is', null)
   // Si ya le toca hoy (o antes) va en Pendientes, no en las dos listas
@@ -80,7 +80,7 @@ export async function loadTodayList(ctx: StoreContext, today: string, f: TodayFi
  * `limit` más próximos y el total real.
  */
 export function agendaFollowups(ctx: StoreContext, today: string, limit: number) {
-  return getServerSupabase().from('contacts').select(COMMERCIAL_COLUMNS, { count: 'exact' })
+  return getDb().from('contacts').select(COMMERCIAL_COLUMNS, { count: 'exact' })
     .eq('store_id', ctx.storeId)
     .or(`owner_id.eq.${ctx.uid},and(owner_id.is.null,next_action_at.lte.${today})`)
     .not('next_action_at', 'is', null).neq('commercial_status', 'depurar')

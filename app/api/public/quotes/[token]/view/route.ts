@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase } from '@/lib/supabase-server'
+import { getDb } from '@/lib/storeContext'
 import { clientIp, rateLimit } from '@/lib/rateLimit'
 import { serverError } from '@/lib/validation'
 import { isShareToken } from '@/lib/quotesServer'
@@ -17,7 +17,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   const { token } = await params
   if (!isShareToken(token)) return NextResponse.json({ ok: false }, { status: 404 })
   try {
-    const { error } = await getServerSupabase().from('quotes').update({ viewed_at: new Date().toISOString() })
+    const { error } = await getDb().from('quotes').update({ viewed_at: new Date().toISOString() })
       .eq('share_token', token).is('viewed_at', null).neq('status', 'draft')
     if (error) throw error
     return NextResponse.json({ ok: true })

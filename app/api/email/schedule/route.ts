@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { getServerSupabase } from '@/lib/supabase-server'
+import { getDb } from '@/lib/storeContext'
 import { readUploads, removeUploads } from '@/lib/mail/files'
 import { LATER_LIMIT, parseLater } from '@/lib/mail/later'
 import { buildOutgoing } from '@/lib/mail/provider'
@@ -8,8 +8,6 @@ import { parseCompose } from '@/lib/mail/validate'
 import { DAY, HOUR, limitShared } from '@/lib/rateLimit'
 import { jsonError, readJson } from '@/lib/validation'
 import { clockChanged } from '@/lib/clock'
-
-export const maxDuration = 120
 
 /**
  * POST /api/email/schedule — { …correo, sendAt }: «Programar envío». El
@@ -29,7 +27,7 @@ export async function POST(req: NextRequest) {
     { key: `mail-send:${m.ctx.uid}`, max: 60, windowMs: HOUR },
     { key: `mail-send-day:${m.ctx.uid}`, max: 400, windowMs: DAY },
   ]))) return jsonError('Enviaste muchos correos seguidos. Espera un rato antes de mandar más.', 429)
-  const db = getServerSupabase()
+  const db = getDb()
   const { count } = await db.from('mail_scheduled').select('id', { count: 'exact', head: true }).eq('user_id', m.ctx.uid)
   if ((count ?? 0) >= LATER_LIMIT) return jsonError(`Puedes tener hasta ${LATER_LIMIT} correos programados`)
   try {

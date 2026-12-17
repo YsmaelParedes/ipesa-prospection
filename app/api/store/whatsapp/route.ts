@@ -1,6 +1,6 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextResponse } from 'next/server'
-import { requireStore } from '@/lib/supabase-server'
+import { requireStore } from '@/lib/storeContext'
 import { credsFromRow, getStoreWhatsAppRow } from '@/lib/storeWhatsApp'
 import { jsonError, serverError } from '@/lib/validation'
 import { SignupError, canRequestHistory, disconnectEmbedded } from '@/lib/whatsappSignup'

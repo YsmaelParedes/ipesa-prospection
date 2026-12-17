@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, readJson, rpcUserError, serverError } from '@/lib/validation'
 import { MAX_PRICE_LISTS, PRODUCT_MAX, normText } from '@/lib/products'
 import { PRODUCT_WRITE, getPriceLists } from '@/lib/productsServer'
@@ -7,7 +7,7 @@ import { PRODUCT_WRITE, getPriceLists } from '@/lib/productsServer'
 async function listsWithCounts(storeId: string) {
   const [lists, counts] = await Promise.all([
     getPriceLists(storeId),
-    getServerSupabase().rpc('price_list_counts', { p_store: storeId }),
+    getDb().rpc('price_list_counts', { p_store: storeId }),
   ])
   if (counts.error) throw counts.error
   const c = counts.data as { total: number; lists: Record<string, number> }
@@ -50,7 +50,7 @@ export async function PUT(req: NextRequest) {
   if (typeof main !== 'number' || !Number.isInteger(main) || main < 0 || main >= lists.length) return jsonError('Elige la lista principal')
 
   try {
-    const db = getServerSupabase()
+    const db = getDb()
     const current = await getPriceLists(ctx.storeId)
     const known = new Set(current.map(l => l.id))
     if (lists.some(l => l.id && !known.has(l.id))) return jsonError('Una lista ya no existe. Vuelve a abrir la ventana.', 409)

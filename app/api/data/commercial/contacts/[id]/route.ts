@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { storeDays } from '@/lib/storeActivity'
-import { getServerSupabase, getStoreMembers, requireStore } from '@/lib/supabase-server'
+import { getDb, getStoreMembers, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, serverError } from '@/lib/validation'
 import { COMMERCIAL_COLUMNS, getVisibleContact } from '@/lib/commercialServer'
 
@@ -18,7 +18,7 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
 
   try {
     const [{ data, error }, members] = await Promise.all([
-      getServerSupabase().from('contacts').select(COMMERCIAL_COLUMNS).eq('id', id).eq('store_id', ctx.storeId).maybeSingle(),
+      getDb().from('contacts').select(COMMERCIAL_COLUMNS).eq('id', id).eq('store_id', ctx.storeId).maybeSingle(),
       getStoreMembers(ctx.storeId).catch(() => []),
     ])
     if (error) throw error

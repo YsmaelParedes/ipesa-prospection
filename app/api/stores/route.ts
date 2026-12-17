@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getMemberships, requireUser } from '@/lib/supabase-server'
+import { getMemberships, requireUser } from '@/lib/storeContext'
 import { STORE_PROFILE_SCHEMA, createStore, publicStore, setActiveStoreCookie } from '@/lib/storeServer'
 import { clientIp, DAY, HOUR, limitShared, tooMany } from '@/lib/rateLimit'
 import { jsonError, parseFields, readJson, serverError } from '@/lib/validation'

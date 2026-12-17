@@ -39,13 +39,6 @@ const send = (quote, via = 'whatsapp', kind = 'whatsapp') =>
 const activities = contact => all(`select result, note, quote_amount, sale_amount, next_action, next_action_at
   from public.commercial_activities where contact_id = $1 order by created_at`, [contact])
 
-test('el espacio de archivos es privado, de hasta 10 MB y solo PDF, JPG o PNG', async () => {
-  const b = await one(`select * from storage.buckets where id = 'quote-files'`)
-  assert.equal(b.public, false)
-  assert.equal(Number(b.file_size_limit), 10 * 1024 * 1024)
-  assert.deepEqual(b.allowed_mime_types, ['application/pdf', 'image/jpeg', 'image/png'])
-})
-
 test('una subida enviada registra «Cotización subida» con su total y el seguimiento a 2 días', async () => {
   const c = await newContact()
   const q = await send(await uploaded(c))

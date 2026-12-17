@@ -130,7 +130,7 @@ export function SecurityTab() {
         </div>
         {mfa && !mfa.enrolled && (
           <CardFoot>
-            <a className="btn btn-primary" href={`/verificacion?activar=1&next=${encodeURIComponent('/configuracion?tab=seguridad')}`}>Activar</a>
+            <a className="btn btn-primary" href={`/verificacion?next=${encodeURIComponent('/configuracion?tab=seguridad')}`}>Activar</a>
           </CardFoot>
         )}
       </Card>

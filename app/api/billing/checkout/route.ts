@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireStore } from '@/lib/supabase-server'
+import { requireStore } from '@/lib/storeContext'
 import { stripeConfigured } from '@/lib/stripe'
 import { CheckoutConflict, openStripeCheckout } from '@/lib/stripeCheckout'
 import { isPaidPlanId, isPlanInterval, subscriptionGivesPlan } from '@/lib/billing'

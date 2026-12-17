@@ -1,12 +1,3 @@
 {
-  "crons": [
-    {
-      "path": "/api/cron/agenda",
-      "schedule": "0 14 * * *"
-    },
-    {
-      "path": "/api/cron/retention",
-      "schedule": "0 15 * * *"
-    }
-  ]
+  "git": { "deploymentEnabled": false }
 }

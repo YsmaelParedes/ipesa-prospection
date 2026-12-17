@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { jsonError, readJson, rpcUserError, serverError } from '@/lib/validation'
 import { IMPORT_CHUNK, MAX_PRICE_LISTS, PRODUCT_MAX } from '@/lib/products'
 import { PRODUCT_WRITE } from '@/lib/productsServer'
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   if (!Array.isArray(items) || !items.length || items.length > IMPORT_CHUNK) return jsonError('No hay productos para importar')
 
   try {
-    const db = getServerSupabase()
+    const db = getDb()
     let ids: string[] = []
     if (lists.length) {
       const made = await db.rpc('ensure_price_lists', { p_store: ctx.storeId, p_names: lists.map(l => (l as string).trim()) })

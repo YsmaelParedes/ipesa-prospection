@@ -13,7 +13,7 @@ import { EMAILS } from './legal'
 import { fmtMoney, type PriceTable } from './billing'
 import { ANNUAL_FREE_MONTHS, PAID_PLAN, PAID_SUBSCRIPTION_STATUSES, PLANS, effectivePlan, mainAdminOf } from './stores'
 import { getPriceTable, stripeConfigured } from './stripe'
-import { getServerSupabase, getStoreMembers } from './supabase-server'
+import { getDb, getStoreMembers } from './storeContext'
 
 const DAY = 86_400_000
 /** Cuántos días antes sale el primer aviso. */
@@ -104,7 +104,7 @@ export async function runTrialNotices({ origin, dryRun = false, now = Date.now()
   const result: TrialNoticesResult = { dryRun, soon: [], ended: [], errors: [] }
   if (!emailConfigured()) return result
 
-  const db = getServerSupabase()
+  const db = getDb()
   const { data, error } = await db.from('stores')
     .select('id, name, status, created_by, plan, paid_until, trial_ends_at, trial_notices, subscription_status')
     .not('trial_ends_at', 'is', null)

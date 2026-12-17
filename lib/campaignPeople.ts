@@ -4,7 +4,7 @@
  * tablas nuevas. Un número "sin WhatsApp" no se borra (puede ser un teléfono
  * fijo útil para llamar): solo deja de recibir campañas. Solo servidor.
  */
-import { getServerSupabase } from './supabase-server'
+import { getDb } from './storeContext'
 import { bucketOf, failureKindOf } from './campaignHistory'
 import { byList, fetchPaged } from './paged'
 import {
@@ -111,10 +111,10 @@ export function summarizePerson(rows: readonly PersonRow[], optOut: boolean): Om
 
 /** Mensajes del periodo agrupados por número (lo que se sabe de cada uno para campañas). */
 export async function loadReach(storeId: string): Promise<Map<string, PersonRow[]>> {
-  const supabase = getServerSupabase()
+  const db = getDb()
   const since = sinceIso()
   const rows = await fetchPaged<PersonRow>((from, to) =>
-    supabase.from('whatsapp_messages').select(PERSON_FIELDS)
+    db.from('whatsapp_messages').select(PERSON_FIELDS)
       .eq('store_id', storeId).gte('created_at', since)
       .order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to), 50000)
 
@@ -129,7 +129,7 @@ export async function loadReach(storeId: string): Promise<Map<string, PersonRow[
 
 /** Para un solo número, justo antes de mandarle una plantilla. */
 export async function noWhatsAppFor(storeId: string, phone: string): Promise<NoWhatsApp | null> {
-  const { data, error } = await getServerSupabase().from('whatsapp_messages')
+  const { data, error } = await getDb().from('whatsapp_messages')
     .select('direction, status, error_message, created_at')
     .eq('store_id', storeId).eq('phone', phone).gte('created_at', sinceIso())
     .order('created_at', { ascending: false }).limit(200)
@@ -145,11 +145,11 @@ export async function noWhatsAppAmong(storeId: string, phones: string[]): Promis
 /** Igual que noWhatsAppFor, pero para varios números con una sola consulta (lotes de campaña). */
 export async function noWhatsAppByPhone(storeId: string, phones: string[]): Promise<Map<string, NoWhatsApp>> {
   if (!phones.length) return new Map()
-  const supabase = getServerSupabase()
+  const db = getDb()
   const since = sinceIso()
   const rows = await byList<ReachRow & { phone: string }>(phones, part =>
     fetchPaged<ReachRow & { phone: string }>((from, to) =>
-      supabase.from('whatsapp_messages').select('phone, direction, status, error_message, created_at')
+      db.from('whatsapp_messages').select('phone, direction, status, error_message, created_at')
         .eq('store_id', storeId).in('phone', part).gte('created_at', since)
         .order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to)))
   const byPhone = new Map<string, ReachRow[]>()

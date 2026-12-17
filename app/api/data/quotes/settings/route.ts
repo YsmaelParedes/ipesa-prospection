@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 import { getVisibleContact } from '@/lib/commercialServer'
 import { validateQuoteSettings } from '@/lib/quotes'
@@ -35,7 +35,7 @@ export async function PUT(req: NextRequest) {
   const parsed = validateQuoteSettings(body)
   if (!parsed.ok) return jsonError(parsed.error)
   try {
-    const { error } = await getServerSupabase().from('stores').update({ quote_settings: parsed.value }).eq('id', ctx.storeId)
+    const { error } = await getDb().from('stores').update({ quote_settings: parsed.value }).eq('id', ctx.storeId)
     if (error) throw error
     return NextResponse.json({ settings: parsed.value })
   } catch (error) {

@@ -3,7 +3,7 @@
  * cotización y venta de los clientes y aplica la regla de lib/openQuote.ts.
  * La usan Oportunidades, la lista de Hoy, cerrar un seguimiento y Reportes.
  */
-import { getServerSupabase, type StoreContext } from './supabase-server'
+import { getDb, type StoreContext } from './storeContext'
 import { byList, fetchPaged } from './paged'
 import { LOST_STATUSES } from './commercial'
 import { liveContactIds } from './commercialServer'
@@ -14,12 +14,12 @@ import {
 
 /** Actividades de cotización y venta de esos clientes, agrupadas por cliente. */
 export async function quoteEventsOf(ctx: StoreContext, contactIds: readonly string[]): Promise<Map<string, QuoteEvent[]>> {
-  const supabase = getServerSupabase()
+  const db = getDb()
   const byContact = new Map<string, QuoteEvent[]>()
   // Todas las páginas: un bloque puede juntar más de 1,000 actividades
   const rows = await byList<QuoteEvent & { contact_id: string }>(contactIds, part =>
     fetchPaged<QuoteEvent & { contact_id: string }>((from, to) =>
-      supabase.from('commercial_activities').select(QUOTE_EVENT_COLUMNS)
+      db.from('commercial_activities').select(QUOTE_EVENT_COLUMNS)
         .eq('store_id', ctx.storeId).in('contact_id', part).or(QUOTE_EVENT_FILTER)
         .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to), 200000))
   for (const r of rows) {
@@ -48,23 +48,23 @@ export async function openQuotesOf(
  * `owner`: solo los de esa persona.
  */
 export async function openQuoteContactIds(ctx: StoreContext, owner: string | null): Promise<string[]> {
-  const supabase = getServerSupabase()
+  const db = getDb()
   const [quoting, quoted] = await Promise.all([
     fetchPaged<{ id: string }>((from, to) => {
-      let q = supabase.from('contacts').select('id').eq('store_id', ctx.storeId).eq('commercial_status', 'cotizacion')
+      let q = db.from('contacts').select('id').eq('store_id', ctx.storeId).eq('commercial_status', 'cotizacion')
       if (owner) q = q.eq('owner_id', owner)
       return q.order('id', { ascending: true }).range(from, to)
     }, 5000),
     // Todas las cotizaciones registradas de la tienda (solo quién y cuándo)
     fetchPaged<{ contact_id: string | null; result: string | null; quote_amount: number | string | null }>((from, to) =>
-      supabase.from('commercial_activities').select('contact_id, result, quote_amount')
+      db.from('commercial_activities').select('contact_id, result, quote_amount')
         .eq('store_id', ctx.storeId).not('contact_id', 'is', null).or('result.eq.cotizacion,quote_amount.not.is.null')
         .order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to), 200000),
   ])
   const ids = new Set(quoting.map(c => c.id))
   const others = liveContactIds(quoted.filter(isQuote)).filter(id => !ids.has(id))
   const rows = await byList<{ id: string; commercial_status: string }>(others, part => fetchPaged((from, to) => {
-    let q = supabase.from('contacts').select('id, commercial_status').eq('store_id', ctx.storeId)
+    let q = db.from('contacts').select('id, commercial_status').eq('store_id', ctx.storeId)
       .in('id', part).not('commercial_status', 'in', `(${[...LOST_STATUSES].join(',')})`)
     if (owner) q = q.eq('owner_id', owner)
     return q.order('id', { ascending: true }).range(from, to)
@@ -83,16 +83,16 @@ type OutcomeContact = { id: string; name: string; company: string | null; commer
  * volver a pedirlos.
  */
 export async function quoteOutcomes(ctx: StoreContext, rows: QuotedRow[], since: string) {
-  const supabase = getServerSupabase()
+  const db = getDb()
   const ids = liveContactIds(rows)
   const contacts = new Map<string, OutcomeContact>()
   const lastSale = new Map<string, string>()
   const [found, sales] = await Promise.all([
     byList<OutcomeContact>(ids, part =>
-      fetchPaged<OutcomeContact>((f, t) => supabase.from('contacts').select('id, name, company, commercial_status')
+      fetchPaged<OutcomeContact>((f, t) => db.from('contacts').select('id, name, company, commercial_status')
         .eq('store_id', ctx.storeId).in('id', part).order('id', { ascending: true }).range(f, t), 5000)),
     byList<{ contact_id: string; created_at: string }>(ids, part =>
-      fetchPaged<{ contact_id: string; created_at: string }>((f, t) => supabase.from('commercial_activities')
+      fetchPaged<{ contact_id: string; created_at: string }>((f, t) => db.from('commercial_activities')
         .select('contact_id, created_at').eq('store_id', ctx.storeId).in('contact_id', part)
         .or('result.eq.venta,sale_amount.gt.0').gte('created_at', since)
         .order('created_at', { ascending: false }).order('id', { ascending: false }).range(f, t), 200000)),

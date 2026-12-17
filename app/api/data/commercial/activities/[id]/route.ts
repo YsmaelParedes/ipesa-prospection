@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, readJson, rpcUserError, serverError } from '@/lib/validation'
 import { COMMERCIAL_COLUMNS } from '@/lib/commercialServer'
 import { amountDetail, deletedDetail } from '@/lib/commercialChanges'
@@ -13,7 +13,7 @@ type Row = HistoryActivity & {
 const MAX_AMOUNT = 1_000_000_000
 
 async function findActivity(storeId: string, id: string) {
-  const { data, error } = await getServerSupabase().from('commercial_activities')
+  const { data, error } = await getDb().from('commercial_activities')
     .select('id, contact_id, kind, result, note, quote_amount, sale_amount, next_action, next_action_at, created_at, prev_state')
     .eq('id', id).eq('store_id', storeId).maybeSingle()
   if (error) throw error
@@ -42,7 +42,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     if (a.quote_amount == null && a.sale_amount == null) return jsonError('Esta actividad no tiene monto')
     if (Number(a.sale_amount ?? a.quote_amount) === rounded) return jsonError('Ese ya es el monto')
 
-    const { data, error } = await getServerSupabase().rpc('commercial_fix_amount', {
+    const { data, error } = await getDb().rpc('commercial_fix_amount', {
       p_store: ctx.storeId, p_actor: ctx.uid, p_activity: id, p_amount: rounded, p_detail: amountDetail(a, rounded),
     })
     if (error) {
@@ -68,7 +68,7 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
   const { id } = await params
   if (!isUUID(id)) return jsonError('Actividad inválida')
 
-  const supabase = getServerSupabase()
+  const db = getDb()
   try {
     const a = await findActivity(ctx.storeId, id)
     if (!a) return jsonError('Actividad no encontrada', 404)
@@ -76,7 +76,7 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
 
     let restore: Record<string, unknown> | null = null
     if (!a.prev_state) {
-      const { data: rest, error } = await supabase.from('commercial_activities')
+      const { data: rest, error } = await db.from('commercial_activities')
         .select('kind, result, note, next_action, next_action_at, created_at')
         .eq('store_id', ctx.storeId).eq('contact_id', a.contact_id).neq('id', a.id)
         .order('created_at', { ascending: true }).order('id', { ascending: true }).limit(2000)
@@ -84,7 +84,7 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
       restore = replayHistory((rest ?? []) as HistoryActivity[])
     }
 
-    const { error } = await supabase.rpc('commercial_delete_last_activity', {
+    const { error } = await db.rpc('commercial_delete_last_activity', {
       p_store: ctx.storeId, p_actor: ctx.uid, p_activity: id, p_restore: restore, p_detail: deletedDetail(a),
     })
     if (error) {
@@ -92,7 +92,7 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
       if (user) return jsonError(user.message, user.status)
       throw error
     }
-    const { data: contact, error: readError } = await supabase.from('contacts').select(COMMERCIAL_COLUMNS)
+    const { data: contact, error: readError } = await db.from('contacts').select(COMMERCIAL_COLUMNS)
       .eq('id', a.contact_id).eq('store_id', ctx.storeId).maybeSingle()
     if (readError) throw readError
     return NextResponse.json({ contact })

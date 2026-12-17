@@ -2,8 +2,7 @@
  * Alta y datos públicos de tiendas (solo servidor).
  */
 import { cookies } from 'next/headers'
-import type { User } from '@supabase/supabase-js'
-import { ACTIVE_STORE_COOKIE, STORE_COLUMNS, getServerSupabase, invalidateStoreContextCache, type StoreContext, type StoreRow } from './supabase-server'
+import { ACTIVE_STORE_COOKIE, STORE_COLUMNS, getDb, invalidateStoreContextCache, type StoreContext, type StoreRow } from './storeContext'
 import { randomToken } from './crypto'
 import { publicFileUrl } from './files'
 import {
@@ -120,7 +119,7 @@ export async function setActiveStoreCookie(storeId: string) {
  * desambigua si ya existe.
  */
 export async function createStore(createdBy: string, profile: Record<string, unknown>): Promise<StoreRow> {
-  const db = getServerSupabase()
+  const db = getDb()
   const base = slugify(String(profile.name)) || 'tienda'
   // La prueba de Cubeta es para la primera tienda de cada persona (abrir más no da más pruebas)
   const { count: opened, error: countError } = await db.from('stores').select('id', { count: 'exact', head: true }).eq('created_by', createdBy)

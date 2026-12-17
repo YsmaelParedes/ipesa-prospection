@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const { loadIsolated } = require('./register-typescript.cjs')
 const stores = require('../lib/stores.ts')
 
-// Caché corta de sesión y tienda (lib/supabase-server.ts): cuántas veces se
+// Caché corta de sesión y tienda (lib/storeContext.ts): cuántas veces se
 // valida el token con el servicio de cuentas y se leen las membresías.
 function setup({ now = 1_000_000 } = {}) {
   const state = {
@@ -37,16 +37,16 @@ function setup({ now = 1_000_000 } = {}) {
   const mocks = {
     'node:crypto': require('node:crypto'),
     './serverTiming': { measure: (_, fn) => fn() },
-    './database': { getServerSupabase: () => ({ from: table => (table === 'stores' ? storesQuery : membershipQuery) }) },
+    './database': { getDb: () => ({ from: table => (table === 'stores' ? storesQuery : membershipQuery) }) },
     './accounts': { accounts: () => accounts },
     'next/headers': { cookies: async () => ({ getAll: () => [], set() {}, get: () => state.cookie }) },
     './paged': { byList: (ids, query) => query([...ids]).then(r => r.data ?? []) },
     './stores': stores,
   }
-  const api = loadIsolated('lib/supabase-server.ts', {
+  const api = loadIsolated('lib/storeContext.ts', {
     mocks,
     globals: {
-      process: { env: { NEXT_PUBLIC_SUPABASE_URL: 'https://x.supabase.co', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_KEY: 'service' } },
+      process: { env: {} },
       console: { error() {}, warn() {} }, Date: { now: () => state.now }, Map, Set, Promise, Response, Math, JSON, Object, Array, String, Number, Error,
     },
   })

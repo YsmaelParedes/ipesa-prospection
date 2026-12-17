@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server'
-import { requireStore } from '@/lib/supabase-server'
+import { requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, serverError } from '@/lib/validation'
 import { pdfFilename } from '@/lib/quotes'
 import { getQuote, getQuoteSettings, pdfResponse, quoteStoreOf, renderQuotePdf, sellerNameOf } from '@/lib/quotesServer'

@@ -7,14 +7,13 @@ import { AuthAlert, AuthField, AuthHeader, AuthIcon, PasswordField, SubmitButton
 import { Loading, Sk } from '@/components/Skeleton'
 import { safeNext } from '@/lib/safeNext'
 
-type Status = { enrolled: boolean; aal: string; email?: string; asksPassword?: boolean }
-type Setup = { factorId?: string; qr: string; secret: string }
+type Status = { enrolled: boolean; verified: boolean; email?: string }
+type Setup = { qr: string; secret: string }
 
 /**
- * Verificación en dos pasos (lib/aal.ts). Se llega aquí después de iniciar sesión:
+ * Verificación en dos pasos (lib/twoStepPage.ts). Se llega aquí después de iniciar sesión:
  *  · quien ya la activó escribe el código de su app (sin él no entra);
  *  · quien no, ve la recomendación de activarla («Ahora no» sigue adelante).
- * Con ?activar=1 (desde Configuración › Seguridad) va directo al QR.
  */
 export default function VerificationPage() {
   return <Suspense><Verification /></Suspense>
@@ -36,7 +35,7 @@ function Verification() {
     setActivating(true)
     setError('')
     try {
-      const r = await fetch('/api/auth/mfa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'enroll', ...(password ? { password } : {}) }) })
+      const r = await fetch('/api/auth/mfa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'enroll', password }) })
       const d = await r.json().catch(() => ({}))
       if (!r.ok) { setError(d.error || 'No se pudo preparar el código QR. Intenta de nuevo.'); setActivating(false); return }
       setPassword('')
@@ -56,9 +55,8 @@ function Verification() {
         if (r.status === 401) { window.location.replace(`/login?next=${encodeURIComponent(next)}`); return }
         const s: Status = await r.json()
         if (!r.ok) { setError((s as { error?: string }).error || 'No se pudo revisar la verificación.'); return }
-        if (s.enrolled && s.aal === 'aal2') { window.location.replace(next); return }
+        if (s.enrolled && s.verified) { window.location.replace(next); return }
         setStatus(s)
-        if (!s.enrolled && params.get('activar') === '1' && !s.asksPassword) activate()
       } catch {
         setError('Error de conexión. Recarga la página.')
       }
@@ -73,7 +71,7 @@ function Verification() {
     try {
       const r = await fetch('/api/auth/mfa', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'verify', code, factorId: setup?.factorId }),
+        body: JSON.stringify({ action: 'verify', code }),
       })
       const d = await r.json().catch(() => ({}))
       if (r.status === 401) { window.location.replace(`/login?next=${encodeURIComponent(next)}`); return }
@@ -139,7 +137,7 @@ function Verification() {
           <li><ShieldCheck size={16} aria-hidden="true" />Toma un minuto y se hace una sola vez, con una app gratis.</li>
         </ul>
         <form className="auth-form" onSubmit={e => { e.preventDefault(); activate() }}>
-          {status.asksPassword && <PasswordField label="Tu contraseña, para activarla" value={password} onChange={setPassword} />}
+          <PasswordField label="Tu contraseña, para activarla" value={password} onChange={setPassword} />
           <SubmitButton dark loading={activating}>{activating ? 'Preparando…' : 'Activar ahora'}</SubmitButton>
           <button type="button" className="btn btn-ghost mfa-skip" onClick={skip}>Ahora no</button>
         </form>

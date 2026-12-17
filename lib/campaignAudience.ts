@@ -4,7 +4,7 @@
  * aplica la salida de WhatsApp al enviar, así que lo que la pantalla de
  * Campañas deja elegir es lo que después sale. Solo servidor.
  */
-import { getServerSupabase, getUserNameMap } from './supabase-server'
+import { getDb, getUserNameMap } from './storeContext'
 import { byList, fetchPaged } from './paged'
 import { loadReach, noWhatsAppByPhone, noWhatsAppOf, summarizePerson } from './campaignPeople'
 import type { PersonState } from './campaignKinds'
@@ -42,9 +42,9 @@ type AudienceRow = ContactRow & { zone: string | null; commercial_status: string
 
 /** Todos los contactos con celular de la tienda, cada uno con su historial y si se le puede mandar. */
 export async function loadAudience(storeId: string): Promise<AudienceContact[]> {
-  const supabase = getServerSupabase()
+  const db = getDb()
   const [contacts, reach, hold, free, owners] = await Promise.all([
-    fetchPaged<AudienceRow>((from, to) => supabase.from('contacts')
+    fetchPaged<AudienceRow>((from, to) => db.from('contacts')
       .select('id, name, phone, segment, zone, commercial_status, owner_id, acquisition_channel, wa_opt_out, line_type')
       .eq('store_id', storeId).not('phone', 'is', null)
       .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to), 100000),
@@ -82,9 +82,9 @@ export type ChosenContact = Omit<AudienceContact, 'history' | 'block' | 'zone' |
  * historial de toda la tienda, solo el de sus números.
  */
 export async function audienceOf(storeId: string, contactIds: string[]): Promise<ChosenContact[]> {
-  const supabase = getServerSupabase()
+  const db = getDb()
   const contacts = await byList<ContactRow>(contactIds, part =>
-    supabase.from('contacts').select('id, name, phone, segment, wa_opt_out, line_type').eq('store_id', storeId).in('id', part))
+    db.from('contacts').select('id, name, phone, segment, wa_opt_out, line_type').eq('store_id', storeId).in('id', part))
   const phoneOf = new Map(contacts.map(c => [c.id, normalizePhone(c.phone ?? '')]))
   const phones = [...phoneOf.values()].filter(p => p.length === 10)
   const [noWhatsApp, hold] = await Promise.all([noWhatsAppByPhone(storeId, phones), marketingHoldPhones(storeId)])
@@ -102,7 +102,7 @@ export async function audienceOf(storeId: string, contactIds: string[]): Promise
 async function marketingHoldPhones(storeId: string): Promise<Set<string>> {
   const since = holdSince()
   const rows = await fetchPaged<{ phone: string }>((from, to) =>
-    getServerSupabase().from('whatsapp_messages').select('phone')
+    getDb().from('whatsapp_messages').select('phone')
       .eq('store_id', storeId).eq('direction', 'outbound').eq('error_code', 131049)
       .gte('updated_at', since)
       .order('id', { ascending: true }).range(from, to))
@@ -116,7 +116,7 @@ async function marketingHoldPhones(storeId: string): Promise<Set<string>> {
 async function freePhones(storeId: string): Promise<Set<string>> {
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
   const rows = await fetchPaged<{ phone: string; direction: string; template_name: string | null; status: string | null; outside_window: boolean | null }>((from, to) =>
-    getServerSupabase().from('whatsapp_messages').select('phone, direction, template_name, status, outside_window')
+    getDb().from('whatsapp_messages').select('phone, direction, template_name, status, outside_window')
       .eq('store_id', storeId).gte('created_at', since)
       .order('id', { ascending: true }).range(from, to))
   return new Set(rows.filter(freesLimit).map(r => r.phone))

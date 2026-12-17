@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireStore } from '@/lib/supabase-server'
+import { requireStore } from '@/lib/storeContext'
 import { jsonError, readJson, serverError } from '@/lib/validation'
 import { DAY, limitShared, tooMany } from '@/lib/rateLimit'
 import { planOf } from '@/lib/planCatalog'

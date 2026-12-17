@@ -7,17 +7,22 @@
  * Uso (a mano, cada 3 meses):
  *   npm run ift:plan                       descarga el plan del portal del IFT
  *   npm run ift:plan -- ruta/al/plan.zip   o usa uno ya descargado (.zip o .csv)
+ *   npm run ift:plan -- --env preview      en la vista previa (sin esto, producción)
  *
- * Lee NEXT_PUBLIC_SUPABASE_URL y SUPABASE_SERVICE_KEY de .env.local y llama a
- * replace_ift_numbering, que reemplaza el plan completo y clasifica los
- * contactos sin verificar de todas las tiendas.
+ * Entra a la base con tu sesión de AWS (aws login --profile matices y
+ * AWS_PROFILE=matices) y llama a replace_ift_numbering, que reemplaza el plan
+ * completo y clasifica los contactos sin verificar de todas las tiendas.
  *
  * El archivo (formato desde julio de 2025): ZONA, NUMERACION_INICIAL,
  * NUMERACION_FINAL, OCUPACION, MODALIDAD (CPP o MPP = celular, FIJO = fijo),
  * RAZON_SOCIAL, FECHA_ASIGNACION.
  */
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { parseArgs } from 'node:util'
 import { inflateRawSync } from 'node:zlib'
+import { createClient } from '@aws-amplifygen3/backend-client-js'
+import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 
 const PAGE = 'https://sns.ift.org.mx/sns-frontend/planes-numeracion/descarga-publica.xhtml'
 
@@ -78,9 +83,9 @@ function planRanges(csv) {
 }
 
 async function main() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_KEY
-  if (!url || !key) throw new Error('Faltan NEXT_PUBLIC_SUPABASE_URL o SUPABASE_SERVICE_KEY (corre con: npm run ift:plan)')
-  const file = process.argv[2]
+  const { values: { env }, positionals: [file] } = parseArgs({ allowPositionals: true, options: { env: { type: 'string', default: 'production' } } })
+  const { BackendUrl: url } = JSON.parse(execFileSync('aws', ['amplifygen3', 'backend', 'info', '--env', env, '--output', 'json'], { encoding: 'utf8' }))
+  const db = createClient(url, { awsCredentialsProvider: fromNodeProviderChain() })
   const raw = file ? readFileSync(file) : await download()
   const csv = (raw[0] === 0x50 && raw[1] === 0x4b ? unzipCsv(raw) : raw).toString('latin1')
   const { blocks, ranges } = planRanges(csv)
@@ -88,14 +93,9 @@ async function main() {
   console.log(`${blocks.toLocaleString('es-MX')} bloques del IFT → ${ranges.length.toLocaleString('es-MX')} rangos (${fixed.toLocaleString('es-MX')} fijos)`)
   if (blocks < 100_000) throw new Error('El plan trae muy pocos bloques; no se cargó nada')
 
-  const res = await fetch(`${url}/rest/v1/rpc/replace_ift_numbering`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ p_ranges: ranges }),
-  })
-  const body = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(`La base no aceptó el plan: ${body.message ?? res.status}`)
-  console.log(`Listo: ${body.rangos} rangos cargados; ${body.contactos_fijos} contactos sin verificar quedaron como «Fijo».`)
+  const { data, error } = await db.rpc('replace_ift_numbering', { p_ranges: ranges })
+  if (error) throw new Error(`La base no aceptó el plan: ${error.message}`)
+  console.log(`Listo en ${env}: ${data.rangos} rangos cargados; ${data.contactos_fijos} contactos sin verificar quedaron como «Fijo».`)
 }
 
 main().catch(e => { console.error(e.message ?? e); process.exit(1) })

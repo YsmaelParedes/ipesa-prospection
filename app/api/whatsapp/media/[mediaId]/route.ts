@@ -1,6 +1,6 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextRequest } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { downloadWhatsAppMedia } from '@/lib/whatsapp'
 import { getStoreWhatsAppCreds } from '@/lib/storeWhatsApp'
 import { jsonError } from '@/lib/validation'
@@ -19,7 +19,7 @@ async function GETImpl(_req: NextRequest, { params }: { params: Promise<{ mediaI
   if (!/^\d{5,40}$/.test(mediaId)) return jsonError('Archivo no encontrado', 404)
 
   // Solo archivos que forman parte de las conversaciones de ESTA tienda
-  const { data: msg } = await getServerSupabase()
+  const { data: msg } = await getDb()
     .from('whatsapp_messages').select('media_type').eq('store_id', ctx.storeId).eq('media_id', mediaId).limit(1).maybeSingle()
   if (!msg) return jsonError('Archivo no encontrado', 404)
 

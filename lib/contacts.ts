@@ -1,4 +1,4 @@
-import { getServerSupabase } from './supabase-server'
+import { getDb } from './storeContext'
 import { parseFields, type ParseResult } from './validation'
 import { CONTACT_SCHEMA } from './contactSchema'
 import { normalizePhone } from './phone'
@@ -62,14 +62,14 @@ export async function linkWhatsAppMessages(storeId: string, contacts: { id: stri
 async function linkMessages(storeId: string, contacts: { id: string; phone: string | null }[]) {
   const phoneOf = (c: { phone: string | null }) => normalizePhone(c.phone)
   const unlinked = (phones: string[]) => byList<{ phone: string }>(phones, part => fetchPaged((from, to) =>
-    getServerSupabase().from('whatsapp_messages').select('phone')
+    getDb().from('whatsapp_messages').select('phone')
       .eq('store_id', storeId).is('contact_id', null).in('phone', part)
       .order('id', { ascending: true }).range(from, to), 200000))
   const withPhone = contacts.filter(c => c.phone)
   // Casi ninguno tiene mensajes sueltos: se pregunta por todos juntos y solo se tocan esos
   const pending = new Set((await unlinked(withPhone.map(phoneOf))).map(m => m.phone))
   await fewAtATime(withPhone.filter(c => pending.has(phoneOf(c))), async c => {
-    const { data, error } = await getServerSupabase()
+    const { data, error } = await getDb()
       .from('whatsapp_messages')
       .update({ contact_id: c.id })
       .eq('store_id', storeId)

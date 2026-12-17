@@ -4,7 +4,7 @@
  * en cada envío. Solo servidor.
  */
 import { publicFileUrl } from './files'
-import { getServerSupabase } from './supabase-server'
+import { getDb } from './storeContext'
 import { getStoreWhatsAppRow } from './storeWhatsApp'
 
 export const TEMPLATE_IMAGE_BUCKET = 'whatsapp-media'
@@ -24,13 +24,13 @@ export function detectImage(bytes: Uint8Array): { mime: string; ext: string } | 
 
 /** La foto guardada de una plantilla. La tienda original conserva las que subió antes en la raíz del bucket. */
 export async function findTemplateImage(storeId: string, template: string) {
-  const supabase = getServerSupabase()
-  const { data, error } = await supabase.storage.from(TEMPLATE_IMAGE_BUCKET).list(storeId, { search: template })
+  const db = getDb()
+  const { data, error } = await db.storage.from(TEMPLATE_IMAGE_BUCKET).list(storeId, { search: template })
   if (error) throw error
   const own = (data ?? []).find(f => f.name.startsWith(`${template}.`))
   if (own) return { path: `${storeId}/${own.name}`, updatedAt: own.updated_at as string | null }
   if ((await getStoreWhatsAppRow(storeId))?.credentials_source === 'env') {
-    const { data: legacy } = await supabase.storage.from(TEMPLATE_IMAGE_BUCKET).list('', { search: template })
+    const { data: legacy } = await db.storage.from(TEMPLATE_IMAGE_BUCKET).list('', { search: template })
     const old = (legacy ?? []).find(f => f.name.startsWith(`${template}.`))
     if (old) return { path: old.name, updatedAt: old.updated_at as string | null }
   }
@@ -44,13 +44,13 @@ export function publicImageUrl(path: string, version?: string | number | null): 
 
 /** Guarda (o reemplaza) la foto de una plantilla y devuelve su dirección pública. */
 export async function saveTemplateImage(storeId: string, template: string, bytes: Buffer, kind: { mime: string; ext: string }): Promise<string> {
-  const supabase = getServerSupabase()
+  const db = getDb()
   // Quita versiones con otra extensión para no acumular archivos sueltos
-  const { data: existing } = await supabase.storage.from(TEMPLATE_IMAGE_BUCKET).list(storeId, { search: template })
+  const { data: existing } = await db.storage.from(TEMPLATE_IMAGE_BUCKET).list(storeId, { search: template })
   const stale = (existing ?? []).filter(f => f.name.startsWith(`${template}.`)).map(f => `${storeId}/${f.name}`)
-  if (stale.length) await supabase.storage.from(TEMPLATE_IMAGE_BUCKET).remove(stale)
+  if (stale.length) await db.storage.from(TEMPLATE_IMAGE_BUCKET).remove(stale)
   const path = `${storeId}/${template}.${kind.ext}`
-  const { error } = await supabase.storage.from(TEMPLATE_IMAGE_BUCKET).upload(path, bytes, { contentType: kind.mime, upsert: true })
+  const { error } = await db.storage.from(TEMPLATE_IMAGE_BUCKET).upload(path, bytes, { contentType: kind.mime, upsert: true })
   if (error) throw error
   return publicImageUrl(path, Date.now())
 }
@@ -59,7 +59,7 @@ export async function saveTemplateImage(storeId: string, template: string, bytes
 export async function readTemplateImage(storeId: string, template: string): Promise<{ bytes: Buffer; kind: { mime: string; ext: string } } | null> {
   const found = await findTemplateImage(storeId, template)
   if (!found) return null
-  const { data, error } = await getServerSupabase().storage.from(TEMPLATE_IMAGE_BUCKET).download(found.path)
+  const { data, error } = await getDb().storage.from(TEMPLATE_IMAGE_BUCKET).download(found.path)
   if (error || !data) return null
   const bytes = Buffer.from(await data.arrayBuffer())
   const kind = detectImage(bytes)

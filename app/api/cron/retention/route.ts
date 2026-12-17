@@ -8,7 +8,6 @@ import { cleanupMailFiles } from '@/lib/mail/files'
 import { cleanupMailJobs } from '@/lib/mail/jobs'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 300
 const RUN_MS = 40_000
 
 /**
@@ -16,8 +15,7 @@ const RUN_MS = 40_000
  * días y eliminación al vencer. Además, los correos del fin de la prueba de
  * Cubeta (lib/trialNotices.ts) y los adjuntos de Correo que quedaron sueltos
  * (lib/mail/files.ts). Sale a las 15:00 UTC (9:00 en el centro de México): lo
- * llama vercel.json o, en Amplify, el Worker de workers/avisos. Amplify corta a
- * los 60 s: lo que no quepa en RUN_MS sigue al día siguiente y se reporta.
+ * llama el Worker de workers/avisos. Una petición dura como máximo 60 s: lo que no quepa en RUN_MS sigue al día siguiente y se reporta.
  * ?dry=1 responde qué haría sin enviar correos ni cambiar nada.
  */
 export async function GET(req: NextRequest) {

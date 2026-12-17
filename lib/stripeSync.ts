@@ -4,7 +4,7 @@
  * confiar en el evento, para que el orden en que lleguen los avisos no
  * importe; la escritura la hace la función atómica apply_stripe_subscription.
  */
-import { getServerSupabase, invalidateStoreContextCache } from './supabase-server'
+import { getDb, invalidateStoreContextCache } from './storeContext'
 import { getStripe, planForPrice } from './stripe'
 import { subscriptionSnapshot, type SubscriptionLike } from './billing'
 import { PLANS } from './stores'
@@ -20,7 +20,7 @@ export type SyncResult =
 
 /** Tienda de la suscripción: por metadata (validando el cliente) o por su cliente de Stripe. */
 async function storeFor(storeId: string | null, customerId: string): Promise<string | null> {
-  const db = getServerSupabase()
+  const db = getDb()
   if (storeId && /^[0-9a-f-]{36}$/i.test(storeId)) {
     const { data, error } = await db.from('stores').select('id, stripe_customer_id').eq('id', storeId).maybeSingle()
     if (error) throw error
@@ -53,7 +53,7 @@ export async function syncSubscription(subscriptionId: string): Promise<SyncResu
     if (plans.size > 1) throw new Error('Suscripción con varios planes de Matices')
     snap.plan = (plans.values().next().value as typeof snap.plan) ?? null
 
-    const { data, error } = await getServerSupabase().rpc('apply_stripe_subscription', {
+    const { data, error } = await getDb().rpc('apply_stripe_subscription', {
       p_store: storeId,
       p_customer: snap.customerId,
       p_subscription: snap.subscriptionId,
@@ -76,7 +76,7 @@ export async function syncSubscription(subscriptionId: string): Promise<SyncResu
 export async function notifyStoreAdmins(storeId: string, body: string): Promise<void> {
   const { configureWebPush, sendPushToSubscriptions } = await import('./push')
   if (!configureWebPush()) return
-  const db = getServerSupabase()
+  const db = getDb()
   const { data: admins } = await db.from('store_members').select('user_id').eq('store_id', storeId).eq('role', 'admin').eq('status', 'active')
   const ids = (admins ?? []).map(o => o.user_id as string)
   if (!ids.length) return

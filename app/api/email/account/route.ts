@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { mailAccess } from '@/lib/mailAccess'
 import { accountInfo, deleteMailAccount, getMailAccount, updateMailSettings, type MailSettingsPatch } from '@/lib/mail/account'
 import { requireMailStore } from '@/lib/mail/server'
-import { requireUser } from '@/lib/supabase-server'
+import { requireUser } from '@/lib/storeContext'
 import { TABS, UNDO_SECONDS, type MailTab } from '@/lib/mail/types'
 import { jsonError, readJson, serverError } from '@/lib/validation'
 

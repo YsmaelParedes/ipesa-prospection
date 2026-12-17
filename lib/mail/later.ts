@@ -2,7 +2,7 @@
  * Programados y pospuestos (solo servidor). En la base va solo el id del
  * borrador o de la conversación y la hora; el correo sigue en Gmail u Outlook.
  */
-import { getServerSupabase } from '../supabase-server'
+import { getDb } from '../storeContext'
 
 export type ScheduledRow = { id: string; draft_id: string; send_at: string; status: 'pending' | 'sending' | 'failed'; error: string | null }
 export type SnoozedRow = { id: string; item_id: string; until: string }
@@ -11,14 +11,14 @@ export type SnoozedRow = { id: string; item_id: string; until: string }
 export const LATER_LIMIT = 100
 
 export async function scheduledOf(uid: string): Promise<ScheduledRow[]> {
-  const { data, error } = await getServerSupabase().from('mail_scheduled').select('id, draft_id, send_at, status, error')
+  const { data, error } = await getDb().from('mail_scheduled').select('id, draft_id, send_at, status, error')
     .eq('user_id', uid).order('send_at', { ascending: true }).limit(LATER_LIMIT)
   if (error) throw error
   return (data ?? []) as ScheduledRow[]
 }
 
 export async function snoozedOf(uid: string): Promise<SnoozedRow[]> {
-  const { data, error } = await getServerSupabase().from('mail_snoozed').select('id, item_id, until')
+  const { data, error } = await getDb().from('mail_snoozed').select('id, item_id, until')
     .eq('user_id', uid).order('until', { ascending: true }).limit(LATER_LIMIT)
   if (error) throw error
   return (data ?? []) as SnoozedRow[]

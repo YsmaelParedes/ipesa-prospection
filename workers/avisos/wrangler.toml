@@ -1,8 +1,7 @@
-# Reloj de las tareas automáticas con Vercel y Supabase (ver worker.js).
-# Desplegado en la cuenta de Cloudflare de matices.app: npx wrangler deploy
-# La llave se guarda como secreto (npx wrangler secret put CRON_KEY) y su
-# SHA-256 en public.cron_keys. El resumen de la mañana y la limpieza los lanza
-# vercel.json; con Amplify se usa wrangler.amplify.toml, que es el mismo Worker.
+# Reloj de las tareas automáticas (ver worker.js), en la cuenta de Cloudflare de
+# matices.app. Publicar: npx wrangler deploy (desde esta carpeta).
+# La llave va como secreto (npx wrangler secret put CRON_KEY) y su SHA-256 en
+# public.cron_keys.
 name = "matices-avisos"
 main = "worker.js"
 compatibility_date = "2026-10-01"
@@ -10,13 +9,11 @@ workers_dev = false
 
 [vars]
 APP_URL = "https://www.matices.app"
-DUE_URL = "https://tlpyuuyqbatrgfrycsjs.supabase.co/rest/v1/rpc/reminders_due"
-DUE_KEY = "sb_publishable_1rAyxAdk5KtNhjxChDANIA_yEQEL7SI"
+# La hora de lo siguiente que toca (lib/clock.ts): no despierta a la base
+CLOCK_URL = "https://www.matices.app/reloj.txt"
 
 [triggers]
-crons = ["* * * * *"]
+crons = ["* * * * *", "0 14 * * *", "0 15 * * *"]
 
-# Registros del Worker en Cloudflare (Workers Logs): cada vuelta y los errores
-# al preguntar reminders_due quedan a la vista para revisarlos.
 [observability]
 enabled = true

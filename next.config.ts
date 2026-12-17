@@ -10,13 +10,10 @@ const scriptSrc = isDev
   ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://connect.facebook.net"
   : "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://connect.facebook.net"
 
-// Archivos que el navegador sube directo al almacén: el de Amazon S3 de este
-// ambiente (BUCKET_* las pone Amplify al compilar) o, sin él, Supabase
+// Archivos que el navegador sube directo al almacén (Amazon S3) de este
+// ambiente: BUCKET_* las pone Amplify al compilar
 const { BUCKET_NAME, BUCKET_REGION } = process.env
-const onAmplify = process.env.MATICES_DB === 'amplify'
-const uploadSrc = onAmplify
-  ? (BUCKET_NAME && BUCKET_REGION ? ` https://${BUCKET_NAME}.s3.${BUCKET_REGION}.amazonaws.com` : '')
-  : ' https://*.supabase.co wss://*.supabase.co'
+const uploadSrc = BUCKET_NAME && BUCKET_REGION ? ` https://${BUCKET_NAME}.s3.${BUCKET_REGION}.amazonaws.com` : ''
 
 const csp = [
   "default-src 'self'",
@@ -26,8 +23,8 @@ const csp = [
   // Cloudflare Turnstile (captcha) y el SDK de Meta (ventana para conectar WhatsApp)
   // 'self': el cuerpo de cada correo se muestra en un recuadro aislado (/api/email/frame)
   "frame-src 'self' https://challenges.cloudflare.com https://*.facebook.com",
-  // Imágenes de encabezado de plantillas (en Amplify las entrega /archivos) y las del SDK de Meta
-  `img-src 'self' data: blob:${onAmplify ? '' : ' https://*.supabase.co'} https://*.facebook.com https://*.fbcdn.net`,
+  // Imágenes de encabezado de plantillas (las entrega /archivos) y las del SDK de Meta
+  "img-src 'self' data: blob: https://*.facebook.com https://*.fbcdn.net",
   // Audio/video de WhatsApp: llegan por el proxy autenticado /api/whatsapp/media
   "media-src 'self' blob:",
   // Fuentes auto-hospedadas por next/font
@@ -72,19 +69,13 @@ const nextConfig: NextConfig = {
     '/api/public/quotes/**': ['./node_modules/@fontsource/manrope/files/manrope-latin-{400,600,700}-normal.woff'],
   },
 
-  // Tree-shake Supabase — importa solo los módulos usados
-  experimental: {
-    optimizePackageImports: ['@supabase/supabase-js', '@supabase/ssr'],
-  },
-
   turbopack: {
     root: path.resolve(__dirname),
   },
 
-  // El panel de "Plataforma" pasó a ser el panel del dueño (/admin); Leads, el sistema comercial
+  // Páginas que cambiaron de lugar: los enlaces guardados siguen sirviendo
   async redirects() {
     return [
-      { source: '/plataforma', destination: '/admin/tiendas', permanent: false },
       { source: '/leads', destination: '/comercial', permanent: false },
       // Página vieja del agente de IA (retirado): los enlaces guardados llevan a WhatsApp
       { source: '/inicio/agente-ia', destination: '/inicio/whatsapp', permanent: true },
@@ -102,8 +93,7 @@ const nextConfig: NextConfig = {
     ]
   },
 
-  // Única fuente de verdad de las cabeceras (antes se duplicaban en
-  // vercel.json y dos CSP distintas se aplicaban a la vez).
+  // Única fuente de verdad de las cabeceras
   async headers() {
     return [
       // El cuerpo de un correo y sus adjuntos llevan sus propias cabeceras (más estrictas): ver sus rutas

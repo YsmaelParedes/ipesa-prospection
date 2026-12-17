@@ -1,7 +1,7 @@
 import { getDashboardWhatsAppUsage } from '@/lib/dashboardWhatsApp'
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, getUserNameMap, requireStore } from '@/lib/supabase-server'
+import { getDb, getUserNameMap, requireStore } from '@/lib/storeContext'
 import { serverError } from '@/lib/validation'
 import { storeDays, teamActivities } from '@/lib/storeActivity'
 import { activityClient, hasSalesTeam, liveContactIds } from '@/lib/commercialServer'
@@ -38,7 +38,7 @@ async function GETImpl(req: NextRequest) {
   const { isAdmin, storeId } = ctx
 
   try {
-    const supabase = getServerSupabase()
+    const db = getDb()
     // Días de la tienda. Los instantes sirven también para las columnas `timestamp`
     // sin zona que guardan hora UTC (contacts.created_at): Postgres ignora la "Z".
     const calendar = storeDays(ctx)
@@ -55,7 +55,7 @@ async function GETImpl(req: NextRequest) {
     // Lo más viejo que se necesita: el mes pasado o 30 días (marzo: febrero tiene 28)
     const activitiesFrom = new Date(Math.min(Date.parse(prevFrom), since30d)).toISOString()
 
-    const contactsCount = () => supabase.from('contacts').select('id', { count: 'exact', head: true }).eq('store_id', storeId)
+    const contactsCount = () => db.from('contacts').select('id', { count: 'exact', head: true }).eq('store_id', storeId)
 
     const [
       facetsRes,
@@ -70,11 +70,11 @@ async function GETImpl(req: NextRequest) {
     ] = await Promise.all([
       // Total y conteo por segmento de toda la base, en una pasada dentro de la base
       // (antes se descargaba la columna de todos los contactos, de 1,000 en 1,000)
-      supabase.rpc('contact_facets', { p_store: storeId }),
+      db.rpc('contact_facets', { p_store: storeId }),
       contactsCount().gte('created_at', startOfMonth),
       contactsCount().gte('created_at', prevFrom).lt('created_at', prevTo),
       // Mi cola con la regla de Comercial › Hoy (míos y sin asignar); la base cuenta y elige las filas
-      supabase.rpc('dashboard_queue', {
+      db.rpc('dashboard_queue', {
         p_store: storeId, p_uid: ctx.uid, p_unowned: true, p_today: today, p_no_answer_limit: NO_ANSWER_LIMIT,
       }),
       // Actividad comercial desde el mes pasado: toda la tienda sin cuentas de prueba
@@ -85,10 +85,10 @@ async function GETImpl(req: NextRequest) {
       }),
       // Sin WhatsApp en el plan no se cuentan los chats guardados de cuando lo tenía
       ctx.modules.whatsapp
-        ? supabase.from('whatsapp_threads').select('phone', { count: 'exact', head: true }).eq('store_id', storeId).gt('unread', 0)
+        ? db.from('whatsapp_threads').select('phone', { count: 'exact', head: true }).eq('store_id', storeId).gt('unread', 0)
         : { count: 0 },
       ctx.modules.whatsapp
-        ? supabase.from('whatsapp_messages').select('id', { count: 'exact', head: true }).eq('store_id', storeId).is('archived_number', null).eq('direction', 'inbound').gte('created_at', startOfToday)
+        ? db.from('whatsapp_messages').select('id', { count: 'exact', head: true }).eq('store_id', storeId).is('archived_number', null).eq('direction', 'inbound').gte('created_at', startOfToday)
         : { count: 0 },
       req.nextUrl.searchParams.get('includeWhatsApp') !== '0' && isAdmin && ctx.modules.whatsapp ? getDashboardWhatsAppUsage(storeId) : Promise.resolve(null),
       isAdmin ? getUserNameMap(storeId).catch(() => new Map<string, string>()) : Promise.resolve(null),
@@ -134,7 +134,7 @@ async function GETImpl(req: NextRequest) {
     const recent = activities.filter(a => at(a) >= since14d).slice(0, 8)
     const ids = liveContactIds(recent)
     const { data: recentContacts } = ids.length
-      ? await supabase.from('contacts').select('id, name, company').eq('store_id', storeId).in('id', ids)
+      ? await db.from('contacts').select('id, name, company').eq('store_id', storeId).in('id', ids)
       : { data: [] as { id: string; name: string; company: string | null }[] }
     const contactName = new Map((recentContacts ?? []).map(c => [c.id, bizName(c)]))
     const activity = recent.map(a => ({

@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import type { NextRequest } from 'next/server'
 import { dueWhen } from './todayList'
-import { getServerSupabase, storeAudience } from './supabase-server'
+import { getDb, storeAudience } from './storeContext'
 import { byList, fetchPaged } from './paged'
 import { sendPushToSubscriptions, type PushPayload, type PushSub } from './push'
 import { DEFAULT_TZ, naiveIso, zonedIso } from './datetime'
@@ -10,14 +10,11 @@ import { DEFAULT_TZ, naiveIso, zonedIso } from './datetime'
  * Avisos push personales de la Agenda (cada uno va solo a los dispositivos de
  * su dueño; los de WhatsApp, en cambio, son para todo el equipo de la tienda):
  *  · A la hora de cada recordatorio: un Worker de Cloudflare (workers/avisos)
- *    pregunta cada minuto a public.reminders_due() y, solo si ya toca alguno,
- *    llama a /api/cron/reminders. El reloj vive fuera de la base: cada vuelta
- *    es una lectura sobre un índice parcial y solo se escribe cuando de verdad
- *    toca avisar (pg_cron agotaba el Disk IO de Supabase). reminders_due usa
- *    el mismo criterio que sendDueReminders: si cambia uno, cambia el otro.
- *  · Resumen de la mañana: una vez al día se llama a /api/cron/agenda (el cron
- *    de Vercel o, en Amplify, el mismo Worker).
- *    Junta los recordatorios de cada persona y sus seguimientos del sistema
+ *    lee cada minuto la hora publicada en /reloj.txt y, cuando llega, llama a
+ *    /api/cron/reminders. lib/clock.ts calcula esa hora con el mismo criterio
+ *    que sendDueReminders: si cambia uno, cambia el otro.
+ *  · Resumen de la mañana: el mismo Worker llama una vez al día a
+ *    /api/cron/agenda. Junta los recordatorios de cada persona y sus seguimientos del sistema
  *    comercial (contacts.next_action_at de los clientes a su cargo), igual que
  *    la pantalla Agenda.
  * reminder_date no lleva zona: es la hora LOCAL de la tienda tal cual se
@@ -34,7 +31,7 @@ let keyCache: { hashes: Buffer[]; at: number } | null = null
 /** Resúmenes SHA-256 de las llaves de los relojes externos (tabla cron_keys). */
 async function cronKeyHashes(): Promise<Buffer[]> {
   if (keyCache && Date.now() - keyCache.at < KEY_CACHE_MS) return keyCache.hashes
-  const { data, error } = await getServerSupabase().from('cron_keys').select('key_hash')
+  const { data, error } = await getDb().from('cron_keys').select('key_hash')
   if (error) throw error
   const hashes = (data ?? []).map(k => Buffer.from(String(k.key_hash), 'hex')).filter(b => b.length === 32)
   keyCache = { hashes, at: Date.now() }
@@ -42,19 +39,12 @@ async function cronKeyHashes(): Promise<Buffer[]> {
 }
 
 /**
- * El cron de Vercel manda CRON_SECRET; el Worker de Cloudflare, una llave de
- * cron_keys: la base guarda solo su resumen y la llave vive en el Worker, así
- * que no hay un secreto que copiar entre servicios. Sin ninguno de los dos no
- * entra nadie (falla cerrado).
+ * El Worker de Cloudflare manda una llave de cron_keys: la base guarda solo su
+ * resumen y la llave vive en el Worker, así que no hay un secreto que copiar
+ * entre servicios. Sin ella no entra nadie (falla cerrado).
  */
 export async function authorizeCron(req: NextRequest): Promise<boolean> {
-  const header = req.headers.get('authorization') ?? ''
-  const secret = process.env.CRON_SECRET
-  if (secret) {
-    const expected = `Bearer ${secret}`
-    if (header.length === expected.length && timingSafeEqual(Buffer.from(header), Buffer.from(expected))) return true
-  }
-  const token = /^Bearer ([0-9a-f]{64})$/.exec(header)?.[1]
+  const token = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('authorization') ?? '')?.[1]
   if (!token) return false
   const hash = createHash('sha256').update(token).digest()
   try {
@@ -79,11 +69,11 @@ const uniq = <T>(list: T[]) => [...new Set(list)]
 async function loadAudience(rows: { store_id: string; user_id: string }[], now: Date) {
   const storeIds = uniq(rows.map(r => r.store_id))
   const userIds  = uniq(rows.map(r => r.user_id))
-  const supabase = getServerSupabase()
+  const db = getDb()
   const [audience, subs] = await Promise.all([
     storeAudience(storeIds),
     byList<PushSub & { user_id: string }>(userIds, part =>
-      supabase.from('push_subscriptions').select('user_id, endpoint, p256dh, auth').in('user_id', part)),
+      db.from('push_subscriptions').select('user_id, endpoint, p256dh, auth').in('user_id', part)),
   ])
 
   const zone = new Map<string, string>()
@@ -115,7 +105,7 @@ async function loadAudience(rows: { store_id: string; user_id: string }[], now: 
 }
 
 async function markSent(ids: string[]) {
-  await byList(ids, part => getServerSupabase().from('reminders').update({ push_sent: true }).in('id', part).eq('push_sent', false))
+  await byList(ids, part => getDb().from('reminders').update({ push_sent: true }).in('id', part).eq('push_sent', false))
     .catch(error => console.error('[reminderPush] marcar', error.message))
 }
 
@@ -209,10 +199,10 @@ export function dueReminders<T extends { reminder_date: string }>(rows: T[], now
  * una sola lectura sobre reminders_pending_push_idx y nada se escribe.
  */
 export async function sendDueReminders(now = new Date()) {
-  const supabase = getServerSupabase()
+  const db = getDb()
   // Cota amplia (la zona más adelantada es UTC+14); luego cada tienda con su hora
   const bound = new Date(now.getTime() + 14 * 3600_000).toISOString().slice(0, 19)
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('reminders')
     .select('id, store_id, user_id, lead_name, nota, reminder_date, type, stores(timezone)')
     .eq('completado', false)
@@ -236,7 +226,7 @@ export async function sendDueReminders(now = new Date()) {
   if (!due.length) return empty
 
   // Se apartan antes de enviar: si dos vueltas se cruzan, cada aviso sale una sola vez.
-  const claimed = await byList<{ id: string }>(due.map(d => d.r.id), part => supabase
+  const claimed = await byList<{ id: string }>(due.map(d => d.r.id), part => db
     .from('reminders')
     .update({ push_sent: true })
     .in('id', part)
@@ -261,7 +251,7 @@ export async function sendDueReminders(now = new Date()) {
     if (result.expired.length) aud.devices.set(r.user_id, devices.filter(d => !result.expired.includes(d.endpoint)))
     if (result.sent === 0 && result.failed > 0 && lateMs < RETRY_FOR_MS) retry.push(r.id)
   }
-  await byList(retry, part => supabase.from('reminders').update({ push_sent: false }).in('id', part))
+  await byList(retry, part => db.from('reminders').update({ push_sent: false }).in('id', part))
     .catch(error => console.error('[reminderPush] reintento', error.message))
   return { due: due.length, sent, failed, expired, retry: retry.length, skipped }
 }
@@ -270,12 +260,12 @@ export async function sendDueReminders(now = new Date()) {
 
 /** Un solo aviso por persona con lo que tiene hoy y cuántos pendientes se le vencieron. */
 export async function sendMorningAgenda(now = new Date()) {
-  const supabase = getServerSupabase()
+  const db = getDb()
   // Hasta el fin del día en la zona más adelantada (UTC+14 → 38 h desde ahora)
   const bound = new Date(now.getTime() + 38 * 3600_000).toISOString().slice(0, 19)
   // Todas las páginas: PostgREST corta en 1,000 filas, y el resumen cuenta pendientes y vencidos
   const [rows, due] = await Promise.all([
-    fetchPaged<Row>((from, to) => supabase.from('reminders')
+    fetchPaged<Row>((from, to) => db.from('reminders')
       .select('id, store_id, user_id, lead_name, nota, reminder_date, type, push_sent')
       .eq('completado', false)
       .not('user_id', 'is', null)
@@ -283,7 +273,7 @@ export async function sendMorningAgenda(now = new Date()) {
       .order('reminder_date', { ascending: true }).order('id', { ascending: true })
       .range(from, to), 50000),
     // Seguimientos comerciales con fecha de hoy o vencida, de quien tiene al cliente
-    fetchPaged<FollowUp>((from, to) => supabase.from('contacts')
+    fetchPaged<FollowUp>((from, to) => db.from('contacts')
       .select('id, store_id, owner_id, name, company, next_action, next_action_at')
       .not('owner_id', 'is', null)
       .not('next_action_at', 'is', null)

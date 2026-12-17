@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getMainAdmin, getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getMainAdmin, getDb, requireStore } from '@/lib/storeContext'
 import { accounts } from '@/lib/accounts'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   if (userId === ctx.uid) return jsonError('No puedes restablecer tu propia verificación.', 403)
 
   try {
-    const db = getServerSupabase()
+    const db = getDb()
     const [main, member] = await Promise.all([
       getMainAdmin(ctx.storeId),
       db.from('store_members').select('user_id').eq('store_id', ctx.storeId).eq('user_id', userId).maybeSingle(),

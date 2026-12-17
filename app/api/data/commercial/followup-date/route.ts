@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, readJson, rpcUserError, serverError } from '@/lib/validation'
 import { COMMERCIAL_COLUMNS } from '@/lib/commercialServer'
 import { storeDays } from '@/lib/storeActivity'
@@ -28,8 +28,8 @@ export async function POST(req: NextRequest) {
   const today = storeDays(ctx).today
   if (nextAt < today) return jsonError('Elige hoy o una fecha posterior')
 
-  const supabase = getServerSupabase()
-  const { data: contact, error: findError } = await supabase.from('contacts')
+  const db = getDb()
+  const { data: contact, error: findError } = await db.from('contacts')
     .select('id, owner_id, next_action, next_action_at').eq('id', contactId).eq('store_id', ctx.storeId).maybeSingle()
   if (findError) return serverError('POST /api/data/commercial/followup-date', findError, 'No se pudo leer el contacto')
   if (!contact) return jsonError('Contacto no encontrado', 404)
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
   }
   const detail = followupDetail({ at: contact.next_action_at ?? null, action: contact.next_action ?? null }, { at: nextAt, action })
 
-  const { error } = await supabase.rpc('commercial_set_followup', {
+  const { error } = await db.rpc('commercial_set_followup', {
     p_store: ctx.storeId, p_actor: ctx.uid, p_contact: contactId, p_next_at: nextAt, p_next_action: action, p_detail: detail,
   })
   if (error) {
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
     if (user) return jsonError(user.message, user.status)
     return serverError('POST /api/data/commercial/followup-date', error, 'No se pudo cambiar la fecha')
   }
-  const { data, error: readError } = await supabase.from('contacts').select(COMMERCIAL_COLUMNS)
+  const { data, error: readError } = await db.from('contacts').select(COMMERCIAL_COLUMNS)
     .eq('id', contactId).eq('store_id', ctx.storeId).maybeSingle()
   if (readError) return serverError('POST /api/data/commercial/followup-date', readError, 'No se pudo leer el contacto')
   return NextResponse.json({ contact: data })

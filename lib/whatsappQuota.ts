@@ -1,4 +1,4 @@
-import { getServerSupabase } from './supabase-server'
+import { getDb } from './storeContext'
 import { getPhoneHealth, type PhoneHealth, type WhatsAppCreds } from './whatsapp'
 import { FALLBACK_MESSAGING_LIMIT, TIER_LIMITS } from './whatsappSafety'
 
@@ -41,7 +41,7 @@ export async function uniqueRecipientsOutsideWindow24h(storeId: string): Promise
   const phones = new Set<string>()
   const PAGE = 1000
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await getServerSupabase()
+    const { data, error } = await getDb()
       .from('whatsapp_messages')
       .select('phone')
       .eq('store_id', storeId)
@@ -61,7 +61,7 @@ export async function uniqueRecipientsOutsideWindow24h(storeId: string): Promise
 
 /** 131050: el cliente se dio de baja del marketing y Meta pide no reintentar. */
 export async function markOptOut(storeId: string, contactId: string) {
-  const { error } = await getServerSupabase().from('contacts')
+  const { error } = await getDb().from('contacts')
     .update({ wa_opt_out: true, wa_opt_out_at: new Date().toISOString() })
     .eq('id', contactId).eq('store_id', storeId).eq('wa_opt_out', false)
   if (error) console.error('[whatsapp/baja-131050]', error.message)

@@ -2,7 +2,7 @@
  * Cotizaciones (solo servidor): permisos, lectura y lo que necesitan la hoja
  * y el PDF. El vendedor ve y edita las suyas; un administrador, todas.
  */
-import { STORE_COLUMNS, getServerSupabase, getUserNameMap, type StoreContext, type StoreRow } from './supabase-server'
+import { STORE_COLUMNS, getDb, getUserNameMap, type StoreContext, type StoreRow } from './storeContext'
 import { storeLogoUrl } from './storeServer'
 import { todayISO } from './commercial'
 import { fmtPhone } from './phone'
@@ -52,7 +52,7 @@ export const canTouch = (ctx: StoreContext, q: Pick<QuoteRow, 'created_by'>) => 
 
 /** La cotización si existe en la tienda y quien pide puede verla. */
 export async function getQuote(ctx: StoreContext, id: string): Promise<QuoteRow | null> {
-  const { data, error } = await getServerSupabase().from('quotes').select(QUOTE_COLUMNS)
+  const { data, error } = await getDb().from('quotes').select(QUOTE_COLUMNS)
     .eq('id', id).eq('store_id', ctx.storeId).maybeSingle()
   if (error) throw error
   const q = data as QuoteRow | null
@@ -60,7 +60,7 @@ export async function getQuote(ctx: StoreContext, id: string): Promise<QuoteRow 
 }
 
 export async function getQuoteSettings(storeId: string): Promise<QuoteSettings> {
-  const { data, error } = await getServerSupabase().from('stores').select('quote_settings').eq('id', storeId).maybeSingle()
+  const { data, error } = await getDb().from('stores').select('quote_settings').eq('id', storeId).maybeSingle()
   if (error) throw error
   return parseQuoteSettings(data?.quote_settings)
 }
@@ -111,7 +111,7 @@ export type QuoteInput = Partial<Pick<QuoteRow, 'contact_id' | 'client_name' | '
 
 /** ¿La lista de precios es de la tienda? (la base también lo exige) */
 export async function priceListBelongs(storeId: string, listId: string): Promise<boolean> {
-  const { data, error } = await getServerSupabase().from('price_lists').select('id').eq('id', listId).eq('store_id', storeId).maybeSingle()
+  const { data, error } = await getDb().from('price_lists').select('id').eq('id', listId).eq('store_id', storeId).maybeSingle()
   if (error) throw error
   return !!data
 }
@@ -139,7 +139,7 @@ export function totalsFor(q: Pick<QuoteRow, 'items' | 'discount_kind'> & { disco
 
 /** Lo que copia una cotización del contacto (el negocio, si tiene, va como nombre del cliente). */
 export async function clientFromContact(storeId: string, contactId: string) {
-  const { data, error } = await getServerSupabase().from('contacts').select('id, name, company, phone, email')
+  const { data, error } = await getDb().from('contacts').select('id, name, company, phone, email')
     .eq('id', contactId).eq('store_id', storeId).maybeSingle()
   if (error) throw error
   if (!data) return null
@@ -172,7 +172,7 @@ export const isShareToken = (t: string) => /^[A-Za-z0-9_-]{20,64}$/.test(t)
  */
 export async function getPublicQuote(token: string): Promise<{ quote: QuoteRow; store: StoreRow; settings: QuoteSettings; seller: string | null } | null> {
   if (!isShareToken(token)) return null
-  const db = getServerSupabase()
+  const db = getDb()
   const { data, error } = await db.from('quotes').select(QUOTE_COLUMNS).eq('share_token', token).neq('status', 'draft').maybeSingle()
   if (error) throw error
   if (!data) return null

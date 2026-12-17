@@ -1,4 +1,4 @@
-// Archivos en Amazon S3 (MATICES_DB=amplify) con la forma de Supabase Storage.
+// Archivos en Amazon S3 (lib/amplifyFiles.ts).
 // Sin red: se revisa lo que se le pide a S3 y cómo quedan las direcciones.
 require('./register-typescript.cjs')
 const { test, beforeEach } = require('node:test')
@@ -22,7 +22,7 @@ test('cada carpeta de siempre es el primer tramo de la ruta y no se puede salir 
   const files = amplifyFiles('quote-files')
   assert.deepEqual(await files.upload('t/a.pdf', Buffer.from('x'), { contentType: 'application/pdf' }), { data: { path: 't/a.pdf' }, error: null })
   assert.equal(sent[0].Key, 'quote-files/t/a.pdf')
-  assert.equal(sent[0].IfNoneMatch, '*')  // sin upsert no reemplaza, como Supabase
+  assert.equal(sent[0].IfNoneMatch, '*')  // sin upsert no reemplaza
   for (const bad of ['../mail-files/x', '/x', '', 'a/../../b']) assert.ok((await files.download(bad)).error, bad)
   assert.equal(sent.length, 1)
 })

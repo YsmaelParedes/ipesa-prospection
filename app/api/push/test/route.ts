@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { APP_NAME } from '@/lib/brand'
-import { getServerSupabase, requireUser } from '@/lib/supabase-server'
+import { getDb, requireUser } from '@/lib/storeContext'
 import { configureWebPush, sendPushToSubscriptions } from '@/lib/push'
 import { readJson, serverError } from '@/lib/validation'
 
@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   const body = await readJson(req)
   const endpoint = typeof body?.endpoint === 'string' ? body.endpoint : null
 
-  let query = getServerSupabase().from('push_subscriptions').select('endpoint, p256dh, auth').eq('user_id', user.id)
+  let query = getDb().from('push_subscriptions').select('endpoint, p256dh, auth').eq('user_id', user.id)
   if (endpoint) query = query.eq('endpoint', endpoint)
   const { data: subs, error } = await query
   if (error) return serverError('POST /api/push/test', error, 'Error al enviar notificación de prueba')

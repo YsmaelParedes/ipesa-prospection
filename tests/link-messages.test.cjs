@@ -27,7 +27,7 @@ function setup(messages, { fail = false } = {}) {
   }
   const { linkWhatsAppMessages } = loadIsolated('lib/contacts.ts', {
     mocks: {
-      './supabase-server': { getServerSupabase: () => ({ from }) },
+      './storeContext': { getDb: () => ({ from }) },
       './validation': {}, './contactSchema': {},
       './phone': require('../lib/phone.ts'), './paged': require('../lib/paged.ts'),
       './whatsappSafety': { isOptOutMessage: t => t === 'BAJA' },

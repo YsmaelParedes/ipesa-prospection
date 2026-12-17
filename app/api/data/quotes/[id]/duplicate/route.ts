@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, getUserNameMap, requireStore } from '@/lib/supabase-server'
+import { getDb, getUserNameMap, requireStore } from '@/lib/storeContext'
 import { randomToken } from '@/lib/crypto'
 import { isUUID, jsonError, serverError } from '@/lib/validation'
 import { addDaysIso } from '@/lib/quotes'
@@ -17,7 +17,7 @@ export async function POST(_req: NextRequest, { params }: Ctx) {
     const q = await getQuote(ctx, id)
     if (!q) return jsonError('Cotización no encontrada', 404)
     if (q.file_path) return jsonError('Una cotización subida no se puede duplicar', 409)
-    const db = getServerSupabase()
+    const db = getDb()
     const totals = totalsFor(q)
     if (!totals) return jsonError('El total es demasiado grande')
     const [settings, folioRes] = await Promise.all([getQuoteSettings(ctx.storeId), db.rpc('next_quote_folio', { p_store: ctx.storeId })])

@@ -1,6 +1,6 @@
 /**
  * Archivos de paso del correo (solo servidor), en el almacenamiento privado
- * «mail-files». Vercel no deja pasar más de 4.5 MB por petición, así que:
+ * «mail-files». Por el servidor no pasan más de 6 MB por petición, así que:
  *  · Adjuntos por enviar: el navegador los sube directo con una dirección
  *    firmada; al enviar se leen de aquí y se borran.
  *  · Adjuntos grandes por descargar: se dejan aquí un momento y el navegador
@@ -9,12 +9,12 @@
  */
 import { randomUUID } from 'node:crypto'
 import { uploadTarget, type UploadTarget } from '../files'
-import { getServerSupabase } from '../supabase-server'
+import { getDb } from '../storeContext'
 import type { UploadedAttachment } from './types'
 import type { MimeAttachment } from './mime'
 
 export const MAIL_FILES_BUCKET = 'mail-files'
-const bucket = () => getServerSupabase().storage.from(MAIL_FILES_BUCKET)
+const bucket = () => getDb().storage.from(MAIL_FILES_BUCKET)
 const PATH_RE = /^([0-9a-f-]{36})\/(up|down)\/[0-9a-f-]{36}$/
 
 export const uploadUrl = (uid: string, size: number): Promise<UploadTarget> => uploadTarget(MAIL_FILES_BUCKET, `${uid}/up/${randomUUID()}`, { size })

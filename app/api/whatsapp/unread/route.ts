@@ -1,6 +1,6 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { planOf } from '@/lib/stores'
 import { serverError } from '@/lib/validation'
 
@@ -15,7 +15,7 @@ const NO_STORE = { 'Cache-Control': 'no-store' }
 async function GETImpl() {
   const ctx = await requireStore()
   if (ctx instanceof Response) return ctx
-  const db = getServerSupabase()
+  const db = getDb()
   let locked = false
   if (!ctx.modules.whatsapp) {
     if (planOf(ctx.plan).whatsapp || !ctx.isAdmin) return NextResponse.json({ unread: 0 }, { headers: NO_STORE })

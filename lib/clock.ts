@@ -1,20 +1,18 @@
 /**
- * El reloj de las tareas automáticas sin despertar a la base (Amplify).
+ * El reloj de las tareas automáticas sin despertar a la base.
  *
- * La base de Amplify se duerme a los 5 minutos sin uso y el plan gratis trae
- * 100 horas al mes: preguntarle cada minuto si ya toca algo la tendría
- * despierta siempre y las acabaría en unos 8 días. Por eso se publica en
+ * La base de Amplify se duerme a los 5 minutos sin uso y el plan incluye unas
+ * horas al mes: preguntarle cada minuto si ya toca algo la tendría despierta
+ * siempre y las acabaría antes de tiempo. Por eso se publica en
  * /reloj.txt cuándo toca lo siguiente, guardado en la red de Amplify: el
  * Worker (workers/avisos) lo lee cada minuto sin tocar ni el servidor ni la
  * base, y solo llama a /api/cron/reminders cuando llega esa hora.
  *
  * Quien programa algo con hora (recordatorio, correo programado o pospuesto,
  * avisos de correo) llama a clockChanged() para que se vuelva a calcular.
- * Con Supabase no se usa: ahí el Worker pregunta a public.reminders_due().
  */
 import { revalidateTag } from 'next/cache'
-import { usesAmplifyDb } from './databaseKind'
-import { getServerSupabase } from './database'
+import { getDb } from './database'
 import { DEFAULT_TZ, naiveIso, zonedIso } from './datetime'
 import { byList } from './paged'
 
@@ -62,7 +60,7 @@ export function nextDue({ reminders, moments }: DueRows, now: number): number | 
 
 /** Lo pendiente con hora, con el mismo criterio que sendDueReminders y runMailJobs. */
 async function pendingRows(): Promise<DueRows> {
-  const db = getServerSupabase()
+  const db = getDb()
   const [reminders, scheduled, snoozed, accounts] = await Promise.all([
     // La hora local depende de la tienda: se traen varios y nextDue los compara con la suya
     db.from('reminders').select('reminder_date, stores(timezone)').eq('completado', false).eq('push_sent', false)
@@ -101,7 +99,6 @@ export async function clockText(now = Date.now()): Promise<string> {
 
 /** Cambió algo con hora: /reloj.txt se calcula otra vez. Nunca hace fallar a quien lo guardó. */
 export function clockChanged(): void {
-  if (!usesAmplifyDb()) return
   try {
     revalidateTag(CLOCK_TAG, { expire: 0 })
   } catch (error) {

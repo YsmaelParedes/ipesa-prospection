@@ -6,8 +6,6 @@ import { parseCompose } from '@/lib/mail/validate'
 import { limitShared } from '@/lib/rateLimit'
 import { jsonError, readJson } from '@/lib/validation'
 
-export const maxDuration = 120
-
 /**
  * POST /api/email/send — envía desde la cuenta de la persona: el texto, la
  * cita (si responde o reenvía) y los adjuntos que subió. «Deshacer» ya pasó

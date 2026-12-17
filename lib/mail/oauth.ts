@@ -41,7 +41,7 @@ function config(provider: MailProvider): ProviderConfig | null {
   const [id, secret] = provider === 'google'
     ? [process.env.GOOGLE_OAUTH_CLIENT_ID, process.env.GOOGLE_OAUTH_CLIENT_SECRET]
     : [process.env.MICROSOFT_OAUTH_CLIENT_ID, process.env.MICROSOFT_OAUTH_CLIENT_SECRET]
-  // Sin espacios ni saltos de línea que se cuelan al pegarlos en Vercel
+  // Sin espacios ni saltos de línea que se cuelan al pegarlos
   const clientId = id?.trim(), clientSecret = secret?.trim()
   return clientId && clientSecret ? { clientId, clientSecret } : null
 }

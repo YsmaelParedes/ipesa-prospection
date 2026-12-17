@@ -3,7 +3,7 @@
  * solo va el acceso, cifrado (contexto mail:<user_id>: copiado a otra persona
  * no se puede descifrar), y sus preferencias. Los correos nunca se guardan.
  */
-import { getServerSupabase } from '../supabase-server'
+import { getDb } from '../storeContext'
 import { decryptSecret, encryptSecret, hasEncryptionKey } from '../crypto'
 import type { MailProvider } from '../mailAccess'
 import { TABS, type MailAccountInfo, type MailTab } from './types'
@@ -32,7 +32,7 @@ const COLUMNS = 'user_id, provider, email, name, refresh_token_enc, access_token
 const ctx = (uid: string) => `mail:${uid}`
 
 export async function getMailAccount(uid: string): Promise<MailAccountRow | null> {
-  const { data, error } = await getServerSupabase().from('mail_accounts').select(COLUMNS).eq('user_id', uid).maybeSingle()
+  const { data, error } = await getDb().from('mail_accounts').select(COLUMNS).eq('user_id', uid).maybeSingle()
   if (error) throw error
   return (data as MailAccountRow | null) ?? null
 }
@@ -67,13 +67,13 @@ export async function saveMailAccount(uid: string, provider: MailProvider, ident
     connected_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   }
-  const { error } = await getServerSupabase().from('mail_accounts').upsert(row, { onConflict: 'user_id' })
+  const { error } = await getDb().from('mail_accounts').upsert(row, { onConflict: 'user_id' })
   if (error) throw error
   memo.delete(uid)
   clockChanged()
   // Si cambió de cuenta, la anterior deja de tener acceso y sus programados y pospuestos ya no aplican
   if (previous && (previous.email !== identity.email || previous.provider !== provider)) {
-    const db = getServerSupabase()
+    const db = getDb()
     await Promise.all([db.from('mail_scheduled').delete().eq('user_id', uid), db.from('mail_snoozed').delete().eq('user_id', uid)])
     await revokeAccess(previous.provider, decryptSecret(previous.refresh_token_enc, ctx(uid))).catch(() => {})
   }
@@ -84,7 +84,7 @@ export async function deleteMailAccount(uid: string): Promise<void> {
   const row = await getMailAccount(uid)
   memo.delete(uid)
   if (!row) return
-  const { error } = await getServerSupabase().from('mail_accounts').delete().eq('user_id', uid)
+  const { error } = await getDb().from('mail_accounts').delete().eq('user_id', uid)
   if (error) throw error
   try { await revokeAccess(row.provider, decryptSecret(row.refresh_token_enc, ctx(uid))) } catch { /* ya no está en la base */ }
 }
@@ -92,7 +92,7 @@ export async function deleteMailAccount(uid: string): Promise<void> {
 export type MailSettingsPatch = { signature?: string; undo_seconds?: number; tabs?: string; shortcuts?: boolean; notify?: boolean }
 
 export async function updateMailSettings(uid: string, patch: MailSettingsPatch): Promise<void> {
-  const { error } = await getServerSupabase().from('mail_accounts')
+  const { error } = await getDb().from('mail_accounts')
     .update({ ...patch, updated_at: new Date().toISOString() }).eq('user_id', uid)
   if (error) throw error
   if (patch.notify) clockChanged()
@@ -138,7 +138,7 @@ export async function accessToken(row: MailAccountRow, force = false): Promise<s
     }
     // Microsoft cambia el acceso de larga duración en cada renovación
     if (tokens.refreshToken) update.refresh_token_enc = encryptSecret(tokens.refreshToken, ctx(uid))
-    await getServerSupabase().from('mail_accounts').update(update).eq('user_id', uid)
+    await getDb().from('mail_accounts').update(update).eq('user_id', uid)
     return tokens.accessToken
   })().finally(() => pending.delete(uid))
   pending.set(uid, job)

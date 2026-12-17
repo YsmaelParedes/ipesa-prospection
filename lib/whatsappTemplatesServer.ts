@@ -6,7 +6,7 @@
  */
 import { GRAPH_VERSION, countTemplateVariables, graphFetch, type WhatsAppCreds } from './whatsapp'
 import { externalFetch } from './serverTiming'
-import { getServerSupabase } from './supabase-server'
+import { getDb } from './storeContext'
 import type { ManagedTemplate, TemplateButton, WhatsAppTemplateDef } from './whatsappTemplates'
 
 // ── Lectura ──────────────────────────────────────────────────────────────────
@@ -84,7 +84,7 @@ export function toDef(t: any, clientName = false): WhatsAppTemplateDef {
 
 /** name|language de las plantillas hechas en Matices que usan el nombre del cliente. */
 export async function clientNameKeys(storeId: string): Promise<Set<string>> {
-  const { data, error } = await getServerSupabase().from('whatsapp_template_meta').select('name, language')
+  const { data, error } = await getDb().from('whatsapp_template_meta').select('name, language')
     .eq('store_id', storeId).eq('client_name', true)
   if (error) { console.error('[whatsapp_template_meta]', error.message); return new Set() }
   return new Set((data ?? []).map(r => `${r.name}|${r.language}`))
@@ -192,14 +192,14 @@ export async function deleteTemplate(creds: WhatsAppCreds, name: string, id?: st
 }
 
 export async function saveTemplateMeta(storeId: string, userId: string, name: string, language: string, clientName: boolean): Promise<void> {
-  const { error } = await getServerSupabase().from('whatsapp_template_meta').upsert(
+  const { error } = await getDb().from('whatsapp_template_meta').upsert(
     { store_id: storeId, name, language, client_name: clientName, created_by: userId, updated_at: new Date().toISOString() },
     { onConflict: 'store_id,name,language' })
   if (error) throw error
 }
 
 export async function deleteTemplateMeta(storeId: string, name: string, language?: string): Promise<void> {
-  let q = getServerSupabase().from('whatsapp_template_meta').delete().eq('store_id', storeId).eq('name', name)
+  let q = getDb().from('whatsapp_template_meta').delete().eq('store_id', storeId).eq('name', name)
   if (language) q = q.eq('language', language)
   const { error } = await q
   if (error) throw error

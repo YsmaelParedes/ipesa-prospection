@@ -8,7 +8,7 @@ import { isProviderId } from '@/lib/mail/validate'
  * adjunto. Solo se muestran dentro del navegador las fotos (PNG, JPG, GIF,
  * WebP) y los PDF, según lo que de verdad traen; todo lo demás se descarga,
  * para que un archivo HTML de un correo nunca corra dentro de Matices. Si
- * pasa de 4 MB (Vercel no deja responder más de 4.5 MB) se descarga con una
+ * pasa de 4 MB (una respuesta no puede pasar de 6 MB) se descarga con una
  * dirección firmada que dura un minuto.
  */
 const MAX_DIRECT = 4 * 1024 * 1024

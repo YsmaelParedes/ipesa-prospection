@@ -4,7 +4,7 @@
  * solo llega a su propia cuenta; ni los administradores ven la de otros.
  */
 import { NextResponse } from 'next/server'
-import { getServerSupabase, requireStore, type StoreContext } from '../supabase-server'
+import { getDb, requireStore, type StoreContext } from '../storeContext'
 import { mailAccess, quotesNeedAccount, type MailAccess } from '../mailAccess'
 import { DAY, HOUR } from '../rateLimit'
 import { getMailAccount, type MailAccountRow } from './account'
@@ -99,7 +99,7 @@ const EMAIL_SAFE = /^[^\s@,()"'\\]+@[^\s@,()"'\\]+$/
 export async function matchContacts(storeId: string, emails: string[], max = 30): Promise<Record<string, MailContactMatch>> {
   const wanted = [...new Set(emails.map(e => e.trim().toLowerCase()).filter(e => EMAIL_SAFE.test(e)))].slice(0, max)
   if (!wanted.length) return {}
-  const { data } = await getServerSupabase().from('contacts').select('id, name, email')
+  const { data } = await getDb().from('contacts').select('id, name, email')
     .eq('store_id', storeId)
     .or(wanted.map(e => `email.ilike.${e.replace(/[%_]/g, '\\$&')}`).join(','))
     .limit(max * 2)

@@ -1,5 +1,5 @@
 import { getDashboardWhatsAppUsage } from '@/lib/dashboardWhatsApp'
-import { requireStore } from '@/lib/supabase-server'
+import { requireStore } from '@/lib/storeContext'
 import { withServerTiming } from '@/lib/serverTiming'
 export const GET = withServerTiming(async () => {
   const ctx = await requireStore({ admin: true, module: 'whatsapp' })

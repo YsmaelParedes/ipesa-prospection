@@ -1,6 +1,6 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { jsonError, readJson, serverError } from '@/lib/validation'
 
 // Tipos reales en la BD (CHECK type IN ('segment','canal','zone'))
@@ -16,7 +16,7 @@ async function GETImpl(req: NextRequest) {
   const type = req.nextUrl.searchParams.get('type')
   if (type && !isConfigType(type)) return jsonError('Tipo de configuración no válido')
 
-  let q = getServerSupabase().from('app_config').select('id, type, label, created_at')
+  let q = getDb().from('app_config').select('id, type, label, created_at')
     .eq('store_id', ctx.storeId).order('label', { ascending: true })
   if (type) q = q.eq('type', type)
   const { data, error } = await q
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
   if (!label) return jsonError('label es requerido')
   if (label.length > 100) return jsonError('label excede 100 caracteres')
 
-  const { data, error } = await getServerSupabase().from('app_config').insert([{ type: body.type, label, store_id: ctx.storeId }]).select()
+  const { data, error } = await getDb().from('app_config').insert([{ type: body.type, label, store_id: ctx.storeId }]).select()
   if (error) {
     if (error.code === '23505') return jsonError(`Ya existe "${label}"`)
     return serverError('POST /api/data/config', error, 'Error al crear item')

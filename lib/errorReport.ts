@@ -5,7 +5,7 @@
  * un aviso push a los dispositivos del operador. Nunca lanza error ni bloquea la
  * respuesta: reportar un fallo jamás debe causar otro.
  *
- * Los módulos pesados (Supabase, web-push) se cargan dentro de la función para
+ * Los módulos pesados (la base, web-push) se cargan dentro de la función para
  * que importar esto desde lib/validation.ts no arrastre dependencias ni ciclos.
  */
 import { after } from 'next/server'
@@ -28,7 +28,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 async function activeStoreFromCookie(): Promise<string | null> {
   try {
     const { cookies } = await import('next/headers')
-    const { ACTIVE_STORE_COOKIE } = await import('./supabase-server')
+    const { ACTIVE_STORE_COOKIE } = await import('./storeContext')
     const value = (await cookies()).get(ACTIVE_STORE_COOKIE)?.value
     return value && UUID_RE.test(value) ? value : null
   } catch {
@@ -38,9 +38,9 @@ async function activeStoreFromCookie(): Promise<string | null> {
 
 /** Manda el aviso al celular del operador de la plataforma. Devuelve a cuántos dispositivos llegó. */
 async function notifyPlatformAdmins(input: { fingerprint: string; context: string; message: string; storeId: string | null; test: boolean }): Promise<number> {
-  const { getServerSupabase } = await import('./supabase-server')
+  const { getDb } = await import('./storeContext')
   const { configureWebPush, sendPushToSubscriptions } = await import('./push')
-  const db = getServerSupabase()
+  const db = getDb()
 
   const { data: admins } = await db.from('platform_admins').select('user_id')
   const ids = (admins ?? []).map(a => a.user_id as string)
@@ -74,8 +74,8 @@ export async function reportErrorNow(input: ReportInput): Promise<ReportResult> 
     const fingerprint = fingerprintOf(input.source, context, message)
     const storeId = input.storeId ?? (await activeStoreFromCookie())
 
-    const { getServerSupabase } = await import('./supabase-server')
-    const { data, error } = await getServerSupabase().rpc('report_platform_error', {
+    const { getDb } = await import('./storeContext')
+    const { data, error } = await getDb().rpc('report_platform_error', {
       p_fingerprint: fingerprint, p_source: input.source, p_context: context, p_message: message, p_store: storeId,
     })
     if (error) { console.error('[errorReport] no se pudo guardar:', error.message); return none }

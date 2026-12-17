@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, parseFields, readJson, serverError } from '@/lib/validation'
 import { REMINDER_SCHEMA, reminderToApp, reminderToDB } from '@/lib/reminders'
 import { getAccessibleLead } from '@/lib/leads'
@@ -10,7 +10,7 @@ import { clockChanged } from '@/lib/clock'
 type Ctx = { params: Promise<{ id: string }> }
 
 async function ownReminder(uid: string, storeId: string, id: string) {
-  const { data } = await getServerSupabase().from('reminders').select('user_id, reminder_date')
+  const { data } = await getDb().from('reminders').select('user_id, reminder_date')
     .eq('id', id).eq('store_id', storeId).maybeSingle()
   return data && data.user_id === uid ? data : null
 }
@@ -43,7 +43,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     ? naiveIso(updates.reminder_date ?? own.reminder_date) <= zonedIso(new Date(), ctx.store.timezone)
     : undefined
 
-  const { data, error } = await getServerSupabase()
+  const { data, error } = await getDb()
     .from('reminders')
     .update({
       ...updates,
@@ -68,7 +68,7 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
   if (!isUUID(id)) return jsonError('Recordatorio no encontrado', 404)
   if (!(await ownReminder(ctx.uid, ctx.storeId, id))) return jsonError('Recordatorio no encontrado', 404)
 
-  const { error } = await getServerSupabase().from('reminders').delete().eq('id', id).eq('store_id', ctx.storeId)
+  const { error } = await getDb().from('reminders').delete().eq('id', id).eq('store_id', ctx.storeId)
   if (error) return serverError('DELETE /api/data/reminders/[id]', error, 'Error al eliminar recordatorio')
   return NextResponse.json({ success: true })
 }

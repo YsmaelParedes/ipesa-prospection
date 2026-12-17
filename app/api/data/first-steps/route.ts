@@ -1,6 +1,6 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { planOf } from '@/lib/stores'
 import { firstStepIds, firstSteps, type FirstStepId } from '@/lib/firstSteps'
 import { serverError } from '@/lib/validation'
@@ -17,7 +17,7 @@ async function GETImpl() {
   const ids = firstStepIds({
     isAdmin: ctx.isAdmin, planWhatsApp: plan.whatsapp, whatsappOn: ctx.modules.whatsapp, team: plan.maxUsers > 1,
   })
-  const db = getServerSupabase()
+  const db = getDb()
   const sid = ctx.storeId
   const exists = async (q: PromiseLike<{ data: unknown[] | null; error: unknown }>) => {
     const { data, error } = await q

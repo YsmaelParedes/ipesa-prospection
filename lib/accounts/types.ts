@@ -1,10 +1,9 @@
 /**
  * Las cuentas de Matices (entrar, registrarse, contraseña, verificación en dos
- * pasos) sin decir quién las guarda. Hay dos versiones mientras dura la mudanza
- * a AWS: supabase.ts (producción) y amplify.ts; accounts() elige una.
+ * pasos) sin decir quién las guarda (hoy amplify.ts).
  */
 
-/** Una persona con sesión. `id` es el de siempre (public.users / auth.users). */
+/** Una persona con sesión. `id` es el de public.users. */
 export type SessionUser = { id: string; email: string; name: string }
 
 export type CheckedSession = {
@@ -14,16 +13,16 @@ export type CheckedSession = {
 }
 
 export type SignInResult = 'ok' | 'unconfirmed' | 'invalid'
-export type RegisterResult = 'signed-in' | 'confirm-email' | 'taken' | 'busy' | 'mail-failed' | 'weak'
+export type RegisterResult = 'confirm-email' | 'busy' | 'mail-failed' | 'weak'
 export type PasswordResult = 'ok' | 'ok-sign-in' | 'expired' | 'wrong-current' | 'same' | 'weak'
 
 /** Quién cambia su contraseña. `fromLink`: abrió un enlace de recuperación hace poco, no se le pide la actual. */
 export type PasswordOwner = { key: string; fromLink: boolean; change(next: string, current: string): Promise<PasswordResult> }
 
-/** A dónde llevó el enlace de un correo: con sesión iniciada, confirmado pero sin sesión, o a elegir contraseña. */
-export type EmailLinkResult = 'signed-in' | 'confirmed' | 'reset' | 'invalid'
+/** A dónde llevó el enlace de un correo: cuenta confirmada (falta entrar) o a elegir contraseña. */
+export type EmailLinkResult = 'confirmed' | 'reset' | 'invalid'
 
-export type TwoStepSetup = { factorId?: string; qr: string; secret: string }
+export type TwoStepSetup = { qr: string; secret: string }
 export type TwoStep = {
   /** Para contar los intentos de esta persona. */
   key: string
@@ -33,9 +32,8 @@ export type TwoStep = {
   verified: boolean
   email: string
   /** Para darla de alta hay que volver a escribir la contraseña. */
-  asksPassword: boolean
   start(password: string): Promise<TwoStepSetup | 'already' | 'wrong-password'>
-  verify(code: string, factorId?: string): Promise<'ok' | 'wrong' | 'not-enrolled' | 'locked' | 'expired'>
+  verify(code: string): Promise<'ok' | 'wrong' | 'not-enrolled' | 'locked' | 'expired'>
 }
 
 export type Accounts = {

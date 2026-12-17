@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const { useTestDb } = require('./test-db.cjs')
 
 // La tabla whatsapp_thread_state (mantenida por triggers) debe dar exactamente lo
-// mismo que la vista original, que recalculaba todo en cada consulta.
+// mismo que una vista que recalcula todo en cada consulta (REFERENCE_VIEW).
 const STORES = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222']
 const PHONES = ['5212220000001', '5212220000002', '5212220000003', '5212220000004', '5212220000005']
 const CONTACTS = ['c0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000002']
@@ -24,17 +24,13 @@ const pick = a => a[rand(a.length)]
 // Fechas únicas y crecientes (con algunas viejas) para que "el último" no empate
 const when = () => new Date(Date.UTC(2026, 10, 1) + (++seq) * 60_000 - (rand(5) === 0 ? 86_400_000 * 30 : 0)).toISOString()
 
-// La base hasta antes de whatsapp_thread_state: los mensajes previos a la
-// migración deben quedar cubiertos por su carga inicial.
 let db
 const t = useTestDb({
-  until: '20261113032150',
   seed: async base => {
     db = base.db
     for (const s of STORES) await base.addStore(s)
     for (const c of CONTACTS) await addContact(c)
     for (let i = 0; i < 25; i++) await insertOne()
-    await base.migrateRest()
     await db.exec(REFERENCE_VIEW)
   },
 })
@@ -79,11 +75,11 @@ async function assertSame(step) {
   assert.deepEqual(got, ref, `distinto después de: ${step}`)
 }
 
-test('la carga inicial da lo mismo que la vista anterior', async () => {
-  await assertSame('carga inicial')
+test('los primeros mensajes dan lo mismo que la vista de referencia', async () => {
+  await assertSame('primeros mensajes')
 })
 
-test('600 operaciones al azar mantienen las conversaciones iguales a la vista anterior', async () => {
+test('600 operaciones al azar mantienen las conversaciones iguales a la vista de referencia', async () => {
   for (let i = 0; i < 600; i++) {
     const [name, run] = OPS[rand(OPS.length)]
     await run()

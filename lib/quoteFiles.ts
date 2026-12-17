@@ -1,7 +1,7 @@
 /**
  * Cotizaciones subidas (cliente y servidor): el PDF o la foto de una
  * cotización hecha en otro sistema o a mano. El archivo va directo del
- * navegador al almacenamiento, porque Vercel no deja pasar más de 4.5 MB.
+ * navegador al almacenamiento, porque por el servidor no pasan más de 6 MB.
  */
 
 export const QUOTE_FILES_BUCKET = 'quote-files'

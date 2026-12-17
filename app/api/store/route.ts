@@ -1,6 +1,6 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, invalidateStoreContextCache, requireStore } from '@/lib/supabase-server'
+import { getDb, invalidateStoreContextCache, requireStore } from '@/lib/storeContext'
 import { STORE_PROFILE_SCHEMA, publicStore } from '@/lib/storeServer'
 import { jsonError, parseFields, readJson, serverError } from '@/lib/validation'
 
@@ -34,7 +34,7 @@ export async function PATCH(req: NextRequest) {
   if (Object.keys(updates).length === 0) return jsonError('No se proporcionaron campos válidos para actualizar')
 
   // Configurar la tienda sí se permite en solo lectura (no es registrar datos de clientes)
-  const { error } = await getServerSupabase().from('stores')
+  const { error } = await getDb().from('stores')
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq('id', ctx.storeId)
   if (error) return serverError('PATCH /api/store', error, 'No se pudo guardar la tienda')

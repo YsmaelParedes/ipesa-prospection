@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, getTestUserIds, getUserNameMap, requireStore } from '@/lib/supabase-server'
+import { getDb, getTestUserIds, getUserNameMap, requireStore } from '@/lib/storeContext'
 import { getVisibleContact, zonedDayStart } from '@/lib/commercialServer'
 import { randomToken } from '@/lib/crypto'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
   const monthStart = zonedDayStart(`${today.slice(0, 7)}-01`, tz).toISOString()
 
   try {
-    const db = getServerSupabase()
+    const db = getDb()
     let list = db.from('quotes').select(QUOTE_COLUMNS).eq('store_id', ctx.storeId)
     if (only) list = list.eq('created_by', only)
     if (contact) list = list.eq('contact_id', contact)
@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
   const input = parsed.data
 
   try {
-    const db = getServerSupabase()
+    const db = getDb()
     const settings = await getQuoteSettings(ctx.storeId)
     const today = storeToday(ctx)
     let client = { contact_id: null as string | null, client_name: '', client_phone: '', client_email: '' }

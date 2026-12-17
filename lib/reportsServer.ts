@@ -4,7 +4,7 @@
  * gráficas. El administrador ve a todo el equipo sin cuentas de prueba; el
  * vendedor, solo lo suyo, aunque cambie la dirección para pedir a otro.
  */
-import { getServerSupabase, type StoreContext } from './supabase-server'
+import { getDb, type StoreContext } from './storeContext'
 import { byList, fetchPaged } from './paged'
 import { teamActivities, type InstantRange } from './storeActivity'
 import type { ReportFilters } from './reports'
@@ -14,9 +14,9 @@ type Located = { user_id: string | null; contact_id: string | null }
 /** Contactos de la tienda en la zona y el segmento elegidos (null si no hay ese filtro). */
 async function contactsInPlace(ctx: Pick<StoreContext, 'storeId'>, f: ReportFilters): Promise<Set<string> | null> {
   if (!f.zone && !f.segment) return null
-  const supabase = getServerSupabase()
+  const db = getDb()
   const rows = await fetchPaged<{ id: string }>((from, to) => {
-    let q = supabase.from('contacts').select('id').eq('store_id', ctx.storeId)
+    let q = db.from('contacts').select('id').eq('store_id', ctx.storeId)
     if (f.zone) q = q.eq('zone', f.zone)
     if (f.segment) q = q.eq('segment', f.segment)
     return q.order('id', { ascending: true }).range(from, to)
@@ -46,17 +46,17 @@ export type Place = { zone: string | null; segment: string | null }
 
 /** Zona y segmento de unos contactos (los borrados no vienen). */
 export async function contactPlaces(ctx: Pick<StoreContext, 'storeId'>, ids: string[]): Promise<Map<string, Place>> {
-  const supabase = getServerSupabase()
+  const db = getDb()
   const out = new Map<string, Place>()
   const rows = await byList<Place & { id: string }>(ids, part =>
-    supabase.from('contacts').select('id, zone, segment').eq('store_id', ctx.storeId).in('id', part))
+    db.from('contacts').select('id, zone, segment').eq('store_id', ctx.storeId).in('id', part))
   for (const c of rows) out.set(c.id, { zone: c.zone, segment: c.segment })
   return out
 }
 
 /** Zonas y segmentos de la tienda, para los filtros. */
 export async function placeOptions(ctx: Pick<StoreContext, 'storeId'>): Promise<{ zones: string[]; segments: string[] }> {
-  const { data, error } = await getServerSupabase().from('app_config').select('type, label')
+  const { data, error } = await getDb().from('app_config').select('type, label')
     .eq('store_id', ctx.storeId).in('type', ['zone', 'segment']).order('label')
   if (error) throw error
   return {
@@ -72,9 +72,9 @@ export async function placeOptions(ctx: Pick<StoreContext, 'storeId'>): Promise<
 export async function firstSaleCount(ctx: Pick<StoreContext, 'storeId'>, sales: { contact_id: string | null }[], since: string): Promise<number> {
   const ids = [...new Set(sales.map(r => r.contact_id).filter((x): x is string => !!x))]
   if (!ids.length) return 0
-  const supabase = getServerSupabase()
+  const db = getDb()
   const earlier = await byList<{ contact_id: string }>(ids, part => fetchPaged((f, t) =>
-    supabase.from('commercial_activities').select('contact_id')
+    db.from('commercial_activities').select('contact_id')
       .eq('store_id', ctx.storeId).in('contact_id', part).eq('result', 'venta').lt('created_at', since)
       .order('id', { ascending: true }).range(f, t), 200000))
   const before = new Set(earlier.map(a => a.contact_id))

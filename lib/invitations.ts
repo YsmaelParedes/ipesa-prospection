@@ -2,7 +2,7 @@
  * Invitaciones al equipo de una tienda (solo servidor). El enlace lleva un
  * token aleatorio de 256 bits; en la base solo queda su hash SHA-256.
  */
-import { getServerSupabase } from './supabase-server'
+import { getDb } from './storeContext'
 import { hashToken, randomToken } from './crypto'
 import { siteOrigin } from './siteOrigin'
 
@@ -25,7 +25,7 @@ export function invitationStatus(inv: Pick<InvitationRow, 'expires_at' | 'accept
 
 export async function findInvitationByToken(token: string): Promise<InvitationRow | null> {
   if (!/^[A-Za-z0-9_-]{32,64}$/.test(token)) return null
-  const { data } = await getServerSupabase().from('store_invitations')
+  const { data } = await getDb().from('store_invitations')
     .select('id, store_id, email, role, expires_at, accepted_at, revoked_at, created_at')
     .eq('token_hash', hashToken(token))
     .maybeSingle()
@@ -42,7 +42,7 @@ export const INVITATION_COLUMNS = 'id, store_id, email, role, expires_at, accept
 export async function createInvitation(opts: {
   storeId: string; email: string; role: InvitationRow['role']; invitedBy: string; origin: string
 }): Promise<{ invitation: InvitationRow; link: string }> {
-  const db = getServerSupabase()
+  const db = getDb()
   let revoke = db.from('store_invitations').update({ revoked_at: new Date().toISOString() })
     .eq('store_id', opts.storeId).is('accepted_at', null).is('revoked_at', null)
   const { error: revokeError } = await revoke.eq('email', opts.email)
@@ -68,7 +68,7 @@ export function maskEmail(email: string): string {
   return `${user.slice(0, 2)}${'•'.repeat(Math.max(3, user.length - 2))}@${domain}`
 }
 
-/** Reglas mínimas de contraseña (Supabase puede exigir más). */
+/** Reglas mínimas de contraseña (además se revisa que no esté filtrada: lib/accounts/leakedPassword.ts). */
 export function passwordProblem(password: unknown): string | null {
   if (typeof password !== 'string') return 'Escribe una contraseña'
   if (password.length < 8) return 'La contraseña debe tener al menos 8 caracteres'

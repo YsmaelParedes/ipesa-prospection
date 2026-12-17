@@ -4,7 +4,7 @@
  *   · credentials_source 'env': la tienda original sigue usando las variables
  *     de entorno del servidor (sin copiar secretos a la base).
  */
-import { getServerSupabase } from './supabase-server'
+import { getDb } from './storeContext'
 import { decryptSecret } from './crypto'
 import type { WhatsAppCreds } from './whatsapp'
 
@@ -66,7 +66,7 @@ export function credsFromRow(row: StoreWhatsAppRow): WhatsAppCreds | null {
 }
 
 export async function getStoreWhatsAppRow(storeId: string): Promise<StoreWhatsAppRow | null> {
-  const { data, error } = await getServerSupabase().from('store_whatsapp').select(COLUMNS).eq('store_id', storeId).maybeSingle()
+  const { data, error } = await getDb().from('store_whatsapp').select(COLUMNS).eq('store_id', storeId).maybeSingle()
   if (error) throw error
   return (data as StoreWhatsAppRow | null) ?? null
 }
@@ -104,7 +104,7 @@ export function forgetStoreForPhone() {
 }
 
 async function lookupStoreForPhone(phoneNumberId: string): Promise<StoreWhatsAppRow | null> {
-  const db = getServerSupabase()
+  const db = getDb()
   if (process.env.WHATSAPP_PHONE_NUMBER_ID && phoneNumberId === process.env.WHATSAPP_PHONE_NUMBER_ID) {
     const { data } = await db.from('store_whatsapp').select(COLUMNS).eq('credentials_source', 'env').maybeSingle()
     return (data as StoreWhatsAppRow | null) ?? null
@@ -116,13 +116,13 @@ async function lookupStoreForPhone(phoneNumberId: string): Promise<StoreWhatsApp
 
 /** Tienda que conectó en unos clics esa cuenta de WhatsApp (avisos de cuenta de Meta). */
 export async function findEmbeddedStoreForWaba(wabaId: string): Promise<StoreWhatsAppRow | null> {
-  const { data } = await getServerSupabase().from('store_whatsapp').select(COLUMNS)
+  const { data } = await getDb().from('store_whatsapp').select(COLUMNS)
     .eq('waba_id', wabaId).eq('connection_method', 'embedded').maybeSingle()
   return (data as StoreWhatsAppRow | null) ?? null
 }
 
 export async function findStoreByWebhookKey(key: string): Promise<StoreWhatsAppRow | null> {
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(key)) return null
-  const { data } = await getServerSupabase().from('store_whatsapp').select(COLUMNS).eq('webhook_key', key).maybeSingle()
+  const { data } = await getDb().from('store_whatsapp').select(COLUMNS).eq('webhook_key', key).maybeSingle()
   return (data as StoreWhatsAppRow | null) ?? null
 }

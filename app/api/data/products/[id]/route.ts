@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 import {
   PRODUCT_COLUMNS, PRODUCT_WRITE, getPriceLists, getProduct, parseProductInput, productToClient, type ProductRow,
@@ -37,7 +37,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     const lists = await getPriceLists(ctx.storeId)
     const parsed = parseProductInput(body, new Set(lists.map(l => l.id)), { partial: true })
     if (!parsed.ok) return jsonError(parsed.error)
-    const { data, error } = await getServerSupabase().from('products')
+    const { data, error } = await getDb().from('products')
       .update({ ...parsed.data, updated_at: new Date().toISOString() })
       .eq('id', id).eq('store_id', ctx.storeId)
       .select(PRODUCT_COLUMNS).maybeSingle()
@@ -56,7 +56,7 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
   const { id } = await params
   if (!isUUID(id)) return jsonError('Producto no encontrado', 404)
   try {
-    const { error, count } = await getServerSupabase().from('products').delete({ count: 'exact' })
+    const { error, count } = await getDb().from('products').delete({ count: 'exact' })
       .eq('id', id).eq('store_id', ctx.storeId)
     if (error) throw error
     if (!count) return jsonError('Producto no encontrado', 404)

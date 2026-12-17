@@ -5,7 +5,7 @@ import { reportError } from '@/lib/errorReport'
 import { EMAIL_RE } from '@/lib/invitations'
 import { clientIp, DAY, hashKey, HOUR, limitShared, tooMany } from '@/lib/rateLimit'
 import { PLANS } from '@/lib/stores'
-import { getSessionUser, resolveStoreContext } from '@/lib/supabase-server'
+import { getSessionUser, resolveStoreContext } from '@/lib/storeContext'
 import { TURNSTILE_ERROR, verifyTurnstile } from '@/lib/turnstile'
 import { jsonError, readJson } from '@/lib/validation'
 

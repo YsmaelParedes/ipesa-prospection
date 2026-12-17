@@ -1,4 +1,4 @@
-import { getServerSupabase, getUserNameMap, type StoreContext } from './supabase-server'
+import { getDb, getUserNameMap, type StoreContext } from './storeContext'
 import { planOf } from './stores'
 import { parseGoalsConfig, type GoalsConfig } from './commercial'
 
@@ -47,7 +47,7 @@ export function storeGoals(ctx: StoreContext, raw: unknown): GoalsConfig {
  * base: quien registra una actividad se queda con el contacto. Devuelve el contacto o null.
  */
 export async function getVisibleContact(ctx: StoreContext, contactId: string) {
-  const { data } = await getServerSupabase().from('contacts').select('id, owner_id')
+  const { data } = await getDb().from('contacts').select('id, owner_id')
     .eq('id', contactId).eq('store_id', ctx.storeId).maybeSingle()
   return (data ?? null) as { id: string; owner_id: string | null } | null
 }

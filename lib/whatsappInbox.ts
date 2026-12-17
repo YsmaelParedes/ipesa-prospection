@@ -1,4 +1,4 @@
-import { getServerSupabase } from './supabase-server'
+import { getDb } from './storeContext'
 import { normalizePhone, phoneVariants } from './phone'
 import { byList } from './paged'
 
@@ -21,12 +21,12 @@ const CONTACT_FIELDS = 'id, name, phone, email, company, segment, acquisition_ch
  * teléfono normalizado de 10 dígitos.
  */
 export async function contactsForPhones(storeId: string, phones: string[], contactIds: string[] = []): Promise<Map<string, ContactSummary>> {
-  const supabase = getServerSupabase()
+  const db = getDb()
   const variants = [...new Set([...new Set(phones)].flatMap(phoneVariants))]
   const ids = [...new Set(contactIds)]
   // Si la consulta falla, la bandeja sale sin nombres en vez de no salir
   const find = (column: 'id' | 'phone', values: string[]) => byList<ContactSummary>(values, part =>
-    supabase.from('contacts').select(CONTACT_FIELDS).eq('store_id', storeId).in(column, part))
+    db.from('contacts').select(CONTACT_FIELDS).eq('store_id', storeId).in(column, part))
     .catch(error => { console.error('[contactsForPhones]', error.message); return [] as ContactSummary[] })
   const [linked, found] = await Promise.all([find('id', ids), find('phone', variants)])
   const map = new Map<string, ContactSummary>()

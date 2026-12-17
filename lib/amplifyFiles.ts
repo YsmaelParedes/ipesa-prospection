@@ -6,9 +6,9 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { siteOrigin } from './siteOrigin'
 
 /**
- * Archivos en Amazon S3 con la forma de Supabase Storage (solo lo que usa la
- * app). Las cuatro carpetas de siempre («buckets») son el primer tramo de la
- * ruta dentro de un solo bucket privado: scripts/aws/files.mjs lo crea y lo
+ * Archivos en Amazon S3 (solo lo que usa la app). Las cuatro carpetas
+ * (store-assets, whatsapp-media, mail-files y quote-files) son el primer tramo
+ * de la ruta dentro de un solo bucket privado: scripts/aws/files.mjs lo crea y lo
  * conecta a Amplify, que da permisos al servidor sin llaves.
  */
 type Result<T> = Promise<{ data: T; error: null } | { data: null; error: Error }>
@@ -83,7 +83,7 @@ export function amplifyFiles(folder: string) {
     createSignedUrl: (path: string, seconds: number, { download }: { download?: string } = {}) => attempt(async () => {
       const { client, Bucket } = s3()
       const Key = key(path)
-      // Como Supabase: si el archivo no existe, aquí se sabe (la firma sola no lo revisa)
+      // Si el archivo no existe, aquí se sabe (la firma sola no lo revisa)
       await client.send(new HeadObjectCommand({ Bucket, Key }))
       return { signedUrl: await getSignedUrl(client, new GetObjectCommand({ Bucket, Key, ...(download ? { ResponseContentDisposition: attachment(download) } : {}) }), { expiresIn: seconds }) }
     }),

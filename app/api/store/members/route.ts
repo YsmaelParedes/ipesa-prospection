@@ -1,8 +1,8 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextRequest, NextResponse } from 'next/server'
 import {
-  getMainAdmin, getServerSupabase, getStoreMembers, invalidateStoreMembers, requireStore, type StoreContext,
-} from '@/lib/supabase-server'
+  getMainAdmin, getDb, getStoreMembers, invalidateStoreMembers, requireStore, type StoreContext,
+} from '@/lib/storeContext'
 import { PLANS, planOf, type StoreRole } from '@/lib/stores'
 import { isUUID, jsonError, readJson, rpcUserError, serverError } from '@/lib/validation'
 
@@ -21,7 +21,7 @@ async function GETImpl() {
       getStoreMembers(ctx.storeId),
       getMainAdmin(ctx.storeId),
       // Clientes de cada quien: al quitarlo o desactivarlo se pregunta a quién pasan
-      getServerSupabase().rpc('store_owner_counts', { p_store: ctx.storeId }),
+      getDb().rpc('store_owner_counts', { p_store: ctx.storeId }),
     ])
     if (owned.error) throw owned.error
     const clients = new Map(((owned.data ?? []) as { owner_id: string; contacts: number }[]).map(r => [r.owner_id, Number(r.contacts)]))
@@ -38,7 +38,7 @@ async function GETImpl() {
 
 async function targetMember(ctx: StoreContext, userId: unknown) {
   if (!isUUID(userId)) return null
-  const { data } = await getServerSupabase().from('store_members').select('user_id, role, status')
+  const { data } = await getDb().from('store_members').select('user_id, role, status')
     .eq('store_id', ctx.storeId).eq('user_id', userId).maybeSingle()
   return data as { user_id: string; role: StoreRole; status: string } | null
 }
@@ -84,7 +84,7 @@ export async function PATCH(req: NextRequest) {
 
   // Revalida rol y cupo bajo el mismo bloqueo que aceptar invitaciones.
   // La revocación de invitaciones emitidas y el traspaso de clientes forman parte de esta transacción.
-  const { error } = await getServerSupabase().rpc('manage_store_member', {
+  const { error } = await getDb().rpc('manage_store_member', {
     p_store: ctx.storeId, p_actor: ctx.uid, p_target: target.user_id,
     p_role: updates.role ?? null, p_status: updates.status ?? null, p_remove: false, p_plans: PLANS,
     p_owner_to: ownerTo,
@@ -109,7 +109,7 @@ export async function DELETE(req: NextRequest) {
   const ownerTo = parseOwnerTo(body?.ownerTo)
   if (ownerTo === false) return jsonError('Elige a quién pasan sus clientes')
 
-  const { error } = await getServerSupabase().rpc('manage_store_member', {
+  const { error } = await getDb().rpc('manage_store_member', {
     p_store: ctx.storeId, p_actor: ctx.uid, p_target: target.user_id,
     p_role: null, p_status: null, p_remove: true, p_plans: PLANS,
     p_owner_to: ownerTo,

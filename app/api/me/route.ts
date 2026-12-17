@@ -1,9 +1,9 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextRequest, NextResponse, after } from 'next/server'
 import {
-  forgetSessionUser, getServerSupabase, getSessionUser, invalidateStoreMembers,
+  forgetSessionUser, getDb, getSessionUser, invalidateStoreMembers,
   resolveStoreContext, unauthorizedResponse,
-} from '@/lib/supabase-server'
+} from '@/lib/storeContext'
 import { accounts } from '@/lib/accounts'
 import { sessionPayload } from '@/lib/storeServer'
 import { jsonError, readJson, serverError } from '@/lib/validation'
@@ -22,7 +22,7 @@ async function GETImpl() {
     if (!ctx) return NextResponse.json({ user: me, store: null, stores: [] }, { headers: { 'Cache-Control': 'no-store' } })
     const storeId = ctx.storeId
     after(async () => {
-      const { error } = await getServerSupabase().rpc('touch_store_seen', { p_store: storeId })
+      const { error } = await getDb().rpc('touch_store_seen', { p_store: storeId })
       if (error) console.error('[GET /api/me] touch_store_seen', error.message)
     })
     return NextResponse.json({ user: me, ...sessionPayload(ctx) }, { headers: { 'Cache-Control': 'no-store' } })

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { storeDays } from '@/lib/storeActivity'
-import { requireStore } from '@/lib/supabase-server'
+import { requireStore } from '@/lib/storeContext'
 import { serverError } from '@/lib/validation'
 import { agendaFollowups } from '@/lib/todayListServer'
 

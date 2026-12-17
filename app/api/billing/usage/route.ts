@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { serverError } from '@/lib/validation'
 
 /**
@@ -10,7 +10,7 @@ export async function GET() {
   const ctx = await requireStore({ admin: true })
   if (ctx instanceof Response) return ctx
   try {
-    const db = getServerSupabase()
+    const db = getDb()
     const count = (table: string, filter?: (q: any) => any) => {
       let q = db.from(table).select('*', { count: 'exact', head: true }).eq('store_id', ctx.storeId)
       if (filter) q = filter(q)

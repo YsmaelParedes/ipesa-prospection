@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { accounts, type PasswordOwner, type PasswordResult } from '@/lib/accounts'
-import { unauthorizedResponse } from '@/lib/supabase-server'
+import { unauthorizedResponse } from '@/lib/storeContext'
 import { passwordProblem } from '@/lib/invitations'
 import { limitShared, MIN, tooMany } from '@/lib/rateLimit'
 import { jsonError, readJson, serverError } from '@/lib/validation'

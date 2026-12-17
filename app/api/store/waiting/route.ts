@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getMainAdmin, getStoreMembers, requireStore } from '@/lib/supabase-server'
+import { getMainAdmin, getStoreMembers, requireStore } from '@/lib/storeContext'
 import { serverError } from '@/lib/validation'
 import { planOf } from '@/lib/planCatalog'
 

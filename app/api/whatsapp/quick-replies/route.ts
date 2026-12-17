@@ -1,6 +1,6 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { jsonError, parseFields, readJson, serverError } from '@/lib/validation'
 
 // GET /api/whatsapp/quick-replies — respuestas rápidas del equipo de la tienda
@@ -8,7 +8,7 @@ async function GETImpl() {
   const ctx = await requireStore({ module: 'whatsapp' })
   if (ctx instanceof Response) return ctx
 
-  const { data, error } = await getServerSupabase()
+  const { data, error } = await getDb()
     .from('whatsapp_quick_replies')
     .select('id, title, body')
     .eq('store_id', ctx.storeId)
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   })
   if (!parsed.ok) return jsonError(parsed.error)
 
-  const { data, error } = await getServerSupabase()
+  const { data, error } = await getDb()
     .from('whatsapp_quick_replies')
     .insert([{ ...parsed.data, created_by: ctx.uid, store_id: ctx.storeId }])
     .select('id, title, body')

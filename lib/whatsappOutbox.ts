@@ -15,7 +15,7 @@
  *  · Texto y archivos: se envían y después se guardan; si Meta los rechaza no
  *    quedan en el historial.
  */
-import { getServerSupabase, type StoreContext } from './supabase-server'
+import { getDb, type StoreContext } from './storeContext'
 import {
   countTemplateVariables, renderTemplateBody, sanitizeTemplateParam, sendWhatsAppMedia, sendWhatsAppTemplate,
   sendWhatsAppText, uploadWhatsAppMedia,
@@ -109,7 +109,7 @@ const CONTACT_FIELDS = 'id, name, phone, wa_opt_out, line_type'
 type Preloaded = { contacts: Map<string, ContactRow>; noWhatsApp: Map<string, NoWhatsApp> }
 
 async function preloadBatch(storeId: string, contactIds: string[]): Promise<Preloaded> {
-  const { data, error } = await getServerSupabase().from('contacts').select(CONTACT_FIELDS)
+  const { data, error } = await getDb().from('contacts').select(CONTACT_FIELDS)
     .eq('store_id', storeId).in('id', contactIds)
   if (error) throw error
   const contacts = new Map((data ?? []).map(c => [c.id, c as ContactRow]))
@@ -186,7 +186,7 @@ async function deliverTemplate(
   if (target.contactId) {
     const data = pre
       ? pre.contacts.get(target.contactId) ?? null
-      : (await getServerSupabase().from('contacts').select(CONTACT_FIELDS).eq('id', target.contactId).eq('store_id', sender.storeId).maybeSingle()).data as ContactRow | null
+      : (await getDb().from('contacts').select(CONTACT_FIELDS).eq('id', target.contactId).eq('store_id', sender.storeId).maybeSingle()).data as ContactRow | null
     if (!data) return { contactId: target.contactId, ok: false, reason: 'contact_not_found', error: 'Contacto no encontrado' }
     contact = data
     phone = normalizePhone(data.phone)
@@ -241,7 +241,7 @@ async function deliverTemplate(
 async function reserveTemplateSend(sender: Sender, input: {
   phone: string; template: string; body: string; contactId: string | null; limit: number | null; marketing: boolean
 }): Promise<{ ok: true; id: string } | { ok: false; reason: 'quota' | 'opt_out' | 'marketing_limit'; error: string; skipped: boolean }> {
-  const { data, error } = await getServerSupabase().rpc('reserve_whatsapp_template', {
+  const { data, error } = await getDb().rpc('reserve_whatsapp_template', {
     p_store: sender.storeId, p_actor: sender.uid, p_phone: input.phone, p_template: input.template,
     p_body: input.body, p_contact: input.contactId, p_limit: input.limit, p_marketing: input.marketing,
   })
@@ -261,7 +261,7 @@ async function reserveTemplateSend(sender: Sender, input: {
 
 /** La reserva ya queda en el historial incluso si Meta o la actualización final fallan. */
 async function finishTemplateSend(id: string, storeId: string, result: WhatsAppSendResult, contactId: string | null = null, tag: CampaignTag | null = null) {
-  const { error } = await getServerSupabase().from('whatsapp_messages').update({
+  const { error } = await getDb().from('whatsapp_messages').update({
     ...(tag ? { campaign_id: tag.id, campaign_label: tag.label } : {}),
     wa_message_id: result.messageId ?? null, status: result.ok ? 'sent' : result.code ? 'failed' : 'pending',
     error_message: result.ok ? null : result.error,
@@ -300,7 +300,7 @@ async function sendConversation(
   if (!result.ok) return { status: 'rejected', error: result.error, code: result.code }
   try {
     const contact = await contactForPhone(sender.storeId, phone)
-    const { data, error } = await getServerSupabase().from('whatsapp_messages').insert([{
+    const { data, error } = await getDb().from('whatsapp_messages').insert([{
       store_id: sender.storeId,
       contact_id: contact?.id ?? null,
       phone,

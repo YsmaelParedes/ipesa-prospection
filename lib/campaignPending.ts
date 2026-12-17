@@ -7,7 +7,7 @@
  * campaign_id, así los resultados se ven juntos. Tabla: campaign_pending.
  * Solo servidor.
  */
-import { getServerSupabase } from './supabase-server'
+import { getDb } from './storeContext'
 import { sanitizeTemplateParam } from './whatsapp'
 import { isUUID } from './validation'
 
@@ -45,7 +45,7 @@ const fromRow = (r: Row): CampaignPending => ({
 /** Pendientes de la tienda, el más reciente primero. */
 export async function listPending(storeId: string): Promise<CampaignPending[]> {
   const since = new Date(Date.now() - PENDING_DAYS * 24 * 60 * 60 * 1000).toISOString()
-  const { data, error } = await getServerSupabase().from('campaign_pending').select(FIELDS)
+  const { data, error } = await getDb().from('campaign_pending').select(FIELDS)
     .eq('store_id', storeId).gte('updated_at', since)
     .order('updated_at', { ascending: false }).limit(20)
   if (error) throw error
@@ -82,7 +82,7 @@ export function parsePending(body: any): string | Omit<CampaignPending, 'created
 
 /** Guarda (o reemplaza) lo pendiente de una campaña. */
 export async function savePending(storeId: string, userId: string | null, p: Omit<CampaignPending, 'createdAt'>): Promise<void> {
-  const { error } = await getServerSupabase().from('campaign_pending').upsert({
+  const { error } = await getDb().from('campaign_pending').upsert({
     store_id: storeId, campaign_id: p.campaignId, label: p.label, template: p.template, language: p.language,
     category: p.category, header_image_url: p.headerImageUrl, body_preview: p.bodyPreview, personalize: p.personalize,
     body_params: p.bodyParams, contact_ids: p.contactIds, created_by: userId, updated_at: new Date().toISOString(),
@@ -99,7 +99,7 @@ export async function savePending(storeId: string, userId: string | null, p: Omi
  */
 export async function settlePending(storeId: string, campaignId: string, handled: string[]): Promise<void> {
   if (!handled.length) return
-  const db = getServerSupabase()
+  const db = getDb()
   const { data, error } = await db.from('campaign_pending').select('contact_ids')
     .eq('store_id', storeId).eq('campaign_id', campaignId).maybeSingle()
   if (error) throw error
@@ -114,6 +114,6 @@ export async function settlePending(storeId: string, campaignId: string, handled
 }
 
 export async function deletePending(storeId: string, campaignId: string): Promise<void> {
-  const { error } = await getServerSupabase().from('campaign_pending').delete().eq('store_id', storeId).eq('campaign_id', campaignId)
+  const { error } = await getDb().from('campaign_pending').delete().eq('store_id', storeId).eq('campaign_id', campaignId)
   if (error) throw error
 }

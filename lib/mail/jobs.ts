@@ -1,15 +1,14 @@
 /**
  * Lo que Correo hace solo, con el reloj de cada minuto (workers/avisos llama a
- * /api/cron/reminders cuando public.reminders_due() dice que toca algo; el
- * criterio de aquí y el de esa función van juntos):
+ * /api/cron/reminders cuando llega la hora de lib/clock.ts; el criterio de
+ * aquí y el de ahí van juntos):
  *  · Enviar los correos programados que ya llegaron a su hora.
  *  · Regresar a Recibidos los pospuestos.
- *  · Revisar cada 2 minutos si llegó correo nuevo y avisar con push a quien
- *    tiene avisos en algún dispositivo (en Amplify, cada hora de 8 a 20 h:
- *    cada revisión despierta a la base, ver lib/clock.ts).
+ *  · Revisar cada hora, de 8 a 20 h, si llegó correo nuevo y avisar con push a
+ *    quien tiene avisos en algún dispositivo (cada revisión despierta a la base).
  * Solo servidor. Nunca guarda los correos: el aviso se arma y se manda.
  */
-import { getServerSupabase, getMemberships } from '../supabase-server'
+import { getDb, getMemberships } from '../storeContext'
 import { effectivePlan } from '../stores'
 import { mailAccess } from '../mailAccess'
 import { sendPushToSubscriptions, type PushSub } from '../push'
@@ -20,9 +19,7 @@ import { OutlookClient } from './outlook'
 import type { MailClient } from './provider'
 import { byList } from '../paged'
 import { nextMailCheck } from '../clock'
-import { usesAmplifyDb } from '../databaseKind'
 
-const NOTIFY_EVERY_MS = 2 * 60_000
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 
 const clientFor = (row: MailAccountRow): MailClient => row.provider === 'google' ? new GmailClient(row) : new OutlookClient(row)
@@ -38,7 +35,7 @@ async function devicesOf(uids: string[]): Promise<Map<string, PushSub[]>> {
   const out = new Map<string, PushSub[]>()
   if (!uids.length) return out
   const subs = await byList<PushSub & { user_id: string }>(uids, part =>
-    getServerSupabase().from('push_subscriptions').select('user_id, endpoint, p256dh, auth').in('user_id', part)).catch(() => [])
+    getDb().from('push_subscriptions').select('user_id, endpoint, p256dh, auth').in('user_id', part)).catch(() => [])
   for (const { user_id, ...sub } of subs) out.set(user_id, [...(out.get(user_id) ?? []), sub])
   return out
 }
@@ -60,7 +57,7 @@ type Result = { sent: number; failed: number; woke: number; checked: number; not
 
 export async function runMailJobs(now = new Date()): Promise<Result> {
   const result: Result = { sent: 0, failed: 0, woke: 0, checked: 0, notified: 0 }
-  const db = getServerSupabase()
+  const db = getDb()
   const accountOf = accountCache()
   const failedFor: { uid: string; text: string }[] = []
 
@@ -122,10 +119,8 @@ export async function runMailJobs(now = new Date()): Promise<Result> {
   const devices = await devicesOf([...new Set([...(watch ?? []).map(w => w.user_id), ...failedFor.map(f => f.uid)])])
   for (const { user_id: uid } of watch ?? []) {
     const subs = devices.get(uid)
-    // Sin dispositivos con avisos no hay a quién avisar: se revisa más tarde
-    const again = usesAmplifyDb() ? nextMailCheck(now.getTime()) : now.getTime() + (subs?.length ? NOTIFY_EVERY_MS : 30 * 60_000)
-    await db.from('mail_accounts').update({ notify_check_at: new Date(again).toISOString() }).eq('user_id', uid)
-    if (!subs?.length) continue
+    await db.from('mail_accounts').update({ notify_check_at: new Date(nextMailCheck(now.getTime())).toISOString() }).eq('user_id', uid)
+    if (!subs?.length) continue // sin dispositivos con avisos no hay a quién avisar
     const row = await accountOf(uid)
     if (!row) continue
     try {
@@ -157,7 +152,7 @@ export async function runMailJobs(now = new Date()): Promise<Result> {
 
 /** Cron diario: los programados que fallaron hace más de 30 días ya no se van a reintentar. */
 export async function cleanupMailJobs(now = Date.now()): Promise<number> {
-  const { data } = await getServerSupabase().from('mail_scheduled').delete()
+  const { data } = await getDb().from('mail_scheduled').delete()
     .eq('status', 'failed').lt('send_at', new Date(now - 30 * 86_400_000).toISOString()).select('id')
   return data?.length ?? 0
 }

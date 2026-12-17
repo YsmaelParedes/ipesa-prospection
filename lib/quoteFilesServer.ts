@@ -2,10 +2,10 @@
  * Archivos de las cotizaciones subidas (solo servidor). El navegador sube el
  * archivo con una dirección firmada; aquí se revisa que la ruta sea de la
  * tienda y que el contenido de verdad sea un PDF, JPG o PNG. Para verlo se da
- * una dirección que dura poco: las respuestas de Vercel no pasan de 4.5 MB.
+ * una dirección que dura poco: las respuestas del servidor no pasan de 6 MB.
  */
 import { randomUUID } from 'node:crypto'
-import { getServerSupabase, type StoreContext } from './supabase-server'
+import { getDb, type StoreContext } from './storeContext'
 import { randomToken } from './crypto'
 import { uploadTarget, type UploadTarget } from './files'
 import { cleanFilename, contentMatches } from './whatsappFiles'
@@ -13,7 +13,7 @@ import { MAX_QUOTE_FILE, QUOTE_FILES_BUCKET, QUOTE_FILE_EXT, QUOTE_FILE_PATH, ty
 import { QUOTE_COLUMNS, storeToday, type QuoteRow } from './quotesServer'
 import type { SendVia } from './quotes'
 
-const bucket = () => getServerSupabase().storage.from(QUOTE_FILES_BUCKET)
+const bucket = () => getDb().storage.from(QUOTE_FILES_BUCKET)
 const MIME_BY_EXT: Record<string, QuoteFileMime> = { pdf: 'application/pdf', jpg: 'image/jpeg', png: 'image/png' }
 
 /** Dónde subir el archivo (la ruta la arma el servidor). */
@@ -88,7 +88,7 @@ export type UploadedQuoteInput = {
 
 /** Guarda la cotización subida: sin folio ni renglones, con el total que escribió el vendedor. */
 export async function insertUploadedQuote(ctx: StoreContext, input: UploadedQuoteInput): Promise<QuoteRow> {
-  const { data, error } = await getServerSupabase().from('quotes').insert([{
+  const { data, error } = await getDb().from('quotes').insert([{
     store_id: ctx.storeId, folio: null, created_by: ctx.uid, ...input.client,
     items: [], discount_kind: 'amount', discount_value: 0, tax_rate: 0, notes: '',
     issued_on: storeToday(ctx), valid_until: input.validUntil,

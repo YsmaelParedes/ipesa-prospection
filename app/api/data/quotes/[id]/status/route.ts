@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, getUserNameMap, requireStore } from '@/lib/supabase-server'
+import { getDb, getUserNameMap, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, readJson, rpcUserError, serverError } from '@/lib/validation'
 import { activityKindFor } from '@/lib/quotes'
 import { getQuote, quoteToClient, storeToday, type QuoteRow } from '@/lib/quotesServer'
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   try {
     const q = await getQuote(ctx, id)
     if (!q) return jsonError('Cotización no encontrada', 404)
-    const { data, error } = await getServerSupabase().rpc('decide_quote', {
+    const { data, error } = await getDb().rpc('decide_quote', {
       p_store: ctx.storeId, p_actor: ctx.uid, p_quote: q.id, p_status: status,
       p_sale: (status === 'accepted' && body.registerSale === true) || (status === 'rejected' && body.registerLost === true), p_kind: activityKindFor(q.sent_via), p_today: storeToday(ctx),
     })

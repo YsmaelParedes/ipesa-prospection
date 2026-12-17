@@ -1,12 +1,12 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, getStoreMembers, requireStore } from '@/lib/supabase-server'
+import { getDb, getStoreMembers, requireStore } from '@/lib/storeContext'
 import { EMAIL_RE, INVITATION_COLUMNS as COLUMNS, createInvitation, invitationStatus, type InvitationRow } from '@/lib/invitations'
 import { planOf } from '@/lib/stores'
 import { jsonError, readJson, serverError } from '@/lib/validation'
 
 async function pendingInvitations(storeId: string): Promise<InvitationRow[]> {
-  const { data, error } = await getServerSupabase().from('store_invitations').select(COLUMNS)
+  const { data, error } = await getDb().from('store_invitations').select(COLUMNS)
     .eq('store_id', storeId).is('accepted_at', null).is('revoked_at', null)
     .order('created_at', { ascending: false })
   if (error) throw error

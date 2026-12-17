@@ -1,6 +1,6 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextResponse } from 'next/server'
-import { requireStore } from '@/lib/supabase-server'
+import { requireStore } from '@/lib/storeContext'
 import { GRAPH_VERSION, getPhoneHealth } from '@/lib/whatsapp'
 import { credsFromRow, getStoreWhatsAppRow } from '@/lib/storeWhatsApp'
 

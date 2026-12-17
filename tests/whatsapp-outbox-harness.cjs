@@ -1,6 +1,6 @@
 // Banco de pruebas de la salida de WhatsApp: base en memoria con la forma de
 // PostgREST (lo justo para el envío) y Meta simulado con fetch. Las rutas y
-// lib/ se cargan tal cual; solo se reemplazan supabase-server y errorReport.
+// lib/ se cargan tal cual; solo se reemplazan storeContext y errorReport.
 require('./register-typescript.cjs')
 const path = require('node:path')
 
@@ -15,7 +15,7 @@ const STORE = '11111111-1111-4111-8111-111111111111'
 const UID = '22222222-2222-4222-8222-222222222222'
 
 // ── Base en memoria ─────────────────────────────────────────────────────────
-const db = { tables: { contacts: [], whatsapp_messages: [], store_whatsapp: [] }, rpcs: [], seq: 0, notFound: new Map() }
+const db = { tables: { contacts: [], whatsapp_messages: [], store_whatsapp: [] }, rpcs: [], seq: 0, notFound: new Set() }
 const now = () => new Date().toISOString()
 const uuid = () => `00000000-0000-4000-8000-${String(++db.seq).padStart(12, '0')}`
 
@@ -70,13 +70,12 @@ function query(table) {
 // Misma lógica que la función SQL reserve_whatsapp_template (la SQL real se prueba en PGLite)
 function reserve(p) {
   db.rpcs.push(p)
-  // Teléfono guardado que la función no encuentra, con el código de cada base
-  const notFound = db.notFound.get(p.p_phone)
-  if (notFound) return { data: null, error: Object.assign(new Error('Contacto no encontrado'), { code: notFound }) }
+  // Teléfono guardado que la función no encuentra
+  if (db.notFound.has(p.p_phone)) return { data: null, error: Object.assign(new Error('Contacto no encontrado'), { code: 'PT404' }) }
   const last10 = s => String(s).replace(/\D/g, '').slice(-10)
   const contacts = db.tables.contacts.filter(c => c.store_id === p.p_store)
   if (p.p_contact && !contacts.some(c => c.id === p.p_contact && (c.phone === p.p_phone || last10(c.phone) === last10(p.p_phone)))) {
-    return { data: null, error: Object.assign(new Error('Contacto no encontrado'), { code: 'P0002' }) }
+    return { data: null, error: Object.assign(new Error('Contacto no encontrado'), { code: 'PT404' }) }
   }
   if (contacts.some(c => c.wa_opt_out && (c.id === p.p_contact || c.phone === p.p_phone))) return { data: { allowed: false, reason: 'opt_out' }, error: null }
   const msgs = db.tables.whatsapp_messages.filter(m => m.store_id === p.p_store)
@@ -93,7 +92,7 @@ function reserve(p) {
   return { data: { allowed: true, id: row.id }, error: null }
 }
 
-const supabase = {
+const client = {
   from: query,
   rpc: async (name, params) => {
     if (name !== 'reserve_whatsapp_template') throw new Error(`rpc sin simular: ${name}`)
@@ -115,8 +114,8 @@ function mock(rel, exports) {
   const id = resolveTs(rel)
   require.cache[id] = { id, filename: id, loaded: true, exports }
 }
-mock('lib/supabase-server', {
-  getServerSupabase: () => supabase,
+mock('lib/storeContext', {
+  getDb: () => client,
   getTestUserIds: async storeId => new Set((db.tables.store_members ?? []).filter(m => m.store_id === storeId && m.is_test).map(m => m.user_id)),
   getUserNameMap: async storeId => new Map((db.tables.store_members ?? []).filter(m => m.store_id === storeId).map(m => [m.user_id, m.display_name])),
   requireStore: async (opts = {}) => {

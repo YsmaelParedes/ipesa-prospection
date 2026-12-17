@@ -7,7 +7,7 @@
  * BATCH_GAP_MS entre uno y otro. Solo servidor.
  */
 import { byList, fetchPaged } from './paged'
-import { getServerSupabase } from './supabase-server'
+import { getDb } from './storeContext'
 import { FRIENDLY_ERRORS } from './whatsapp'
 import { contactsForPhones } from './whatsappInbox'
 import {
@@ -216,10 +216,10 @@ type PriorFailure = { phone: string; error_message: string | null; created_at: s
 type InboundRow = { phone: string; created_at: string; body?: string | null }
 
 async function inboundFor(storeId: string, phones: string[], fromIso: string, toIso?: string, withBody = false) {
-  const supabase = getServerSupabase()
+  const db = getDb()
   return byList<InboundRow>(phones, part =>
     fetchPaged<InboundRow>((from, to) => {
-      let q = supabase.from('whatsapp_messages').select(withBody ? 'phone, created_at, body' : 'phone, created_at')
+      let q = db.from('whatsapp_messages').select(withBody ? 'phone, created_at, body' : 'phone, created_at')
         .eq('store_id', storeId).eq('direction', 'inbound').in('phone', part).gte('created_at', fromIso)
       if (toIso) q = q.lte('created_at', toIso)
       return q.order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to)
@@ -228,10 +228,10 @@ async function inboundFor(storeId: string, phones: string[], fromIso: string, to
 
 /** Campañas de los últimos `days` días, la más reciente primero. */
 export async function loadCampaignSummaries(storeId: string, days: number): Promise<CampaignSummary[]> {
-  const supabase = getServerSupabase()
+  const db = getDb()
   const sinceIso = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
   const rows = await fetchPaged<OutboundRow>((from, to) =>
-    supabase.from('whatsapp_messages').select(OUTBOUND_FIELDS)
+    db.from('whatsapp_messages').select(OUTBOUND_FIELDS)
       .eq('store_id', storeId).eq('direction', 'outbound').not('template_name', 'is', null)
       .gte('created_at', sinceIso)
       .order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to))
@@ -249,11 +249,11 @@ export async function loadCampaignSummaries(storeId: string, days: number): Prom
 export async function loadCampaignDetail(storeId: string, id: string): Promise<CampaignDetail | null> {
   const parsed = parseCampaignId(id)
   if (!parsed) return null
-  const supabase = getServerSupabase()
+  const db = getDb()
   const startIso = new Date(parsed.startMs).toISOString()
 
   const rows = await fetchPaged<OutboundRow>((from, to) =>
-    supabase.from('whatsapp_messages').select(OUTBOUND_FIELDS)
+    db.from('whatsapp_messages').select(OUTBOUND_FIELDS)
       .eq('store_id', storeId).eq('direction', 'outbound').eq('template_name', parsed.template)
       .gte('created_at', startIso)
       .order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to), 10000)
@@ -273,7 +273,7 @@ export async function loadCampaignDetail(storeId: string, id: string): Promise<C
     contactsForPhones(storeId, batch.rows.map(r => r.phone), batch.rows.map(r => r.contact_id).filter((x): x is string => !!x)),
     byList<PriorFailure>(failedPhones, part =>
       fetchPaged<PriorFailure>((from, to) =>
-        supabase.from('whatsapp_messages').select('phone, error_message, created_at')
+        db.from('whatsapp_messages').select('phone, error_message, created_at')
           .eq('store_id', storeId).eq('direction', 'outbound').eq('status', 'failed')
           .in('phone', part).lt('created_at', startIso)
           .order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to))),

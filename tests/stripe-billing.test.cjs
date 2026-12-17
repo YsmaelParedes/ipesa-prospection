@@ -31,7 +31,7 @@ test('sync re-reads Stripe after acquiring the store lock and uses historical pr
     rpc: async (_, args) => { steps.push('apply'); applied = args; return { data: { plan: 'litro', prev_plan: 'cubeta' }, error: null } } }
   let invalidated = 0
   const { syncSubscription } = load('lib/stripeSync.ts', {
-    './supabase-server': { getServerSupabase: () => db, invalidateStoreContextCache: () => { invalidated++ } },
+    './storeContext': { getDb: () => db, invalidateStoreContextCache: () => { invalidated++ } },
     './stripe': { getStripe: () => ({ subscriptions: { retrieve: async () => { steps.push('read'); return fakeSub(++reads === 1 ? 'active' : 'canceled') } } }), planForPrice: async () => 'cubeta' },
     './stripeBillingState': { withStripeStoreLock: async (_, work) => { steps.push('lock'); return work('token') } },
     './billing': billing, './stores': stores, './brand': { APP_NAME: 'Test' },
@@ -46,7 +46,7 @@ test('sync re-reads Stripe after acquiring the store lock and uses historical pr
 
 test('store lookup errors throw (retry); subscriptions of no store are skipped without locking', async () => {
   const mk = result => load('lib/stripeSync.ts', {
-    './supabase-server': { getServerSupabase: () => ({ from: () => query(result) }) },
+    './storeContext': { getDb: () => ({ from: () => query(result) }) },
     './stripe': { getStripe: () => ({ subscriptions: { retrieve: async () => fakeSub('active') } }) },
     './stripeBillingState': { withStripeStoreLock: () => assert.fail('must not lock/apply') },
     './billing': billing, './stores': stores, './brand': { APP_NAME: 'Test' },
@@ -64,7 +64,7 @@ test('price mapping survives removal of the lookup key and rejects conflicting r
     upsert: async row => { if (!history.has(row.price_id)) history.set(row.price_id, row.plan); return { error: null } },
     select: () => ({ eq: (_, id) => query({ data: history.has(id) ? { plan: history.get(id) } : null, error: null }) }),
   }) }
-  const api = load('lib/stripe.ts', { stripe: class {}, './billing': billing, './supabase-server': { getServerSupabase: () => db } })
+  const api = load('lib/stripe.ts', { stripe: class {}, './billing': billing, './storeContext': { getDb: () => db } })
   assert.equal(await api.planForPrice({ id: 'price_old', lookup_key: 'cubeta_mensual' }), 'cubeta')
   assert.equal(await api.planForPrice({ id: 'price_old', lookup_key: null }), 'cubeta')
   assert.equal(await api.planForPrice({ id: 'price_new', lookup_key: 'cubeta_anual' }), 'cubeta')
@@ -80,7 +80,7 @@ function webhookHarness({ claim = { status: 'claimed', token: 'token' }, claimEr
   const { POST } = load('app/api/webhooks/stripe/route.ts', {
     'next/server': { NextResponse: { json: (data, init) => Response.json(data, init) }, after: () => {} },
     '@/lib/boundedBody': { readBoundedBody: async () => Buffer.from(JSON.stringify({ id: 'evt_dummy', type: 'customer.subscription.updated', data: { object: { id: 'sub_dummy' } } })) },
-    '@/lib/supabase-server': { getServerSupabase: () => ({ rpc: async (name, args) => {
+    '@/lib/storeContext': { getDb: () => ({ rpc: async (name, args) => {
       calls.push({ name, args })
       return name === 'claim_stripe_event' ? { data: claim, error: claimError } : { data: completed, error: null }
     } }) },
@@ -162,7 +162,7 @@ function checkoutHarness() {
     },
   }
   const { openStripeCheckout } = load('lib/stripeCheckout.ts', {
-    './supabase-server': { getServerSupabase: () => db },
+    './storeContext': { getDb: () => db },
     './stripe': { getStripe: () => stripe, priceIdFor: async (plan, interval = 'month') => (interval === 'year' ? `price_${plan}_anual` : `price_${plan}`) },
     './stripeBillingState': {
       assertStripeStoreLock: async () => {},

@@ -7,7 +7,7 @@
 import Stripe from 'stripe'
 import { ALL_LOOKUP_KEYS, lookupKeyFor, planFromLookupKey, type PlanInterval, type PlanPrice, type PriceTable } from './billing'
 import type { PaidPlanId } from './stores'
-import { getServerSupabase } from './supabase-server'
+import { getDb } from './storeContext'
 
 let client: Stripe | null = null
 
@@ -62,7 +62,7 @@ export async function getPriceTable(): Promise<PriceTable> {
 
 /** Immutable history: moving a lookup key must not change an old price's plan. */
 export async function rememberPricePlan(priceId: string, plan: PaidPlanId): Promise<void> {
-  const db = getServerSupabase()
+  const db = getDb()
   const { error } = await db.from('stripe_price_plans').upsert(
     { price_id: priceId, plan }, { onConflict: 'price_id', ignoreDuplicates: true },
   )
@@ -73,7 +73,7 @@ export async function rememberPricePlan(priceId: string, plan: PaidPlanId): Prom
 }
 
 export async function planForPrice(price: Stripe.Price): Promise<PaidPlanId | null> {
-  const { data, error } = await getServerSupabase().from('stripe_price_plans')
+  const { data, error } = await getDb().from('stripe_price_plans')
     .select('plan').eq('price_id', price.id).maybeSingle()
   if (error) throw error
   if (data) return data.plan as PaidPlanId

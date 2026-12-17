@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 import { parsePlanLimitError, planLimitResponse } from '@/lib/planLimits'
 import { byList } from '@/lib/paged'
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const [search, lists] = await Promise.all([
-      getServerSupabase().rpc('search_products', {
+      getDb().rpc('search_products', {
         p_store: ctx.storeId,
         p_query: (sp.get('q') ?? '').trim().slice(0, 120),
         p_category: (sp.get('category') ?? '').slice(0, 100) || null,
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     const lists = await getPriceLists(ctx.storeId)
     const parsed = parseProductInput(body, new Set(lists.map(l => l.id)), { partial: false })
     if (!parsed.ok) return jsonError(parsed.error)
-    const { data, error } = await getServerSupabase().from('products')
+    const { data, error } = await getDb().from('products')
       .insert([{ kind: 'product', tax_rate: 16, prices: {}, ...parsed.data, store_id: ctx.storeId }])
       .select(PRODUCT_COLUMNS).single()
     if (error) {
@@ -90,7 +90,7 @@ export async function DELETE(req: NextRequest) {
   if (!Array.isArray(ids) || !ids.length || ids.length > 500 || !ids.every(isUUID)) return jsonError('Productos inválidos')
   try {
     const deleted = await byList<{ id: string }>(ids, part =>
-      getServerSupabase().from('products').delete().eq('store_id', ctx.storeId).in('id', part).select('id'))
+      getDb().from('products').delete().eq('store_id', ctx.storeId).in('id', part).select('id'))
     return NextResponse.json({ deleted: deleted.length })
   } catch (error) {
     return serverError('DELETE /api/data/products', error, 'No se pudieron borrar los productos')

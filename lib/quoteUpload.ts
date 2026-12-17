@@ -1,7 +1,7 @@
 /**
  * Subir el archivo de una cotización (solo navegador): va directo al
- * almacenamiento con una dirección que da el servidor, porque Vercel no deja
- * pasar más de 4.5 MB. Devuelve la ruta para crear la cotización después.
+ * almacenamiento con una dirección que da el servidor, porque por el servidor
+ * no pasan más de 6 MB. Devuelve la ruta para crear la cotización después.
  */
 import { apiFetch } from './apiClient'
 import { quoteFileMime, quoteFileProblem } from './quoteFiles'

@@ -48,10 +48,9 @@ export async function POST(req: NextRequest) {
     return serverError('POST /api/auth/register', error, 'No se pudo crear la cuenta. Intenta de nuevo.')
   }
   switch (result) {
-    case 'taken': return jsonError('Ya existe una cuenta con ese correo. Inicia sesión o recupera tu contraseña.', 409)
     case 'busy': return jsonError('Se enviaron demasiados correos. Espera unos minutos e intenta de nuevo.', 429)
     case 'mail-failed': return jsonError('No pudimos enviar el correo de confirmación. Intenta más tarde.', 502)
     case 'weak': return jsonError('Esa contraseña no cumple los requisitos de seguridad (prueba una más larga, sin palabras comunes).')
   }
-  return NextResponse.json({ ok: true, needsConfirmation: result === 'confirm-email' })
+  return NextResponse.json({ ok: true })
 }

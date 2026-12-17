@@ -7,7 +7,7 @@ import { jsonError, readJson, serverError } from '@/lib/validation'
 
 /**
  * POST /api/email/uploads — { size } → { path, signedUrl, headers }: dónde subir un
- * adjunto antes de enviarlo (directo al almacenamiento, sin pasar por Vercel).
+ * adjunto antes de enviarlo (directo al almacenamiento, sin pasar por el servidor).
  */
 export async function POST(req: NextRequest) {
   const m = await requireMail({ write: true })

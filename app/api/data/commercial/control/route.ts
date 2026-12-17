@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, getStoreMembers, getTestUserIds, requireFeature, requireStore } from '@/lib/supabase-server'
+import { getDb, getStoreMembers, getTestUserIds, requireFeature, requireStore } from '@/lib/storeContext'
 import { storeDays } from '@/lib/storeActivity'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 import { hasSellerGoals, storeGoals } from '@/lib/commercialServer'
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
         range: calendar.days(today, today),
       }),
       getStoreMembers(ctx.storeId).catch(() => []),
-      getServerSupabase().from('stores').select('commercial_goals').eq('id', ctx.storeId).maybeSingle(),
+      getDb().from('stores').select('commercial_goals').eq('id', ctx.storeId).maybeSingle(),
       getTestUserIds(ctx.storeId),
       placeOptions(ctx),
     ])
@@ -97,8 +97,8 @@ export async function PATCH(req: NextRequest) {
     }
   }
 
-  const supabase = getServerSupabase()
-  const { data: store, error: readError } = await supabase.from('stores').select('commercial_goals').eq('id', ctx.storeId).maybeSingle()
+  const db = getDb()
+  const { data: store, error: readError } = await db.from('stores').select('commercial_goals').eq('id', ctx.storeId).maybeSingle()
   if (readError) return serverError('PATCH /api/data/commercial/control', readError, 'No se pudieron guardar las metas')
   // Se lee completo: las metas propias guardadas se conservan aunque el plan no las use
   const cfg = parseGoalsConfig(store?.commercial_goals)
@@ -108,7 +108,7 @@ export async function PATCH(req: NextRequest) {
   } else {
     cfg.team = parseGoals(body)
   }
-  const { error } = await supabase.from('stores').update({ commercial_goals: { ...cfg.team, byUser: cfg.byUser } }).eq('id', ctx.storeId)
+  const { error } = await db.from('stores').update({ commercial_goals: { ...cfg.team, byUser: cfg.byUser } }).eq('id', ctx.storeId)
   if (error) return serverError('PATCH /api/data/commercial/control', error, 'No se pudieron guardar las metas')
   return NextResponse.json({ teamGoals: cfg.team, byUser: cfg.byUser })
 }

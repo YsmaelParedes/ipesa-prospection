@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, getUserNameMap, requireStore } from '@/lib/supabase-server'
+import { getDb, getUserNameMap, requireStore } from '@/lib/storeContext'
 import { getVisibleContact } from '@/lib/commercialServer'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 import { waChatPhone } from '@/lib/phone'
@@ -16,7 +16,7 @@ type Ctx = { params: Promise<{ id: string }> }
 async function chatState(storeId: string, phone: string): Promise<{ available: boolean; open: boolean }> {
   const wa = waChatPhone(phone)
   if (!wa) return { available: false, open: false }
-  const { data } = await getServerSupabase().from('whatsapp_messages').select('created_at')
+  const { data } = await getDb().from('whatsapp_messages').select('created_at')
     .eq('store_id', storeId).eq('phone', wa).eq('direction', 'inbound')
     .order('created_at', { ascending: false }).limit(1).maybeSingle()
   return { available: true, open: isWindowOpen(data?.created_at as string | undefined) }
@@ -93,7 +93,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     const totals = uploaded ? { subtotal: amount, discount: 0, tax: 0, total: amount } : totalsFor(next)
     if (!totals) return jsonError('El total es demasiado grande')
 
-    const { data, error } = await getServerSupabase().from('quotes')
+    const { data, error } = await getDb().from('quotes')
       .update({ ...changes, ...totals, updated_at: new Date().toISOString() })
       .eq('id', id).eq('store_id', ctx.storeId).in('status', ['draft', 'sent'])
       .select(QUOTE_COLUMNS).maybeSingle()
@@ -102,7 +102,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     // Ya enviada: lo registrado en Comercial (Oportunidades, Reportes) sigue el total nuevo
     const saved = data as unknown as QuoteRow
     if (saved.status === 'sent' && saved.activity_id && Number(saved.total) !== Number(q.total)) {
-      const { error: syncError } = await getServerSupabase().from('commercial_activities')
+      const { error: syncError } = await getDb().from('commercial_activities')
         .update({ quote_amount: Number(saved.total) }).eq('id', saved.activity_id).eq('store_id', ctx.storeId)
       if (syncError) throw syncError
     }
@@ -127,7 +127,7 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
     const q = await getQuote(ctx, id)
     if (!q) return jsonError('Cotización no encontrada', 404)
     if (q.status !== 'draft' && !ctx.isAdmin) return jsonError('Solo un administrador puede borrar una cotización enviada', 403)
-    const { error } = await getServerSupabase().from('quotes').delete().eq('id', id).eq('store_id', ctx.storeId)
+    const { error } = await getDb().from('quotes').delete().eq('id', id).eq('store_id', ctx.storeId)
     if (error) throw error
     await removeQuoteFile(q.file_path)
     return NextResponse.json({ ok: true })

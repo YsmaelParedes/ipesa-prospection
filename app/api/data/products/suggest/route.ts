@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, serverError } from '@/lib/validation'
 import { byList } from '@/lib/paged'
 import { lineFromProduct, mainListOf } from '@/lib/products'
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   if (!q && !ids.length) return NextResponse.json({ products: [] })
 
   try {
-    const db = getServerSupabase()
+    const db = getDb()
     const [lists, rows] = await Promise.all([
       getPriceLists(ctx.storeId),
       ids.length

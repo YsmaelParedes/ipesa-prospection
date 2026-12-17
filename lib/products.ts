@@ -6,7 +6,7 @@
  * lista → precio). Una cotización trabaja sin IVA y lo suma al final, así que
  * al pasar un producto a una cotización se le quita (netPrice) y el renglón
  * guarda el IVA del producto para volver a sumarlo (lineFromProduct).
- * Gemelas en la base: supabase/migrations/*_productos.sql.
+ * La base hace lo suyo con import_products y search_products (migrations/).
  */
 
 export type ProductKind = 'product' | 'service'

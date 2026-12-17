@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { pageSession } from '@/lib/accounts/pageSession'
 import { sessionFingerprint } from '@/lib/sessionCookie'
-import { MFA_PAGE } from '@/lib/aal'
+import { TWO_STEP_PAGE } from '@/lib/twoStepPage'
 import { safeNext } from '@/lib/safeNext'
 import { clientIp } from '@/lib/clientIp'
 import { pausedResponse } from '@/lib/pause'
@@ -49,14 +49,14 @@ const ACCESS_PATHS  = ['/api/auth/', '/api/invitations/', '/api/client-errors']
 const STATS_PATH    = '/api/send'
 const LIMIT_STATS   = 120
 
-// Webhooks/cron: los manda Meta o Vercel (pocas IPs, ráfagas legítimas) y
+// Webhooks/cron: los mandan Meta, Stripe o el Worker de avisos (pocas IPs, ráfagas legítimas) y
 // se autentican por firma/secreto, así que no pasan por el límite por IP.
 const RATE_LIMIT_EXEMPT = ['/api/webhooks/', '/api/cron/']
 
 // ── CSRF ─────────────────────────────────────────────────────────────────────
 // Las cookies de sesión ya son SameSite=Lax; además se rechaza cualquier
 // escritura que el navegador marque como enviada desde otro sitio. Las
-// peticiones servidor-a-servidor (Meta, Vercel) no mandan Origin.
+// peticiones servidor-a-servidor (Meta, Stripe) no mandan Origin.
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 function isCrossSiteWrite(request: NextRequest): boolean {
@@ -125,17 +125,17 @@ export async function proxy(request: NextRequest) {
     url.searchParams.set('next', pathname + request.nextUrl.search)
     return NextResponse.redirect(url)
   }
-  // Verificación en dos pasos (lib/aal.ts): quien la activó y aún no escribe
+  // Verificación en dos pasos (lib/twoStepPage.ts): quien la activó y aún no escribe
   // el código solo puede ir a verificarse, salir o ver el sitio público. Quien
-  // no la tiene ve en MFA_PAGE la invitación a activarla.
-  if (pathname === MFA_PAGE) {
+  // no la tiene ve en TWO_STEP_PAGE la invitación a activarla.
+  if (pathname === TWO_STEP_PAGE) {
     // Ya verificada (con su app activada): sigue a donde iba
     if (!session.twoStepDone) return response
     return NextResponse.redirect(new URL(safeNext(request.nextUrl.searchParams.get('next')), request.url))
   }
   if (session.needsCode && !MFA_FREE_PATHS.includes(pathname) && !MFA_FREE_PREFIXES.some(p => pathname.startsWith(p))) {
     const url = request.nextUrl.clone()
-    url.pathname = MFA_PAGE
+    url.pathname = TWO_STEP_PAGE
     url.search = ''
     // Desde /login (p. ej. una petición rechazada) se conserva a dónde iba
     const target = GUEST_ONLY.includes(pathname) ? safeNext(request.nextUrl.searchParams.get('next')) : pathname + request.nextUrl.search

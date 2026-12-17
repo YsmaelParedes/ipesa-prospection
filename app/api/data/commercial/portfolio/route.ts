@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { storeDays } from '@/lib/storeActivity'
-import { getServerSupabase, getStoreMembers, requireStore } from '@/lib/supabase-server'
+import { getDb, getStoreMembers, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, serverError } from '@/lib/validation'
 import { COMMERCIAL_COLUMNS, withOwnerNames } from '@/lib/commercialServer'
 import { withContactSearch } from '@/lib/contactSearch'
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
   if (owner && owner !== 'me' && owner !== 'none' && !isUUID(owner)) return jsonError('Responsable inválido')
   const q = (sp.get('q') ?? '').trim().slice(0, 80)
   const offset = Math.max(0, Math.min(Number(sp.get('offset')) || 0, MAX_OFFSET))
-  const supabase = getServerSupabase()
+  const db = getDb()
 
   // Filtros comunes (el tipo del constructor de consultas se conserva)
   const filtered = <Q,>(query: Q): Q => {
@@ -66,12 +66,12 @@ export async function GET(req: NextRequest) {
   try {
     const [members, list, ...counts] = await Promise.all([
       ctx.isAdmin ? getStoreMembers(ctx.storeId).catch(() => []) : Promise.resolve([]),
-      byStage(filtered(supabase.from('contacts').select(COMMERCIAL_COLUMNS, { count: 'exact' })), stage as Stage | '')
+      byStage(filtered(db.from('contacts').select(COMMERCIAL_COLUMNS, { count: 'exact' })), stage as Stage | '')
         .order('next_action_at', { ascending: true, nullsFirst: false })
         .order('last_activity_at', { ascending: false, nullsFirst: false })
         .order('id', { ascending: true })
         .range(offset, offset + PAGE - 1),
-      ...PORTFOLIO_STAGES.map(s => byStage(filtered(supabase.from('contacts').select('id', { count: 'exact', head: true })), s)),
+      ...PORTFOLIO_STAGES.map(s => byStage(filtered(db.from('contacts').select('id', { count: 'exact', head: true })), s)),
     ])
     for (const r of [list, ...counts]) if (r.error) throw r.error
 

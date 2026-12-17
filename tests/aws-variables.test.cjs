@@ -39,7 +39,7 @@ test('si falta una necesaria lo dice; la clave del correo sale de Resend', async
   assert.ok(skipped.includes('UMAMI_SCRIPT_URL'))
   const value = Object.fromEntries(set)
   assert.equal(value.AUTH_SMTP_PASSWORD, 'x-RESEND_API_KEY')
-  assert.equal(value.MATICES_DB, 'amplify')
+  assert.equal(value.NEXT_PUBLIC_SITE_URL, 'https://www.matices.app')
 })
 
 test('avisa si una llave es de prueba, está incompleta o va en otro renglón', async () => {
@@ -51,11 +51,11 @@ test('avisa si una llave es de prueba, está incompleta o va en otro renglón', 
   assert.deepEqual(plan(good).odd, [])
 })
 
-test('junta el archivo de Vercel con el propio; lo que Vercel no deja ver cuenta como faltante', async () => {
+test('junta dos archivos; un valor tapado cuenta como faltante', async () => {
   const { merge, plan } = await load()
-  const vercel = 'RESEND_API_KEY="re_de_vercel"\nSTRIPE_SECRET_KEY=""\nTURNSTILE_SECRET_KEY="[SENSITIVE]"\nWHATSAPP_ACCESS_TOKEN="de_vercel"\n'
-  assert.deepEqual(merge(vercel), { RESEND_API_KEY: 're_de_vercel', WHATSAPP_ACCESS_TOKEN: 'de_vercel' })
-  const both = merge(vercel, 'RESEND_API_KEY=\nSTRIPE_SECRET_KEY=sk_live_mia\nWHATSAPP_ACCESS_TOKEN=mio\n')
-  assert.deepEqual(both, { RESEND_API_KEY: 're_de_vercel', STRIPE_SECRET_KEY: 'sk_live_mia', WHATSAPP_ACCESS_TOKEN: 'mio' })
+  const uno = 'RESEND_API_KEY="re_de_uno"\nSTRIPE_SECRET_KEY=""\nTURNSTILE_SECRET_KEY="[SENSITIVE]"\nWHATSAPP_ACCESS_TOKEN="de_uno"\n'
+  assert.deepEqual(merge(uno), { RESEND_API_KEY: 're_de_uno', WHATSAPP_ACCESS_TOKEN: 'de_uno' })
+  const both = merge(uno, 'RESEND_API_KEY=\nSTRIPE_SECRET_KEY=sk_live_mia\nWHATSAPP_ACCESS_TOKEN=mio\n')
+  assert.deepEqual(both, { RESEND_API_KEY: 're_de_uno', STRIPE_SECRET_KEY: 'sk_live_mia', WHATSAPP_ACCESS_TOKEN: 'mio' })
   assert.ok(plan(both).missing.includes('TURNSTILE_SECRET_KEY'))
 })

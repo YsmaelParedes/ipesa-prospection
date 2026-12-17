@@ -9,10 +9,8 @@ export const dynamic = 'force-dynamic'
 
 /**
  * Avisos a la hora de cada recordatorio. Lo llama el Worker de Cloudflare de
- * workers/avisos con su llave (tabla cron_keys), solo en los minutos en que
- * public.reminders_due() dice que ya toca alguno (así Vercel no corre cada
- * minuto para nada). En Amplify esa hora sale de /reloj.txt (lib/clock.ts).
- * También acepta CRON_SECRET para probarlo a mano.
+ * workers/avisos con su llave (tabla cron_keys), solo cuando llega la hora que
+ * publica /reloj.txt (lib/clock.ts).
  */
 export async function GET(req: NextRequest) {
   if (!(await authorizeCron(req))) {

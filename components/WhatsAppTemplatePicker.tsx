@@ -40,7 +40,7 @@ function loadTemplates(): Promise<{ templates: WhatsAppTemplateDef[]; error: str
 
 /**
  * Selector de plantilla + vista previa tipo burbuja de WhatsApp + imagen de
- * encabezado (se guarda una vez por plantilla en Supabase Storage y se
+ * encabezado (se guarda una vez por plantilla en el almacén y se
  * reutiliza automáticamente) + valores de las variables {{n}}.
  */
 export function WhatsAppTemplatePicker({

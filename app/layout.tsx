@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   applicationName: APP_NAME,
   openGraph: { type: 'website', siteName: APP_NAME, locale: 'es_MX', title: `${APP_NAME} · ${APP_TAGLINE}`, description: SITE_DESCRIPTION, url: '/', images: [SHARE_IMAGE] },
   twitter: { card: 'summary_large_image', title: `${APP_NAME} · ${APP_TAGLINE}`, description: SITE_DESCRIPTION, images: [SHARE_IMAGE.url] },
-  // Search Console: el código lo da Google al agregar el sitio (variable en Vercel, opcional)
+  // Search Console: el código lo da Google al agregar el sitio (variable de Amplify, opcional)
   ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } } : {}),
   manifest: '/manifest.json',
   icons: { apple: { url: '/apple-touch-icon.png', sizes: '180x180' } },

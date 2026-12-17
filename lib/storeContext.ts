@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { measure } from './serverTiming'
-import { getServerSupabase } from './database'
+import { getDb } from './database'
 import { accounts, type CheckedSession, type SessionUser } from './accounts'
 import { byList } from './paged'
 import { cookies } from 'next/headers'
@@ -9,7 +9,7 @@ import {
   type PlanFeature, type PlanId, type StoreAccess, type StoreModule, type StoreModules, type StoreRole, type StoreStatus,
 } from './stores'
 
-export { getServerSupabase }
+export { getDb }
 export type { SessionUser }
 
 /** Cookie con la tienda activa (solo una preferencia: se valida contra la membresía). */
@@ -48,7 +48,7 @@ const tokenKey = (token: string) => createHash('sha256').update(token).digest('b
 // sessionToken(), que solo lee la cookie): es lo correcto para autorizar.
 // Con { fresh: true } se valida otra vez aunque haya una validación reciente
 // (cambiar el nombre).
-// Verificación en dos pasos (lib/aal.ts): quien la activó y aún no escribe el
+// Verificación en dos pasos (lib/twoStepPage.ts): quien la activó y aún no escribe el
 // código en esta sesión cuenta como sin sesión.
 export async function getSessionUser(opts: { fresh?: boolean } = {}): Promise<SessionUser | null> {
   const session = await checkedSession(opts)
@@ -121,7 +121,7 @@ export type StoreContext = {
 
 // Permisos y suscripción vigentes en cada petición, también entre instancias.
 export async function getMemberships(uid: string): Promise<Membership[]> {
-  const { data, error } = await getServerSupabase()
+  const { data, error } = await getDb()
     .from('store_members')
     .select(`store_id, role, created_at, stores!inner(${STORE_COLUMNS})`)
     .eq('user_id', uid)
@@ -143,7 +143,7 @@ export async function getMemberships(uid: string): Promise<Membership[]> {
  * es el único que entra.
  */
 export async function getMainAdmin(storeId: string): Promise<string | null> {
-  const db = getServerSupabase()
+  const db = getDb()
   const [store, admins] = await Promise.all([
     db.from('stores').select('created_by').eq('id', storeId).maybeSingle(),
     db.from('store_members').select('user_id').eq('store_id', storeId).eq('role', 'admin').eq('status', 'active')
@@ -163,7 +163,7 @@ export type StoreAudience = { store: { plan: string; paid_until: string | null; 
 export async function storeAudience(storeIds: string[]): Promise<Map<string, StoreAudience>> {
   const out = new Map<string, StoreAudience>()
   if (!storeIds.length) return out
-  const db = getServerSupabase()
+  const db = getDb()
   const [stores, members] = await Promise.all([
     byList<StoreAudience['store'] & { id: string; created_by: string | null }>(storeIds, part =>
       db.from('stores').select('id, plan, paid_until, modules, status, timezone, created_by').in('id', part)),
@@ -233,7 +233,7 @@ export function forbiddenResponse(message = 'Sin permisos de administrador') {
   return errorResponse(403, 'FORBIDDEN', message)
 }
 
-/** Sin sesión: 401. Con la contraseña pero sin el código de su app (lib/aal.ts): 401 MFA_REQUIRED, el navegador manda a verificarse. */
+/** Sin sesión: 401. Con la contraseña pero sin el código de su app (lib/twoStepPage.ts): 401 MFA_REQUIRED, el navegador manda a verificarse. */
 async function noSessionResponse() {
   return (await checkedSession())?.needsCode || await accounts().waitingForCode().catch(() => false)
     ? errorResponse(401, 'MFA_REQUIRED', 'Escribe el código de tu app de autenticación para continuar')
@@ -305,7 +305,7 @@ const directoryCache = new Map<string, { at: number; list: StoreMember[] }>()
 export async function getStoreMembers(storeId: string): Promise<StoreMember[]> {
   const hit = directoryCache.get(storeId)
   if (hit && Date.now() - hit.at < 60_000) return hit.list
-  const { data, error } = await getServerSupabase().rpc('store_member_directory', { p_store: storeId })
+  const { data, error } = await getDb().rpc('store_member_directory', { p_store: storeId })
   if (error) throw error
   const list = (data ?? []) as StoreMember[]
   if (directoryCache.size > 1000) directoryCache.clear()
@@ -335,7 +335,7 @@ const testCache = new Map<string, { at: number; ids: Set<string> }>()
 export async function getTestUserIds(storeId: string): Promise<Set<string>> {
   const hit = testCache.get(storeId)
   if (hit && Date.now() - hit.at < 60_000) return hit.ids
-  const { data, error } = await getServerSupabase().from('store_members').select('user_id')
+  const { data, error } = await getDb().from('store_members').select('user_id')
     .eq('store_id', storeId).eq('is_test', true)
   if (error) { console.error('[getTestUserIds]', error.message); return new Set() }
   const ids = new Set((data ?? []).map(r => r.user_id as string))

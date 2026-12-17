@@ -102,16 +102,13 @@ test('campaña: un error que afecta a todo el número detiene el envío y se rep
   assert.equal(h.reported.length, 1)
 })
 
-test('campaña: un teléfono que la base no encuentra no detiene a los demás (Supabase y Amplify)', async () => {
-  for (const code of ['P0002', 'PT404']) {
-    h.reset()
-    const malo = h.addContact({ phone: '2221112244' }), ana = h.addContact({ phone: '2221112233' })
-    h.db.notFound.set('2221112244', code)
-    const { body } = await send({ ...base, recipients: [malo, ana].map(c => ({ contactId: c.id })) })
-    assert.equal(body.stop, undefined, code)
-    assert.equal(body.results.find(r => r.contactId === malo.id).error, 'El teléfono guardado de este contacto no es válido; revísalo en su ficha.')
-    assert.equal(body.results.find(r => r.contactId === ana.id).ok, true)
-  }
+test('campaña: un teléfono que la base no encuentra no detiene a los demás', async () => {
+  const malo = h.addContact({ phone: '2221112244' }), ana = h.addContact({ phone: '2221112233' })
+  h.db.notFound.add('2221112244')
+  const { body } = await send({ ...base, recipients: [malo, ana].map(c => ({ contactId: c.id })) })
+  assert.equal(body.stop, undefined)
+  assert.equal(body.results.find(r => r.contactId === malo.id).error, 'El teléfono guardado de este contacto no es válido; revísalo en su ficha.')
+  assert.equal(body.results.find(r => r.contactId === ana.id).ok, true)
 })
 
 test('campaña: con el número bloqueado por Meta no sale nada', async () => {

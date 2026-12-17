@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getServerSupabase } from '@/lib/supabase-server'
+import { getDb } from '@/lib/storeContext'
 import { mailFailure, requireMail } from '@/lib/mail/server'
 import { isProviderId } from '@/lib/mail/validate'
 import { DAY, HOUR, limitShared } from '@/lib/rateLimit'
@@ -17,7 +17,7 @@ export async function POST(_req: Request, { params }: Params) {
     { key: `mail-send:${m.ctx.uid}`, max: 60, windowMs: HOUR },
     { key: `mail-send-day:${m.ctx.uid}`, max: 400, windowMs: DAY },
   ]))) return jsonError('Enviaste muchos correos seguidos. Espera un rato antes de mandar más.', 429)
-  const db = getServerSupabase()
+  const db = getDb()
   const { data: claimed, error } = await db.from('mail_scheduled').update({ status: 'sending', error: null })
     .eq('user_id', m.ctx.uid).eq('draft_id', id).neq('status', 'sending').select('id')
   if (error) return serverError('POST /api/email/scheduled', error, 'No se pudo enviar')
@@ -39,7 +39,7 @@ export async function DELETE(_req: Request, { params }: Params) {
   const { id } = await params
   if (!isProviderId(id)) return jsonError('Borrador inválido')
   // Solo se cancela si todavía no empezó a enviarse
-  const { data, error } = await getServerSupabase().from('mail_scheduled').delete()
+  const { data, error } = await getDb().from('mail_scheduled').delete()
     .eq('user_id', m.ctx.uid).eq('draft_id', id).neq('status', 'sending').select('id')
   if (error) return serverError('DELETE /api/email/scheduled', error, 'No se pudo cancelar el envío')
   if (!data?.length) return jsonError('Ese correo ya se está enviando o ya no está programado', 409)

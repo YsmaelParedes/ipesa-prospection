@@ -3,13 +3,12 @@
 //       Dice cuáles faltan. Solo lee nombres.
 //   node scripts/aws/variables.mjs file <archivo.env> [otro.env]
 //       Revisa sin conectarse a nada: qué falta y qué no parece correcto. Con dos
-//       archivos se juntan, y manda el segundo donde tenga valor (Vercel + los que no deja ver).
+//       archivos se juntan, y manda el segundo donde tenga valor.
 //   node scripts/aws/variables.mjs apply production <archivo.env>
 //       Guarda las del archivo. Nunca imprime valores: las secretas entran
 //       cifradas y por la entrada estándar. El archivo va fuera de la carpeta
 //       del proyecto (el repositorio es público) y se borra al terminar.
-// Las de Vercel se bajan con `vercel env pull`; las que Vercel guarda como
-// «Sensitive» salen vacías y hay que copiarlas de cada servicio.
+// Amplify no deja leer las secretas después: se copian de cada servicio.
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -21,7 +20,6 @@ const id = v => /^\d{5,30}$/.test(v), uuid = v => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}
 const starts = (...list) => v => list.some(x => v.startsWith(x)), bytes = n => v => Buffer.from(v, 'base64').length === n
 export const VARIABLES = {
   // Las pone este programa
-  MATICES_DB: { value: 'amplify' },
   NEXT_PUBLIC_SITE_URL: { value: 'https://www.matices.app' },
   AUTH_SMTP_USER: { value: 'resend', secret, scope },
   AUTH_SMTP_PASSWORD: { from: 'RESEND_API_KEY', secret, scope },
@@ -62,13 +60,13 @@ export const VARIABLES = {
   UMAMI_COLLECT_URL: { optional },
   UMAMI_SCRIPT_URL: { optional },
 }
-/** Las pone Amplify o Node, son de Supabase/Vercel, o solo se usan en el sitio viejo. */
+/** Las que lee el código y no van en el archivo: las pone Amplify o Node, o solo se usan un momento (MATICES_PAUSA). */
 export const NOT_NEEDED = [
   'AMPLIFY_BACKEND_URL', 'AMPLIFY_BACKEND_PUBLISHABLE_KEY', 'AMPLIFY_DEPLOYMENT_ID', 'BUCKET_NAME', 'BUCKET_REGION', 'NODE_ENV', 'NEXT_RUNTIME', 'NEXT_PHASE',
-  'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_KEY', 'CRON_SECRET', 'MATICES_PAUSA',
+  'MATICES_PAUSA',
 ]
 
-/** Junta varios archivos; un renglón vacío o el aviso que deja Vercel en las «Sensitive» no cuenta como valor. */
+/** Junta varios archivos; un renglón vacío o uno tapado («[SENSITIVE]») no cuenta como valor. */
 export function merge(...texts) {
   return Object.assign({}, ...texts.map(t => Object.fromEntries(Object.entries(parseEnv(t)).filter(([, v]) => v.trim() && !/^[[<].*[\]>]$|^\W*(sensitive|secret|encrypted)\W*$/i.test(v.trim())))))
 }

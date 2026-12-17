@@ -4,7 +4,8 @@
  * entradas del webhook (la URL original y la URL propia de cada tienda).
  */
 import { timingSafeEqual } from 'node:crypto'
-import { getServerSupabase, storeAudience } from './supabase-server'
+import { getDb, storeAudience } from './storeContext'
+import type { Db } from './database'
 import { effectiveModules } from './stores'
 import { friendlyWhatsAppError } from './whatsapp'
 import { fmtPhone, normalizePhone, phoneVariants, waChatPhone } from './phone'
@@ -80,10 +81,8 @@ export function verifyTokenMatches(received: string, expected: string): boolean 
   return wanted.length > 0 && given.length === wanted.length && timingSafeEqual(given, wanted)
 }
 
-type Supabase = ReturnType<typeof getServerSupabase>
-
-async function contactFor(supabase: Supabase, storeId: string, phone: string) {
-  const { data } = await supabase
+async function contactFor(db: Db, storeId: string, phone: string) {
+  const { data } = await db
     .from('contacts')
     .select('id, name')
     .eq('store_id', storeId)
@@ -94,8 +93,8 @@ async function contactFor(supabase: Supabase, storeId: string, phone: string) {
 }
 
 /** false si Meta reintentó un mensaje que ya guardamos. */
-async function insertMessage(supabase: Supabase, row: Record<string, unknown>): Promise<boolean> {
-  const { error } = await supabase.from('whatsapp_messages').insert([row])
+async function insertMessage(db: Db, row: Record<string, unknown>): Promise<boolean> {
+  const { error } = await db.from('whatsapp_messages').insert([row])
   // 23505 = ya lo teníamos. Cualquier otro error se lanza: el webhook responde
   // 500 y Meta reintenta (el índice único de wa_message_id evita duplicarlo).
   if (!error) return true
@@ -113,16 +112,16 @@ const toIso = (timestamp: unknown) => {
  * store_id: un evento nunca toca mensajes ni contactos de otra tienda.
  */
 export async function processChange(storeId: string, value: any, field?: string): Promise<InboundNotification[]> {
-  const supabase = getServerSupabase()
+  const db = getDb()
   // Coexistencia: historial importado y lo que la tienda manda desde su celular
-  if (field === 'history') { await saveHistory(supabase, storeId, value); return [] }
-  if (field === 'smb_message_echoes') { await saveBusinessEchoes(supabase, storeId, value?.message_echoes); return [] }
+  if (field === 'history') { await saveHistory(db, storeId, value); return [] }
+  if (field === 'smb_message_echoes') { await saveBusinessEchoes(db, storeId, value?.message_echoes); return [] }
   if (field === 'smb_app_state_sync') return [] // Los contactos del celular no se tocan
-  return applyEvents(supabase, storeId, value)
+  return applyEvents(db, storeId, value)
 }
 
 /** Estados de salientes y mensajes entrantes de un bloque del webhook. */
-async function applyEvents(supabase: Supabase, storeId: string, value: any): Promise<InboundNotification[]> {
+async function applyEvents(db: Db, storeId: string, value: any): Promise<InboundNotification[]> {
   const notifications: InboundNotification[] = []
 
   // ── Estados de mensajes salientes ──
@@ -141,7 +140,7 @@ async function applyEvents(supabase: Supabase, storeId: string, value: any): Pro
     if (status.status === 'failed') {
       const err = status.errors?.[0]
       const code = Number.isInteger(err?.code) ? err.code as number : null
-      const { data: failed } = await supabase.from('whatsapp_messages').update({
+      const { data: failed } = await db.from('whatsapp_messages').update({
         status: 'failed',
         error_message: friendlyWhatsAppError(code ?? undefined, err?.error_data?.details || err?.title || err?.message || 'Error de entrega'),
         error_code: code,
@@ -153,7 +152,7 @@ async function applyEvents(supabase: Supabase, storeId: string, value: any): Pro
     }
   }
   for (const [status, ids] of advance) {
-    await byList(ids, part => supabase.from('whatsapp_messages')
+    await byList(ids, part => db.from('whatsapp_messages')
       .update({ status, updated_at: new Date().toISOString() })
       .eq('store_id', storeId)
       .in('wa_message_id', part)
@@ -171,9 +170,9 @@ async function applyEvents(supabase: Supabase, storeId: string, value: any): Pro
     const parsed = parseInbound(msg)
     if (!phone || !parsed || typeof msg?.id !== 'string') continue
 
-    const contact = await contactFor(supabase, storeId, phone)
+    const contact = await contactFor(db, storeId, phone)
     const profileName = profileByWaId.get(String(msg.from)) || null
-    const saved = await insertMessage(supabase, {
+    const saved = await insertMessage(db, {
       store_id:      storeId,
       contact_id:    contact?.id ?? null,
       phone,
@@ -191,7 +190,7 @@ async function applyEvents(supabase: Supabase, storeId: string, value: any): Pro
 
     // "BAJA" / "STOP" / botón "Detener promociones" → no más campañas
     if (contact && parsed.optOutCandidate && isOptOutMessage(parsed.optOutCandidate)) {
-      await supabase.from('contacts')
+      await db.from('contacts')
         .update({ wa_opt_out: true, wa_opt_out_at: new Date().toISOString() })
         .eq('id', contact.id)
         .eq('store_id', storeId)
@@ -207,14 +206,14 @@ async function applyEvents(supabase: Supabase, storeId: string, value: any): Pro
  * (coexistencia): se guardan como salientes con origin 'phone' y no avisan a
  * nadie. Ediciones y borrados no se reflejan.
  */
-async function saveBusinessEchoes(supabase: Supabase, storeId: string, echoes: any[] | undefined) {
+async function saveBusinessEchoes(db: Db, storeId: string, echoes: any[] | undefined) {
   for (const echo of echoes ?? []) {
     if (echo?.type === 'edit' || echo?.type === 'revoke') continue
     const phone = waChatPhone(echo?.to)
     const parsed = parseInbound(echo)
     if (!phone || !parsed || typeof echo?.id !== 'string') continue
-    const contact = await contactFor(supabase, storeId, phone)
-    await insertMessage(supabase, {
+    const contact = await contactFor(db, storeId, phone)
+    await insertMessage(db, {
       store_id:      storeId,
       contact_id:    contact?.id ?? null,
       phone,
@@ -236,10 +235,10 @@ const HISTORY_STATUS: Record<string, string> = { sent: 'sent', delivered: 'deliv
 const HISTORY_BATCH = 500
 
 /** Contactos de la tienda para muchos números a la vez (teléfono de 10 dígitos → id). */
-async function contactsFor(supabase: Supabase, storeId: string, phones: string[]): Promise<Map<string, string>> {
+async function contactsFor(db: Db, storeId: string, phones: string[]): Promise<Map<string, string>> {
   const found = new Map<string, string>()
   const rows = await byList<{ id: string; phone: string }>([...new Set(phones)].flatMap(phoneVariants), part =>
-    supabase.from('contacts').select('id, phone').eq('store_id', storeId).in('phone', part))
+    db.from('contacts').select('id, phone').eq('store_id', storeId).in('phone', part))
     .catch(error => { throw new Error(`No se leyeron los contactos del historial: ${error.message}`) })
   for (const c of rows) {
     const key = normalizePhone(c.phone)
@@ -249,9 +248,9 @@ async function contactsFor(supabase: Supabase, storeId: string, phones: string[]
 }
 
 /** Ids de mensaje que ya están guardados (Meta reintenta y el índice único es global). */
-async function existingMessageIds(supabase: Supabase, ids: string[]): Promise<Set<string>> {
+async function existingMessageIds(db: Db, ids: string[]): Promise<Set<string>> {
   const rows = await byList<{ wa_message_id: string }>(ids, part =>
-    supabase.from('whatsapp_messages').select('wa_message_id').in('wa_message_id', part))
+    db.from('whatsapp_messages').select('wa_message_id').in('wa_message_id', part))
     .catch(error => { throw new Error(`No se leyó el historial: ${error.message}`) })
   return new Set(rows.map(r => r.wa_message_id))
 }
@@ -263,12 +262,12 @@ async function existingMessageIds(supabase: Supabase, ids: string[]): Promise<Se
  * contacto si ya existe (no se crean contactos). Si la tienda no quiso
  * compartirlo, Meta manda el error 2593109.
  */
-async function saveHistory(supabase: Supabase, storeId: string, value: any) {
+async function saveHistory(db: Db, storeId: string, value: any) {
   // Archivo de un mensaje del historial (llega después, solo de los últimos 14 días)
   for (const msg of value?.messages ?? []) {
     const parsed = parseInbound(msg)
     if (!parsed?.mediaId || typeof msg?.id !== 'string') continue
-    await supabase.from('whatsapp_messages')
+    await db.from('whatsapp_messages')
       .update({ media_id: parsed.mediaId, media_type: parsed.mediaType ?? null, media_mime: parsed.mime ?? null, body: parsed.text.slice(0, 4096) })
       .eq('store_id', storeId).eq('wa_message_id', msg.id).eq('origin', 'history')
   }
@@ -276,14 +275,14 @@ async function saveHistory(supabase: Supabase, storeId: string, value: any) {
   for (const chunk of value?.history ?? []) {
     if (chunk?.errors?.length) {
       const declined = chunk.errors.some((e: any) => e?.code === 2593109)
-      await supabase.from('store_whatsapp').update({ history_status: declined ? 'declined' : 'failed', updated_at: new Date().toISOString() }).eq('store_id', storeId)
+      await db.from('store_whatsapp').update({ history_status: declined ? 'declined' : 'failed', updated_at: new Date().toISOString() }).eq('store_id', storeId)
       continue
     }
     const rows: Record<string, unknown>[] = []
     const readAt = new Date().toISOString()
     const threads: any[] = Array.isArray(chunk?.threads) ? chunk.threads : []
     // Un solo viaje a la base por lote de números (un aviso puede traer cientos de chats)
-    const contacts = await contactsFor(supabase, storeId, threads.map(t => waChatPhone(t?.id)).filter(Boolean))
+    const contacts = await contactsFor(db, storeId, threads.map(t => waChatPhone(t?.id)).filter(Boolean))
     const ids = new Set<string>()
     for (const thread of threads) {
       const phone = waChatPhone(thread?.id)
@@ -318,15 +317,15 @@ async function saveHistory(supabase: Supabase, storeId: string, value: any) {
     for (let i = 0; i < rows.length; i += HISTORY_BATCH) {
       const batch = rows.slice(i, i + HISTORY_BATCH)
       // Meta reintenta: lo que ya estaba se salta
-      const seen = await existingMessageIds(supabase, batch.map(r => r.wa_message_id as string))
+      const seen = await existingMessageIds(db, batch.map(r => r.wa_message_id as string))
       const fresh = batch.filter(r => !seen.has(r.wa_message_id as string))
       if (!fresh.length) continue
-      const { error } = await supabase.from('whatsapp_messages').insert(fresh)
+      const { error } = await db.from('whatsapp_messages').insert(fresh)
       if (error) throw new Error(`No se guardó el historial: ${error.message}`)
       imported += fresh.length
     }
     const done = Number(chunk?.metadata?.progress) >= 100
-    const { error } = await supabase.rpc('add_whatsapp_history_imported', { p_store_id: storeId, p_count: imported, p_done: done })
+    const { error } = await db.rpc('add_whatsapp_history_imported', { p_store_id: storeId, p_count: imported, p_done: done })
     if (error) throw new Error(`No se contó el historial: ${error.message}`)
   }
 }
@@ -334,14 +333,14 @@ async function saveHistory(supabase: Supabase, storeId: string, value: any) {
 /** Push a los dispositivos del equipo DE ESA TIENDA con los avisos de WhatsApp activados. */
 export async function notifyStoreTeam(storeId: string, items: InboundNotification[]) {
   if (!items.length || !configureWebPush()) return
-  const supabase = getServerSupabase()
+  const db = getDb()
   // Solo quien puede abrir la bandeja: con WhatsApp vigente en el plan y, en
   // Litro, solo el administrador principal
   const audience = (await storeAudience([storeId])).get(storeId)
   if (!audience || !effectiveModules(audience.store).whatsapp) return
   const userIds = [...audience.users]
   if (!userIds.length) return
-  const { data: subs } = await supabase
+  const { data: subs } = await db
     .from('push_subscriptions')
     .select('endpoint, p256dh, auth')
     .eq('notify_whatsapp', true)

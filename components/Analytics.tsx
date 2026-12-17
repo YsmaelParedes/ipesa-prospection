@@ -84,7 +84,7 @@ export function Analytics() {
       data-website-id={UMAMI_WEBSITE_ID}
       // Los envíos van al puente /api/send de matices.app (no a Umami directo)
       data-host-url={SITE_URL}
-      // Solo cuenta en el dominio real: ni localhost ni las vistas previas de Vercel
+      // Solo cuenta en el dominio real: ni localhost ni las vistas previas
       data-domains={new URL(SITE_URL).hostname}
       data-before-send={BEFORE_SEND}
       data-do-not-track="true"

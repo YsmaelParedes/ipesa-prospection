@@ -1,7 +1,7 @@
 /**
  * Estadísticas del sitio con Umami (sin cookies ni datos personales).
  *
- * Solo envía desde www.matices.app (ni localhost ni vistas previas de Vercel).
+ * Solo envía desde www.matices.app (ni localhost ni vistas previas).
  * El script y los envíos pasan por matices.app para
  * que los bloqueadores de anuncios no los corten:
  *   /m.js      → script de Umami (rewrite en next.config.ts)

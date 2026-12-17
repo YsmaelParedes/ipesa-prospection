@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { getServerSupabase } from '@/lib/supabase-server'
+import { getDb } from '@/lib/storeContext'
 import { LATER_LIMIT, parseLater } from '@/lib/mail/later'
 import { mailFailure, requireMail } from '@/lib/mail/server'
 import { byList } from '@/lib/paged'
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
   if (!ids) return jsonError('Elige hasta 50 correos')
   const until = parseLater(body.until)
   if (!until) return jsonError('Elige una hora de al menos un minuto adelante y dentro del próximo año')
-  const db = getServerSupabase()
+  const db = getDb()
   const { count } = await db.from('mail_snoozed').select('id', { count: 'exact', head: true }).eq('user_id', m.ctx.uid)
   if ((count ?? 0) + ids.length > LATER_LIMIT) return jsonError(`Puedes tener hasta ${LATER_LIMIT} correos pospuestos`)
   try {
@@ -47,7 +47,7 @@ export async function DELETE(req: NextRequest) {
   const ids = idsOf(body)
   if (!ids) return jsonError('Elige hasta 50 correos')
   try {
-    await byList(ids, part => getServerSupabase().from('mail_snoozed').delete().eq('user_id', m.ctx.uid).in('item_id', part))
+    await byList(ids, part => getDb().from('mail_snoozed').delete().eq('user_id', m.ctx.uid).in('item_id', part))
     await m.client.act(ids, 'inbox')
     return NextResponse.json({ ok: true })
   } catch (error) {

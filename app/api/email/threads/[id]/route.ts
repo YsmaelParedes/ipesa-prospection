@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getServerSupabase } from '@/lib/supabase-server'
+import { getDb } from '@/lib/storeContext'
 import { matchContacts, mailFailure, requireMail } from '@/lib/mail/server'
 import { isProviderId } from '@/lib/mail/validate'
 
@@ -15,7 +15,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     const [thread, snoozed] = await Promise.all([
       m.client.thread(id),
-      getServerSupabase().from('mail_snoozed').select('until').eq('user_id', m.ctx.uid).eq('item_id', id).maybeSingle(),
+      getDb().from('mail_snoozed').select('until').eq('user_id', m.ctx.uid).eq('item_id', id).maybeSingle(),
     ])
     const emails = thread.messages.flatMap(x => [x.from.email, ...x.replyTo.map(a => a.email), ...x.to.map(a => a.email), ...x.cc.map(a => a.email)])
       .filter(e => e && e !== m.account.email)

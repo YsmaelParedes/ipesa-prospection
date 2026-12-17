@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 /**
  * Resumen de la mañana: un aviso por persona con lo que tiene hoy en la Agenda
  * y cuántos pendientes se le vencieron. Sale a las 14:00 UTC (8:00 en el centro
- * de México): lo llama vercel.json o, en Amplify, el Worker de workers/avisos.
+ * de México): lo llama el Worker de workers/avisos.
  */
 export async function GET(req: NextRequest) {
   if (!(await authorizeCron(req))) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })

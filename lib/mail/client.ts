@@ -54,7 +54,7 @@ export const saveAutoReply = (reply: AutoReply) => call<{ ok: true }>('/api/emai
 /** Listas y contadores de nuevo (después de guardar o descartar un borrador, que no los recarga solos). */
 export const refreshMailLists = () => invalidateQueries(['/api/email/messages', '/api/email/counts'])
 
-/** Sube un adjunto al almacenamiento de paso (directo, sin pasar por Vercel). */
+/** Sube un adjunto al almacenamiento de paso (directo, sin pasar por el servidor). */
 export async function uploadAttachment(file: File): Promise<UploadedAttachment> {
   const { path, signedUrl, headers } = await call<{ path: string; signedUrl: string; headers: Record<string, string> }>('/api/email/uploads', json('POST', { size: file.size }))
   const put = await fetch(signedUrl, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/octet-stream', ...headers }, body: file })

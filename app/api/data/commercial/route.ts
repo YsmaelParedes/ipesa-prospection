@@ -1,7 +1,7 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { storeDays } from '@/lib/storeActivity'
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { jsonError, serverError } from '@/lib/validation'
 import { COMMERCIAL_COLUMNS, hasReports, hasSalesTeam, storeGoals, withOwnerNames } from '@/lib/commercialServer'
 import { loadTodayList } from '@/lib/todayListServer'
@@ -46,22 +46,22 @@ async function GETImpl(req: NextRequest) {
   const calendar = storeDays(ctx)
   const today = calendar.today
   const todayRange = calendar.days(today, today)
-  const supabase = getServerSupabase()
+  const db = getDb()
 
   try {
     // Búsqueda en toda la base: también lo que es de otros o toca otro día
-    let found = q ? withContactSearch(supabase.from('contacts').select(COMMERCIAL_COLUMNS).eq('store_id', ctx.storeId), q) : null
+    let found = q ? withContactSearch(db.from('contacts').select(COMMERCIAL_COLUMNS).eq('store_id', ctx.storeId), q) : null
     if (found && zone) found = found.eq('zone', zone)
     if (found && segment) found = found.eq('segment', segment)
 
     const [list, activities, store, catalogs, foundRes] = await Promise.all([
       // Pendientes, Nuevos y Para visita (lib/todayList): primero lo mío, luego lo sin asignar
       loadTodayList(ctx, today, { zone, segment, q, offset, freshLimit, visitLimit, maxDue: MAX_DUE }),
-      supabase.from('commercial_activities').select('kind, result, is_followup, quote_amount, sale_amount')
+      db.from('commercial_activities').select('kind, result, is_followup, quote_amount, sale_amount')
         .eq('store_id', ctx.storeId).eq('user_id', ctx.uid)
         .gte('created_at', todayRange.from).lt('created_at', todayRange.to),
-      supabase.from('stores').select('commercial_goals').eq('id', ctx.storeId).maybeSingle(),
-      supabase.from('app_config').select('type, label').eq('store_id', ctx.storeId).in('type', ['zone', 'segment']).order('label'),
+      db.from('stores').select('commercial_goals').eq('id', ctx.storeId).maybeSingle(),
+      db.from('app_config').select('type, label').eq('store_id', ctx.storeId).in('type', ['zone', 'segment']).order('label'),
       found ? found.order('name', { ascending: true }).order('id', { ascending: true }).limit(FOUND_LIMIT) : Promise.resolve({ data: null, error: null }),
     ])
     for (const r of [activities, store, catalogs, foundRes]) if (r.error) throw r.error

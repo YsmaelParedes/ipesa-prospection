@@ -1,6 +1,6 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextRequest, NextResponse } from 'next/server'
-import { requireStore } from '@/lib/supabase-server'
+import { requireStore } from '@/lib/storeContext'
 import { countTemplateVariables, sanitizeTemplateParam } from '@/lib/whatsapp'
 import { CAMPAIGN_BATCH_SIZE } from '@/lib/whatsappSafety'
 import { uniqueRecipientsOutsideWindow24h } from '@/lib/whatsappQuota'

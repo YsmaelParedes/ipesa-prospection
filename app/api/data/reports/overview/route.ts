@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { storeDays } from '@/lib/storeActivity'
 import { fetchPaged } from '@/lib/paged'
 import { loadCampaignSummaries } from '@/lib/campaignHistory'
@@ -35,27 +35,27 @@ export async function GET(req: NextRequest) {
   const { from, end, prevFrom, prevEnd } = range
   const now = calendar.days(from, end)
   const before = calendar.days(prevFrom, prevEnd)
-  const supabase = getServerSupabase()
+  const db = getDb()
   const store = ctx.storeId
   const wa = ctx.modules.whatsapp
   const campaigns = wa && ctx.modules.campaigns && ctx.isAdmin
 
   const countNew = async (r: { from: string; to: string }) => {
-    const { count, error } = await supabase.from('contacts').select('id', { count: 'exact', head: true })
+    const { count, error } = await db.from('contacts').select('id', { count: 'exact', head: true })
       .eq('store_id', store).gte('created_at', r.from).lt('created_at', r.to)
     if (error) throw error
     return count ?? 0
   }
   /** Números distintos que escribieron por WhatsApp en un rango. */
   const inboundPhones = async (r: { from: string; to: string }) => {
-    const rows = await fetchPaged<{ phone: string }>((a, b) => supabase.from('whatsapp_messages').select('phone')
+    const rows = await fetchPaged<{ phone: string }>((a, b) => db.from('whatsapp_messages').select('phone')
       .eq('store_id', store).eq('direction', 'inbound').gte('created_at', r.from).lt('created_at', r.to)
       .order('created_at', { ascending: true }).order('id', { ascending: true }).range(a, b), 50000)
     return new Set(rows.map(m => m.phone)).size
   }
   /** Contactos que pidieron no recibir promociones (BAJA). */
   const optedOut = async () => {
-    const { count, error } = await supabase.from('contacts').select('id', { count: 'exact', head: true })
+    const { count, error } = await db.from('contacts').select('id', { count: 'exact', head: true })
       .eq('store_id', store).eq('wa_opt_out', true)
     if (error) throw error
     return count ?? 0
@@ -63,14 +63,14 @@ export async function GET(req: NextRequest) {
 
   try {
     const [facets, created, prevCreated, chats, prevChats, optOut, quotes, sent] = await Promise.all([
-      supabase.rpc('contact_facets', { p_store: store }),
+      db.rpc('contact_facets', { p_store: store }),
       countNew(now),
       countNew(before),
       wa ? inboundPhones(now) : Promise.resolve(0),
       wa ? inboundPhones(before) : Promise.resolve(0),
       wa ? optedOut() : Promise.resolve(0),
       fetchPaged<QuoteRow>((a, b) => {
-        let q = supabase.from('quotes').select('items').eq('store_id', store).neq('status', 'draft')
+        let q = db.from('quotes').select('items').eq('store_id', store).neq('status', 'draft')
           .gte('created_at', now.from).lt('created_at', now.to)
         if (!ctx.isAdmin) q = q.eq('created_by', ctx.uid)
         return q.order('created_at', { ascending: true }).order('id', { ascending: true }).range(a, b)

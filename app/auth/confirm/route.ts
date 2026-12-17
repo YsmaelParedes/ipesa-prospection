@@ -14,6 +14,5 @@ export async function GET(request: NextRequest) {
   const result = await accounts().openEmailLink(params)
   if (result === 'invalid') redirect('/login?error=enlace')
   if (result === 'reset') redirect('/restablecer')
-  if (result === 'confirmed') redirect(`/login?confirmado=1&next=${encodeURIComponent(next)}`)
-  redirect(next)
+  redirect(`/login?confirmado=1&next=${encodeURIComponent(next)}`)
 }

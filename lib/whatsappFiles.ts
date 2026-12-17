@@ -1,7 +1,7 @@
 /**
  * Archivos que se pueden enviar desde el chat de WhatsApp (cliente y
- * servidor). El límite real lo pone Vercel: una petición no puede pasar de
- * 4.5 MB, así que se aceptan archivos de hasta 4 MB (Meta permite más).
+ * servidor). Pasan por el servidor, que recibe hasta 6 MB por petición: se
+ * aceptan archivos de hasta 4 MB (Meta permite más).
  */
 
 export type SendKind = 'image' | 'document' | 'video'

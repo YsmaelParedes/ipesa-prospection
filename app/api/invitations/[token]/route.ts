@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, getSessionUser, invalidateStoreMembers } from '@/lib/supabase-server'
+import { getDb, getSessionUser, invalidateStoreMembers } from '@/lib/storeContext'
 import { setActiveStoreCookie, storeLogoUrl } from '@/lib/storeServer'
 import { findInvitationByToken, invitationStatus, maskEmail } from '@/lib/invitations'
 import { PLANS } from '@/lib/stores'
@@ -8,7 +8,7 @@ import { jsonError, rpcUserError, serverError } from '@/lib/validation'
 type Ctx = { params: Promise<{ token: string }> }
 
 async function storeInfo(storeId: string) {
-  const { data } = await getServerSupabase().from('stores').select('name, logo_path').eq('id', storeId).maybeSingle()
+  const { data } = await getDb().from('stores').select('name, logo_path').eq('id', storeId).maybeSingle()
   return data ? { name: data.name as string, logoUrl: storeLogoUrl(data.logo_path) } : null
 }
 
@@ -56,7 +56,7 @@ export async function POST(_req: NextRequest, { params }: Ctx) {
   try {
     // Todo o nada, con la tienda bloqueada: revisa el plan vigente (lugares,
     // administradores), marca la invitación y crea la membresía
-    const { error: acceptError } = await getServerSupabase().rpc('accept_store_invitation', { p_invitation: inv.id, p_user: sessionUser.id, p_plans: PLANS })
+    const { error: acceptError } = await getDb().rpc('accept_store_invitation', { p_invitation: inv.id, p_user: sessionUser.id, p_plans: PLANS })
     const known = rpcUserError(acceptError)
     if (known) return jsonError(known.message, known.status)
     if (acceptError) throw acceptError

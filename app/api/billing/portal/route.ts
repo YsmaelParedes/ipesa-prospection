@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireStore } from '@/lib/supabase-server'
+import { requireStore } from '@/lib/storeContext'
 import { getStripe, stripeConfigured } from '@/lib/stripe'
 import { siteOrigin } from '@/lib/siteOrigin'
 import { jsonError, serverError } from '@/lib/validation'

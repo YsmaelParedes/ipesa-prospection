@@ -1,6 +1,6 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextRequest, NextResponse } from 'next/server'
-import { requireStore } from '@/lib/supabase-server'
+import { requireStore } from '@/lib/storeContext'
 import { deletePending, listPending, parsePending, savePending } from '@/lib/campaignPending'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 

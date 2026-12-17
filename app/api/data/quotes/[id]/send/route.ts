@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, getUserNameMap, requireStore, type StoreContext } from '@/lib/supabase-server'
+import { getDb, getUserNameMap, requireStore, type StoreContext } from '@/lib/storeContext'
 import { isUUID, jsonError, readJson, rpcUserError, serverError } from '@/lib/validation'
 import { DAY, limitShared, tooMany } from '@/lib/rateLimit'
 import { emailConfigured, escapeHtml, sendEmail } from '@/lib/email'
@@ -23,9 +23,6 @@ import {
 } from '@/lib/quotesServer'
 
 type Ctx = { params: Promise<{ id: string }> }
-
-// Desde la cuenta de Correo, Outlook arma un borrador, sube el PDF y lo envía: puede tardar
-export const maxDuration = 120
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 /** WhatsApp manda como foto una imagen de hasta 5 MB; más grande, como documento. */
@@ -185,7 +182,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       }
     }
 
-    const { data, error } = await getServerSupabase().rpc('send_quote', {
+    const { data, error } = await getDb().rpc('send_quote', {
       p_store: ctx.storeId, p_actor: ctx.uid, p_quote: q.id, p_via: via, p_kind: activityKindFor(via), p_today: storeToday(ctx),
     })
     if (error) {

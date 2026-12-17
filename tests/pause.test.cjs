@@ -32,6 +32,6 @@ test('en pausa, la app muestra el aviso y el sitio de presentación sigue', asyn
     assert.equal(res.status, 503, path)
     assert.match(await res.text(), /Volvemos en unos minutos/)
   }
-  assert.equal(ask('/', { cookie: 'sb-localhost-auth-token=base64-eyJhIjoxfQ' }).status, 503)
+  assert.equal(ask('/', { cookie: 'matices_session=algo' }).status, 503)
   for (const path of ['/', '/inicio', '/inicio/precios', '/privacidad', '/robots.txt']) assert.equal(ask(path), null, path)
 })

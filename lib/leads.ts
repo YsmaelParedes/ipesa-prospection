@@ -1,4 +1,4 @@
-import { getServerSupabase, type StoreContext } from './supabase-server'
+import { getDb, type StoreContext } from './storeContext'
 
 /**
  * Leads quedó como archivo (lo reemplazó el sistema comercial): solo se usa
@@ -7,7 +7,7 @@ import { getServerSupabase, type StoreContext } from './supabase-server'
  * responsable (user_id NULL). Devuelve el lead (id, user_id, name) o null.
  */
 export async function getAccessibleLead(ctx: StoreContext, leadId: string) {
-  const { data } = await getServerSupabase().from('leads').select('id, user_id, name')
+  const { data } = await getDb().from('leads').select('id, user_id, name')
     .eq('id', leadId).eq('store_id', ctx.storeId).maybeSingle()
   if (!data) return null
   if (!ctx.isAdmin && data.user_id && data.user_id !== ctx.uid) return null

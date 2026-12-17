@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, after } from 'next/server'
 import type Stripe from 'stripe'
 import { readBoundedBody } from '@/lib/boundedBody'
-import { getServerSupabase } from '@/lib/supabase-server'
+import { getDb } from '@/lib/storeContext'
 import { getStripe } from '@/lib/stripe'
 import { NOT_A_STORE, notifyStoreAdmins, syncSubscription } from '@/lib/stripeSync'
 import { reportError } from '@/lib/errorReport'
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Firma inválida' }, { status: 400 })
   }
 
-  const db = getServerSupabase()
+  const db = getDb()
   let claimToken: string | null = null
   try {
     const { data: claim, error: claimError } = await db.rpc('claim_stripe_event', { p_id: event.id, p_type: event.type })

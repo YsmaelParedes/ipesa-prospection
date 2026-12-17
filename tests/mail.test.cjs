@@ -44,7 +44,7 @@ test('de dónde sale una cotización por correo: la cuenta conectada, o Matices 
   const from = async (store, account) => {
     const { quoteFromAccount } = loadIsolated('lib/mail/server.ts', {
       mocks: {
-        'next/server': { NextResponse: {} }, '../supabase-server': {}, './gmail': {}, './http': {}, './outlook': {}, '../rateLimit': {},
+        'next/server': { NextResponse: {} }, '../storeContext': {}, './gmail': {}, './http': {}, './outlook': {}, '../rateLimit': {},
         '../mailAccess': require('../lib/mailAccess.ts'),
         './account': { getMailAccount: async () => account },
       },

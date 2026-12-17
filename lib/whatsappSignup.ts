@@ -21,7 +21,7 @@ import { randomInt } from 'node:crypto'
 import { decryptSecret, encryptSecret, hasEncryptionKey } from './crypto'
 import { GRAPH_VERSION, graphFetch } from './whatsapp'
 import { externalFetch } from './serverTiming'
-import { getServerSupabase, invalidateStoreContextCache, type StoreContext } from './supabase-server'
+import { getDb, invalidateStoreContextCache, type StoreContext } from './storeContext'
 import { forgetStoreForPhone, getStoreWhatsAppRow } from './storeWhatsApp'
 import { planOf } from './stores'
 import { META_ID, canRequestHistory, pickPhone, type SignupInput } from './whatsappSignupParse'
@@ -104,7 +104,7 @@ export async function connectEmbedded(ctx: StoreContext, input: SignupInput) {
   if (!planOf(ctx.plan).whatsapp) throw new SignupError('WhatsApp está incluido en el plan Cubeta. Cambia de plan para conectarlo.', 402)
   if (!hasEncryptionKey()) throw new SignupError('La conexión con Meta no está configurada todavía.', 503)
 
-  const db = getServerSupabase()
+  const db = getDb()
   const storeId = ctx.storeId
   const row = await getStoreWhatsAppRow(storeId)
   if (!row) throw new SignupError('Configuración de WhatsApp no encontrada', 404)
@@ -216,7 +216,7 @@ async function requestHistory(storeId: string, token: string, phoneId: string): 
   const status = h.ok ? 'requested' : 'failed'
   if (!h.ok) console.error('[whatsapp-signup] no se pidió el historial', storeId, metaMessage(h.data))
   const now = new Date().toISOString()
-  await getServerSupabase().from('store_whatsapp')
+  await getDb().from('store_whatsapp')
     .update({ history_status: status, history_requested_at: now, updated_at: now }).eq('store_id', storeId)
   return status
 }
@@ -241,7 +241,7 @@ export async function retryHistory(ctx: StoreContext) {
  * sigue siendo de la tienda en Meta (y en su celular, si usa coexistencia).
  */
 export async function disconnectEmbedded(ctx: StoreContext) {
-  const db = getServerSupabase()
+  const db = getDb()
   const row = await getStoreWhatsAppRow(ctx.storeId)
   if (!row || row.connection_method !== 'embedded') throw new SignupError('Este número lo conectó tu asesor. Escríbenos para cambiarlo.', 409)
   if (row.access_token_enc && row.waba_id) {
@@ -256,7 +256,7 @@ export async function disconnectEmbedded(ctx: StoreContext) {
 
 /** Borra la conexión y apaga el módulo (también cuando la tienda quita a Matices desde Meta). */
 export async function clearEmbedded(storeId: string, modules?: Record<string, boolean>) {
-  const db = getServerSupabase()
+  const db = getDb()
   // Se recuerda el número: si después se conecta otro, sus chats se archivan (ver connectEmbedded)
   const { data: before } = await db.from('store_whatsapp').select('phone_number_id, display_phone').eq('store_id', storeId).maybeSingle()
   const { error } = await db.from('store_whatsapp').update({

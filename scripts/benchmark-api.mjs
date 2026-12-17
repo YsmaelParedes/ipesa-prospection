@@ -10,15 +10,11 @@ const headers = { Cookie: cookie }
 const identity = await fetch(new URL('/api/me', base), { headers, redirect: 'error' })
 if (!identity.ok) throw new Error(`La sesión de prueba no está disponible (${identity.status}).`)
 const session = await identity.json()
-const paths = session.store ? ['/api/data/dashboard?includeWhatsApp=0', '/api/data/contacts', '/api/data/leads', '/api/data/reminders', '/api/data/config'] : []
+const paths = session.store ? ['/api/data/dashboard?includeWhatsApp=0', '/api/data/contacts', '/api/data/commercial', '/api/data/reminders', '/api/data/config', '/api/data/quotes'] : []
 if (session.store?.modules?.formulas) paths.push('/api/formulas')
 if (session.store?.modules?.whatsapp) paths.push('/api/whatsapp/conversations?filter=all', '/api/whatsapp/unread')
-if (session.isAdmin && session.store?.modules?.campaigns) paths.push('/api/whatsapp/campaigns/stats', '/api/whatsapp/campaigns/history?days=30')
+if (session.isAdmin && session.store?.modules?.campaigns) paths.push('/api/whatsapp/campaigns/history?days=30')
 if (session.isAdmin && session.store) paths.push('/api/store', '/api/store/members')
-if (session.platformAdmin && process.env.CRM_BENCH_ADMIN === '1') {
-  const now = new Date(), month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-  paths.push('/api/platform/stores', `/api/platform/payments?month=${month}`)
-}
 const quantile = (values, p) => [...values].sort((a, b) => a - b)[Math.max(0, Math.ceil(values.length * p) - 1)]
 const results = []
 for (const path of paths) {

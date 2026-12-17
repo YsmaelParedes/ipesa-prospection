@@ -1,7 +1,7 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { ensureZone } from '@/lib/zonesServer'
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore, type StoreContext } from '@/lib/supabase-server'
+import { getDb, requireStore, type StoreContext } from '@/lib/storeContext'
 import { storeDays } from '@/lib/storeActivity'
 import { afterPhoneFix } from '@/lib/followup'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
@@ -11,7 +11,7 @@ type Ctx = { params: Promise<{ id: string }> }
 
 /** Le corrigieron el teléfono a un contacto con «Número incorrecto»: cómo queda su seguimiento. */
 async function reopenAfterPhoneFix(ctx: StoreContext, contactId: string) {
-  const { data } = await getServerSupabase().from('commercial_activities').select('result')
+  const { data } = await getDb().from('commercial_activities').select('result')
     .eq('store_id', ctx.storeId).eq('contact_id', contactId).not('result', 'is', null)
   return afterPhoneFix((data ?? []).map(a => a.result as string | null), storeDays(ctx).today)
 }
@@ -23,7 +23,7 @@ async function GETImpl(_req: NextRequest, { params }: Ctx) {
   const { id } = await params
   if (!isUUID(id)) return jsonError('Contacto no encontrado', 404)
 
-  const { data, error } = await getServerSupabase().from('contacts').select(CONTACT_COLUMNS).eq('id', id).eq('store_id', ctx.storeId).maybeSingle()
+  const { data, error } = await getDb().from('contacts').select(CONTACT_COLUMNS).eq('id', id).eq('store_id', ctx.storeId).maybeSingle()
   if (error) return serverError('GET /api/data/contacts/[id]', error, 'Error al obtener contacto')
   if (!data) return jsonError('Contacto no encontrado', 404)
   return NextResponse.json(data)
@@ -55,7 +55,7 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
   }
 
   if ('phone' in updates || 'address' in updates) {
-    const { data: prev } = await getServerSupabase().from('contacts').select('phone, address, commercial_status').eq('id', id).eq('store_id', ctx.storeId).maybeSingle()
+    const { data: prev } = await getDb().from('contacts').select('phone, address, commercial_status').eq('id', id).eq('store_id', ctx.storeId).maybeSingle()
     if (prev) {
       // Sin teléfono tiene que quedar la dirección para visitarlo
       const phone = 'phone' in updates ? updates.phone : prev.phone
@@ -72,7 +72,7 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
     }
   }
 
-  const { data, error } = await getServerSupabase()
+  const { data, error } = await getDb()
     .from('contacts')
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq('id', id)
@@ -95,7 +95,7 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
   const { id } = await params
   if (!isUUID(id)) return jsonError('Contacto no encontrado', 404)
 
-  const { error } = await getServerSupabase().from('contacts').delete().eq('id', id).eq('store_id', ctx.storeId)
+  const { error } = await getDb().from('contacts').delete().eq('id', id).eq('store_id', ctx.storeId)
   if (error) return serverError('DELETE /api/data/contacts/[id]', error, 'Error al eliminar contacto')
   return NextResponse.json({ success: true })
 }

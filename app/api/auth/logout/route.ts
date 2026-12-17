@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { accounts } from '@/lib/accounts'
-import { ACTIVE_STORE_COOKIE, forgetSessionUser } from '@/lib/supabase-server'
+import { ACTIVE_STORE_COOKIE, forgetSessionUser } from '@/lib/storeContext'
 
 export async function POST() {
   const res = NextResponse.json({ ok: true })

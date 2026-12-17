@@ -49,8 +49,7 @@ export default function RegisterPage() {
       const data = await res.json().catch(() => ({}))
       if (!res.ok) { setError(data.error || 'No se pudo crear la cuenta.'); turnstile.current?.reset(); return }
       track(EVENTS.accountCreated)
-      if (data.needsConfirmation) setSentTo(email.trim().toLowerCase())
-      else window.location.href = '/bienvenida'
+      setSentTo(email.trim().toLowerCase())
     } catch {
       setError('Error de conexión. Intenta de nuevo.')
     } finally {

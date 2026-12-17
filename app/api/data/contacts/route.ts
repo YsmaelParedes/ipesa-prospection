@@ -1,7 +1,7 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { ensureZone } from '@/lib/zonesServer'
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 import { CONTACT_COLUMNS, duplicateContactMessage, linkWhatsAppMessages, parseContact } from '@/lib/contacts'
 import { byList, fetchPaged } from '@/lib/paged'
@@ -59,14 +59,14 @@ async function GETImpl(req: NextRequest) {
   const sp = req.nextUrl.searchParams
   const lite = sp.get('fields') === 'lite'
   const columns = lite ? LITE_COLUMNS : CONTACT_COLUMNS
-  const supabase = getServerSupabase()
+  const db = getDb()
 
   try {
     const phone = sp.get('phone')
     if (phone !== null) {
       const p = normalizePhone(phone)
       if (p.length !== 10) return NextResponse.json({ contacts: [], total: 0 })
-      const { data, error } = await supabase.from('contacts').select(columns).eq('store_id', ctx.storeId).eq('phone', p).limit(1)
+      const { data, error } = await db.from('contacts').select(columns).eq('store_id', ctx.storeId).eq('phone', p).limit(1)
       if (error) throw error
       return NextResponse.json({ contacts: data ?? [], total: data?.length ?? 0 })
     }
@@ -98,7 +98,7 @@ async function GETImpl(req: NextRequest) {
     if (sp.get('all') === '1') {
       // Completo (todas las columnas) solo para exportar: administradores
       if (!lite && !ctx.isAdmin) return jsonError('Solo un administrador puede exportar contactos', 403)
-      const contacts = await fetchPaged((from, to) => filtered(supabase.from('contacts').select(columns).eq('store_id', ctx.storeId))
+      const contacts = await fetchPaged((from, to) => filtered(db.from('contacts').select(columns).eq('store_id', ctx.storeId))
         .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to), 100000)
       return NextResponse.json({ contacts, total: contacts.length })
     }
@@ -114,9 +114,9 @@ async function GETImpl(req: NextRequest) {
       return r.order('created_at', { ascending: false }).order('id', { ascending: false })
     }
     const [list, facets] = await Promise.all([
-      sorted(filtered(supabase.from('contacts').select(columns, { count: 'exact' }).eq('store_id', ctx.storeId)))
+      sorted(filtered(db.from('contacts').select(columns, { count: 'exact' }).eq('store_id', ctx.storeId)))
         .range(offset, offset + limit - 1),
-      sp.get('facets') === '1' ? supabase.rpc('contact_facets', { p_store: ctx.storeId }) : Promise.resolve(null),
+      sp.get('facets') === '1' ? db.rpc('contact_facets', { p_store: ctx.storeId }) : Promise.resolve(null),
     ])
     if (list.error) throw list.error
     if (facets?.error) throw facets.error
@@ -141,7 +141,7 @@ export async function POST(req: NextRequest) {
 
   const body = await readJson(req)
   if (!body) return jsonError('Cuerpo de solicitud inválido')
-  const supabase = getServerSupabase()
+  const db = getDb()
 
   if (Array.isArray(body.contacts)) {
     // Importar listas: solo administrador
@@ -169,9 +169,9 @@ export async function POST(req: NextRequest) {
     let overLimit = 0
     if (limit !== null) {
       const [{ count, error: countError }, { data: existing, error: existingError }] = await Promise.all([
-        supabase.from('contacts').select('id', { count: 'exact', head: true }).eq('store_id', ctx.storeId),
+        db.from('contacts').select('id', { count: 'exact', head: true }).eq('store_id', ctx.storeId),
         byList<{ phone: string }>(rows.map(r => r.phone as string), part =>
-          supabase.from('contacts').select('phone').eq('store_id', ctx.storeId).in('phone', part)).then(data => ({ data, error: null }), error => ({ data: null, error })),
+          db.from('contacts').select('phone').eq('store_id', ctx.storeId).in('phone', part)).then(data => ({ data, error: null }), error => ({ data: null, error })),
       ])
       if (countError || !existing) return serverError('POST /api/data/contacts (bulk)', countError ?? existingError, 'Error al importar contactos')
       const known = new Set(existing.map(e => e.phone))
@@ -185,7 +185,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('contacts')
       .upsert(toInsert, { onConflict: 'store_id,phone', ignoreDuplicates: true })
       .select('id, phone')
@@ -213,7 +213,7 @@ export async function POST(req: NextRequest) {
     if (body.owner_id === null) ownerId = null
     else if (!isUUID(body.owner_id)) return jsonError('Responsable inválido')
     else {
-      const { data: member } = await supabase.from('store_members').select('user_id')
+      const { data: member } = await db.from('store_members').select('user_id')
         .eq('store_id', ctx.storeId).eq('user_id', body.owner_id).eq('status', 'active').maybeSingle()
       if (!member) return jsonError('Esa persona no está activa en el equipo')
       ownerId = body.owner_id
@@ -228,7 +228,7 @@ export async function POST(req: NextRequest) {
     catch (error) { return serverError('POST /api/data/contacts (zona)', error, 'No se pudo guardar la zona') }
   }
 
-  const { data, error } = await supabase.from('contacts')
+  const { data, error } = await db.from('contacts')
     .insert([{ ...parsed.data, store_id: ctx.storeId, owner_id: ownerId, ...(note ? { last_note: note } : {}) }])
     .select(CONTACT_COLUMNS)
   if (error) {
@@ -239,7 +239,7 @@ export async function POST(req: NextRequest) {
   }
   await linkWhatsAppMessages(ctx.storeId, data ?? [])
   if (note && data?.[0]) {
-    const { error: noteError } = await supabase.from('commercial_activities')
+    const { error: noteError } = await db.from('commercial_activities')
       .insert({ store_id: ctx.storeId, contact_id: data[0].id, user_id: ctx.uid, kind: 'nota', note })
     if (noteError) console.error('[POST /api/data/contacts] nota inicial', noteError)
   }
@@ -259,7 +259,7 @@ export async function DELETE(req: NextRequest) {
   if (!ids.every(isUUID)) return jsonError('ids inválidos')
 
   try {
-    await byList(ids, part => getServerSupabase().from('contacts').delete().eq('store_id', ctx.storeId).in('id', part))
+    await byList(ids, part => getDb().from('contacts').delete().eq('store_id', ctx.storeId).in('id', part))
   } catch (error) {
     return serverError('DELETE /api/data/contacts', error, 'Error al eliminar contactos')
   }

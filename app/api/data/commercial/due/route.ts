@@ -1,6 +1,6 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextResponse } from 'next/server'
-import { requireStore } from '@/lib/supabase-server'
+import { requireStore } from '@/lib/storeContext'
 import { storeDays } from '@/lib/storeActivity'
 import { dueToday } from '@/lib/todayListServer'
 import { serverError } from '@/lib/validation'

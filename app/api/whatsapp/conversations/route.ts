@@ -1,6 +1,6 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { contactsForPhones } from '@/lib/whatsappInbox'
 import { noWhatsAppAmong } from '@/lib/campaignPeople'
 import type { ConversationSummary } from '@/lib/whatsappThreadTypes'
@@ -30,7 +30,7 @@ async function GETImpl(req: NextRequest) {
   const byPhone = digits.length >= 3 && !/[a-zA-ZÀ-ſ]/.test(q)
 
   try {
-    const { data, error } = await getServerSupabase().rpc('whatsapp_thread_list', {
+    const { data, error } = await getDb().rpc('whatsapp_thread_list', {
       p_store: ctx.storeId,
       p_unread: filter === 'unread',
       p_unknown: filter === 'unknown',

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { cookies } from 'next/headers'
 import { createServerAdmin } from '@aws-amplifygen3/auth-js/server'
 import { renderSVG } from 'uqr'
-import { getServerSupabase } from '../database'
+import { getDb } from '../database'
 import { CODE_COOKIE, SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from '../sessionCookie'
 import { accountOfSession, authCall, type AmplifyAccount, type AuthAnswer } from './amplifyHttp'
 import { isLeakedPassword } from './leakedPassword'
@@ -43,7 +43,7 @@ const admin = () => adminClient ??= createServerAdmin({ baseUrl: `${process.env.
  */
 async function personOf(account: AmplifyAccount, signedIn = false): Promise<SessionUser> {
   if (account.emailVerified !== true) throw new Error('Cuenta de Amplify con sesión y sin correo confirmado')
-  const { data, error } = await getServerSupabase().rpc('account_person', {
+  const { data, error } = await getDb().rpc('account_person', {
     p_account: account.id, p_email: account.email, p_name: account.name ?? '', p_signed_in: signedIn,
   })
   if (error) throw error
@@ -62,7 +62,7 @@ async function enter(answer: AuthAnswer) {
 const failed = (what: string, { status, code }: AuthAnswer) => new Error(`Cuentas de Amplify (${what}): ${status} ${code}`.trim())
 
 async function accountId(userId: string): Promise<string | null> {
-  const { data, error } = await getServerSupabase().from('users').select('auth_id').eq('id', userId).maybeSingle()
+  const { data, error } = await getDb().from('users').select('auth_id').eq('id', userId).maybeSingle()
   if (error) throw error
   return (data?.auth_id as string | null | undefined) ?? null
 }
@@ -146,7 +146,7 @@ export const amplifyAccounts: Accounts = {
       await writeCookie(RESET_COOKIE, token)
       return 'reset'
     }
-    // Los de Supabase (token_hash, code) ya no sirven después de la mudanza
+    // Los enlaces de antes de la mudanza (token_hash, code) ya no sirven
     return ['error', 'token_hash', 'code'].some(p => params.has(p)) ? 'invalid' : 'confirmed'
   },
 
@@ -200,7 +200,6 @@ export const amplifyAccounts: Accounts = {
       enrolled,
       verified: !!account && enrolled,
       email: account?.email ?? pending!.email,
-      asksPassword: true,
 
       async start(password) {
         if (enrolled) return 'already'
@@ -246,7 +245,7 @@ export const amplifyAccounts: Accounts = {
 
   /** El nombre vive en public.users; el de la cuenta solo es el que escribió al registrarse. */
   async rename(userId, name) {
-    const { error } = await getServerSupabase().from('users').update({ display_name: name, updated_at: new Date().toISOString() }).eq('id', userId)
+    const { error } = await getDb().from('users').update({ display_name: name, updated_at: new Date().toISOString() }).eq('id', userId)
     if (error) throw error
   },
 
@@ -255,7 +254,7 @@ export const amplifyAccounts: Accounts = {
     // Al borrar la cuenta se va su persona (auth_id … on delete cascade)
     const { error } = account
       ? await admin().deleteUser({ userId: account })
-      : await getServerSupabase().from('users').delete().eq('id', userId)
+      : await getDb().from('users').delete().eq('id', userId)
     if (error) throw error
   },
 

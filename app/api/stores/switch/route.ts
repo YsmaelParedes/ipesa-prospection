@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getMemberships, requireUser } from '@/lib/supabase-server'
+import { getMemberships, requireUser } from '@/lib/storeContext'
 import { setActiveStoreCookie } from '@/lib/storeServer'
 import { isUUID, jsonError, readJson } from '@/lib/validation'
 

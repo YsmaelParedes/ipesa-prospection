@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, getUserNameMap, requireStore } from '@/lib/supabase-server'
+import { getDb, getUserNameMap, requireStore } from '@/lib/storeContext'
 import { getVisibleContact } from '@/lib/commercialServer'
 import { jsonError, parseFields, readJson, rpcUserError, serverError, type Schema } from '@/lib/validation'
 import { MAX_TOTAL, activityKindFor, addDaysIso } from '@/lib/quotes'
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
     const validUntil = d.valid_until && d.valid_until >= today ? d.valid_until : addDaysIso(today, (await getQuoteSettings(ctx.storeId)).validDays)
 
     const quote = await insertUploadedQuote(ctx, { file: checked.file, fileName: d.file_name, client, total: d.total, validUntil })
-    const { data, error } = await getServerSupabase().rpc('send_quote', {
+    const { data, error } = await getDb().rpc('send_quote', {
       p_store: ctx.storeId, p_actor: ctx.uid, p_quote: quote.id, p_via: d.via, p_kind: activityKindFor(d.via), p_today: today,
     })
     if (error) {

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireStore } from '@/lib/supabase-server'
+import { requireStore } from '@/lib/storeContext'
 import { limitShared } from '@/lib/rateLimit'
 import { jsonError, readJson, serverError } from '@/lib/validation'
 import { SignupError, connectEmbedded, parseSignupInput, signupConfig } from '@/lib/whatsappSignup'

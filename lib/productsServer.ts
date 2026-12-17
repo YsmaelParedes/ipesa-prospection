@@ -3,7 +3,7 @@
  * precios. Todo el equipo ve y busca; solo los administradores cambian algo
  * y ven el costo (a los demás les llega en null).
  */
-import { getServerSupabase, type StoreContext } from './supabase-server'
+import { getDb, type StoreContext } from './storeContext'
 import { parseFields, type Schema } from './validation'
 import { MAX_PRICE, PRODUCT_MAX, productFromRow, type PriceList, type Product, type ProductRow } from './products'
 
@@ -17,7 +17,7 @@ export const productToClient = (r: ProductRow, isAdmin: boolean): Product => pro
 
 /** La tienda tiene al menos su lista Público (la migración y el alta de tienda la crean; esto es por si acaso). */
 export async function getPriceLists(storeId: string): Promise<PriceList[]> {
-  const db = getServerSupabase()
+  const db = getDb()
   const read = () => db.from('price_lists').select('id, name, is_main, created_at').eq('store_id', storeId)
     .order('is_main', { ascending: false }).order('created_at', { ascending: true }).order('name', { ascending: true })
   let { data, error } = await read()
@@ -32,7 +32,7 @@ export async function getPriceLists(storeId: string): Promise<PriceList[]> {
 }
 
 export async function getProduct(ctx: StoreContext, id: string): Promise<ProductRow | null> {
-  const { data, error } = await getServerSupabase().from('products').select(PRODUCT_COLUMNS)
+  const { data, error } = await getDb().from('products').select(PRODUCT_COLUMNS)
     .eq('id', id).eq('store_id', ctx.storeId).maybeSingle()
   if (error) throw error
   return data as ProductRow | null

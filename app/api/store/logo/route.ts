@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, invalidateStoreContextCache, requireStore } from '@/lib/supabase-server'
+import { getDb, invalidateStoreContextCache, requireStore } from '@/lib/storeContext'
 import { storeLogoUrl } from '@/lib/storeServer'
 import { jsonError, serverError } from '@/lib/validation'
 
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   const kind = detectImage(buffer)
   if (!kind) return jsonError('El logo debe ser PNG, JPG o WebP')
 
-  const db = getServerSupabase()
+  const db = getDb()
   const path = `${ctx.storeId}/logo-${Date.now()}.${kind.ext}`
   const { error } = await db.storage.from(BUCKET).upload(path, buffer, { contentType: kind.mime, upsert: false })
   if (error) return serverError('POST /api/store/logo', error, 'No se pudo subir el logo')
@@ -50,7 +50,7 @@ export async function DELETE() {
   const ctx = await requireStore({ admin: true, write: true })
   if (ctx instanceof Response) return ctx
 
-  const db = getServerSupabase()
+  const db = getDb()
   const previous = ctx.store.logo_path
   const { error } = await db.from('stores').update({ logo_path: null, updated_at: new Date().toISOString() }).eq('id', ctx.storeId)
   if (error) return serverError('DELETE /api/store/logo', error, 'No se pudo quitar el logo')

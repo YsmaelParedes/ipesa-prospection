@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, serverError } from '@/lib/validation'
 
 // DELETE /api/store/invitations/[id] — revoca una invitación pendiente (administradores)
@@ -9,7 +9,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
   const { id } = await params
   if (!isUUID(id)) return jsonError('Invitación no encontrada', 404)
-  const { data, error } = await getServerSupabase().from('store_invitations')
+  const { data, error } = await getDb().from('store_invitations')
     .update({ revoked_at: new Date().toISOString() })
     .eq('id', id).eq('store_id', ctx.storeId).is('accepted_at', null).is('revoked_at', null)
     .select('id')

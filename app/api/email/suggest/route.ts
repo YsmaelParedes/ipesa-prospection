@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { getServerSupabase } from '@/lib/supabase-server'
+import { getDb } from '@/lib/storeContext'
 import { withContactSearch } from '@/lib/contactSearch'
 import { requireMailStore } from '@/lib/mail/server'
 import { serverError } from '@/lib/validation'
@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const q = (req.nextUrl.searchParams.get('q') ?? '').trim().slice(0, 80)
   if (q.length < 2) return NextResponse.json({ contacts: [] })
   try {
-    let query = getServerSupabase().from('contacts').select('id, name, email, company')
+    let query = getDb().from('contacts').select('id, name, email, company')
       .eq('store_id', ctx.storeId).neq('email', '').not('email', 'is', null)
     query = q.includes('@') ? query.ilike('email', `%${q.replace(/[%_\\]/g, '\\$&')}%`) : withContactSearch(query, q)
     const { data, error } = await query.order('name').limit(8)

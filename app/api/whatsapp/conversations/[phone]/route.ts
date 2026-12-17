@@ -1,6 +1,6 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextRequest, NextResponse, after } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { markWhatsAppRead } from '@/lib/whatsapp'
 import { OUTBOX_MESSAGE_FIELDS, openOutbox } from '@/lib/whatsappOutbox'
 import { WHATSAPP_NOT_CONNECTED, getStoreWhatsAppCreds } from '@/lib/storeWhatsApp'
@@ -41,11 +41,11 @@ async function GETImpl(req: NextRequest, { params }: Ctx) {
   const limit   = Math.min(Math.max(Number(req.nextUrl.searchParams.get('limit')) || 300, 1), 500)
 
   try {
-    const supabase = getServerSupabase()
+    const db = getDb()
     const [{ data: newestFirst, error }, { data: lastInbound }] = await Promise.all([
-      supabase.from('whatsapp_messages').select(MESSAGE_FIELDS).eq('store_id', ctx.storeId).eq('phone', phone).is('archived_number', null)
+      db.from('whatsapp_messages').select(MESSAGE_FIELDS).eq('store_id', ctx.storeId).eq('phone', phone).is('archived_number', null)
         .order('created_at', { ascending: false }).limit(limit),
-      supabase.from('whatsapp_messages').select('created_at, profile_name, contact_id, wa_message_id')
+      db.from('whatsapp_messages').select('created_at, profile_name, contact_id, wa_message_id')
         .eq('store_id', ctx.storeId).eq('phone', phone).is('archived_number', null).eq('direction', 'inbound')
         .order('created_at', { ascending: false }).limit(1).maybeSingle(),
     ])
@@ -58,7 +58,7 @@ async function GETImpl(req: NextRequest, { params }: Ctx) {
     // Sistema comercial: el detalle (próxima acción y nota) solo para su responsable o el administrador
     let commercial: ThreadCommercial | null = null
     if (contact) {
-      const { data } = await supabase.from('contacts')
+      const { data } = await db.from('contacts')
         .select('commercial_status, owner_id, next_action, next_action_at, last_note')
         .eq('store_id', ctx.storeId).eq('id', contact.id).maybeSingle()
       if (data) {
@@ -77,7 +77,7 @@ async function GETImpl(req: NextRequest, { params }: Ctx) {
     // encabezado (una navegación desde otro sitio no puede agregarlo)
     let markedRead = 0
     if (!preview && req.headers.get('x-crm-read') === '1') {
-      const { data: marked } = await supabase.from('whatsapp_messages')
+      const { data: marked } = await db.from('whatsapp_messages')
         .update({ read_at: new Date().toISOString() })
         .eq('store_id', ctx.storeId).eq('phone', phone).eq('direction', 'inbound').is('read_at', null)
         .select('id')
@@ -146,7 +146,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   const contact = await contactForPhone(ctx.storeId, phone)
   if (!contact) return jsonError('Primero guarda este número como contacto', 404)
 
-  const { error } = await getServerSupabase()
+  const { error } = await getDb()
     .from('contacts')
     .update({ wa_opt_out: body.optOut, wa_opt_out_at: body.optOut ? new Date().toISOString() : null })
     .eq('id', contact.id)

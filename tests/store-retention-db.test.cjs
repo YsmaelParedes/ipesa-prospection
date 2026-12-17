@@ -22,11 +22,11 @@ const due = id => db.query("update public.stores set deletion_notices = 2, delet
 beforeEach(async () => {
   await t.ready()
   await db.exec(`reset role;
-    truncate public.stores cascade; truncate ${t.usersTable} cascade; truncate public.store_deletions, public.platform_admins;
+    truncate public.stores cascade; truncate public.users cascade; truncate public.store_deletions, public.platform_admins;
     insert into public.stores (id, slug, name, plan, created_at) values
       ('${STORE}', 'vieja', 'Tienda vieja', 'litro', now() - interval '1 year'),
       ('${OTHER}', 'otra', 'Otra tienda', 'litro', now() - interval '1 year');
-    insert into ${t.usersTable} (id, email, last_sign_in_at) values
+    insert into public.users (id, email, last_sign_in_at) values
       ('${OWNER}', 'dueno@x.mx', now() - interval '1 year'), ('${SHARED}', 'socio@x.mx', null), ('${ADMIN}', 'yo@x.mx', null);
     insert into public.platform_admins (user_id) values ('${ADMIN}');
     insert into public.store_members (store_id, user_id, role, status) values
@@ -44,7 +44,7 @@ test('a free store unused for six months is a candidate and lists its admins', a
 
 test('any recent use keeps it: sign-in, contact, activity, WhatsApp or opening the CRM', async () => {
   const uses = [
-    `update ${t.usersTable} set last_sign_in_at = now() where id = '${OWNER}'`,
+    `update public.users set last_sign_in_at = now() where id = '${OWNER}'`,
     `insert into public.contacts (store_id, name, updated_at) values ('${STORE}', 'Nuevo', now())`,
     `insert into public.commercial_activities (store_id, kind, created_at) values ('${STORE}', 'nota', now())`,
     `insert into public.whatsapp_messages (store_id, phone, direction, created_at) values ('${STORE}', '5212220000001', 'inbound', now())`,
@@ -54,7 +54,7 @@ test('any recent use keeps it: sign-in, contact, activity, WhatsApp or opening t
     await db.exec(`reset role; ${sql}; set role service_role;`)
     assert.equal((await status(STORE)).idle, false, sql)
     await db.exec(`reset role;
-      update ${t.usersTable} set last_sign_in_at = now() - interval '1 year';
+      update public.users set last_sign_in_at = now() - interval '1 year';
       truncate public.contacts, public.commercial_activities, public.whatsapp_messages cascade;
       update public.stores set last_seen_at = null; set role service_role;`)
   }

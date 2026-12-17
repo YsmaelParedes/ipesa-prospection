@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, getStoreMembers, getTestUserIds, requireStore } from '@/lib/supabase-server'
+import { getDb, getStoreMembers, getTestUserIds, requireStore } from '@/lib/storeContext'
 import { storeDays } from '@/lib/storeActivity'
 import { jsonError, serverError } from '@/lib/validation'
 import { storeGoals } from '@/lib/commercialServer'
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
         range: calendar.days(prevFrom, end),
       }),
       getStoreMembers(ctx.storeId).catch(() => []),
-      getServerSupabase().from('stores').select('commercial_goals').eq('id', ctx.storeId).maybeSingle(),
+      getDb().from('stores').select('commercial_goals').eq('id', ctx.storeId).maybeSingle(),
       getTestUserIds(ctx.storeId),
       placeOptions(ctx),
     ])
@@ -172,7 +172,7 @@ export async function GET(req: NextRequest) {
     // El vendedor ve además sus cotizaciones abiertas (enviadas, sin decidir y sin vencer, como en Cotizaciones)
     let openQuotes: { count: number; total: number; items: unknown[] } | undefined
     if (!ctx.isAdmin) {
-      const { data, error } = await getServerSupabase().from('quotes')
+      const { data, error } = await getDb().from('quotes')
         .select('id, folio, client_name, total, valid_until, sent_at')
         .eq('store_id', ctx.storeId).eq('created_by', ctx.uid).eq('status', 'sent').gte('valid_until', today)
         .order('sent_at', { ascending: true }).limit(200)

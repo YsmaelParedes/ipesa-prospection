@@ -20,7 +20,7 @@ function mock(file, exports) {
   const id = path.join(__dirname, '..', 'lib', file)
   require.cache[id] = { id, filename: id, loaded: true, exports }
 }
-mock('supabase-server.ts', { getServerSupabase: () => ({ from: query }) })
+mock('storeContext.ts', { getDb: () => ({ from: query }) })
 mock('push.ts', { configureWebPush: () => false, sendPushToSubscriptions: async () => {} })
 mock('whatsappQuota.ts', { markOptOut: async () => {} })
 

@@ -69,9 +69,9 @@ function opportunities(ctx) {
     mocks: {
       'next/server': { NextResponse },
       '@/lib/storeActivity': { storeDays: () => ({ today: '2026-12-17' }) },
-      '@/lib/supabase-server': {
+      '@/lib/storeContext': {
         requireStore: async () => ctx, getUserNameMap: async () => new Map([['admin', 'Ana'], ['vendedor', 'Luis']]),
-        getTestUserIds: async () => new Set(), getServerSupabase: () => ({ from: () => ({}) }),
+        getTestUserIds: async () => new Set(), getDb: () => ({ from: () => ({}) }),
       },
       '@/lib/validation': { serverError: (_w, e) => { throw e } },
       // Cada quien trae lo suyo, o todo si no se pide un vendedor
@@ -114,10 +114,10 @@ async function dashboard(plan, whatsapp) {
       'next/server': { NextResponse },
       '@/lib/dashboardWhatsApp': { getDashboardWhatsAppUsage: async () => ({ used: 3, limit: 250 }) },
       '@/lib/serverTiming': { withServerTiming: fn => fn },
-      '@/lib/supabase-server': {
+      '@/lib/storeContext': {
         requireStore: async () => ({ storeId: 's', uid: 'admin', isAdmin: true, plan, modules: { whatsapp } }),
         getUserNameMap: async () => new Map([['admin', 'Ana'], ['vendedor', 'Luis']]),
-        getServerSupabase: () => ({ from: query, rpc: async name => ({ data: name === 'contact_facets' ? { total: 2, segment: {} } : { count: 0, overdue: 0, fresh: 0, top: [], upcoming: [] } }) }),
+        getDb: () => ({ from: query, rpc: async name => ({ data: name === 'contact_facets' ? { total: 2, segment: {} } : { count: 0, overdue: 0, fresh: 0, top: [], upcoming: [] } }) }),
       },
       '@/lib/validation': { serverError: (_w, e) => { throw e } },
       '@/lib/storeActivity': {

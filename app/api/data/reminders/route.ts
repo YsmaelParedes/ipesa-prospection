@@ -1,6 +1,6 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, requireStore } from '@/lib/supabase-server'
+import { getDb, requireStore } from '@/lib/storeContext'
 import { jsonError, parseFields, readJson, serverError } from '@/lib/validation'
 import { REMINDER_SCHEMA, reminderToApp, reminderToDB } from '@/lib/reminders'
 import { getAccessibleLead } from '@/lib/leads'
@@ -17,7 +17,7 @@ async function GETImpl() {
   if (ctx instanceof Response) return ctx
 
   try {
-    const data = await fetchPaged<any>((from, to) => getServerSupabase()
+    const data = await fetchPaged<any>((from, to) => getDb()
       .from('reminders')
       .select(COLUMNS)
       .eq('user_id', ctx.uid)
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
   // lo guarda ya lo tiene a la vista). Lo usan el aviso a la hora y el resumen de la mañana.
   const pushSent = naiveIso(parsed.data.fecha_recordatorio) <= zonedIso(new Date(), ctx.store.timezone)
 
-  const { data, error } = await getServerSupabase()
+  const { data, error } = await getDb()
     .from('reminders')
     .insert([{ ...reminderToDB(parsed.data), user_id: ctx.uid, store_id: ctx.storeId, push_sent: pushSent }])
     .select()

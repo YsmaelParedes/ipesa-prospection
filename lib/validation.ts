@@ -124,10 +124,10 @@ export function serverError(context: string, err: unknown, message = 'Error inte
 }
 
 /**
- * Una función de la base dijo «no encontrado»: P0002 en Supabase, PT404 en
- * Amplify (allá un P0002 con acentos en el mensaje llega vacío).
+ * Una función de la base dijo «no encontrado» (PT404: con el P0002 de siempre
+ * un mensaje con acentos llega vacío).
  */
-export const isNotFound = (error: unknown): boolean => ['P0002', 'PT404'].includes((error as { code?: string } | null)?.code ?? '')
+export const isNotFound = (error: unknown): boolean => (error as { code?: string } | null)?.code === 'PT404'
 
 /** Errores de funciones de la base (raise exception) con un mensaje para el usuario. */
 export function rpcUserError(error: { code?: string; message?: string } | null): { status: number; message: string } | null {

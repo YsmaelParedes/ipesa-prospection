@@ -5,7 +5,7 @@
  * Reportes usan esto para que "hoy" y "este mes" sean lo mismo en todas las
  * pantallas. Solo servidor.
  */
-import { getServerSupabase, getTestUserIds, type StoreContext } from './supabase-server'
+import { getDb, getTestUserIds, type StoreContext } from './storeContext'
 import { fetchPaged } from './paged'
 import { addDays, todayISO } from './commercial'
 import { zonedDayStart } from './commercialServer'
@@ -56,11 +56,11 @@ export async function teamActivities<T>(
   ctx: Pick<StoreContext, 'storeId' | 'uid'>,
   opts: { columns: string; range: { from: string; to?: string }; scope: 'store' | 'mine'; newestFirst?: boolean; withValue?: 'quote_amount' | 'sale_amount' },
 ): Promise<T[]> {
-  const supabase = getServerSupabase()
+  const db = getDb()
   const ascending = !opts.newestFirst
   const [rows, tests] = await Promise.all([
     fetchPaged<T & { user_id: string | null }>((from, to) => {
-      let q = supabase.from('commercial_activities').select(opts.columns)
+      let q = db.from('commercial_activities').select(opts.columns)
         .eq('store_id', ctx.storeId).gte('created_at', opts.range.from)
       if (opts.range.to) q = q.lt('created_at', opts.range.to)
       if (opts.scope === 'mine') q = q.eq('user_id', ctx.uid)

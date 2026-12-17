@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 
 /**
- * ¿La contraseña ya apareció en una filtración? Supabase lo revisa solo;
- * Amplify no, así que se pregunta a la misma lista (Have I Been Pwned). Solo
+ * ¿La contraseña ya apareció en una filtración? Se pregunta a la
+ * lista pública de Have I Been Pwned (el servicio de cuentas no lo revisa). Solo
  * salen los primeros 5 caracteres de su resumen SHA-1, nunca la contraseña.
  * Si la lista no responde, no se detiene a nadie.
  */

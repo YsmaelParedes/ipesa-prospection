@@ -1,8 +1,6 @@
-import { usesAmplifyDb } from './databaseKind'
-
 /**
- * Lee todas las páginas de una consulta de Supabase: PostgREST devuelve como
- * máximo ~1000 filas por petición, así que una tienda con más contactos o
+ * Lee todas las páginas de una consulta: la API de la base (PostgREST) devuelve
+ * como máximo 1000 filas por petición, así que una tienda con más contactos o
  * leads se quedaría corta sin esto. La consulta debe tener un orden estable
  * (p. ej. created_at + id) para que las páginas no se repitan ni salten filas.
  */
@@ -21,16 +19,15 @@ export async function fetchPaged<T>(
 }
 
 /**
- * Las listas de .in() van en la dirección de la consulta. Supabase aguanta
- * unos 8 KB en total; en Amplify el cortafuegos rechaza (403) lo que pase de
- * 2 KB, contando las columnas y los demás filtros.
+ * Las listas de .in() van en la dirección de la consulta, y el cortafuegos de
+ * la base rechaza (403) las de más de 2 KB, contando columnas y demás filtros.
  */
-const LIST_BYTES = () => usesAmplifyDb() ? 1200 : 6000
+const LIST_BYTES = 1200
 /** Cuántas consultas se hacen a la vez. */
 const AT_A_TIME = 6
 
 /** Parte una lista en trozos que caben en la dirección (cada coma ocupa 3 letras: %2C). */
-export function listParts(values: Iterable<string>, maxBytes = LIST_BYTES()): string[][] {
+export function listParts(values: Iterable<string>, maxBytes = LIST_BYTES): string[][] {
   const parts: string[][] = []
   let size = Infinity
   for (const v of new Set(values)) {
@@ -64,7 +61,7 @@ export async function byList<T = never>(
 /**
  * Hace `work` con cada elemento, unos pocos a la vez, y devuelve los
  * resultados en orden. Con un error se detiene. Cientos de consultas juntas
- * saturan la base (Supabase las encola; Amplify las rechaza y las repite).
+ * saturan la base, que las rechaza y hay que repetirlas.
  */
 export async function fewAtATime<A, B>(items: readonly A[], work: (item: A) => Promise<B>): Promise<B[]> {
   const out = new Array<B>(items.length)

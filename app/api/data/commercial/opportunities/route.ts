@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { storeDays } from '@/lib/storeActivity'
-import { getServerSupabase, getTestUserIds, getUserNameMap, requireStore } from '@/lib/supabase-server'
+import { getDb, getTestUserIds, getUserNameMap, requireStore } from '@/lib/storeContext'
 import { serverError } from '@/lib/validation'
 import { byList, fetchPaged } from '@/lib/paged'
 import { COMMERCIAL_COLUMNS, hasSalesTeam } from '@/lib/commercialServer'
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   const alone = ctx.isAdmin && !hasSalesTeam(ctx)
   const team = ctx.isAdmin && !alone && req.nextUrl.searchParams.get('scope') === 'team'
   const today = storeDays(ctx).today
-  const supabase = getServerSupabase()
+  const db = getDb()
 
   try {
     const [ids, names, tests] = await Promise.all([
@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
       getUserNameMap(ctx.storeId).catch(() => new Map<string, string>()),
       team ? getTestUserIds(ctx.storeId) : Promise.resolve(new Set<string>()),
     ])
-    const allRows = await byList<Row>(ids, part => fetchPaged<Row>((from, to) => supabase.from('contacts').select(COMMERCIAL_COLUMNS)
+    const allRows = await byList<Row>(ids, part => fetchPaged<Row>((from, to) => db.from('contacts').select(COMMERCIAL_COLUMNS)
       .eq('store_id', ctx.storeId).in('id', part).order('id', { ascending: true }).range(from, to), 5000))
     // La más vieja primero (sin actividad, arriba)
     allRows.sort((a, b) => (a.last_activity_at ?? '').localeCompare(b.last_activity_at ?? '') || a.id.localeCompare(b.id))

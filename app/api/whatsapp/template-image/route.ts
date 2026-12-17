@@ -1,6 +1,6 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextRequest, NextResponse } from 'next/server'
-import { requireStore } from '@/lib/supabase-server'
+import { requireStore } from '@/lib/storeContext'
 import { TEMPLATE_IMAGE_MAX, TEMPLATE_NAME_RE, detectImage, findTemplateImage, publicImageUrl, saveTemplateImage } from '@/lib/templateImage'
 import { jsonError, serverError } from '@/lib/validation'
 

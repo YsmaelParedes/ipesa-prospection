@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { storeDays } from '@/lib/storeActivity'
-import { getServerSupabase, getUserNameMap, requireStore } from '@/lib/supabase-server'
+import { getDb, getUserNameMap, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, parseFields, readJson, rpcUserError, serverError, type Schema } from '@/lib/validation'
 import { ACTIVITY_COLUMNS, COMMERCIAL_COLUMNS, activityClient, getVisibleContact, liveContactIds } from '@/lib/commercialServer'
 import { ACTIVITY_KINDS, RESULTS } from '@/lib/commercial'
@@ -25,18 +25,18 @@ export async function GET(req: NextRequest) {
 
   const sp = req.nextUrl.searchParams
   const contactId = sp.get('contact_id')
-  const supabase = getServerSupabase()
+  const db = getDb()
 
   if (contactId !== null) {
     if (!isUUID(contactId)) return jsonError('contact_id inválido')
     if (!(await getVisibleContact(ctx, contactId))) return jsonError('Contacto no encontrado', 404)
     try {
       const [{ data, error }, changes, names] = await Promise.all([
-        supabase.from('commercial_activities').select(ACTIVITY_COLUMNS)
+        db.from('commercial_activities').select(ACTIVITY_COLUMNS)
           .eq('store_id', ctx.storeId).eq('contact_id', contactId)
           .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(200),
         // Cambios de fecha, montos corregidos y actividades borradas (no son actividades)
-        supabase.from('commercial_events').select('id, user_id, kind, detail, created_at')
+        db.from('commercial_events').select('id, user_id, kind, detail, created_at')
           .eq('store_id', ctx.storeId).eq('contact_id', contactId)
           .order('created_at', { ascending: false }).limit(200),
         getUserNameMap(ctx.storeId).catch(() => new Map<string, string>()),
@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
 
   const range = calendar.days(from, to)
   try {
-    let q = supabase.from('commercial_activities').select(ACTIVITY_COLUMNS).eq('store_id', ctx.storeId)
+    let q = db.from('commercial_activities').select(ACTIVITY_COLUMNS).eq('store_id', ctx.storeId)
       .gte('created_at', range.from).lt('created_at', range.to)
     if (only) q = q.eq('user_id', only)
     if (kind) q = q.eq('kind', kind)
@@ -81,7 +81,7 @@ export async function GET(req: NextRequest) {
     const ids = liveContactIds(rows)
     const contactName = new Map<string, string>()
     const contacts = await byList<{ id: string; name: string; company: string | null }>(ids, part =>
-      supabase.from('contacts').select('id, name, company').eq('store_id', ctx.storeId).in('id', part))
+      db.from('contacts').select('id, name, company').eq('store_id', ctx.storeId).in('id', part))
     for (const c of contacts) contactName.set(c.id, c.company?.trim() || c.name)
     return NextResponse.json({
       truncated: rows.length === LOG_LIMIT,
@@ -123,8 +123,8 @@ export async function POST(req: NextRequest) {
   if (!parsed.ok) return jsonError(parsed.error)
   const d = parsed.data
 
-  const supabase = getServerSupabase()
-  const { data: current, error: readError } = await supabase.from('contacts').select('commercial_status, next_action, next_action_at')
+  const db = getDb()
+  const { data: current, error: readError } = await db.from('contacts').select('commercial_status, next_action, next_action_at')
     .eq('id', d.contact_id).eq('store_id', ctx.storeId).maybeSingle()
   if (readError) return serverError('POST /api/data/commercial/activities', readError, 'No se pudo leer el contacto')
   if (!current) return jsonError('Contacto no encontrado', 404)
@@ -144,7 +144,7 @@ export async function POST(req: NextRequest) {
     quoteFile = checked.file
   }
 
-  const { data: activity, error } = await supabase.rpc('log_commercial_activity', {
+  const { data: activity, error } = await db.rpc('log_commercial_activity', {
     p_store: ctx.storeId, p_actor: ctx.uid, p_contact: d.contact_id,
     p_kind: d.kind, p_result: d.kind === 'nota' ? null : d.result, p_note: d.note ?? null,
     p_quote: d.quote_amount ?? null, p_sale: d.sale_amount ?? null,
@@ -179,7 +179,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const { data: contact } = await supabase.from('contacts').select(COMMERCIAL_COLUMNS)
+  const { data: contact } = await db.from('contacts').select(COMMERCIAL_COLUMNS)
     .eq('id', d.contact_id as string).eq('store_id', ctx.storeId).maybeSingle()
   return NextResponse.json({ activity, contact, ...(quoteError ? { quoteError: true } : {}) })
 }

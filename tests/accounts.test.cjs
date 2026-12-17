@@ -3,7 +3,6 @@
 // (comprobado en la vista previa el 2026-12-15): mismos códigos de error, la
 // cookie con «__Host-», la sesión que cambia al activar la verificación y el
 // celular anterior que sigue guardado al restablecerla.
-// La versión de Supabase está en tests/accounts-supabase.test.cjs.
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { loadIsolated } = require('./register-typescript.cjs')
@@ -156,7 +155,7 @@ function amplify(s = service(), cookies = jar()) {
     mocks: {
       'next/headers': { cookies: async () => cookies },
       '@aws-amplifygen3/auth-js/server': { createServerAdmin: ({ baseUrl }) => { assert.equal(baseUrl, `${SITE}/auth`); return s.admin } },
-      '../database': { getServerSupabase: () => db }, '../sessionCookie': cookieNames, './amplifyHttp': loadHttp(s),
+      '../database': { getDb: () => db }, '../sessionCookie': cookieNames, './amplifyHttp': loadHttp(s),
       './leakedPassword': { isLeakedPassword: async password => password === 'Filtrada1' },
     },
     globals: { process: { env: ENV }, URL, URLSearchParams, Error, Date, Promise, encodeURIComponent },
@@ -234,7 +233,7 @@ test('enlaces de los correos: confirmar manda a entrar; el de contraseña deja e
   const link = q => a.openEmailLink(new URLSearchParams(q))
   assert.equal(await link('next=/bienvenida'), 'confirmed')
   assert.equal(await link('error=INVALID_TOKEN'), 'invalid')
-  assert.equal(await link('token_hash=x&type=recovery'), 'invalid')  // enlaces viejos de Supabase
+  assert.equal(await link('token_hash=x&type=recovery'), 'invalid')  // enlaces de antes de la mudanza a AWS
   assert.equal(await a.passwordOwner(''), null)
   await a.signIn(EMAIL, 'Correcta1')
   s.reset.set('tk', u)
@@ -272,7 +271,7 @@ test('dos pasos: activarla, entrar con código y que un administrador la restabl
   await a.signIn(EMAIL, 'Correcta1')
   s.sessions.set('otro-equipo', u)
   let step = await a.twoStep()
-  assert.deepEqual([step.enrolled, step.verified, step.asksPassword], [false, false, true])
+  assert.deepEqual([step.enrolled, step.verified], [false, false])
   assert.equal(await step.start('Mala12345'), 'wrong-password')
   const setup = await step.start('Correcta1')
   assert.equal(setup.secret, 'CLAVESECRETA')
@@ -338,8 +337,7 @@ test('páginas: pregunta una vez por sesión, y una caída del servicio no saca 
   let now = 1_000_000
   const { pageSession } = loadIsolated('lib/accounts/pageSession.ts', {
     mocks: {
-      'next/server': { NextResponse: { next: () => 'sigue' } }, '@supabase/ssr': { createServerClient: () => assert.fail('no usa Supabase') },
-      '../aal': {}, '../databaseKind': { usesAmplifyDb: () => true }, '../sessionCookie': cookieNames, './amplifyHttp': loadHttp(s),
+      'next/server': { NextResponse: { next: () => 'sigue' } }, '../sessionCookie': cookieNames, './amplifyHttp': loadHttp(s),
     },
     globals: { process: { env: ENV }, Map, Date: { now: () => now } },
   })

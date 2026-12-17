@@ -7,7 +7,7 @@ import { clientIp } from '@/lib/rateLimit'
  * POST /api/send — puente hacia Umami (estadísticas sin cookies; ver
  * lib/analytics.ts). El script /m.js manda aquí cada visita o evento y esto lo
  * reenvía a Umami con la IP y el navegador de quien visita: sin eso Umami
- * vería la IP de Vercel (país equivocado y todas las visitas mezcladas).
+ * vería la IP del servidor (país equivocado y todas las visitas mezcladas).
  *
  * Solo acepta el sitio y el dominio de Matices (no sirve de puente para otros
  * sitios) y cuerpos chicos. El límite por IP está en proxy.ts.

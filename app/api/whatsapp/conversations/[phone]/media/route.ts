@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireStore } from '@/lib/supabase-server'
+import { requireStore } from '@/lib/storeContext'
 import { WHATSAPP_NOT_CONNECTED } from '@/lib/storeWhatsApp'
 import { openOutbox } from '@/lib/whatsappOutbox'
 import { waChatPhone } from '@/lib/phone'

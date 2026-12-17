@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type Stripe from 'stripe'
-import { getServerSupabase, type StoreContext } from './supabase-server'
+import { getDb, type StoreContext } from './storeContext'
 import { getStripe, priceIdFor } from './stripe'
 import { assertStripeStoreLock, withStripeStoreLock } from './stripeBillingState'
 import type { PaidPlanId } from './stores'
@@ -19,7 +19,7 @@ const terminal = (status: string) => status === 'canceled' || status === 'incomp
 /** Persisted attempts survive timeouts, lost responses and server restarts. */
 export async function openStripeCheckout(ctx: StoreContext, plan: PaidPlanId, origin: string, interval: PlanInterval = 'month'): Promise<string> {
   return withStripeStoreLock(ctx.storeId, async token => {
-    const db = getServerSupabase()
+    const db = getDb()
     const stripe = getStripe()
     const { data: store, error: storeError } = await db.from('stores')
       .select('stripe_customer_id, plan, status').eq('id', ctx.storeId).single()

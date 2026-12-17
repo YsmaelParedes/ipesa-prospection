@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, getUserNameMap, requireStore } from '@/lib/supabase-server'
+import { getDb, getUserNameMap, requireStore } from '@/lib/storeContext'
 import { storeDays } from '@/lib/storeActivity'
 import { jsonError, serverError } from '@/lib/validation'
 import { parseFilters, resolveRange } from '@/lib/reports'
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
   const { from, to, end } = range
 
   try {
-    const supabase = getServerSupabase()
+    const db = getDb()
     const [withValue, names] = await Promise.all([
       // Igual que la tarjeta: sin las cuentas de prueba
       reportActivities<Activity>(ctx, f, {
@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
     } else {
       const ids = liveContactIds(rows)
       const found = await byList<Contact>(ids, part =>
-        fetchPaged<Contact>((f, t) => supabase.from('contacts').select('id, name, company, commercial_status')
+        fetchPaged<Contact>((f, t) => db.from('contacts').select('id, name, company, commercial_status')
           .eq('store_id', ctx.storeId).in('id', part).order('id', { ascending: true }).range(f, t), 5000))
       for (const c of found) contacts.set(c.id, c)
     }

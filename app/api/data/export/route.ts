@@ -1,14 +1,14 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSupabase, getUserNameMap, requireStore } from '@/lib/supabase-server'
+import { getDb, getUserNameMap, requireStore } from '@/lib/storeContext'
 import { CONTACT_COLUMNS } from '@/lib/contacts'
 import { jsonError, serverError } from '@/lib/validation'
 
 /**
  * GET /api/data/export?part=<parte>&from=<n> — toda la información de la
- * tienda, por partes de EXPORT_PAGE filas (una respuesta de Vercel no puede
- * pasar de 4.5 MB): el navegador pide página por página y arma el Excel.
- * EXPORT_PAGE no puede pasar de 1000: Supabase corta ahí cada consulta y una
+ * tienda, por partes de EXPORT_PAGE filas (una respuesta no puede pasar
+ * de 6 MB): el navegador pide página por página y arma el Excel.
+ * EXPORT_PAGE no puede pasar de 1000: la base corta ahí cada consulta y una
  * página corta se tomaría como la última.
  * Solo administrador. Funciona también en solo lectura (es consulta):
  * así una tienda que cancela o vence puede llevarse su información.
@@ -38,7 +38,7 @@ async function GETImpl(req: NextRequest) {
 
   const { table, columns, order } = PARTS[part]
   try {
-    const db = getServerSupabase()
+    const db = getDb()
     const needsNames = part === 'contacts' || part === 'activities' || part === 'reminders' || part === 'quotes'
     const [{ data, error }, names] = await Promise.all([
       db.from(table).select(columns).eq('store_id', ctx.storeId)
