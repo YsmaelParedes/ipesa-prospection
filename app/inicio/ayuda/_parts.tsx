@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight, ArrowUpRight, Info, Lightbulb, TriangleAlert } from 'lucide-react'
+import { ArrowRight, Info, Lightbulb, TriangleAlert } from 'lucide-react'
 import { helpDoc, helpHref } from '@/lib/helpDocs'
 import a from './ayuda.module.css'
 
@@ -74,9 +74,4 @@ export function DocCards({ slugs }: { slugs: string[] }) {
       })}
     </div>
   )
-}
-
-/** Enlace a otra parte del sitio, con flecha. */
-export function SiteLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return <Link href={href} className={a.siteLink}>{children}<ArrowUpRight aria-hidden="true" /></Link>
 }

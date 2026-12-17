@@ -1,9 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npx tsc *)",
-      "Bash(vercel env ls *)",
-      "Bash(vercel --version)"
+      "Bash(npx tsc *)"
     ]
   }
 }

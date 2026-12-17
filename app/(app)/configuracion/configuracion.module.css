@@ -173,7 +173,6 @@
 .waJustConnected svg { width: 20px; height: 20px; flex-shrink: 0; }
 .waJustConnected a { color: var(--wa-ink); font-weight: 800; }
 .waFoot { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; padding: 14px 22px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-3); }
-.waFootActions { display: flex; gap: 8px; }
 .waDanger { color: var(--danger); }
 .waInlineBtn { padding: 0; border: 0; background: none; font: inherit; font-weight: 800; color: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .waInlineBtn:disabled { cursor: default; opacity: .65; text-decoration: none; }

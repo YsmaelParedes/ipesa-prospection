@@ -30,8 +30,8 @@
 .section li + li { margin-top: 6px; }
 .section li::marker { color: var(--muted-2); }
 .section b, .section strong { color: var(--ink); }
-.section a:not(.card):not(.siteLink) { color: var(--brand-strong); font-weight: 600; text-decoration: underline; text-decoration-color: rgba(229, 10, 38, .35); text-underline-offset: 3px; }
-.section a:not(.card):not(.siteLink):hover { text-decoration-color: currentColor; }
+.section a:not(.card) { color: var(--brand-strong); font-weight: 600; text-decoration: underline; text-decoration-color: rgba(229, 10, 38, .35); text-underline-offset: 3px; }
+.section a:not(.card):hover { text-decoration-color: currentColor; }
 
 .where { padding: 1px 7px; border-radius: 6px; background: var(--paper); font-weight: 700; color: var(--ink); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .btnName { font-weight: 700; color: var(--ink); }
@@ -67,8 +67,6 @@
   .card:hover { background: var(--paper); }
   .card:hover strong svg { transform: translateX(2px); }
 }
-.siteLink { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--brand-strong); }
-.siteLink svg { width: 15px; height: 15px; }
 
 /* Preguntas frecuentes */
 .faq { display: flex; flex-direction: column; border-top: 1px solid var(--line); }

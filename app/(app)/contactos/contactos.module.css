@@ -58,7 +58,6 @@ button.orderSel { width: auto; padding: 6px 8px; border: 1px solid transparent; 
 /* Toda la celda de la casilla es zona de clic */
 .t th.check, .t td.check { width: 44px; padding-inline-end: 4px; cursor: pointer; }
 .check input { display: block; }
-.num { font-variant-numeric: tabular-nums; }
 
 .who { display: flex; align-items: center; gap: 11px; min-width: 190px; }
 .whoText { min-width: 0; }

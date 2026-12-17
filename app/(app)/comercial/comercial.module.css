@@ -153,7 +153,6 @@
 .paneTitle { font-family: var(--font-display); font-size: 19px; font-weight: 700; margin: 0; line-height: 1.2; overflow-wrap: anywhere; }
 .paneSub { margin: 3px 0 6px; color: var(--muted); font-size: 12.5px; }
 .notice { padding: 10px 12px; border-radius: 6px; background: var(--paper-2); font-size: 13px; color: var(--ink-2); margin: 12px 0 0; line-height: 1.45; }
-.noticeWarn { background: var(--warning-soft); color: var(--warning); }
 .section { margin-top: 14px; padding-top: 14px; box-shadow: 0 -1px 0 var(--line); }
 .sectionTitle { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
 .sectionHead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
@@ -239,15 +238,8 @@
 
 /* ── Actividad diaria ── */
 .dayLabel { margin: 0 0 10px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.teamTop { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
-.dateInput { display: flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line-strong); background: var(--card); font-weight: 700; font-size: 13px; }
-.dateInput input { border: 0; background: none; font: inherit; padding: 8px 0; color: var(--ink); }
 .people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
 .person { padding: 16px; }
-.personHead { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.personHead b { font-size: 15px; }
-.personHead small { display: block; color: var(--muted); font-size: 12px; }
-.bigPct { margin-left: auto; font-family: var(--font-display); font-size: 22px; font-weight: 700; }
 .goal { display: grid; grid-template-columns: 130px 1fr 64px; align-items: center; gap: 10px; font-size: 12.5px; margin-top: 8px; }
 .goal .bar { margin: 0; }
 .goal em { font-style: normal; text-align: right; font-weight: 700; color: var(--ink-3); }
@@ -255,12 +247,6 @@
 .month { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 12px; box-shadow: 0 -1px 0 var(--line); font-size: 12.5px; color: var(--muted); }
 .month b { color: var(--ink); }
 .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
-.splitCard { padding: 16px; }
-.splitCard h3 { margin: 0 0 10px; font-size: 14px; }
-.brow { display: grid; grid-template-columns: 1fr 120px 52px; gap: 10px; align-items: center; font-size: 12.5px; padding: 5px 0; }
-.brow .bar { margin: 0; height: 6px; }
-.brow em { font-style: normal; text-align: right; font-weight: 700; }
-.zonesNote { display: flex; align-items: center; gap: 12px; padding: 14px 16px; font-size: 13px; color: var(--ink-3); flex-wrap: wrap; }
 .ghostBtn { padding: 9px 14px; border-radius: 8px; font-weight: 700; font-size: 13px; box-shadow: inset 0 0 0 1px var(--line-strong); background: var(--card); color: var(--ink-2); }
 .goalGrid { display: grid; grid-template-columns: 1fr 80px; gap: 8px 12px; align-items: center; font-size: 13px; }
 .goalGrid input { width: 100%; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 6px; font: inherit; text-align: right; }
@@ -321,34 +307,13 @@
 
 /* ── Acumulado (semana o mes) ── */
 /* El acumulado suma muchos días: sus cifras son más largas que las del día */
-.goalWide { grid-template-columns: 150px 1fr 96px; }
-.periodNav { display: flex; align-items: center; gap: 4px; }
-.navBtn { width: 34px; height: 34px; border-radius: 6px; display: grid; place-items: center; font-size: 18px; font-weight: 800; line-height: 1; box-shadow: inset 0 0 0 1px var(--line-strong); background: var(--card); color: var(--ink-2); }
-.navBtn:disabled { opacity: .4; }
-.periodLabel { min-width: 196px; text-align: center; font-weight: 800; font-size: 13px; }
 .delta { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 800; color: var(--muted); }
 .up { color: var(--success); }
 .down { color: var(--brand-strong); }
-.compareNote { margin: -4px 0 12px; font-size: 12px; color: var(--muted); }
-.cardHead { display: flex; align-items: baseline; gap: 10px; }
-.cardHead h3 { margin: 0; flex: 1; font-size: 14px; }
-.cardHead .bigPct { margin: 0; font-size: 20px; }
-.tableWrap { overflow-x: auto; overscroll-behavior-x: contain; }
-.tbl { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 12.5px; }
-.tbl th, .tbl td { padding: 9px 8px; text-align: right; white-space: nowrap; }
-.tbl thead th { color: var(--muted); font-size: 11px; font-weight: 800; }
-.tbl th:first-child, .tbl td:first-child { text-align: left; padding-left: 0; }
-.tbl tbody th, .tbl tbody td { box-shadow: 0 -1px 0 var(--line); font-weight: 700; }
-.tbl tbody small { color: var(--muted); font-weight: 700; }
 .who { display: flex; align-items: center; gap: 8px; font-weight: 800; }
-@media (max-width: 760px) { .periodLabel { min-width: 0; flex: 1; } }
 
 /* ── Acumulado: tocar Cotizado o Vendido muestra a qué clientes ── */
-.kpiTap { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
-.kpiTap[aria-expanded='true'] { box-shadow: 0 0 0 2px var(--brand); }
-@media (hover: hover) { .kpiTap:hover { background: var(--paper); } }
 .kpiSub { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 600; color: var(--muted); line-height: 1.35; font-variant-numeric: tabular-nums; }
-.kpiMore { display: inline-flex; align-items: center; gap: 2px; margin-top: 8px; font-size: 11.5px; font-weight: 800; color: var(--brand-strong); }
 
 .detailPanel { padding: 14px 16px 6px; margin: -2px 0 14px; }
 .detailHead { display: flex; flex-direction: column; gap: 8px; }

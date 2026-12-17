@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { cleanAddress, parseColonia } from '@/lib/address'
+import { cleanAddress } from '@/lib/address'
 import type { CommercialContact, DayCounts, Goals } from '@/lib/commercial'
 import { Select, type SelectOption } from '@/components/Select'
 import { fmtDay } from '@/components/CommercialUI'
@@ -89,7 +89,6 @@ export const pct = (n: number) => `${Math.round(n * 100)} %`
 export const bizName = (c: Pick<CommercialContact, 'company' | 'name'>) => c.company?.trim() || c.name
 /** Contacto: el nombre cuando el negocio es la empresa. */
 export const personName = (c: Pick<CommercialContact, 'company' | 'name'>) => (c.company?.trim() && c.company.trim() !== c.name ? c.name : '')
-export const coloniaOf = (c: Pick<CommercialContact, 'colonia' | 'address'>) => c.colonia?.trim() || parseColonia(c.address) || ''
 export const addressOf = (c: Pick<CommercialContact, 'address'>) => cleanAddress(c.address)
 
 /** Iniciales del negocio para el cuadrito de color. */

@@ -269,7 +269,6 @@ export default function WhatsAppInbox({ isAdmin }: { isAdmin: boolean }) {
               loadRef.current()
             }}
             setThread={setThread}
-            toast={showToast}
           />
         )}
       </section>
@@ -349,7 +348,7 @@ function ConversationRow({ c, active, onClick }: { c: Conversation; active: bool
    Chat
 ══════════════════════════════════════════════════════════════════════════ */
 function ChatView({
-  phone, thread, convo, loading, isAdmin, onBack, onTogglePanel, panelOpen, onOpenTemplate, onMessageSent, setThread, toast,
+  phone, thread, convo, loading, isAdmin, onBack, onTogglePanel, panelOpen, onOpenTemplate, onMessageSent, setThread,
 }: {
   phone: string
   thread: Thread | null
@@ -362,7 +361,6 @@ function ChatView({
   onOpenTemplate: (force?: boolean) => void
   onMessageSent: (m: Message) => void
   setThread: React.Dispatch<React.SetStateAction<Thread | null>>
-  toast: (msg: string) => void
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const nearBottom = useRef(true)

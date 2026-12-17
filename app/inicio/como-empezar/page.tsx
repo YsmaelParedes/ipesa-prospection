@@ -40,7 +40,6 @@ export const revalidate = 3600
 
 export default async function ComoEmpezarPage() {
   const priceTable = await getPublicPriceTable()
-  const prices = priceTable?.monthly ?? null
   return (
     <>
       <JsonLd data={breadcrumbJsonLd('Cómo empezar', '/inicio/como-empezar')} />

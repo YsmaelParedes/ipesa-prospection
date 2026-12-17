@@ -241,7 +241,6 @@ export async function retryHistory(ctx: StoreContext) {
  * sigue siendo de la tienda en Meta (y en su celular, si usa coexistencia).
  */
 export async function disconnectEmbedded(ctx: StoreContext) {
-  const db = getDb()
   const row = await getStoreWhatsAppRow(ctx.storeId)
   if (!row || row.connection_method !== 'embedded') throw new SignupError('Este número lo conectó tu asesor. Escríbenos para cambiarlo.', 409)
   if (row.access_token_enc && row.waba_id) {

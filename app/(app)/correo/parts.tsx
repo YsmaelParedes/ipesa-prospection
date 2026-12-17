@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import {
-  CalendarPlus, Check, ChevronDown, Clock, Contact, FileText, FolderInput, Image as ImageIcon, Minus, Paperclip, Plus, Search, SlidersHorizontal, Tag, X,
+  CalendarPlus, Check, Contact, FileText, FolderInput, Image as ImageIcon, Minus, Plus, Search, SlidersHorizontal, Tag, X,
 } from 'lucide-react'
 import { PopMenu } from '@/components/mail/PopMenu'
 import { LaterOptions } from '@/components/mail/LaterMenu'
@@ -145,16 +145,6 @@ export function Attachments({ messageId, list, outlook }: { messageId: string; l
           </a>
         ))}
       </div>
-    </div>
-  )
-}
-
-/** Chips de adjuntos en el renglón de la lista (Gmail). */
-export function AttachmentChips({ names }: { names: string[] }) {
-  if (!names.length) return null
-  return (
-    <div className={s.atts}>
-      {names.slice(0, 3).map(n => <span key={n} className={s.attChip}><Paperclip size={13} aria-hidden="true" /><span>{n}</span></span>)}
     </div>
   )
 }
@@ -375,8 +365,6 @@ export function SnoozeMenu({ open, onClose, button, onPick, right, up }: {
   )
 }
 
-export const SnoozeIcon = Clock
-
 // ─── Búsqueda ────────────────────────────────────────────────────────────────
 
 /**
@@ -513,8 +501,6 @@ export function Box({ on, some }: { on: boolean; some?: boolean }) {
     </span>
   )
 }
-
-export const Caret = () => <ChevronDown size={14} aria-hidden="true" />
 
 /** Lo que trae el error de una lista: «vuelve a conectar» o el mensaje. */
 export function ListError({ message, onRetry }: { message: string; onRetry: () => void }) {

@@ -33,15 +33,11 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
-# vercel
-.vercel
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts
 
-# herramientas locales (permisos de Claude Code, caché de la CLI de Supabase)
+# herramientas locales (permisos de Claude Code)
 .claude/settings.local.json
-supabase/.temp/
 /.deepsec/
 /.amplify/
