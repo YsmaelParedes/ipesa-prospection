@@ -43,6 +43,16 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.2.1',
+    date: '16 de diciembre, 2026',
+    title: 'Vuelve a crear tu contraseña',
+    items: [
+      'Para entrar por primera vez después de esta actualización, toca «¿La olvidaste?» y crea tu contraseña. Tus clientes, cotizaciones y chats siguen igual.',
+      { text: 'En Correo, vuelve a conectar tu cuenta una vez.', module: 'mail' },
+      { text: 'Los avisos de correo nuevo llegan a la hora en punto, de 8 de la mañana a 8 de la noche.', module: 'mail' },
+    ],
+  },
+  {
     version: '2.2.0',
     date: '15 de diciembre, 2026',
     title: 'Correo, para todas las tiendas con Cubeta',
