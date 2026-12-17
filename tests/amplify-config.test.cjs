@@ -19,10 +19,10 @@ test('producción tiene las mismas reglas de cuentas, y nadie se registra direct
   for (const secret of [smtp.username, smtp.password]) assert.match(secret, /^\$\{env:[A-Z_]+\}$/)  // nunca la clave escrita aquí
 })
 
-test('nada pasa de lo que permite el plan gratis: 1 unidad de base y 1 día de respaldo', () => {
+test('nada pasa de lo que permite Amplify Pro: 4 unidades de base y 7 días de respaldo', () => {
   for (const backend of [config.backend, config.env.production.backend]) {
     const { maxBackendCapacityUnits = 1, backupRetentionDays = 1 } = backend.database ?? {}
-    assert.deepEqual([maxBackendCapacityUnits, backupRetentionDays], [1, 1])
+    assert.ok(maxBackendCapacityUnits <= 4 && backupRetentionDays <= 7)
   }
 })
 

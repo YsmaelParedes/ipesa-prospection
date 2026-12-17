@@ -40,40 +40,36 @@ Si la sesión de AWS venció: `aws login --profile matices`.
 
 ## Parte 1 · Preparar (los clientes no notan nada)
 
-### 1. Plan gratis de Amplify: qué implica
+### 1. Plan de Amplify: Pro desde el 16 de diciembre de 2026
 
-El 16 de diciembre de 2026 se decidió publicar **sin Amplify Pro y sin
-cortafuegos propio**. Lo que hay que vigilar:
+Matices se publicó en el plan gratis y pasó a **Amplify Pro** esa misma noche
+(20 USD al mes; se renueva el día 1). Lo que trae al mes:
 
-| Qué trae el plan gratis | Qué pasa al pasarse |
+| Amplify Pro | Qué pasa al pasarse |
 |---|---|
-| 100 horas de base al mes (200 horas despierta) | La base **se apaga** hasta el día 1; hay que encenderla con `backend resume` |
-| 1 GB de base (hoy usa 28 MB) | La base se apaga hasta borrar datos o subir de plan |
-| 5 horas de procesador y 400 GB-hora de memoria, con las publicaciones incluidas | El servidor se detiene hasta el mes siguiente |
-| 1 millón de peticiones y 100 GB de tráfico | El sitio deja de responder hasta el mes siguiente |
-| 1 día de respaldo | Un daño que se note después no se puede deshacer |
+| 300 horas de base | La base **se apaga** hasta el día 1 o hasta activar el cobro por excedente; hay que encenderla con `backend resume` |
+| 10 GB de base (hoy usa 28 MB) | La base se apaga hasta borrar datos |
+| 100 horas de procesador y 1,000 GB-hora de memoria, con las publicaciones incluidas | El servidor y las publicaciones se detienen hasta el mes siguiente |
+| 1 millón de peticiones y 1 TB de tráfico | Aguanta hasta el triple en un mes; arriba de eso deja de responder |
+| 7 días de respaldo | `amplify.jsonc` ya los pide |
+| Cortafuegos propio, hasta 10 reglas | Incluido mientras esté conectado a Matices; suelto, se cobra aparte |
 
 - **Horas de base.** En un día normal el equipo la tuvo despierta unas 4.5
-  horas: de 60 a 70 de las 100 al mes. La base se duerme a los 5 minutos sin
-  uso, y una pantalla de Matices abierta y a la vista cuenta como uso. El reloj
-  de avisos ya no la despierta (`lib/clock.ts`) y el correo nuevo se revisa
-  cada hora, de 8 a 20 h.
-- **Cortafuegos de fábrica.** No se puede ajustar ni apagar, y responde 403 a
-  algunos textos legítimos. Ver «Textos que detiene el cortafuegos», abajo.
-- **La cuenta de AWS también está en el plan gratuito**: se cierra el 10 de
+  horas: de 60 a 70 de las 300 al mes. Se duerme a los 5 minutos sin uso.
+- **Cobro por excedente.** Viene apagado: nunca cobra de más, pero al acabarse
+  algo se detiene. Se prende, con un tope, en la página de uso.
+- **Regresar al plan gratis** exige antes quitar la línea `database` de
+  `amplify.jsonc` y el cortafuegos propio.
+- **La cuenta de AWS es otro plan y sigue en el gratuito**: se cierra el 10 de
   mayo de 2027 o al acabarse los créditos. Antes de esa fecha hay que pasarla al
   plan de pago en AWS Settings → Billing.
 
-El consumo se ve así, y en la página de uso de la consola de Amplify
-(https://console.aws.amazon.com/amplifygen3/plan/usage):
+El consumo se ve en la página de uso de la consola de Amplify
+(https://console.aws.amazon.com/amplifygen3/plan/usage) y así:
 
 ```powershell
 aws amplifygen3 app get --app matices
 ```
-
-Amplify Pro cuesta 20 USD al mes y trae 300 horas de base y 7 días de respaldo.
-Al contratarlo, agrega en `amplify.jsonc` la línea `database` que ahí está
-comentada y activa el cobro por excedente con un tope.
 
 ### 2. Textos que detiene el cortafuegos
 
@@ -84,7 +80,7 @@ las cotizaciones y los correos con negritas, listas, enlaces y logo. **No pasan:
 - Un correo con color o tamaño de letra, ni la respuesta a un correo que trae el original citado con formato.
 - Un mensaje de WhatsApp con código (`<script>`), rutas como `../../` o un enlace a una dirección IP.
 
-Con Amplify Pro se quita poniendo el cortafuegos propio, unos 9 USD más al mes
+Se quita poniendo el cortafuegos propio, que Amplify Pro ya incluye
 (`firewall.mjs check`, `apply`, `app edit --firewall-web-acl <arn>` y `test <sitio>`).
 
 ### 3. Almacén de archivos (hecho el 16 de diciembre de 2026)

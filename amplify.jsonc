@@ -3,10 +3,10 @@
   "env": {
     "production": {
       "backend": {
-        // Plan gratis: 1 unidad de base y 1 día de respaldo, que son los valores
-        // de fábrica. Con el plan Pro conviene agregar aquí (y solo entonces, o
-        // la publicación se rechaza):
-        //   "database": { "maxBackendCapacityUnits": 2, "backupRetentionDays": 7 },
+        // Amplify Pro permite hasta 4 unidades de base y 7 días de respaldo. Si
+        // se regresa al plan gratis hay que quitar esta línea antes: pide como
+        // máximo 1 y 1, y con más la publicación se rechaza.
+        "database": { "maxBackendCapacityUnits": 2, "backupRetentionDays": 7 },
         "auth": {
           // Este bloque reemplaza completo al de abajo: lleva lo mismo más el
           // correo propio (tests/amplify-config.test.cjs revisa que no se separen)
