@@ -43,6 +43,14 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.3.1',
+    date: '18 de diciembre, 2026',
+    title: 'La Agenda abre a tus clientes sin fallar',
+    items: [
+      'Al tocar un pendiente de la Agenda (también los vencidos) se abre la ficha del cliente para registrar el seguimiento, en lugar de la pantalla «Algo salió mal».',
+    ],
+  },
+  {
     version: '2.3.0',
     date: '17 de diciembre, 2026',
     title: 'Correos con diseño nuevo',
