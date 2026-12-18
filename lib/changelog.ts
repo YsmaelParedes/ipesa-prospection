@@ -43,6 +43,15 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.3.0',
+    date: '17 de diciembre, 2026',
+    title: 'Correos con diseño nuevo',
+    items: [
+      'Los correos que te manda Matices tienen un diseño nuevo: más cortos, más claros y se ven bien en modo oscuro y en el celular.',
+      'Las cotizaciones que mandas por correo desde Matices llevan el logo de tu tienda, si ya lo subiste en Configuración.',
+    ],
+  },
+  {
     version: '2.2.1',
     date: '16 de diciembre, 2026',
     title: 'Vuelve a crear tu contraseña',

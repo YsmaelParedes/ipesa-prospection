@@ -12,7 +12,8 @@
  */
 import { accounts } from './accounts'
 import { APP_NAME } from './brand'
-import { emailConfigured, escapeHtml, sendEmail } from './email'
+import { emailConfigured, sendEmail } from './email'
+import { emailButton, emailLayout, emailNote, emailText, emailTitle } from './emailLayout'
 import { RETENTION_IDLE_DAYS, RETENTION_IDLE_MONTHS, RETENTION_LAST_NOTICE_DAYS, RETENTION_NOTICE_DAYS } from './retention'
 import { getDb, invalidateStoreContextCache } from './storeContext'
 
@@ -38,7 +39,8 @@ export type RetentionResult = {
 
 const fmtDay = (ms: number) => new Date(ms).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Mexico_City' })
 
-function noticeEmail(st: StatusRow, deleteAt: number, last: boolean, origin: string) {
+/** Asunto, HTML y texto del aviso (pura). */
+export function retentionNoticeEmail(st: Pick<StatusRow, 'name' | 'last_used_at'>, deleteAt: number, last: boolean, origin: string) {
   const name = st.name
   const used = fmtDay(new Date(st.last_used_at).getTime())
   const date = fmtDay(deleteAt)
@@ -52,12 +54,18 @@ function noticeEmail(st: StatusRow, deleteAt: number, last: boolean, origin: str
     `Para conservarla, solo entra a tu tienda antes del ${date}. Con eso se cancela la eliminación.`,
     `Si ya no la vas a usar pero quieres tus datos, entra y descárgalos en Excel desde Configuración › Tienda.`,
   ]
-  const text = [...lines, '', `Entrar: ${link}`, '', `¿Dudas? Responde a este correo.`].join('\n')
-  const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1d1d1f;max-width:520px">
-${lines.map(l => `<p style="margin:0 0 14px">${escapeHtml(l)}</p>`).join('\n')}
-<p style="margin:22px 0"><a href="${escapeHtml(link)}" style="background:#D7263D;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;display:inline-block">Entrar a mi tienda</a></p>
-<p style="margin:0;color:#6e6e73;font-size:13px">¿Dudas? Responde a este correo.</p>
-</div>`
+  const help = '¿Dudas? Responde a este correo.'
+  const text = [...lines, '', `Entrar: ${link}`, '', help].join('\n')
+  const html = emailLayout({
+    title: subject, brand: 'matices', preheader: lines[2],
+    body: [
+      emailTitle(last ? `Última semana para conservar ${name}` : `${name} se eliminará por falta de uso`),
+      ...lines.map((l, i) => emailText(l, i === lines.length - 1 ? 24 : 16)),
+      emailButton(link, 'Entrar a mi tienda'),
+      emailNote(help),
+    ].join('\n'),
+    footer: [`Te escribimos porque eres administrador de ${name} en ${APP_NAME}.`],
+  })
   return { subject, html, text }
 }
 
@@ -94,7 +102,7 @@ export async function runRetention({ origin, dryRun = false, now = Date.now(), d
         result.firstNotice.push(label)
         if (dryRun) continue
         if (st.admin_emails.length) {
-          await sendEmail({ to: st.admin_emails, ...noticeEmail(st, deleteAt, false, origin), idempotencyKey: `retention-1-${st.id}-${new Date(now).toISOString().slice(0, 10)}` })
+          await sendEmail({ to: st.admin_emails, ...retentionNoticeEmail(st, deleteAt, false, origin), idempotencyKey: `retention-1-${st.id}-${new Date(now).toISOString().slice(0, 10)}` })
         }
         // Solo si sigue sin uso (alguien pudo entrar mientras se enviaba el correo)
         const { error: e } = await db.from('stores')
@@ -106,7 +114,7 @@ export async function runRetention({ origin, dryRun = false, now = Date.now(), d
         result.lastNotice.push(label)
         if (dryRun) continue
         if (st.admin_emails.length) {
-          await sendEmail({ to: st.admin_emails, ...noticeEmail(st, deleteAt, true, origin), idempotencyKey: `retention-2-${st.id}-${st.deletion_scheduled_for}` })
+          await sendEmail({ to: st.admin_emails, ...retentionNoticeEmail(st, deleteAt, true, origin), idempotencyKey: `retention-2-${st.id}-${st.deletion_scheduled_for}` })
         }
         const { error: e } = await db.from('stores')
           .update({ deletion_scheduled_for: new Date(deleteAt).toISOString(), deletion_notices: 2 })

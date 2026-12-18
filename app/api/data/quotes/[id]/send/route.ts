@@ -3,6 +3,8 @@ import { getDb, getUserNameMap, requireStore, type StoreContext } from '@/lib/st
 import { isUUID, jsonError, readJson, rpcUserError, serverError } from '@/lib/validation'
 import { DAY, limitShared, tooMany } from '@/lib/rateLimit'
 import { emailConfigured, escapeHtml, sendEmail } from '@/lib/email'
+import { emailButton, emailLayout, emailNote, emailPanel, emailText } from '@/lib/emailLayout'
+import { storeLogoUrl } from '@/lib/storeServer'
 import { mailFailure, mailOf, quoteFromAccount, SEND_LIMIT_ERROR, SEND_LIMITS } from '@/lib/mail/server'
 import { textToHtml } from '@/lib/mail/mime'
 import { openOutbox } from '@/lib/whatsappOutbox'
@@ -37,30 +39,32 @@ async function attachmentOf(q: QuoteRow, renderPdf: () => Promise<Buffer>, store
 }
 
 /** El resumen de la cotización (folio, total y vigencia) y el botón para verla en línea. */
-function quoteCardHtml(q: QuoteRow, storeName: string, url: string): string {
-  return `<div style="border:1px solid #e4e4e7;border-radius:6px;padding:14px 16px;margin:18px 0;font-family:Arial,Helvetica,sans-serif">
-<div style="font-size:13px;color:#6b6b6a">${clientQuoteName(q.folio)} · ${escapeHtml(storeName)}</div>
-<div style="font-size:22px;font-weight:bold;color:#131313;margin:4px 0">${fmtMoney(q.total)}</div>
-<div style="font-size:13px;color:#6b6b6a">Válida hasta el ${fmtLongDate(q.valid_until)}</div>
-</div>
-<a href="${escapeHtml(url)}" style="display:inline-block;background:#131313;color:#fff;text-decoration:none;font-weight:bold;font-size:14px;font-family:Arial,Helvetica,sans-serif;padding:11px 18px;border-radius:6px">Ver cotización</a>`
+function quoteCardHtml(q: QuoteRow, storeName: string, url: string, top = 0): string {
+  return emailPanel(
+    `<div class="m-muted" style="font-size:13px;line-height:20px;color:#6b6b6a">${clientQuoteName(q.folio)} · ${escapeHtml(storeName)}</div>`
+    + `<div class="m-ink" style="font-size:28px;line-height:34px;font-weight:bold;color:#131313;margin:4px 0">${fmtMoney(q.total)}</div>`
+    + `<div class="m-muted" style="font-size:13px;line-height:20px;color:#6b6b6a">Válida hasta el ${fmtLongDate(q.valid_until)}</div>`,
+    20, top,
+  ) + emailButton(url, 'Ver cotización', 'ink')
 }
 
 const quoteLine = (q: QuoteRow, url: string) =>
   `${clientQuoteName(q.folio)} · ${fmtMoney(q.total)} · válida hasta el ${fmtLongDate(q.valid_until)}\nVer en línea: ${url}`
 
-/** El correo que manda Matices a nombre de la tienda. */
-function emailHtml(message: string, q: QuoteRow, storeName: string, url: string): string {
-  const paragraphs = message.trim().split(/\n{2,}/).map(p => `<p style="margin:0 0 14px">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('')
-  return `<!doctype html><html lang="es"><body style="margin:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;color:#2d2d2c">
-<div style="max-width:560px;margin:0 auto;padding:28px 16px">
-<div style="background:#fff;border:1px solid #e4e4e7;border-radius:8px;padding:28px">
-<div style="font-size:15px;line-height:1.55">${paragraphs}</div>
-${quoteCardHtml(q, storeName, url)}
-<p style="font-size:12px;color:#8f8f8e;margin:18px 0 0">${q.file_mime && q.file_mime !== 'application/pdf' ? 'La cotización va adjunta a este correo.' : 'El PDF va adjunto a este correo.'}</p>
-</div>
-<p style="font-size:11px;color:#8f8f8e;text-align:center;margin:14px 0 0">Enviado por ${escapeHtml(storeName)} con ${APP_NAME}</p>
-</div></body></html>`
+/** El correo que manda Matices a nombre de la tienda: con su logo (o su nombre) y botón negro, sin la marca de Matices. */
+function emailHtml(subject: string, message: string, q: QuoteRow, storeName: string, url: string, logoUrl: string | null): string {
+  const paragraphs = message.trim().split(/\n{2,}/)
+  return emailLayout({
+    title: subject,
+    brand: { store: storeName, logoUrl },
+    preheader: `${clientQuoteName(q.folio)} de ${storeName} por ${fmtMoney(q.total)}`,
+    body: [
+      ...paragraphs.map((p, i) => emailText(p, i === paragraphs.length - 1 ? 24 : 12)),
+      quoteCardHtml(q, storeName, url),
+      emailNote(q.file_mime && q.file_mime !== 'application/pdf' ? 'La cotización va adjunta a este correo.' : 'El PDF va adjunto a este correo.', 16),
+    ].join('\n'),
+    footer: [`Enviado por ${storeName} con ${APP_NAME}`],
+  })
 }
 
 /**
@@ -71,7 +75,7 @@ function accountEmail(message: string, q: QuoteRow, storeName: string, url: stri
   const { body, signature } = splitSignature(message)
   const sig = signature ? `--\n${signature}` : ''
   return {
-    html: `${textToHtml(body)}${quoteCardHtml(q, storeName, url)}${sig ? `<br><br>${textToHtml(sig)}` : ''}`,
+    html: `${textToHtml(body)}${quoteCardHtml(q, storeName, url, 18)}${sig ? `<br><br>${textToHtml(sig)}` : ''}`,
     plain: `${body}\n\n${quoteLine(q, url)}${sig ? `\n\n${sig}` : ''}`,
   }
 }
@@ -107,8 +111,11 @@ async function sendFromMatices(ctx: StoreContext, q: QuoteRow, m: Mail): Promise
     return tooMany(`Tu tienda llegó al máximo de ${perDay} correos de cotizaciones por día. Mándala por WhatsApp o descarga el PDF.`, 3600)
   }
   const file = await m.file()
+  // Los logos incluidos en la app tienen dirección relativa: el correo la necesita completa
+  const logo = storeLogoUrl(ctx.store.logo_path)
+  const logoUrl = logo && new URL(logo, m.url).href
   await sendEmail({
-    to: [m.to], subject: m.subject, text: `${m.message}\n\n${quoteLine(q, m.url)}`, html: emailHtml(m.message, q, ctx.store.name, m.url),
+    to: [m.to], subject: m.subject, text: `${m.message}\n\n${quoteLine(q, m.url)}`, html: emailHtml(m.subject, m.message, q, ctx.store.name, m.url, logoUrl),
     from: { name: ctx.store.name, local: 'cotizaciones' },
     replyTo: ctx.user.email ?? undefined,
     attachments: [{ filename: file.filename, content: Buffer.from(file.bytes) }],
