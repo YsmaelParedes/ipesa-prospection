@@ -469,7 +469,12 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
           <div className="topbar-title-block">
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 0 }}>
               <h1 className="topbar-title">{titlePage?.title ?? APP_NAME}</h1>
-              {OWN_CREATE[pathname] ? <div id="topbar-count" className="topbar-count" /> : <div className="topbar-sub">{titlePage?.subtitle}</div>}
+              {/* Cada uno con su key: sin ella React reusa el mismo <div> al cambiar de pantalla, le
+                  escribe el subtítulo encima y borra el total que Agenda o Contactos pusieron ahí
+                  (TopbarCount). Al quitarlo ya no lo encuentra y la pantalla se cae («removeChild»). */}
+              {OWN_CREATE[pathname]
+                ? <div key="count" id="topbar-count" className="topbar-count" />
+                : <div key="sub" className="topbar-sub">{titlePage?.subtitle}</div>}
             </div>
           </div>
 
