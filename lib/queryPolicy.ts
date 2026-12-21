@@ -13,7 +13,6 @@ export function queryPolicy(path: string): QueryPolicy | null {
   // Campañas: se refrescan seguido, pero mientras llega lo nuevo se sigue viendo lo anterior
   // (el historial de una tienda grande tarda unos segundos y no debe ocultar la pantalla)
   if (p.startsWith('/api/whatsapp/campaigns/')) return { staleTime: 15_000, maxAge: 600_000 }
-  if (p === '/api/data/dashboard/whatsapp') return { staleTime: 15_000, maxAge: 60_000 }
   if (p === '/api/whatsapp/unread') return { ...normal, staleTime: 30_000, poll: 30_000 }
   if (p === '/api/whatsapp/conversations') return { ...normal, staleTime: 15_000, poll: 15_000 }
   // Threads can mark messages read. Only explicit preview requests may use the cache.
