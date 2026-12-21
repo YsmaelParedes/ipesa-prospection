@@ -82,7 +82,7 @@ export const PRIMEROS_PASOS: Record<string, DocContent> = {
           <>
             <p>En la computadora el menú está a la izquierda (el botón junto al título de la pantalla lo esconde para darte más espacio); en el celular, en la barra de abajo y en el botón de menú. Arriba va lo de todos los días y después los grupos:</p>
             <Terms items={[
-              ['Inicio.', 'Lo que hay que atender hoy.'],
+              ['Inicio.', 'Tus números del mes y lo que toca hoy.'],
               ['Agenda.', 'Tus recordatorios y los seguimientos de tus clientes, por día.'],
               ['Contactos.', 'Toda tu base de clientes.'],
               ['WhatsApp.', <>Conversaciones, Campañas y Plantillas. <PlanTag /></>],
@@ -98,11 +98,15 @@ export const PRIMEROS_PASOS: Record<string, DocContent> = {
         id: 'inicio', title: 'La pantalla de Inicio',
         body: (
           <>
-            <p>
-              Arriba están las tarjetas de lo que toca hoy: tus recordatorios (<b>Para hoy</b>), los clientes por contactar y, si tienes WhatsApp,
-              quién te está esperando. Lo que tiene pendientes va primero. Debajo van tus números del mes comparados con los mismos días del mes pasado.
-            </p>
-            <p>«Para llamar hoy» del Inicio es lo mismo que «Pendientes» en el Sistema Comercial: lo que ves en una pantalla cuadra con la otra.</p>
+            <p>Reúne cómo va el mes y lo que hay que atender hoy:</p>
+            <Terms items={[
+              ['Ventas, Cotizaciones, Llamadas efectivas y Contactos efectivos.', 'Lo del mes, comparado con los mismos días del mes pasado. Una llamada o un contacto es efectivo cuando hubo plática con el cliente; los contactos cuentan cualquier medio: llamada, WhatsApp, visita o correo.'],
+              ['La gráfica por mes.', 'Toca una tarjeta para ver esa cifra mes por mes, y toca una columna (o usa las flechas de arriba) para ver los números de ese mes.'],
+              ['Base de contactos.', 'Cuántos contactos tiene la tienda en cada segmento. Toca un segmento para ver su lista.'],
+              ['Mi día.', <>A quién llamar, tus recordatorios y, si tienes WhatsApp, los chats sin leer. Toca <b>por llamar</b>, <b>en agenda</b> o <b>sin leer</b> para ver solo eso.</>],
+            ]} />
+            <p>El administrador ve los números de toda la tienda y puede elegir a una persona de su equipo; cada vendedor ve los suyos.</p>
+            <p>Lo que dice «por llamar» es lo mismo que «Pendientes» en el Sistema Comercial: lo que ves en una pantalla cuadra con la otra.</p>
           </>
         ),
       },

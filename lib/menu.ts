@@ -86,7 +86,7 @@ export function menuFor(access: MenuAccess): MenuEntry[] {
   const templates = shown('plantillas')
 
   return [
-    page('home', single('inicio', 'Inicio', 'Lo que hay que atender hoy')),
+    page('home', single('inicio', 'Inicio', 'Tus números y lo que toca hoy')),
     page('calendar', single('agenda', 'Agenda', 'Recordatorios y seguimientos')),
     page('contacts', single('contactos', 'Contactos', 'Tu base de clientes')),
     divider('grupos'),

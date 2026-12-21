@@ -5,6 +5,7 @@
  */
 
 export const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+export const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 export const pad = (n: number) => String(n).padStart(2, '0')
 
 /** Date → "YYYY-MM-DDTHH:MM" (valor de un <input type="datetime-local">). */

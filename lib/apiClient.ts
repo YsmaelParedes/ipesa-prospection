@@ -181,7 +181,7 @@ async function fetchWithCache(input: string | URL | Request, init?: RequestInit)
 }
 
 const prefetchRoutes: Record<string, string[]> = {
-  '/': ['/api/data/dashboard?includeWhatsApp=0', '/api/data/reminders'],
+  '/': ['/api/data/dashboard', '/api/data/reminders'],
   '/contactos': ['/api/data/contacts?facets=1&limit=50', '/api/data/config'],
   '/comercial': ['/api/data/commercial'],
   '/recordatorios': ['/api/data/reminders', '/api/data/commercial'],

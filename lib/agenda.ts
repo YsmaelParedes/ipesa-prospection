@@ -6,9 +6,8 @@
  */
 import type { CommercialContact } from './commercial'
 import type { Reminder } from './crm'
-import { MESES, pad } from './datetime'
+import { MESES, MESES_LARGOS, pad } from './datetime'
 
-const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
 
 // ─── Días (AAAA-MM-DD) ───────────────────────────────────────────────────────

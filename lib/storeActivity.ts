@@ -10,6 +10,7 @@ import { fetchPaged } from './paged'
 import { addDays, todayISO } from './commercial'
 import { zonedDayStart } from './commercialServer'
 import { DEFAULT_TZ, dayInZone } from './datetime'
+import type { MonthRow } from './monthlyNumbers'
 
 /** Un rango de instantes: desde `from` (incluido) hasta `to` (excluido). */
 export type InstantRange = { from: string; to: string }
@@ -70,4 +71,23 @@ export async function teamActivities<T>(
     opts.scope === 'store' ? getTestUserIds(ctx.storeId) : Promise.resolve(new Set<string>()),
   ])
   return rows.filter(r => !r.user_id || !tests.has(r.user_id))
+}
+
+/**
+ * Los números de un rango por mes de la tienda y por persona, ya contados en la
+ * base (sin descargar las actividades). Mismo alcance que teamActivities.
+ */
+export async function monthlyActivity(
+  ctx: Pick<StoreContext, 'storeId' | 'uid'>,
+  opts: { range: InstantRange; timeZone: string; scope: 'store' | 'mine' },
+): Promise<MonthRow[]> {
+  const [{ data, error }, tests] = await Promise.all([
+    getDb().rpc('monthly_activity', {
+      p_store: ctx.storeId, p_from: opts.range.from, p_to: opts.range.to, p_tz: opts.timeZone,
+      p_user: opts.scope === 'mine' ? ctx.uid : null,
+    }),
+    opts.scope === 'store' ? getTestUserIds(ctx.storeId) : Promise.resolve(new Set<string>()),
+  ])
+  if (error) throw error
+  return ((data ?? []) as MonthRow[]).filter(r => !r.user || !tests.has(r.user))
 }

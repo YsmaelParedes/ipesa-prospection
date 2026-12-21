@@ -70,7 +70,7 @@ const PHONE_TABS: { key: PhoneFilter | null; label: string }[] = [
 const fmtN = (n: number) => n.toLocaleString('es-MX')
 
 export default function ContactosPage() {
-  // useSearchParams (?id= ficha directa, ?q= búsqueda) requiere Suspense
+  // useSearchParams (?id= ficha directa, ?q= búsqueda, ?segment= desde el Inicio) requiere Suspense
   return <Suspense fallback={<ContactsPageSkeleton />}><ContactosContent /></Suspense>
 }
 
@@ -89,7 +89,7 @@ function ContactosContent() {
 
   // Filtros: se aplican en el servidor (la base completa no se baja). Cada uno
   // admite varias opciones (Zona: Puebla y Atlixco); vacío = todos.
-  const [segF, setSegF]               = useState<string[]>([])
+  const [segF, setSegF]               = useState<string[]>(() => searchParams.getAll('segment'))
   const [canalF, setCanalF]           = useState<string[]>([])
   const [zoneF, setZoneF]             = useState<string[]>([])
   const [statusF, setStatusF]         = useState<string[]>([])

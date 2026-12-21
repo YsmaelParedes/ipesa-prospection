@@ -43,6 +43,19 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.4.0',
+    date: '21 de diciembre, 2026',
+    title: 'Un Inicio nuevo: tus números mes por mes',
+    items: [
+      'El Inicio abre con tus ventas, cotizaciones, llamadas efectivas y contactos efectivos del mes, comparados con los mismos días del mes pasado.',
+      'Toca cualquiera de esas cifras para verla en la gráfica, mes por mes hasta un año atrás, y toca un mes para ver sus números.',
+      { text: 'Si eres administrador, elige a una persona de tu equipo para ver solo sus números.', module: 'cubeta' },
+      'Tu base de contactos por segmento: cuántos hay en cada uno y cuántos nuevos este mes. Toca un segmento para abrir su lista.',
+      '«Mi día» junta en una sola lista a quién llamar y tus recordatorios, con lo vencido primero.',
+      { text: 'En «Mi día» también salen los chats de WhatsApp que están sin leer.', module: 'whatsapp' },
+    ],
+  },
+  {
     version: '2.3.1',
     date: '18 de diciembre, 2026',
     title: 'La Agenda abre a tus clientes sin fallar',

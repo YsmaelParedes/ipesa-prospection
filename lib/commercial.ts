@@ -97,6 +97,8 @@ export const NO_ANSWER_LIMIT = 3
 /** Contacto efectivo: hubo conversación (no cuenta "Sin contacto", "Número incorrecto" ni un correo sin respuesta). */
 const NOT_EFFECTIVE = new Set(['no_contesta', 'numero_equivocado', 'enviado', 'correo_incorrecto'])
 export const isEffective = (r: string | null | undefined) => !!r && !NOT_EFFECTIVE.has(r)
+/** Llamada efectiva: contestaron y se habló (la usa el Inicio; la cuenta monthly_activity en la base). */
+export const isEffectiveCall = (a: { kind: string; result: string | null }) => a.kind === 'llamada' && isEffective(a.result)
 
 /** Fecha de hoy (AAAA-MM-DD) en la zona horaria de la tienda. */
 export function todayISO(timeZone = 'America/Mexico_City', now = new Date()): string {

@@ -104,48 +104,61 @@ test('Oportunidades en Cubeta sigue igual: las suyas o las del equipo', async ()
 
 // ─── Inicio ──────────────────────────────────────────────────────────────────
 
-async function dashboard(plan, whatsapp) {
-  const now = Date.now()
-  const asked = []
-  const query = table => { asked.push(table); const q = { count: 7, data: [] }; for (const m of ['select', 'eq', 'gt', 'gte', 'lt', 'is', 'in']) q[m] = () => q; return q }
-  const activity = (id, user_id) => ({ id, contact_id: null, contact_name: 'Cliente', user_id, kind: 'llamada', result: null, note: null, quote_amount: null, sale_amount: null, is_followup: false, created_at: new Date(now - DAY).toISOString() })
+const month = (user, calls) => ({ month: '2026-12', user, sold: 0, sales: 0, quoted: 0, quotes: 0, calls, effectiveCalls: 0, effective: 0 })
+async function dashboard({ plan = 'cubeta', whatsapp = true, isAdmin = true } = {}) {
+  const asked = [], scopes = []
+  const query = table => {
+    asked.push(table)
+    const q = { count: 7, data: table === 'whatsapp_threads' ? [{ phone: '2221110001', contact_id: 'c1', profile_name: null, last_body: '📷 Imagen · hola\notra línea', last_direction: 'inbound', last_inbound_at: '2026-12-17T15:00:00Z', last_at: '2026-12-17T15:00:00Z' }] : [] }
+    for (const m of ['select', 'eq', 'gt', 'gte', 'order', 'limit']) q[m] = () => q
+    return q
+  }
+  const member = (user_id, display_name, role = 'employee', status = 'active') => ({ user_id, display_name, role, status })
   const route = loadIsolated('app/api/data/dashboard/route.ts', {
     mocks: {
       'next/server': { NextResponse },
-      '@/lib/dashboardWhatsApp': { getDashboardWhatsAppUsage: async () => ({ used: 3, limit: 250 }) },
       '@/lib/serverTiming': { withServerTiming: fn => fn },
       '@/lib/storeContext': {
-        requireStore: async () => ({ storeId: 's', uid: 'admin', isAdmin: true, plan, modules: { whatsapp } }),
-        getUserNameMap: async () => new Map([['admin', 'Ana'], ['vendedor', 'Luis']]),
-        getDb: () => ({ from: query, rpc: async name => ({ data: name === 'contact_facets' ? { total: 2, segment: {} } : { count: 0, overdue: 0, fresh: 0, top: [], upcoming: [] } }) }),
+        requireStore: async () => ({ storeId: 's', uid: isAdmin ? 'admin' : 'luis', isAdmin, plan, modules: { whatsapp } }),
+        getStoreMembers: async () => [member('admin', 'Ana', 'admin'), member('luis', 'Luis'), member('beto', 'Beto', 'employee', 'inactive'), member('prueba', 'Prueba'), member('otro', 'Otro admin', 'admin')],
+        getTestUserIds: async () => new Set(['prueba']),
+        getDb: () => ({ from: query, rpc: async name => ({ data: name === 'contact_facets' ? { total: 5, segment: { Hogar: 1, Pintor: 3 } } : { count: 1, overdue: 1, fresh: 2, top: [{ id: 'c1', name: 'Juan', company: 'Pinturas Juan', next_action: null, next_action_at: '2026-12-16' }] } }) }),
       },
       '@/lib/validation': { serverError: (_w, e) => { throw e } },
       '@/lib/storeActivity': {
-        storeDays: () => ({ today: '2026-12-17', startOf: d => `${d}T06:00:00.000Z`, monthStart: () => '2026-12-01T06:00:00.000Z' }),
-        teamActivities: async () => [activity('a1', 'admin'), activity('a2', 'vendedor')],
+        storeDays: () => ({ today: '2026-12-17', timeZone: 'America/Mexico_City', days: (from, to) => ({ from, to }), monthStart: () => '2026-12-01T06:00:00.000Z' }),
+        monthlyActivity: async (_ctx, o) => { scopes.push([o.scope, o.range.from, o.range.to]); return [month('admin', 2), month('beto', 3)] },
       },
-      '@/lib/commercialServer': { activityClient: a => a.contact_name, liveContactIds: () => [], hasSalesTeam },
-      '@/lib/todayList': require('../lib/todayList.ts'),
-      '@/lib/commercial': require('../lib/commercial.ts'),
-      '@/lib/scoreboard': require('../lib/scoreboard.ts'),
+      '@/lib/whatsappInbox': { contactsForPhones: async () => new Map([['2221110001', { name: 'Marisol' }]]) },
+      '@/lib/commercialServer': { hasSalesTeam },
     },
+    real: ['@/lib/todayList', '@/lib/commercial', '@/lib/monthlyNumbers', '@/lib/messagePrefix'],
     globals,
   })
-  const { body } = await route.GET(request('/data/dashboard'))
-  return { body, asked }
+  const { body } = await route.GET()
+  return { body: structuredClone(body), asked, scopes }
 }
 
-test('Inicio en Litro: sin actividades por persona y sin contar los chats guardados', async () => {
-  const { body, asked } = await dashboard('litro', false)
-  assert.equal(body.byOwner.length, 0)
-  assert.equal(body.whatsapp, null)
+test('Inicio en Litro: sin elegir vendedor y sin contar los chats guardados', async () => {
+  const { body, asked } = await dashboard({ plan: 'litro', whatsapp: false })
+  assert.deepEqual(body.sellers, [])
+  assert.equal(body.chats, null)
   assert.ok(!asked.some(t => t.startsWith('whatsapp')), 'no consulta WhatsApp')
-  assert.equal(body.metrics.totalContacts, 2)
-  assert.equal(body.activity.length, 2, 'la actividad de la tienda se conserva')
+  assert.equal(body.numbers.rows.length, 2, 'los números de la tienda se conservan')
 })
-test('Inicio en Cubeta sigue igual', async () => {
-  const { body } = await dashboard('cubeta', true)
-  assert.deepEqual(Array.from(body.byOwner, o => o.name).sort(), ['Ana', 'Luis'])
-  assert.equal(body.whatsapp.unreadConversations, 7)
-  assert.equal(body.whatsapp.people24h, 3)
+test('Inicio en Cubeta: el administrador ve a toda la tienda y puede elegir a quien vende', async () => {
+  const { body, scopes } = await dashboard()
+  // Vendedores activos y quien tenga algo registrado, aunque ya no esté; sin cuentas de prueba
+  assert.deepEqual(body.sellers.map(s => s.name), ['Ana', 'Beto', 'Luis'])
+  // Doce meses y uno más para comparar; aparte, los mismos días del mes pasado
+  assert.deepEqual(scopes, [['store', '2025-12-01', '2026-12-17'], ['store', '2026-11-01', '2026-11-17']])
+  assert.equal(body.numbers.months.length, 13)
+  assert.deepEqual(body.base, { total: 5, newThisMonth: 7, segments: [{ name: 'Pintor', count: 3 }, { name: 'Hogar', count: 1 }] })
+  assert.deepEqual(body.calls, { count: 1, overdue: 1, fresh: 2, next: [{ id: 'c1', name: 'Pinturas Juan', action: null, when: 'late' }] })
+  assert.deepEqual(body.chats, { unread: 7, latest: [{ phone: '2221110001', name: 'Marisol', text: 'Imagen · hola', at: '2026-12-17T15:00:00Z' }] })
+})
+test('Inicio del vendedor: solo sus números, sin elegir a nadie más', async () => {
+  const { body, scopes } = await dashboard({ isAdmin: false })
+  assert.ok(scopes.every(([scope]) => scope === 'mine'))
+  assert.deepEqual(body.sellers, [])
 })

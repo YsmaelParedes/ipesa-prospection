@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, Search, TrendingDown, TrendingUp } from 'lucide-react'
+import { ChevronDown, Search } from 'lucide-react'
 
 /* ── Helpers visuales compartidos entre todas las páginas V2 ── */
 
@@ -123,13 +123,6 @@ export function TipoChip({ value, small }: { value: string; small?: boolean }) {
       <span className="chip-dot"></span><span className="chip-text">{value}</span>
     </span>
   )
-}
-
-/* Color determinístico para segmentos dinámicos en gráficas */
-// Hex (no variables CSS): se usan como atributos de SVG en la dona
-const SEG_COLORS = ['#E50A26', '#00BBD9', '#2FA855', '#F2B300', '#E51585', '#273DC5', '#34C0A6', '#8F8F8E']
-export function segColor(index: number) {
-  return SEG_COLORS[index % SEG_COLORS.length]
 }
 
 /* ── Formato de fechas ── */
@@ -282,39 +275,3 @@ export function FilterDropdown({
 
 /** Sin acentos ni mayúsculas, para buscar en los filtros. */
 const plainText = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-
-/* Icono de tendencia */
-export function TrendIcon({ up }: { up: boolean }) {
-  return up
-    ? <TrendingUp size={13} style={{ color: 'var(--success)' }} aria-hidden="true" />
-    : <TrendingDown size={13} style={{ color: 'var(--danger)' }} aria-hidden="true" />
-}
-
-/* SVG Donut */
-export function Donut({ data, size = 140 }: { data: { label: string; value: number; color: string }[]; size?: number }) {
-  const total = data.reduce((s, d) => s + d.value, 0) || 1
-  const r = 56, c = 2 * Math.PI * r
-  let acc = 0
-  return (
-    <svg viewBox="0 0 140 140" className="donut" style={{ width: size, height: size }}>
-      <circle cx="70" cy="70" r={r} fill="none" style={{ stroke: 'var(--paper-2)' }} strokeWidth="18" />
-      {data.map((d, i) => {
-        const frac = d.value / total
-        const len = c * frac
-        const offset = c * acc
-        acc += frac
-        return (
-          <circle key={i} cx="70" cy="70" r={r} fill="none"
-            stroke={d.color} strokeWidth="18"
-            strokeDasharray={`${len} ${c - len}`}
-            strokeDashoffset={-offset}
-            transform="rotate(-90 70 70)"
-            strokeLinecap="butt"
-          />
-        )
-      })}
-      <text x="70" y="68" textAnchor="middle" fontFamily="var(--font-display)" fontWeight="700" fontSize="26" style={{ fill: 'var(--ink)' }}>{total}</text>
-      <text x="70" y="86" textAnchor="middle" fontSize="10" style={{ fill: 'var(--muted)' }} letterSpacing="0.08em">TOTAL</text>
-    </svg>
-  )
-}

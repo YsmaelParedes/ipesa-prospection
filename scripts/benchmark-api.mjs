@@ -10,7 +10,7 @@ const headers = { Cookie: cookie }
 const identity = await fetch(new URL('/api/me', base), { headers, redirect: 'error' })
 if (!identity.ok) throw new Error(`La sesión de prueba no está disponible (${identity.status}).`)
 const session = await identity.json()
-const paths = session.store ? ['/api/data/dashboard?includeWhatsApp=0', '/api/data/contacts', '/api/data/commercial', '/api/data/reminders', '/api/data/config', '/api/data/quotes'] : []
+const paths = session.store ? ['/api/data/dashboard', '/api/data/contacts', '/api/data/commercial', '/api/data/reminders', '/api/data/config', '/api/data/quotes'] : []
 if (session.store?.modules?.formulas) paths.push('/api/formulas')
 if (session.store?.modules?.whatsapp) paths.push('/api/whatsapp/conversations?filter=all', '/api/whatsapp/unread')
 if (session.isAdmin && session.store?.modules?.campaigns) paths.push('/api/whatsapp/campaigns/history?days=30')
