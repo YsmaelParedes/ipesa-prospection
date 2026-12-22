@@ -90,7 +90,6 @@ export function ReportsHub({ theme, onTheme, filters, onFilters, isAdmin, teamOp
   const many = base.sellers.length > 1
   const sellers = opts?.sellers ?? []
   const filtered = !!(base.sellers.length || base.zone || base.segment)
-  const ratio = (n: number, of: number) => pct(n / Math.max(1, of))
 
   return (
     <>
@@ -144,7 +143,7 @@ export function ReportsHub({ theme, onTheme, filters, onFilters, isAdmin, teamOp
                 <Bars empty="Sin actividad en este periodo." rows={[
                   ['Llamadas', perf.totals.calls], ['Efectivos', perf.totals.effective], ['Cotizados', perf.totals.quotes], ['Ventas', perf.totals.sales],
                 ]} />
-                {perf.totals.calls > 0 && <Note>{ratio(perf.totals.effective, perf.totals.calls)} de las llamadas fueron efectivas.</Note>}
+                {perf.totals.effective > 0 && <Note>Efectivos: hubo conversación, por llamada o por otro medio.</Note>}
               </Card>
               <Card title="Vendido por zona" href={report('desempeno', { group: 'zona' })}>
                 <Bars money empty="Aún no hay ventas registradas en este periodo." rows={perf.byZone.slice(0, TOP).map(z => [z.name, z.value])} />

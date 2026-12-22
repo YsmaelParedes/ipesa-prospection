@@ -43,6 +43,14 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.8.1',
+    date: '22 de diciembre, 2026',
+    title: 'Los contactos efectivos, bien explicados',
+    items: [
+      { text: 'En Reportes, «De llamada a venta» ya no muestra un porcentaje que podía pasar de 100: ahora dice qué cuenta como contacto efectivo.', module: 'cubeta' },
+    ],
+  },
+  {
     version: '2.8.0',
     date: '22 de diciembre, 2026',
     title: 'Todas las listas con el mismo orden',
