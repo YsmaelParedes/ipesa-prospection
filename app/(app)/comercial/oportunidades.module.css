@@ -75,6 +75,8 @@ button.period { width: auto; min-height: 0; padding: 7px 12px; border: 1px solid
 .solo { grid-template-columns: minmax(0, 1fr); }
 .solo .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); align-items: start; }
 
+/* «Primeros pasos» flota abajo a la derecha: el tablero termina antes para que no tape los totales */
+@media (min-width: 961px) { :global(html[data-first-steps]) .board { padding-bottom: 72px; } }
 /* La hoja tiene menos margen en pantallas chicas (.content en globals.css) */
 @media (min-width: 961px) and (max-width: 1365px) {
   .board { gap: 10px; padding-inline: 18px; }

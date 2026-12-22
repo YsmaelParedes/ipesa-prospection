@@ -43,6 +43,14 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.7.1',
+    date: '21 de diciembre, 2026',
+    title: 'Los totales y botones de abajo, siempre a la vista',
+    items: [
+      'En Oportunidades y Contactos, el recuadro Primeros pasos y el botón para volver arriba ya no tapan los totales ni el botón Exportar.',
+    ],
+  },
+  {
     version: '2.7.0',
     date: '21 de diciembre, 2026',
     title: 'Oportunidades en tablero o en lista',
