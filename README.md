@@ -83,7 +83,7 @@ La lista completa, con las que son secretas, está en `scripts/aws/variables.mjs
 | `NEXT_PUBLIC_CONTACT_EMAIL` | Para vender | Correo de contacto (derechos ARCO, facturas, sucursales adicionales) |
 | `WHATSAPP_APP_SECRET` / `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | Para WhatsApp | App de Meta. **Sin `WHATSAPP_APP_SECRET` el webhook rechaza los mensajes entrantes** |
 | `NEXT_PUBLIC_META_APP_ID` / `NEXT_PUBLIC_WA_CONFIG_ID` | Para WhatsApp | Ventana de Meta con la que cada tienda conecta su número |
-| `WHATSAPP_ACCESS_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_BUSINESS_ACCOUNT_ID` | Solo tienda original | El número que ya usaba. Las tiendas nuevas conectan el suyo en la app |
+| `WHATSAPP_ACCESS_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_BUSINESS_ACCOUNT_ID` | No | Ninguna tienda las usa: cada una conecta su número en la app. Se dejan sin poner |
 | `WHATSAPP_GRAPH_VERSION` | No | Versión de Graph API (por defecto `v21.0`) |
 | `MICROSOFT_OAUTH_CLIENT_ID` / `…_SECRET` y `GOOGLE_OAUTH_CLIENT_ID` / `…_SECRET` | Para Correo | Conectar Outlook y Gmail |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Recomendada | Cloudflare Turnstile (anti-robots) en registro, login y recuperar contraseña. Widget "Matices - acceso" en Cloudflare. Si falta alguna, la verificación se omite |
@@ -152,8 +152,7 @@ además el historial de chats (`lib/whatsappSignup.ts`, `/api/store/whatsapp/con
 tienda no ve nada técnico: en Configuración → WhatsApp solo ve su número, la calidad y su
 límite.
 
-La tienda original sigue usando las variables `WHATSAPP_*` y el webhook de siempre
-(`/api/webhooks/whatsapp`). Ese webhook solo acepta eventos firmados con
+Los mensajes de todas llegan a `/api/webhooks/whatsapp`, que solo acepta eventos firmados con
 `WHATSAPP_APP_SECRET`.
 
 Qué hace la sección **WhatsApp** del CRM:

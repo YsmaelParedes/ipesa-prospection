@@ -39,10 +39,11 @@ export const VARIABLES = {
   WHATSAPP_WEBHOOK_VERIFY_TOKEN: { secret },
   NEXT_PUBLIC_META_APP_ID: { looks: id },
   NEXT_PUBLIC_WA_CONFIG_ID: { looks: id },
-  // Una tienda todavía usa el número de estas tres (store_whatsapp.credentials_source = 'env')
-  WHATSAPP_ACCESS_TOKEN: { secret },
-  WHATSAPP_PHONE_NUMBER_ID: { looks: id },
-  WHATSAPP_BUSINESS_ACCOUNT_ID: { looks: id },
+  // Solo para una tienda con credentials_source = 'env' (ninguna desde el 2026-12-21). Con el
+  // número puesto aquí, ninguna tienda puede conectarlo desde Configuración: se dejan sin poner
+  WHATSAPP_ACCESS_TOKEN: { secret, optional },
+  WHATSAPP_PHONE_NUMBER_ID: { looks: id, optional },
+  WHATSAPP_BUSINESS_ACCOUNT_ID: { looks: id, optional },
   WHATSAPP_GRAPH_VERSION: { optional },
   // Correo conectado
   MICROSOFT_OAUTH_CLIENT_ID: { looks: uuid },
