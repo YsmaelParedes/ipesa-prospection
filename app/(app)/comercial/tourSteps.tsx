@@ -33,11 +33,10 @@ export function commercialTour({ salesTeam, readonly, clientId }: {
     },
     {
       // En la computadora es el menú; en el celular, las pestañas
-      id: 'tabs', target: `${at('menu')}, ${at('tabs')}`, title: 'Tus tres pantallas',
+      id: 'tabs', target: `${at('menu')}, ${at('tabs')}`, title: 'Tus dos pantallas',
       body: (
         <ul>
           <li><b>Hoy:</b> a quién contactar hoy. Empieza por Pendientes.</li>
-          <li><b>Cartera:</b> toda tu base, por etapa.</li>
           <li><b>Oportunidades:</b> tus cotizaciones abiertas.</li>
         </ul>
       ),

@@ -14,7 +14,7 @@ const outline = access => menuFor(access).map(e => e.kind === 'divider' ? '---' 
   ? e.page.label + (e.page.locked ? '*' : '')
   : `${e.label}: ${e.pages.map(p => p.label + (p.locked ? '*' : '')).join(', ')}`)
 // Lo de todos los días va arriba y siempre igual; los grupos cambian con el plan y el rol
-const TOP = ['Inicio', '---', 'Contactos', 'Oportunidades', 'Cotizaciones', 'Productos', 'Sistema Comercial: Hoy, Agenda, Cartera']
+const TOP = ['Inicio', '---', 'Contactos', 'Oportunidades', 'Cotizaciones', 'Productos', 'Sistema Comercial: Hoy, Agenda']
 
 test('administrador con todo: primero los registros y después los grupos', () => {
   assert.deepEqual(outline({ ...ADMIN, mail: true }), [
@@ -59,10 +59,10 @@ test('en qué pantalla está según la dirección', () => {
   const at = (path, tab = null, access = ADMIN) => pageAt(menuFor(access), path, tab)?.id ?? null
   assert.equal(at('/'), 'inicio')
   assert.equal(at('/comercial'), 'hoy')
-  assert.equal(at('/comercial', 'cartera'), 'cartera')
   assert.equal(at('/comercial', 'oportunidades'), 'oportunidades')
   // Nombres de antes: se quedan en la principal mientras la página redirige
   assert.equal(at('/comercial', 'acumulado'), 'hoy')
+  assert.equal(at('/comercial', 'cartera'), 'hoy')
   assert.equal(at('/campanas'), 'campanas')
   // Los resultados se abren dentro de Campañas (?c=); el ?tab=resultados de antes queda en Campañas
   assert.equal(at('/campanas', 'resultados'), 'campanas')
@@ -80,7 +80,7 @@ test('en qué pantalla está según la dirección', () => {
 
 test('el grupo de la pantalla actual', () => {
   const entries = menuFor(ADMIN)
-  assert.equal(groupOf(entries, pageAt(entries, '/comercial', 'cartera')), 'comercial')
+  assert.equal(groupOf(entries, pageAt(entries, '/comercial', null)), 'comercial')
   assert.equal(groupOf(entries, pageAt(entries, '/recordatorios', null)), 'comercial')
   assert.equal(groupOf(entries, pageAt(entries, '/whatsapp', null)), 'mensajes')
   assert.equal(groupOf(entries, pageAt(entries, '/campanas', null)), 'marketing')
@@ -92,7 +92,7 @@ test('el grupo de la pantalla actual', () => {
 
 test('título de la pantalla: el mismo nombre que en el menú', () => {
   const entries = menuFor(ADMIN)
-  assert.equal(pageAt(entries, '/comercial', 'cartera').label, 'Cartera')
+  assert.equal(pageAt(entries, '/comercial', 'oportunidades').label, 'Oportunidades')
   assert.equal(pageAt(entries, '/whatsapp', null).label, 'WhatsApp')
   assert.equal(pageAt(entries, '/configuracion', 'equipo').label, 'Configuración')
 })
@@ -101,11 +101,11 @@ test('direcciones: la principal sin ?tab=; al volver a la portada de Reportes se
   const entries = menuFor(ADMIN)
   const get = id => menuPages(entries).find(p => p.id === id)
   assert.equal(pageHref(get('hoy')), '/comercial')
-  assert.equal(pageHref(get('cartera')), '/comercial?tab=cartera')
+  assert.equal(pageHref(get('oportunidades')), '/comercial?tab=oportunidades')
   assert.equal(pageHref(get('campanas')), '/campanas')
   const inReports = { pathname: '/reportes', search: new URLSearchParams('tab=desempeno&period=year&zone=Centro') }
   assert.equal(pageHref(get('reportes'), inReports), '/reportes?period=year&zone=Centro')
   // Desde otra sección, sus parámetros no se llevan
-  assert.equal(pageHref(get('reportes'), { pathname: '/comercial', search: new URLSearchParams('tab=cartera&id=1') }), '/reportes')
-  assert.equal(pageHref(get('cartera'), inReports), '/comercial?tab=cartera')
+  assert.equal(pageHref(get('reportes'), { pathname: '/comercial', search: new URLSearchParams('tab=oportunidades&id=1') }), '/reportes')
+  assert.equal(pageHref(get('oportunidades'), inReports), '/comercial?tab=oportunidades')
 })

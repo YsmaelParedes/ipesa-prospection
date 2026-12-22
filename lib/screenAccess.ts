@@ -45,7 +45,6 @@ export const SCREENS = {
   // Las plantillas (crearlas y ver si WhatsApp las aprobó) también son del administrador
   plantillas: { path: '/plantillas', needs: ['whatsapp', 'admin'], whenMissing: 'hidden' },
   hoy: free('/comercial'),
-  cartera: free('/comercial', 'cartera'),
   oportunidades: free('/comercial', 'oportunidades'),
   cotizaciones: free('/cotizaciones'),
   productos: free('/productos'),

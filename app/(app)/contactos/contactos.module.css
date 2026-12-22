@@ -10,24 +10,17 @@
   .press:not(:disabled):active { scale: .96; }
 }
 
-/* ── Encabezado del celular (en computadora el título y el total van en la barra de arriba) ── */
+/* ── Encabezado del celular (en computadora el título y el total van en el renglón del título) ── */
 .head { display: none; }
 .head h2 { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
 .headCount { font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-.tools { display: flex; gap: 8px; margin-inline-start: auto; }
 
-/* ── Pestañas por teléfono ── */
-.tabsRow { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 14px; border-bottom: 1px solid var(--line-strong); }
-.tabs.tabs { flex: 1; min-width: 0; margin-bottom: 0; border-bottom: 0; }
-.tabsRow .tools { padding-bottom: 8px; }
-.tabsRow .tools :global(.btn) { padding: 7px 11px; font-size: 12.5px; }
-
-/* ── Tarjeta: filtros, tabla y «Ver más» ── */
-.card { background: var(--card); border: 1px solid transparent; border-radius: var(--radius);
-  box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(19, 19, 19, .05); container: lista / inline-size; }
-.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-.search.search { flex: 1 1 220px; width: auto; max-width: 300px; padding: 6px 10px; background: var(--paper); }
-.filters { display: flex; align-items: center; gap: 8px; }
+/* ── La lista: vistas, filtros, tabla y pie. En computadora llena la hoja de orilla a orilla ── */
+.card { container: lista / inline-size; }
+.tabs.tabs { margin-bottom: 0; }
+.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 22px; border-bottom: 1px solid var(--line); }
+.search.search { flex: 1 1 190px; width: auto; max-width: 230px; padding: 6px 10px; background: var(--paper); }
+.filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .clear { padding: 7px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 700; color: var(--brand-strong); white-space: nowrap; }
 @media (hover: hover) { .clear:hover { background: var(--brand-softer); } }
 .order { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; color: var(--muted); }
@@ -36,8 +29,8 @@ button.orderSel { width: auto; padding: 6px 8px; border: 1px solid transparent; 
 @media (hover: hover) { button.orderSel:hover { background: var(--paper); } }
 
 /* Selección: se queda a la vista mientras se sigue marcando hacia abajo */
-.selBar { position: sticky; top: var(--bar); z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 11px 16px;
-  border-radius: 7px 7px 0 0; background: var(--inv); color: var(--on-inv); }
+.selBar { position: sticky; top: var(--bar); z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 11px 22px;
+  background: var(--inv); color: var(--on-inv); }
 .selBar strong { font-size: 13.5px; font-variant-numeric: tabular-nums; }
 .selBar :global(.btn) { padding: 7px 12px; font-size: 12.5px; }
 .selCancel { background: var(--on-inv-tint); color: var(--on-inv); }
@@ -50,13 +43,12 @@ button.orderSel { width: auto; padding: 6px 8px; border: 1px solid transparent; 
 .t th { padding: 9px 12px; text-align: start; font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap;
   background: var(--paper); border-bottom: 1px solid var(--line); }
 .t td { height: 56px; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.t tbody tr:last-child td { border-bottom: 0; }
 .t tbody tr { cursor: pointer; user-select: none; }
 .t tbody tr.sel td { background: var(--brand-softer); }
-.t th:first-child, .t td:first-child { padding-inline-start: 16px; }
-.t th:last-child, .t td:last-child { padding-inline-end: 12px; }
+.t th:first-child, .t td:first-child { padding-inline-start: 22px; }
+.t th:last-child, .t td:last-child { padding-inline-end: 22px; }
 /* Toda la celda de la casilla es zona de clic */
-.t th.check, .t td.check { width: 44px; padding-inline-end: 4px; cursor: pointer; }
+.t th.check, .t td.check { width: 48px; padding-inline-end: 4px; cursor: pointer; }
 .check input { display: block; }
 
 .who { display: flex; align-items: center; gap: 11px; min-width: 190px; }
@@ -71,10 +63,7 @@ button.orderSel { width: auto; padding: 6px 8px; border: 1px solid transparent; 
 .phone svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--muted); }
 .phone svg.wa { color: var(--wa-ink); }
 .phone small { font-size: 12px; font-weight: 600; color: var(--muted); }
-.phone.subPhone { display: none; }   /* bajo el nombre, solo en el celular */
 .muted { color: var(--muted); font-weight: 500; }
-.seg { display: flex; align-items: center; gap: 7px; line-height: 1.35; }
-.dot { width: 7px; height: 7px; flex-shrink: 0; border-radius: 50%; }
 .stage { display: inline-block; padding: 3px 8px; border-radius: 5px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
 .step { line-height: 1.35; }
 .step b { display: block; font-weight: 600; color: var(--ink-2); }
@@ -82,7 +71,10 @@ button.orderSel { width: auto; padding: 6px 8px; border: 1px solid transparent; 
 .step span.late { color: var(--brand-strong); }
 .step span.today { color: var(--warning); }
 
-.acts { display: flex; justify-content: flex-end; gap: 2px; }
+/* Responsable; con el mouse encima, en su lugar salen los botones para contactar */
+.colActs { position: relative; }
+.owner { display: block; line-height: 1.35; overflow-wrap: anywhere; }
+.acts { position: absolute; inset-block: 0; inset-inline-end: 16px; display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
 .off { visibility: hidden; }
 .act { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 6px; color: var(--muted); }
 .act svg { width: 16px; height: 16px; }
@@ -97,61 +89,86 @@ button.orderSel { width: auto; padding: 6px 8px; border: 1px solid transparent; 
   /* Con mouse aparecen al pasar por el renglón; en pantalla táctil, siempre */
   .act { opacity: 0; }
   .t tbody tr:hover .act, .t tbody tr:focus-within .act { opacity: 1; }
+  .t tbody tr:is(:hover, :focus-within) .hasActs:has(.acts:not(.off)) .owner { opacity: 0; }
 }
 
-/* Primero se va la zona y luego el segmento (siguen en la ficha y en los filtros) */
-@container lista (max-width: 1000px) { .colZone { display: none; } }
-@container lista (max-width: 860px) { .colSeg { display: none; } }
-@container lista (max-width: 790px) {
+/* ── Pie: cuántos se ven y, para administradores, Importar y Exportar. Pegado abajo mientras se recorre la lista ── */
+.foot { position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 22px; background: var(--card);
+  border-radius: 0 0 11px 11px; font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.more { margin-inline-start: 8px; padding: 6px 0; font-size: 13px; font-weight: 700; color: var(--brand-strong); }
+.more:hover { text-decoration: underline; }
+.tools { display: flex; gap: 8px; margin-inline-start: auto; }
+.tools :global(.btn) { padding: 7px 11px; font-size: 12.5px; }
+
+@media (min-width: 961px) {
+  .card { margin: 0 -22px -56px; }
+  .tabs.tabs { padding-inline: 12px; }
+}
+/* La hoja tiene menos margen en pantallas chicas (.content en globals.css) */
+@media (min-width: 961px) and (max-width: 1365px) { .card { margin: 0 -18px -48px; } }
+
+/* Primero se va la zona, luego el segmento y al final quién lo lleva (siguen en la ficha y en los filtros) */
+@container lista (max-width: 1080px) { .colZone { display: none; } }
+@container lista (max-width: 940px) { .colSeg { display: none; } }
+@container lista (max-width: 820px) {
   .ava { display: none; }
   .who { min-width: 130px; }
   .t th, .t td { padding-inline: 8px; }
-  .stage { white-space: normal; }
+}
+@container lista (max-width: 720px) {
+  .owner, .ownerHead { display: none; }
+  .t td.colActs { width: 90px; }
 }
 
 /* ── Celular y ventanas angostas: un renglón por contacto, sin encabezados ── */
 @container lista (max-width: 640px) {
   .t, .t tbody { display: block; }
   .t thead { display: none; }
-  .t tbody tr { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 4px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-  .t.manage tbody tr { grid-template-columns: 30px minmax(0, 1fr) auto; }
-  .t tbody tr:last-child { border-bottom: 0; }
+  .t tbody tr { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .t.manage tbody tr { grid-template-columns: 24px auto minmax(0, 1fr) auto; }
   .t tbody tr.sel { background: var(--brand-softer); }
-  .t tbody tr td { display: block; height: auto; padding: 0; border: 0; background: none; }
+  .t tbody tr td { display: block; width: auto; height: auto; padding: 0; border: 0; background: none; }
   .t tbody tr td:first-child, .t tbody tr td:last-child { padding: 0; }
-  .t tbody tr td.check { grid-column: 1; grid-row: 1 / span 3; align-self: stretch; display: flex; align-items: center; width: auto; margin: -12px 0 -12px -14px; padding: 0 0 0 14px; }
-  .t tbody tr td.colName { grid-row: 1; }
+  .t tbody tr td.check { grid-column: 1; grid-row: 1 / span 2; align-self: stretch; display: flex; align-items: center; width: auto; margin: -12px 0 -12px -14px; padding: 0 0 0 14px; }
+  .t tbody tr td.colName { grid-row: 1; grid-column: 1 / span 2; }
+  .t.manage tbody tr td.colName { grid-column: 2 / span 2; }
   .t tbody tr td.colPhone, .t tbody tr td.colSeg, .t tbody tr td.colZone { display: none; }
-  .t tbody tr td.colStage { grid-row: 2; }
-  .t tbody tr td.colStep { grid-row: 3; }
-  .t.manage tbody tr td.colName, .t.manage tbody tr td.colStage, .t.manage tbody tr td.colStep { grid-column: 2; }
-  .t tbody tr td.colActs { grid-column: -2; grid-row: 1 / span 3; margin-inline-end: -8px; }
-  /* «Prospecto» y «Sin programar» son lo de casi todos: en el celular solo se dice lo que sí tiene algo */
+  .t tbody tr td.colStage, .t tbody tr td.colStep { grid-row: 2; }
+  /* Bajo el nombre, a la derecha del avatar */
+  .t tbody tr td.colStage { padding-inline-start: 43px; }
+  .t tbody tr td.colActs { grid-column: -2; grid-row: 1 / span 2; min-width: 44px; margin-inline-end: -8px; }
   .t tbody tr td.isPlain { display: none; }
-  .who { min-width: 0; }
+  .ava { display: grid; }
+  .who { min-width: 0; align-items: center; }
   .name { font-size: 14.5px; }
-  .phone.subPhone { display: flex; margin-top: 2px; }
-  .step { display: flex; flex-wrap: wrap; column-gap: 7px; font-size: 12.5px; }
+  .sub { display: none; }
+  .step { font-size: 12.5px; }
+  .step b { display: none; }
+  .step span { font-size: 12.5px; }
+  .acts { position: static; }
   .act { width: 44px; height: 44px; opacity: 1; }
-  .act svg { width: 19px; height: 19px; }
+  .act svg { width: 20px; height: 20px; }
+  /* Un solo botón: WhatsApp si lo tiene; si no, llamar */
+  .acts:has(.act.wa) .act:not(.wa) { display: none; }
 }
 
-/* Importar y Exportar en íconos cuando las cinco pestañas necesitan el lugar */
-@media (max-width: 1100px) { .toolText { display: none; } }
 @media (max-width: 960px) {
   .head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-  .tabsRow .tools { display: none; }
-  .tabsRow { margin-inline: -16px; padding-inline: 16px; }
+  .card { margin-inline: -16px; }
+  .tabs.tabs { padding-inline: 8px; }
+  .bar { padding: 12px 16px; }
   .order { margin-inline-start: 0; }
+  .foot { position: static; padding: 10px 16px; background: none; }
 }
 @media (max-width: 640px) {
-  .tabsRow { margin-inline: -14px; padding-inline: 14px 0; }
+  .card { margin-inline: -14px; }
   .tabs :global(.status-tab) { padding-inline: 10px; }
   .bar { padding: 12px 14px; }
   .search.search { flex-basis: 100%; max-width: none; padding: 9px 12px; }
   /* Los filtros y el orden se deslizan de lado, como en las demás listas */
-  .filters { flex: 1 1 100%; overflow-x: auto; margin-inline: -14px; padding-inline: 14px; scrollbar-width: none; }
+  .filters { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; margin-inline: -14px; padding-inline: 14px; scrollbar-width: none; }
   .filters::-webkit-scrollbar { display: none; }
   .filters > * { flex-shrink: 0; }
   .selBar { gap: 8px; padding: 10px 14px; }
+  .foot { flex-wrap: wrap; padding: 10px 14px; }
 }

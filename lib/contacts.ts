@@ -8,7 +8,7 @@ import { byList, fetchPaged, fewAtATime } from './paged'
 import { reportError } from './errorReport'
 
 /** Columnas que se devuelven al cliente (sin columnas heredadas sin uso). */
-export const CONTACT_COLUMNS = 'id, name, phone, email, company, address, postal_code, colonia, zone, segment, acquisition_channel, wa_opt_out, line_type, owner_id, commercial_status, next_action, next_action_at, last_note, priority, potential_monthly, origin, created_at, updated_at'
+export const CONTACT_COLUMNS = 'id, name, phone, email, company, address, postal_code, colonia, zone, segment, acquisition_channel, wa_opt_out, line_type, owner_id, commercial_status, next_action, next_action_at, last_activity_at, last_result, last_note, no_answer_streak, priority, potential_monthly, origin, created_at, updated_at'
 
 /** Columnas editables de `contacts` (lista blanca + validación); viven en lib/contactSchema para que el navegador use los mismos límites. */
 export { CONTACT_SCHEMA }

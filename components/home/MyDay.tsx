@@ -90,7 +90,7 @@ function Row({ item, now, readonly, busy, onComplete }: { item: DayItem; now: Da
           <strong title={call.name}>{call.name}</strong>
           <small><b className={item.late ? s.late : undefined}>{item.late ? 'Vencida' : call.when === 'new' ? 'Nuevo' : 'Hoy'}</b> · {call.when === 'new' ? 'Sin llamar' : call.action || 'Dar seguimiento'}</small>
         </span>
-        <Link href={`/comercial?id=${call.id}`} className={`${s.act} ${s.whole}`} aria-label={`${readonly ? 'Ver' : 'Llamar'}: ${call.name}`}>{readonly ? 'Ver' : 'Llamar'}</Link>
+        <Link href={`/contactos?id=${call.id}&from=inicio`} className={`${s.act} ${s.whole}`} aria-label={`${readonly ? 'Ver' : 'Llamar'}: ${call.name}`}>{readonly ? 'Ver' : 'Llamar'}</Link>
       </li>
     )
   }
@@ -117,7 +117,7 @@ function Row({ item, now, readonly, busy, onComplete }: { item: DayItem; now: Da
         <strong title={title}>{title}</strong>
         <small>
           <b className={item.late ? s.late : undefined}>{item.late ? fmtDue(reminder.fecha_recordatorio, now) : reminder.fecha_recordatorio.slice(11, 16)}</b>
-          {subject && <> · {reminder.contact_id ? <Link href={`/comercial?id=${reminder.contact_id}`}>{subject}</Link> : subject}</>}
+          {subject && <> · {reminder.contact_id ? <Link href={`/contactos?id=${reminder.contact_id}&from=inicio`}>{subject}</Link> : subject}</>}
         </small>
       </span>
       {!readonly && <button type="button" className={s.act} disabled={busy} aria-label={`Listo: ${title}`} onClick={() => onComplete(reminder.id)}>Listo</button>}

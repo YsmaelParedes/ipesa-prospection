@@ -196,9 +196,9 @@ export function DesempenoView({ tabs, filters, onFilters, compact, isAdmin }: {
       )}
       {/* La ficha del cliente se abre encima: al cerrarla sigues en el mismo reporte */}
       {client && (
-        <ContactPanel key={client} contactId={client} today={data.today} variant="overlay"
+        <ContactPanel key={client} contactId={client} variant="overlay"
           readonly={session?.store?.access === 'readonly'} waModule={!!session?.store?.modules.whatsapp}
-          storeName={session?.store?.name} uid={session?.user.id}
+          storeName={session?.store?.name}
           onSaved={(c, what = 'guardado') => { showToast(`${bizName(c)}: ${what}`); notifyDataChanged('commercial'); showInUrl(detail, null) }}
           onClose={() => showInUrl(detail, null)} />
       )}

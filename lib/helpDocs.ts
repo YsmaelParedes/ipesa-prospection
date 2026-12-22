@@ -34,7 +34,7 @@ export const HELP_GROUPS: HelpGroup[] = [
   {
     title: 'Ventas',
     docs: [
-      { slug: 'sistema-comercial', title: 'Sistema Comercial', desc: 'Hoy, Cartera y Oportunidades: a quién llamar y cómo te fue.' },
+      { slug: 'sistema-comercial', title: 'Sistema Comercial', desc: 'Hoy y Oportunidades: a quién llamar y cómo te fue.' },
       { slug: 'cotizaciones', title: 'Cotizaciones', desc: 'Hazlas en Matices o sube las que ya tienes, y síguelas.' },
       { slug: 'productos', title: 'Productos y listas de precios', desc: 'Tu catálogo, importado del Excel de tu punto de venta.' },
     ],
@@ -42,7 +42,7 @@ export const HELP_GROUPS: HelpGroup[] = [
   {
     title: 'Clientes',
     docs: [
-      { slug: 'contactos', title: 'Contactos', desc: 'Tu base de clientes: alta, filtros, zonas y teléfonos.' },
+      { slug: 'contactos', title: 'Contactos', desc: 'Tu base de clientes: alta, vistas, filtros y la ficha de cada uno.' },
       { slug: 'importar-contactos', title: 'Importar desde Excel', desc: 'Pasa tu lista de clientes a Matices en un paso.' },
       { slug: 'agenda-y-avisos', title: 'Agenda y avisos', desc: 'Recordatorios, seguimientos y avisos en tu celular.' },
     ],

@@ -6,14 +6,14 @@ import { WhatsAppIcon } from '@/components/icons'
 import { useRail } from '@/lib/appFrame'
 import { groupOf, menuFor, pageHref, type MenuAccess, type MenuEntry, type MenuPage, type MenuPageId } from '@/lib/menu'
 import {
-  AppWindow, CalendarDays, ChartColumn, ChevronDown, CircleDollarSign, ContactRound, FileText, House, LayoutTemplate, Lock, Mail, Megaphone, Package, Palette, PhoneCall, Settings, UsersRound,
+  AppWindow, CalendarDays, ChartColumn, ChevronDown, CircleDollarSign, ContactRound, FileText, House, LayoutTemplate, Lock, Mail, Megaphone, Package, Palette, PhoneCall, Settings,
 } from 'lucide-react'
 
 type IconProps = { className?: string; style?: CSSProperties }
 
 export const MENU_ICONS: Record<MenuPageId, React.ComponentType<IconProps>> = {
   inicio: House, contactos: ContactRound, oportunidades: CircleDollarSign, cotizaciones: FileText, productos: Package,
-  hoy: PhoneCall, agenda: CalendarDays, cartera: UsersRound,
+  hoy: PhoneCall, agenda: CalendarDays,
   conversaciones: WhatsAppIcon, correo: Mail, campanas: Megaphone, plantillas: LayoutTemplate,
   reportes: ChartColumn, formulas: Palette, configuracion: Settings,
 }

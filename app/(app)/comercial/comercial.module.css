@@ -1,4 +1,4 @@
-/* Sistema comercial: Hoy, Cartera, Oportunidades, Actividad diaria y Acumulado (mockup aprobado el 23 oct 2026) */
+/* Sistema comercial: Hoy, Oportunidades, Actividad diaria y Acumulado (mockup aprobado el 23 oct 2026) */
 
 .elev { background: var(--card); border: 1px solid transparent; border-radius: var(--radius); box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(19, 19, 19, .05); }
 .num { font-variant-numeric: tabular-nums; }
@@ -43,28 +43,7 @@
 .subTab small { font-weight: 700; opacity: .7; font-size: 12px; }
 .later { color: var(--muted); }
 
-/* ── Cartera ── */
-.funnel { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
-.fbox { padding: 12px 14px; text-align: left; border-radius: var(--radius); background: var(--card); box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(19, 19, 19, .05); }
-.fbox[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--ink); }
-.fbox small { display: block; font-weight: 700; color: var(--muted); font-size: 12px; }
-.fbox b { font-family: var(--font-display); font-size: 22px; }
-.fbox i { display: block; height: 4px; border-radius: 6px; margin-top: 8px; }
-/* Para revisar (no salen en Hoy): Número incorrecto y Sin seguimiento */
-.review { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 12px; }
-.reviewChip {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 6px;
-  font-size: 12.5px; font-weight: 700; color: var(--danger); background: var(--danger-soft);
-  border: 1px solid transparent;
-}
-.reviewChip b { color: inherit; }
-.reviewChip[aria-pressed='true'] { border-color: currentColor; }
-.reviewWarn { color: var(--warning); background: var(--warning-soft); }
-.reviewHint { font-size: 12.5px; color: var(--muted); }
-.pRow { display: grid; grid-template-columns: 36px minmax(0, 1.4fr) minmax(0, 1fr) 120px 96px auto; gap: 12px; align-items: center; padding: 11px 14px; box-shadow: 0 -1px 0 var(--line); cursor: pointer; text-align: left; width: 100%; }
-.pRow:hover { background: var(--paper); }
-.pHead { cursor: default; padding: 9px 14px; font-size: 11.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; background: var(--paper); }
-.pHead:hover { background: var(--paper); }
+/* ── Buscador ── */
 .search { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line-strong); background: var(--card); color: var(--muted); min-width: 220px; }
 .search input { border: 0; outline: 0; background: none; font: inherit; font-size: 13px; padding: 9px 0; color: var(--ink); width: 100%; }
 .search:focus-within { box-shadow: inset 0 0 0 1px var(--brand), 0 0 0 3px var(--brand-ring); }
@@ -387,58 +366,13 @@
   .skNarrow { display: none; }
 }
 
-/* ── Ficha como página del cliente (desde el buscador, la Agenda, Cartera y Oportunidades) ── */
-.cPage { display: flex; flex-direction: column; gap: 16px; }
-.cBack { align-self: flex-start; font-size: 13px; }
-/* Encabezado con la franja de colores, como la página del contacto */
-.cHead { position: relative; overflow: hidden; background: var(--card); border: 1px solid transparent; border-radius: var(--radius); box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(19, 19, 19, .05); }
-.cHead::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--spectrum); }
-.cTop { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 22px 20px 16px; }
-.cTop .avatar { width: 52px; height: 52px; border-radius: 8px; font-size: 16px; }
-.cWho { flex: 1 1 260px; min-width: 0; }
-.cName { margin: 0 0 7px; font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: anywhere; }
-.cWho .tags { align-items: center; gap: 6px; }
-.cPerson { font-size: 13px; color: var(--muted); margin-left: 2px; }
-/* Botones para contactar junto al nombre; 2 px menos del lado del ícono */
-.cTop .headActs { flex: 0 1 auto; flex-wrap: wrap; }
-.cTop .headActs .act { flex: 0 0 auto; padding: 0 14px 0 12px; min-height: 40px; }
-/* Datos en un renglón, bajo una línea */
-.cData { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 36px; margin: 0; padding: 12px 20px 14px; box-shadow: 0 -1px 0 var(--line); font-size: 13px; }
-.cData dt { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
-.cData dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
-.cDataLink { margin-left: auto; font-size: 13px; }
-/* Próximo seguimiento como tarjeta, con botones en lugar de enlaces subrayados */
-.nextCard { margin-top: 0; padding: 8px 8px 8px 14px; font-size: 13.5px; background: var(--card); border: 1px solid transparent; border-radius: var(--radius); box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(19, 19, 19, .05); }
-.nextCard > svg { color: var(--warning); flex-shrink: 0; }
-.nextCard > svg + span { flex: 1 1 220px; min-width: 0; }
-.nextCard .nextActs { gap: 6px; }
-.nextCard .nextClose, .nextCard a.nextAgenda {
-  display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: 6px;
-  font-size: 12.5px; font-weight: 700; color: var(--ink-2); background: var(--card); box-shadow: inset 0 0 0 1px var(--line-strong); text-decoration: none;
-}
-@media (hover: hover) { .nextCard .nextClose:not(:disabled):hover, .nextCard a.nextAgenda:hover { background: var(--paper); color: var(--ink); } }
-/* Registrar (ancho) | Historial y Cotizaciones */
-.cCols { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-.cReg { flex: 3 1 560px; min-width: 0; padding: 20px 22px; container: reg / inline-size; }
-.cRegHead { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; margin-bottom: 16px; }
-.cRegHead .sectionTitle { margin: 0; }
-.cNotice { margin: 0; font-size: 12.5px; color: var(--muted); }
-.cSide { flex: 2 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
-.cCard { padding: 18px 20px; }
-@container reg (min-width: 520px) {
-  .results { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Registrar con espacio (en la ficha del cliente): resultados de tres en tres y la nota junto a la fecha */
+.regWide { container: reg / inline-size; }
+@container reg (min-width: 520px) { .results { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container reg (min-width: 440px) {
   .noteRow { display: flex; flex-wrap: wrap; gap: 10px 20px; }
   .noteRow > .field { flex: 1 1 240px; min-width: 0; margin-top: 0; }
   .saveRow { display: flex; flex-direction: row-reverse; align-items: center; gap: 16px; margin-top: 4px; padding-top: 16px; box-shadow: 0 -1px 0 var(--line); }
   .saveRow .save { flex: 0 0 240px; margin-top: 0; }
   .saveRow .saveSub { flex: 1; margin-top: 0; text-align: left; }
-}
-@media (max-width: 560px) {
-  .cTop { gap: 14px; padding: 20px 16px 16px; }
-  .cWho { flex-basis: 0; }
-  .cName { font-size: 21px; }
-  .cData { gap: 10px 28px; padding: 12px 16px 14px; }
-  .cTop .headActs { flex: 1 1 100%; }
-  .cTop .headActs .act { flex: 1 1 auto; }
-  .cDataLink { margin-left: 0; }
 }

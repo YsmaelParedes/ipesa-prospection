@@ -232,9 +232,9 @@ Cada una: rama → pruebas → visto bueno → `main` → borrar la rama.
 
 - **Responsable automático:** `log_commercial_activity` con `p_claim = true` deja que cualquiera del equipo registre y le pasa el contacto a quien registra (llamada, WhatsApp o visita; una nota no cambia el responsable). Migración `20261027190000_commercial_owner_follows_activity`. Ya no hay selector de Responsable en la ficha; `getVisibleContact` deja ver toda la base de la tienda.
 - **Hoy:** sub-pestañas Pendientes / Nuevos / Para visita. Nuevos y Para visita traen primero los míos sin trabajar (`freshMineTotal` / `visitMineTotal`) y luego los sin asignar; los totales suman ambos. «Para visita» pagina de a 30 (`vlimit`). Con `q`, la API devuelve `found`: coincidencias en toda la base (máx. 50) con `owner_name`.
-- **Cartera:** `GET /api/data/commercial/portfolio` (avance, zona, segmento, responsable, búsqueda; de a 50) con conteos por avance.
+- **Base por etapa:** la pantalla Cartera se quitó en 2.6.0. Sus cajas son vistas y filtros de Contactos (`GET /api/data/contacts`: `status`, `status=sin_seguimiento`, `no_answer=1`, `owner`) y los conteos salen de `contact_facets`.
 - **Guardar:** se queda en el mismo cliente; ya no pasa solo al siguiente.
-- Filtro por segmento en Hoy, Cartera y Oportunidades.
+- Filtro por segmento en Hoy, Contactos y Oportunidades.
 
 ### 4.9.0
 - Franja de Hoy tocable: `DoneToday` lista las actividades del día por medida (mismas reglas que `countActivities`) desde `GET /api/data/commercial/activities?from&to&user`.

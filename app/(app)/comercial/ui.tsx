@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 import { cleanAddress } from '@/lib/address'
 import type { CommercialContact, DayCounts, Goals } from '@/lib/commercial'
 import { Select, type SelectOption } from '@/components/Select'
@@ -99,15 +99,16 @@ export function initials(name: string): string {
 
 /** Pantalla ancha (computadora): lista y ficha lado a lado. */
 export function useWide(min = 1100): boolean {
-  const [wide, setWide] = useState(false)
-  useEffect(() => {
-    const mq = window.matchMedia(`(min-width: ${min}px)`)
-    const sync = () => setWide(mq.matches)
-    sync()
-    mq.addEventListener('change', sync)
-    return () => mq.removeEventListener('change', sync)
-  }, [min])
-  return wide
+  const query = `(min-width: ${min}px)`
+  return useSyncExternalStore(
+    useCallback(notify => {
+      const mq = window.matchMedia(query)
+      mq.addEventListener('change', notify)
+      return () => mq.removeEventListener('change', notify)
+    }, [query]),
+    () => window.matchMedia(query).matches,
+    () => false,
+  )
 }
 
 /* Iconos de Lucide con el tamaño de siempre de cada uno */

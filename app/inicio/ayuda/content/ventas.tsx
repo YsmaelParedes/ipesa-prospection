@@ -18,13 +18,15 @@ export const VENTAS: Record<string, DocContent> = {
         ),
       },
       {
-        id: 'pantallas', title: 'Hoy, Cartera y Oportunidades',
+        id: 'pantallas', title: 'Hoy y Oportunidades',
         body: (
-          <Terms items={[
-            ['Hoy.', 'A quién contactar hoy: Pendientes (te toca volver o se te pasó), Nuevos (prospectos sin contactar) y Para visita (sin teléfono). El buscador de Hoy busca en toda tu base y te dice cuándo le toca a cada quien.'],
-            ['Cartera.', 'Toda tu base por etapa, con filtros de zona y segmento. Aquí están también «Número incorrecto» y «Sin seguimiento», para que ningún cliente se pierda.'],
-            ['Oportunidades.', 'Tus cotizaciones abiertas y lo que vale cada una. Está en el menú, junto a Contactos. Arriba salen las que se quedaron sin seguimiento.'],
-          ]} />
+          <>
+            <Terms items={[
+              ['Hoy.', 'A quién contactar hoy: Pendientes (te toca volver o se te pasó), Nuevos (prospectos sin contactar) y Para visita (sin teléfono). El buscador de Hoy busca en toda tu base y te dice cuándo le toca a cada quien.'],
+              ['Oportunidades.', 'Tus cotizaciones abiertas y lo que vale cada una. Está en el menú, junto a Contactos. Arriba salen las que se quedaron sin seguimiento.'],
+            ]} />
+            <p>Toda tu base por etapa está en <DocLink to="contactos">Contactos</DocLink>. Ahí también están «No contestan» y «Sin seguimiento», para que ningún cliente se pierda.</p>
+          </>
         ),
       },
       {

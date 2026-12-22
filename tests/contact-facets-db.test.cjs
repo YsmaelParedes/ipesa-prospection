@@ -42,6 +42,19 @@ test('lo de antes sigue igual: teléfono, segmento y zona', async () => {
   assert.deepEqual(f.zone, { Puebla: 3, Atlixco: 1 })
 })
 
+test('lo que era la Cartera: no contestan, sin seguimiento y por responsable', async () => {
+  const [ana, beto] = [await t.addMember(STORE, IDS.ANA), await t.addMember(STORE, IDS.LUIS)]
+  const set = (n, sql) => t.query(`update public.contacts set ${sql} where id = $1`, [uuid(n)])
+  await set(1, `owner_id = '${ana}', no_answer_streak = 3, last_activity_at = now(), next_action_at = current_date`)
+  await set(2, `owner_id = '${ana}', no_answer_streak = 2, last_activity_at = now()`)
+  await set(3, `owner_id = '${beto}', commercial_status = 'depurar', last_activity_at = now()`)
+  const f = await facets(STORE)
+  assert.equal(f.no_contestan, 1)
+  // El 2 se trabajó y no tiene fecha; el 3 es «Número incorrecto» (va aparte) y al 4 nadie lo ha trabajado
+  assert.equal(f.sin_seguimiento, 1)
+  assert.deepEqual(f.owner, { [ana]: 2, [beto]: 1, none: 2 })
+})
+
 test('una tienda sin contactos da ceros, no error', async () => {
   const f = await facets(uuid(901))
   assert.equal(f.total, 0)

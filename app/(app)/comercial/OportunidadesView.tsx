@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
-import { apiFetch } from '@/lib/apiClient'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { apiFetch, cachedQueryData } from '@/lib/apiClient'
 import { useQueryEffect } from '@/lib/useCachedQuery'
 import { useDataChanged } from '@/lib/crmEvents'
 import type { ResultChoice } from '@/lib/commercial'
@@ -20,6 +20,10 @@ type Opportunity = ListContact & {
 }
 type Data = { today: string; team: boolean; opportunities: Opportunity[]; totals: { open: number; quoted: number; expected: number; stale: number } }
 
+/** Lo elegido, para encontrarlo igual al regresar de la ficha de un cliente. */
+const kept = { team: false, segment: '' }
+const urlFor = (team: boolean) => `/api/data/commercial/opportunities${team ? '?scope=team' : ''}`
+
 /**
  * Oportunidades: cotizaciones abiertas, la más vieja primero. "Ganada" y
  * "Perdida" abren el registro con el resultado ya elegido (Venta / No
@@ -29,16 +33,17 @@ type Data = { today: string; team: boolean; opportunities: Opportunity[]; totals
  * suyas y las del equipo (administrador de una tienda con equipo de ventas).
  */
 export function OportunidadesView({ pickTeam, reports, segments, onOpen }: { pickTeam: boolean; reports: boolean; segments: string[]; onOpen: (o: Opened) => void }) {
-  const [team, setTeam] = useState(false)
-  const [segment, setSegment] = useState('')
-  const [data, setData] = useState<Data | null>(null)
+  const [team, setTeam] = useState(pickTeam && kept.team)
+  const [segment, setSegment] = useState(kept.segment)
+  useEffect(() => { kept.team = team; kept.segment = segment }, [team, segment])
+  const [data, setData] = useState<Data | null>(() => cachedQueryData<Data>(urlFor(team)) ?? null)
   const [error, setError] = useState('')
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState('')
 
   const load = useCallback(async () => {
     try {
-      const r = await apiFetch(`/api/data/commercial/opportunities${team ? '?scope=team' : ''}`)
+      const r = await apiFetch(urlFor(team))
       const d = await r.json()
       if (!r.ok) throw new Error(d.error)
       setData(d); setError('')

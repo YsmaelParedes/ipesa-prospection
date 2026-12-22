@@ -3,7 +3,7 @@ import { planOf } from './stores'
 import { parseGoalsConfig, type GoalsConfig } from './commercial'
 
 export const COMMERCIAL_COLUMNS =
-  'id, name, phone, email, company, address, postal_code, colonia, zone, segment, acquisition_channel, line_type, owner_id, commercial_status, ' +
+  'id, name, phone, email, company, address, postal_code, colonia, zone, segment, acquisition_channel, wa_opt_out, line_type, owner_id, commercial_status, ' +
   'next_action, next_action_at, last_activity_at, last_result, last_note, no_answer_streak, priority, potential_monthly, origin, created_at'
 
 /** contact_id es null si el contacto se borró; entonces contact_name dice cómo se llamaba. */

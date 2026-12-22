@@ -83,10 +83,10 @@ export const PRIMEROS_PASOS: Record<string, DocContent> = {
             <p>En la computadora el menú está a la izquierda; en el celular, en la barra de abajo y en el botón de menú. Primero va lo que usas todo el tiempo y después los grupos:</p>
             <Terms items={[
               ['Inicio.', 'Tus números del mes y lo que toca hoy.'],
-              ['Contactos.', 'Toda tu base de clientes.'],
+              ['Contactos.', 'Toda tu base de clientes, por etapa, y la ficha de cada uno.'],
               ['Oportunidades.', 'Tus cotizaciones abiertas y lo que vale cada una.'],
               ['Cotizaciones y Productos.', 'Lo que le mandas a tus clientes y tu catálogo.'],
-              ['Sistema Comercial.', 'Hoy, Agenda y Cartera: a quién contactar, tus recordatorios y tu base por etapa.'],
+              ['Sistema Comercial.', 'Hoy y Agenda: a quién contactar y tus recordatorios.'],
               ['Mensajes.', <>WhatsApp y Correo. <PlanTag /></>],
               ['Marketing.', <>Campañas y Plantillas. <PlanTag /></>],
               ['Tienda.', <>Reportes: cómo va el equipo hoy y en cualquier periodo. <PlanTag /></>],

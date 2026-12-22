@@ -881,13 +881,13 @@ function CommercialSection({ contact, commercial }: { contact: Contact; commerci
     <section className="wa-panel-section">
       <div className="wa-panel-title">
         <span><WaIcon.leads size={13} /> Sistema comercial</span>
-        <Link className="wa-link-btn" href={`/comercial?id=${contact.id}`}>Registrar →</Link>
+        <Link className="wa-link-btn" href={`/contactos?id=${contact.id}`}>Registrar →</Link>
       </div>
       {!commercial ? (
         <div className="wa-muted-box">Sin información comercial.</div>
       ) : (
         <div className="wa-lead-list">
-          <Link href={`/comercial?id=${contact.id}`} className="wa-lead">
+          <Link href={`/contactos?id=${contact.id}`} className="wa-lead">
             <span className="wa-lead-top">
               <StatusChip value={commercial.status} />
               {next && commercial.next_action_at && <span className={`follow-chip ${next.tone}`}>{next.label}</span>}

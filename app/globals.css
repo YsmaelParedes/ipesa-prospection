@@ -355,6 +355,16 @@ html[data-ventana='correo'] {
   .sheet:has(.own-head) > .page-head { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .sheet:has(.own-head) > .content { padding-top: 14px; }
 }
+/* Pantallas de tarjetas sueltas sobre el marco gris, sin la hoja blanca (la ficha del cliente, clase on-frame) */
+.sheet:has(.on-frame) { background: none; border: 0; box-shadow: none; }
+.sheet:has(.on-frame)::before { display: none; }
+.sheet:has(.on-frame) > .page-head { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.sheet:has(.on-frame) > .content { padding: 0; }
+@media (max-width: 960px) {
+  .sheet:has(.on-frame) > .content { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  /* Ficha del cliente: ocupa toda la pantalla («‹» regresa a donde estaba) */
+  body[data-ficha="1"] :is(.bottom-nav, .topbar, .fab, .scroll-top-btn) { display: none; }
+}
 .own-head h2 { font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
 @media (min-width: 961px) {
   .own-head { min-height: 40px; }
@@ -1855,6 +1865,7 @@ html[data-first-steps="open"] .scroll-top-btn { right: 384px; }
 .plan-banner-close { flex-shrink: 0; display: grid; place-items: center; padding: 5px; border-radius: 6px; color: var(--muted); }
 .plan-banner-close:hover { background: var(--paper-2); color: var(--ink); }
 body[data-wa-thread="1"] .plan-banner.push { display: none; }
+@media (max-width: 960px) { body[data-ficha="1"] .plan-banner.push { display: none; } }
 @media (max-width: 960px) { .plan-banner { margin: 12px 16px 0; } }
 @media (max-width: 640px) { .plan-banner { margin: 10px 14px 0; font-size: 12.5px; } }
 /* Plan Litro: solo entra el dueño (el resto del equipo ve este aviso) */

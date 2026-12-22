@@ -74,11 +74,11 @@ test('días entre fechas y fecha larga, sin recorrerse por el horario', () => {
 
 test('Contactos: cuándo toca el siguiente paso', () => {
   const w = day => nextStepWhen(day, TODAY)
-  assert.deepEqual(w('2026-12-11'), { tone: 'late', label: 'Hace 3 días' })
-  assert.deepEqual(w('2026-12-13'), { tone: 'late', label: 'Ayer' })
-  assert.deepEqual(w('2026-10-30'), { tone: 'late', label: 'Desde el 30 oct' })
+  assert.deepEqual(w('2026-12-11'), { tone: 'late', label: 'Vencido, 11 dic' })
+  assert.deepEqual(w('2026-12-13'), { tone: 'late', label: 'Vencido, 13 dic' })
+  assert.deepEqual(w('2025-10-30'), { tone: 'late', label: 'Vencido, 30 oct 2025' })
   assert.deepEqual(w(TODAY), { tone: 'today', label: 'Hoy' })
   assert.deepEqual(w('2026-12-15'), { tone: 'later', label: 'Mañana' })
-  assert.deepEqual(w('2026-12-18'), { tone: 'later', label: 'En 4 días' })
+  assert.deepEqual(w('2026-12-18'), { tone: 'later', label: '18 dic' })
   assert.deepEqual(w('2027-01-12'), { tone: 'later', label: '12 ene 2027' })
 })

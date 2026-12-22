@@ -28,7 +28,7 @@ export const CLIENTES: Record<string, DocContent> = {
             <ul>
               <li>Al guardar un contacto, Matices reconoce si el teléfono es fijo con el plan de numeración oficial y lo marca <b>Fijo</b> para llamarle.</li>
               <li>Si el cliente ya habló por WhatsApp con tu tienda, se marca solo como WhatsApp.</li>
-              <li>En la ficha puedes marcarlo tú en <Btn>¿Tiene WhatsApp?</Btn>.</li>
+              <li>Mientras no se sepa, su ficha te pregunta <Btn>¿Tiene WhatsApp?</Btn> para que lo marques tú.</li>
             </ul>
             <p>Los teléfonos fijos no entran a las campañas de WhatsApp.</p>
           </>
@@ -38,10 +38,25 @@ export const CLIENTES: Record<string, DocContent> = {
         id: 'buscar', title: 'Busca y filtra',
         body: (
           <>
-            <p>Arriba de la lista, las pestañas separan a quién puedes escribirle (<b>Con WhatsApp</b>), a quién llamarle (<b>Fijo</b>), los que están <b>Sin verificar</b> y los que no tienen teléfono. Cada una dice cuántos hay.</p>
-            <p>La búsqueda no distingue acentos y revisa toda tu base. Filtra por segmento, zona, avance o canal, con una o varias opciones, y ordena por los más recientes, por siguiente paso (lo vencido primero) o por nombre.</p>
+            <p>Arriba de la lista están las vistas: <b>Todos</b>, <b>Con WhatsApp</b>, <b>En cotización</b>, <b>Clientes</b>, <b>No contestan</b> (tres intentos seguidos sin contacto) y <b>Sin teléfono</b>. Cada una dice cuántos hay.</p>
+            <p>La búsqueda no distingue acentos y revisa toda tu base. Filtra por segmento, zona, avance, teléfono, responsable o canal, con una o varias opciones, y ordena por los más recientes, por siguiente paso (lo vencido primero) o por nombre. En <b>Avance</b> también está <b>Sin seguimiento</b>: clientes que ya trabajaste y se quedaron sin fecha para volver.</p>
             <p>En cada renglón ves en qué va el cliente y su <b>siguiente paso</b>, y puedes llamarle o escribirle por WhatsApp sin abrir su ficha.</p>
-            <p>Contactos carga de 50 en 50; abajo tienes <Btn>Ver más contactos</Btn>. Toca un contacto para abrir su ficha con todo su historial.</p>
+            <p>Contactos carga de 50 en 50; abajo tienes <Btn>Ver más</Btn>.</p>
+          </>
+        ),
+      },
+      {
+        id: 'ficha', title: 'La ficha del cliente',
+        body: (
+          <>
+            <p>Toca un contacto para ver todo lo suyo en una sola pantalla. Es la misma desde Contactos, Oportunidades, tu Agenda, el buscador o WhatsApp:</p>
+            <Terms items={[
+              ['Sus datos.', <>Teléfono, correo, dirección, segmento, zona y canal. Se cambian con <Btn>Editar</Btn>. Junto a su nombre tienes los botones para llamarle, escribirle, cotizarle o ponerte un recordatorio.</>],
+              ['Resumen.', <>Lo que sigue con él y <Btn>Registrar actividad</Btn>: qué hiciste, cómo te fue y cuándo volver.</>],
+              ['Actividades.', 'Todo lo registrado con ese cliente, por mes. Búscalo por palabra o por tipo: llamadas, WhatsApp, correos o visitas.'],
+              ['Lo que tiene ligado.', 'Su oportunidad abierta, sus cotizaciones, tus recordatorios y sus correos.'],
+            ]} />
+            <p>En el celular, las partes de la ficha son pestañas y <Btn>Registrar actividad</Btn> está siempre abajo.</p>
           </>
         ),
       },

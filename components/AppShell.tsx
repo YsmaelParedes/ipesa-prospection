@@ -9,6 +9,7 @@ import { useCachedQuery, useQueryEffect } from '@/lib/useCachedQuery'
 import QueryBoundary from '@/components/QueryBoundary'
 import SessionScope from '@/components/SessionScope'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { trackPath } from '@/lib/navTrail'
 import { BrandLogo } from '@/components/Brand'
 import GlobalSearch from '@/components/GlobalSearch'
 import { AccountMenu, AccountSkeleton } from '@/components/AccountMenu'
@@ -62,7 +63,7 @@ const BOTTOM: { id: MenuPageId; label: string; paths: MenuPageId[] }[] = [
   { id: 'inicio', label: 'Inicio', paths: ['inicio'] },
   { id: 'conversaciones', label: 'WhatsApp', paths: ['conversaciones'] },
   { id: 'contactos', label: 'Contactos', paths: ['contactos'] },
-  { id: 'hoy', label: 'Comercial', paths: ['hoy', 'cartera', 'oportunidades'] },
+  { id: 'hoy', label: 'Comercial', paths: ['hoy', 'oportunidades'] },
   { id: 'agenda', label: 'Agenda', paths: ['agenda'] },
 ]
 
@@ -86,6 +87,8 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   const update = useAppUpdate()
   const search   = useSearchParams()
   const router   = useRouter()
+  // La ficha de un cliente regresa a la pantalla de la que se abrió (lib/navTrail)
+  useEffect(() => { trackPath(search.size ? `${pathname}?${search}` : pathname) }, [pathname, search])
   const session  = useSession()
   const store    = session?.store ?? null
   const displayName = session?.user.name || ''
@@ -669,7 +672,7 @@ function AppFrameSkeleton() {
   const tab      = search?.get('tab') ?? null
   const active   = pageAt(entries, pathname, tab)
   const page     = active ?? pageAt(FULL_MENU, pathname, tab)
-  // Hoy, Cartera y Oportunidades comparten dirección: mientras no se sepa cuál es, el título va en gris
+  // Hoy y Oportunidades comparten dirección: mientras no se sepa cuál es, el título va en gris
   const unsure   = !search && menuPages(entries).filter(p => p.path === page?.path).length > 1
   return (
     <div className={`app ${fill ? 'app--fill' : ''}`}>

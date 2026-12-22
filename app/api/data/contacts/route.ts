@@ -1,7 +1,7 @@
 import { withServerTiming } from '@/lib/serverTiming'
 import { ensureZone } from '@/lib/zonesServer'
 import { NextRequest, NextResponse } from 'next/server'
-import { getDb, requireStore } from '@/lib/storeContext'
+import { getDb, getStoreMembers, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 import { CONTACT_COLUMNS, duplicateContactMessage, linkWhatsAppMessages, parseContact } from '@/lib/contacts'
 import { byList, fetchPaged } from '@/lib/paged'
@@ -10,8 +10,9 @@ import { planOf } from '@/lib/stores'
 import { normalizePhone } from '@/lib/phone'
 import { isPhoneFilter, type PhoneFilter } from '@/lib/lineType'
 import { withContactSearch } from '@/lib/contactSearch'
-import { STATUS_CHOICES } from '@/lib/commercial'
-import type { ContactOrder } from '@/lib/contactList'
+import { NO_ANSWER_LIMIT, STATUS_CHOICES } from '@/lib/commercial'
+import { hasSalesTeam, withOwnerNames } from '@/lib/commercialServer'
+import { NO_FOLLOWUP, NO_OWNER, type ContactOrder } from '@/lib/contactList'
 
 const MAX_BULK = 500
 
@@ -39,13 +40,17 @@ const statusValues = (sp: URLSearchParams) =>
   paramValues(sp, 'status').filter(v => (STATUS_CHOICES as readonly string[]).includes(v))
     .flatMap(v => (v === 'contactado' ? ['contactado', 'interes'] : [v]))
 
+/** «Sin seguimiento»: ya se trabajó y no tiene próxima fecha (los de Número incorrecto van aparte). */
+const NO_FOLLOWUP_MATCH = 'and(last_activity_at.not.is.null,next_action_at.is.null,commercial_status.neq.depurar)'
+
 /**
  * GET /api/data/contacts — la base de la tienda, de a poco:
  *  · Lista (Contactos): ?offset=&limit= (50 por página) con filtros ?q=, ?segment=,
- *    ?channel=, ?zone=, ?status= (avance), ?line=whatsapp|fijo|sin_verificar|sin_telefono;
- *    los cinco se pueden repetir para elegir varias opciones. ?order=seguimiento|nombre
- *    (sin él, los más recientes primero). Devuelve
- *    { contacts, total } y, con ?facets=1, los conteos de toda la base para los filtros.
+ *    ?channel=, ?zone=, ?status= (avance, o sin_seguimiento), ?line=whatsapp|fijo|sin_verificar|sin_telefono,
+ *    ?owner= (me, none o el id de alguien); los seis se pueden repetir para elegir varias
+ *    opciones. ?no_answer=1: los que no contestan. ?order=seguimiento|nombre (sin él, los
+ *    más recientes primero). Devuelve { contacts, total } y, con ?facets=1, los conteos de
+ *    toda la base para los filtros y el equipo (si la tienda reparte clientes).
  *  · Búsqueda rápida: ?q=…&fields=lite&limit=8 (buscador, recordatorios, bandeja); con
  *    ?prefix=1 solo los que empiezan con la primera palabra.
  *  · Duplicado: ?phone=2221234567 → el contacto con ese número, si existe.
@@ -81,7 +86,14 @@ async function GETImpl(req: NextRequest) {
         else if (vs.length > 1) r = r.in(column, vs)
       }
       const statuses = statusValues(sp)
-      if (statuses.length) r = r.in('commercial_status', statuses)
+      if (paramValues(sp, 'status').includes(NO_FOLLOWUP)) {
+        r = r.or([...(statuses.length ? [`commercial_status.in.(${statuses.join(',')})`] : []), NO_FOLLOWUP_MATCH].join(','))
+      } else if (statuses.length) r = r.in('commercial_status', statuses)
+      if (sp.get('no_answer') === '1') r = r.gte('no_answer_streak', NO_ANSWER_LIMIT)
+      const owners = paramValues(sp, 'owner').map(v => (v === 'me' ? ctx.uid : v))
+      const people = [...new Set(owners.filter(isUUID))]
+      if (owners.includes(NO_OWNER)) r = people.length ? r.or(`owner_id.in.(${people.join(',')}),owner_id.is.null`) : r.is('owner_id', null)
+      else if (people.length) r = r.in('owner_id', people)
       const lines = paramValues(sp, 'line')
       const line = lines.length === 1 ? lines[0] : null
       if (line === 'sin_telefono') r = r.is('phone', null)
@@ -113,14 +125,20 @@ async function GETImpl(req: NextRequest) {
       if (order === 'nombre') r = r.order('name', { ascending: true })
       return r.order('created_at', { ascending: false }).order('id', { ascending: false })
     }
-    const [list, facets] = await Promise.all([
+    const withFacets = sp.get('facets') === '1'
+    const [list, facets, members] = await Promise.all([
       sorted(filtered(db.from('contacts').select(columns, { count: 'exact' }).eq('store_id', ctx.storeId)))
         .range(offset, offset + limit - 1),
-      sp.get('facets') === '1' ? db.rpc('contact_facets', { p_store: ctx.storeId }) : Promise.resolve(null),
+      withFacets ? db.rpc('contact_facets', { p_store: ctx.storeId }) : Promise.resolve(null),
+      withFacets && hasSalesTeam(ctx) ? getStoreMembers(ctx.storeId).catch(() => []) : Promise.resolve([]),
     ])
     if (list.error) throw list.error
     if (facets?.error) throw facets.error
-    return NextResponse.json({ contacts: list.data ?? [], total: list.count ?? 0, ...(facets ? { facets: facets.data } : {}) })
+    const rows = (list.data ?? []) as unknown as Record<string, unknown>[]
+    return NextResponse.json({
+      contacts: lite ? rows : await withOwnerNames(ctx.storeId, rows), total: list.count ?? 0,
+      ...(facets ? { facets: facets.data, team: members.filter(m => m.status === 'active').map(m => ({ user_id: m.user_id, name: m.display_name })) } : {}),
+    })
   } catch (error) {
     return serverError('GET /api/data/contacts', error, 'Error al obtener contactos')
   }

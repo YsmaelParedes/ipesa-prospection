@@ -174,8 +174,8 @@ export function RegisterForm({ contact, history, today, kind, onKind, initialRes
   return (
     <div data-tour="form">
       <div className={s.step}>
-        <div className={s.stepHead}><span className={s.stepN}>1</span>Tipo de actividad</div>
-        <div className={s.typeSeg} role="group" aria-label="Tipo de actividad">
+        <div className={s.stepHead}><span className={s.stepN}>1</span>¿Qué hiciste?</div>
+        <div className={s.typeSeg} role="group" aria-label="Qué hiciste">
           {KINDS.map(([k, KindIcon, label]) => (
             <button key={k} type="button" className={s.press} aria-pressed={kind === k} onClick={() => chooseKind(k)}>
               <KindIcon size={16} aria-hidden="true" />{label}
@@ -185,8 +185,8 @@ export function RegisterForm({ contact, history, today, kind, onKind, initialRes
       </div>
 
       <div className={s.step}>
-        <div className={s.stepHead}><span className={s.stepN}>2</span>Resultado</div>
-        <div className={s.results} role="group" aria-label="Resultado" data-tour="results">
+        <div className={s.stepHead}><span className={s.stepN}>2</span>¿Cómo te fue?</div>
+        <div className={s.results} role="group" aria-label="Cómo te fue" data-tour="results">
           {choicesForKind.map(r => (
             <button key={r} type="button" className={`${s.chipPick} ${s.press}`} aria-pressed={result === r} onClick={() => pick(r)}>
               <ResultIcon result={r} />
@@ -232,7 +232,7 @@ export function RegisterForm({ contact, history, today, kind, onKind, initialRes
 
       <div className={s.step}>
         <div className={s.stepHead}><span className={s.stepN}>3</span>Nota y siguiente paso</div>
-        {/* En la página del cliente, la nota y la fecha van lado a lado */}
+        {/* En la ficha de Contactos, la nota y la fecha van lado a lado */}
         <div className={s.noteRow}>
           <div className={s.field} style={{ marginTop: 0 }}>
             <textarea ref={noteRef} rows={2} maxLength={2000} value={note} onChange={e => setNote(e.target.value)}
@@ -257,7 +257,7 @@ export function RegisterForm({ contact, history, today, kind, onKind, initialRes
       </div>
 
       {error && <p className={s.error} role="alert">{error}</p>}
-      {/* En la página del cliente: lo que va a pasar a la izquierda y Guardar a la derecha */}
+      {/* En la ficha de Contactos: lo que va a pasar a la izquierda y Guardar a la derecha */}
       <div className={s.saveRow}>
         <button type="button" className={`${s.save} ${s.press}`} onClick={save} disabled={saving}>
           {saving ? 'Guardando…' : nextName ? <>Guardar y seguir con {nextName}<ArrowRight size={16} aria-hidden="true" /></> : 'Guardar'}

@@ -274,4 +274,5 @@ export function FilterDropdown({
 }
 
 /** Sin acentos ni mayúsculas, para buscar en los filtros. */
-const plainText = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+/** Para buscar: sin mayúsculas ni acentos. */
+export const plainText = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')

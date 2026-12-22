@@ -260,8 +260,8 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, waMod
             {moreButton}
           </div>
           {selected && (
-            <ContactPanel key={`${selected.id}-${selected.kind ?? ''}`} contactId={selected.id} initial={selectedContact} today={today}
-              variant="pane" readonly={readonly} waModule={waModule} storeName={storeName} uid={data.uid}
+            <ContactPanel key={`${selected.id}-${selected.kind ?? ''}`} contactId={selected.id} initial={selectedContact} from="hoy"
+              variant="pane" readonly={readonly} waModule={waModule} storeName={storeName}
               kind={selected.kind} result={selected.result} amount={selected.amount}
               nextName={next ? bizName(next) : undefined} onNext={next ? () => onOpen({ id: next.id }) : undefined} onRegistered={markDone}
               onSaved={(c, what) => { onSaved(c, what); onOpen({ id: c.id }) }} />
@@ -324,8 +324,8 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, waMod
         {moreButton && <div className={s.elev}>{moreButton}</div>}
       </div>
       {opened && (
-        <ContactPanel key={`${opened.id}-${opened.kind ?? ''}`} contactId={opened.id} initial={all.find(c => c.id === opened.id)} today={today}
-          variant="overlay" readonly={readonly} waModule={waModule} storeName={storeName} uid={data.uid} kind={opened.kind} result={opened.result} amount={opened.amount}
+        <ContactPanel key={`${opened.id}-${opened.kind ?? ''}`} contactId={opened.id} initial={all.find(c => c.id === opened.id)} from="hoy"
+          variant="overlay" readonly={readonly} waModule={waModule} storeName={storeName} kind={opened.kind} result={opened.result} amount={opened.amount}
           onSaved={(c, what) => { onSaved(c, what); onOpen(null) }} onClose={() => onOpen(null)} />
       )}
     </>

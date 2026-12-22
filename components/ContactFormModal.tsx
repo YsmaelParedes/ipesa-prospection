@@ -20,7 +20,7 @@ const CloseIcon = () => <X size={17} />
 
 type LineType = typeof LINE_TYPES[number]
 /** ¿Tiene WhatsApp? Las mismas opciones que en la ficha; «No sé» deja que se marque solo. */
-const LINE_OPTIONS: { value: LineType | null; label: string }[] = [
+export const LINE_OPTIONS: { value: LineType | null; label: string }[] = [
   { value: 'whatsapp', label: 'Celular con WhatsApp' },
   { value: 'fijo', label: 'Fijo / sin WhatsApp' },
   { value: null, label: 'No sé' },

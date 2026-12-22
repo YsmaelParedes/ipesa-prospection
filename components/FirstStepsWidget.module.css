@@ -111,3 +111,5 @@
 @media (prefers-reduced-motion: reduce) {
   .panel, .mini { animation: none; }
 }
+/* En la ficha del cliente, en el celular, ahí va «Registrar actividad» */
+@media (max-width: 960px) { :global(body[data-ficha='1']) .mini { display: none; } }

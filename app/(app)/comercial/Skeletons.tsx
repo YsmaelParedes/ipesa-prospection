@@ -1,11 +1,10 @@
 /**
  * Sistema Comercial mientras carga: cada pestaña con las mismas clases que su
- * vista real (HoyView, CarteraView, OportunidadesView) para que al llegar los
+ * vista real (HoyView y OportunidadesView) para que al llegar los
  * datos nada cambie de lugar.
  */
-import { ArrowLeft, ChevronRight, Search } from 'lucide-react'
+import { ChevronRight, Search } from 'lucide-react'
 import { Loading, Sk, SkText, skRows, skWidth } from '@/components/Skeleton'
-import { STAGES } from './stages'
 import s from './comercial.module.css'
 
 /** Cuadro de iniciales (el avatar del sistema comercial es cuadrado). */
@@ -97,9 +96,9 @@ export function ContactPaneSkeleton() {
       <div className={s.paneBody}>
         <div className={s.paneMain}>
           <div className={s.section}>
-            <div className={s.stepHead}><span className={s.stepN}>1</span>Tipo de actividad</div>
+            <div className={s.stepHead}><span className={s.stepN}>1</span>¿Qué hiciste?</div>
             <Sk h={48} r={8} />
-            <div className={s.stepHead} style={{ marginTop: 14 }}><span className={s.stepN}>2</span>Resultado</div>
+            <div className={s.stepHead} style={{ marginTop: 14 }}><span className={s.stepN}>2</span>¿Cómo te fue?</div>
             <div className={s.results}>{skRows(6, i => <Sk key={i} h={52} r={8} />)}</div>
             <div className={s.stepHead} style={{ marginTop: 14 }}><span className={s.stepN}>3</span>Nota y siguiente paso</div>
             <Sk h={64} r={8} />
@@ -120,57 +119,6 @@ export function ContactPaneSkeleton() {
         </div>
       </div>
     </Loading>
-  )
-}
-
-/** Página del cliente (ContactPanel variant="page"): encabezado, Registrar e Historial. */
-export function ClientPageSkeleton({ backLabel, onBack }: { backLabel?: string; onBack?: () => void }) {
-  return (
-    <div className={s.cPage}>
-      <button type="button" className={`link-btn muted ${s.cBack}`} onClick={onBack}><ArrowLeft size={14} aria-hidden="true" /> {backLabel ?? 'Regresar'}</button>
-      <Loading label="Cargando la ficha del cliente…" className={s.cPage}>
-        <section className={s.cHead}>
-          <div className={s.cTop}>
-            <Av size={52} />
-            <div className={s.cWho}>
-              <h2 className={s.cName}><SkText w="40%" /></h2>
-              <div className={s.tags}><Sk w={80} h={18} r={4} /><Sk w={44} h={18} r={4} /><Sk w={64} h={18} r={4} /></div>
-            </div>
-            <div className={s.headActs}>{skRows(3, i => <Sk key={i} w={i ? 112 : 96} h={40} r={8} />)}</div>
-          </div>
-          <dl className={s.cData}>
-            {['Teléfono', 'Correo', 'Zona'].map(k => <div key={k}><dt>{k}</dt><dd><SkText w={96} /></dd></div>)}
-          </dl>
-        </section>
-        <div className={s.cCols}>
-          <div className={`${s.elev} ${s.cReg}`}>
-            <div className={s.cRegHead}><h3 className={s.sectionTitle}>Registrar actividad</h3></div>
-            <div className={s.step}>
-              <div className={s.stepHead}><span className={s.stepN}>1</span>Tipo de actividad</div>
-              <Sk h={48} r={8} />
-            </div>
-            <div className={s.step}>
-              <div className={s.stepHead}><span className={s.stepN}>2</span>Resultado</div>
-              <div className={s.results}>{skRows(6, i => <Sk key={i} h={52} r={8} />)}</div>
-            </div>
-            <div className={s.step}>
-              <div className={s.stepHead}><span className={s.stepN}>3</span>Nota y siguiente paso</div>
-              <Sk h={64} r={8} />
-            </div>
-          </div>
-          <div className={s.cSide}>
-            <section className={`${s.elev} ${s.cCard}`}>
-              <div className={s.sectionTitle}>Historial</div>
-              <HistorySkeleton />
-            </section>
-            <section className={`${s.elev} ${s.cCard}`}>
-              <div className={s.sectionTitle}>Cotizaciones</div>
-              <Sk h={56} r={8} />
-            </section>
-          </div>
-        </div>
-      </Loading>
-    </div>
   )
 }
 
@@ -233,51 +181,6 @@ export function HoySkeleton() {
         <HoyCards />
       </div>
     </Loading>
-  )
-}
-
-/* ── Cartera ── */
-
-/** Filas de la cartera (con su encabezado de columnas). */
-export function CarteraRowsSkeleton({ rows = 10 }: { rows?: number }) {
-  return (
-    <Loading label="Cargando la cartera…">
-      <div className={`${s.pRow} ${s.pHead}`} aria-hidden="true">
-        <span /><span>Cliente</span><span className={s.optional}>Próximo paso</span>
-        <span className={s.optional}>Responsable</span><span className={s.optional}>Cuándo</span><span>Avance</span>
-      </div>
-      {skRows(rows, i => (
-        <div key={i} className={s.pRow}>
-          <Av />
-          <span style={{ minWidth: 0 }}>
-            <span className={s.name}><SkText w={skWidth(i, 0.9)} /></span>
-            <span className={s.meta}><SkText w={skWidth(i + 4, 0.6)} /></span>
-          </span>
-          <span className={`${s.optional} ${s.meta}`} style={{ margin: 0 }}><SkText w={skWidth(i + 2, 0.8)} /></span>
-          <span className={`${s.optional} ${s.meta}`} style={{ margin: 0 }}><SkText w={70} /></span>
-          <span className={`${s.optional} ${s.when}`}><SkText w={56} /></span>
-          <span><Sk w={86} h={20} r={6} /></span>
-        </div>
-      ))}
-    </Loading>
-  )
-}
-
-export function CarteraSkeleton() {
-  return (
-    <>
-      <div className={s.funnel}>
-        {STAGES.map(([key, label, color]) => (
-          <div key={key} className={s.fbox}>
-            <small>{label}</small>
-            <b className={s.num}><SkText w={48} /></b>
-            <i style={{ background: color }} />
-          </div>
-        ))}
-      </div>
-      <FiltersSkeleton placeholder="Buscar en la cartera: negocio o teléfono" />
-      <div className={`${s.elev} ${s.listCard}`}><CarteraRowsSkeleton /></div>
-    </>
   )
 }
 
@@ -357,17 +260,16 @@ export function DoneRowsSkeleton({ rows = 5 }: { rows?: number }) {
 
 /** Sistema Comercial completo (al entrar, antes de que cargue la pantalla). Las pestañas, solo en el celular. */
 export function ComercialPageSkeleton({ tab }: { tab?: string | null }) {
-  const current = tab === 'cartera' || tab === 'oportunidades' ? tab : 'hoy'
+  const current = tab === 'oportunidades' ? tab : 'hoy'
   return (
     <>
       <div className={`${s.tabsRow} page-tabs`}>
         <div className={s.tabs}>
           <span className={s.tab} aria-selected={current === 'hoy'}>Hoy</span>
-          <span className={s.tab} aria-selected={current === 'cartera'}>Cartera</span>
           <span className={s.tab} aria-selected={current === 'oportunidades'}>Oportunidades</span>
         </div>
       </div>
-      {current === 'cartera' ? <CarteraSkeleton /> : current === 'oportunidades' ? <OportunidadesSkeleton /> : <HoySkeleton />}
+      {current === 'oportunidades' ? <OportunidadesSkeleton /> : <HoySkeleton />}
     </>
   )
 }

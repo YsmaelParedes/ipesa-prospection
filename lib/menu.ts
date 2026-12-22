@@ -7,7 +7,7 @@
  * Cotizaciones y Productos) y después los grupos, por tipo de trabajo. Los
  * grupos salen abiertos; cada quien puede cerrar los que no usa.
  *
- * Hoy, Cartera y Oportunidades comparten ruta y se distinguen con ?tab=; la
+ * Hoy y Oportunidades comparten ruta y se distinguen con ?tab=; la
  * principal no lleva ?tab=. En la computadora el menú las cambia; en el
  * celular, donde el menú está escondido, siguen las pestañas en la página.
  *
@@ -89,7 +89,6 @@ export function menuFor(access: MenuAccess): MenuEntry[] {
     ...group('comercial', 'Sistema Comercial',
       screen('hoy', 'Hoy'),
       screen('agenda', 'Agenda'),
-      screen('cartera', 'Cartera'),
     ),
     ...group('mensajes', 'Mensajes',
       screen('conversaciones', 'WhatsApp'),

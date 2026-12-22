@@ -13,15 +13,18 @@ import { FilterDropdown } from '@/components/CrmUI'
 import { Select, toOptions } from '@/components/Select'
 import { PageCount } from '@/components/PageCount'
 import { useSession } from '@/lib/profile'
-import { STATUS_CHOICES, statusInfo, todayISO } from '@/lib/commercial'
-import { CONTACT_ORDERS, type ContactOrder } from '@/lib/contactList'
+import { RESULT_CHOICES, todayISO, type ResultChoice } from '@/lib/commercial'
+import {
+  CONTACT_ORDERS, CONTACT_VIEWS, NO_OWNER, STAGE_OPTIONS, contactParams, contactView, stageCount, stageLabel, viewCount,
+  type ContactFacets, type ContactOrder, type ContactView,
+} from '@/lib/contactList'
 import { notifyDataChanged, openQuickCreate, useDataChanged } from '@/lib/crmEvents'
 import {
   CONTACT_IMPORT_FIELDS, CONTACT_IMPORT_REQUIRED, buildContactImport, contactSheetRows, contactSheetSummary, guessContactMapping,
   type ContactImport, type ContactMapping,
 } from '@/lib/contactSheet'
 import { readSheet, SHEET_MAX_BYTES } from '@/lib/sheetFile'
-import { PHONE_FILTERS, type PhoneFilter } from '@/lib/lineType'
+import { PHONE_FILTERS, PHONE_FILTER_LABELS, type PhoneFilter } from '@/lib/lineType'
 import { WhatsAppTemplatePicker, type WhatsAppTemplateSelection } from '@/components/WhatsAppTemplatePicker'
 import { useWhatsAppCampaignQuota, CampaignQuotaNote, isOverQuota } from '@/components/WhatsAppCampaignQuota'
 import { useCampaignSend, CampaignConfirmPanel, CampaignProgressPanel, CampaignResultsPanel } from '@/components/WhatsAppCampaignSend'
@@ -33,7 +36,8 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LoadFailed } from '@/components/LoadFailed'
 import { Sk, SkText } from '@/components/Skeleton'
 import { ContactsPageSkeleton, ContactsTableSkeleton } from '@/components/skeletons/ContactsSkeleton'
-import { ContactPage, ContactPageSkeleton, DELETE_NOTE } from './ContactPage'
+import { previousPath } from '@/lib/navTrail'
+import { ContactPage, DELETE_NOTE, type OpenWith } from './ContactPage'
 import { ContactsTable } from './ContactsTable'
 import s from './contactos.module.css'
 import { ArrowUpDown, X, Plus, Upload, Download, Check, Trash2, Search, Send, TriangleAlert, UserRound } from 'lucide-react'
@@ -55,19 +59,22 @@ const Ico = {
 /** Contactos por página y lo más que se vuelve a pedir de una vez al refrescar. */
 const PAGE = 50
 const MAX_PAGE = 200
-/** Conteos de toda la base para los filtros (función contact_facets de la base). */
-type Facets = {
-  total: number
-  segment: Record<string, number>; channel: Record<string, number>; zone: Record<string, number>
-  status?: Record<string, number>
-  line: Record<PhoneFilter, number>
-}
-/** Pestañas: a quién puedes escribirle, a quién llamarle y a quién visitar. */
-const PHONE_TABS: { key: PhoneFilter | null; label: string }[] = [
-  { key: null, label: 'Todos' },
-  ...PHONE_FILTERS.map(key => ({ key, label: { whatsapp: 'Con WhatsApp', fijo: 'Fijo', sin_verificar: 'Sin verificar', sin_telefono: 'Sin teléfono' }[key] })),
-]
 const fmtN = (n: number) => n.toLocaleString('es-MX')
+type Member = { user_id: string; name: string }
+
+/** De qué pantalla se abrió la ficha (?from=): a dónde regresa «‹». */
+const FROM: Record<string, { label: string; href: string }> = {
+  oportunidades: { label: 'Oportunidades', href: '/comercial?tab=oportunidades' },
+  hoy:           { label: 'Hoy',           href: '/comercial' },
+  agenda:        { label: 'Agenda',        href: '/recordatorios' },
+  inicio:        { label: 'Inicio',        href: '/' },
+}
+/** Con qué se abre el registro: Oportunidades manda «Ganada» (?result=venta&amount=24800) o «Perdida». */
+function openWith(params: { get: (name: string) => string | null }): OpenWith {
+  const result = params.get('result') as ResultChoice | null
+  const amount = Number(params.get('amount'))
+  return { result: result && (RESULT_CHOICES as readonly string[]).includes(result) ? result : undefined, amount: amount > 0 ? amount : undefined }
+}
 
 export default function ContactosPage() {
   // useSearchParams (?id= ficha directa, ?q= búsqueda, ?segment= desde el Inicio) requiere Suspense
@@ -93,7 +100,10 @@ function ContactosContent() {
   const [canalF, setCanalF]           = useState<string[]>([])
   const [zoneF, setZoneF]             = useState<string[]>([])
   const [statusF, setStatusF]         = useState<string[]>([])
-  const [line, setLine]               = useState<PhoneFilter | null>(null)
+  const [lineF, setLineF]             = useState<string[]>([])
+  const [ownerF, setOwnerF]           = useState<string[]>([])
+  // La pestaña: un filtro ya puesto («En cotización», «No contestan»…)
+  const [view, setView]               = useState<ContactView>('todos')
   const [order, setOrder]             = useState<ContactOrder>('recientes')
   const [search, setSearch]           = useState(urlQuery ?? '')
   const [query, setQuery]             = useState((urlQuery ?? '').trim())
@@ -101,16 +111,9 @@ function ContactosContent() {
     const t = setTimeout(() => setQuery(search.trim()), 250)
     return () => clearTimeout(t)
   }, [search])
-  // Pares [nombre, valor]: un parámetro repetido por cada opción (?zone=Puebla&zone=Atlixco)
-  const filterParams = useMemo(() => {
-    const p: [string, string][] = []
-    for (const [key, list] of [['segment', segF], ['channel', canalF], ['zone', zoneF], ['status', statusF]] as const) {
-      for (const v of list) p.push([key, v])
-    }
-    if (line) p.push(['line', line])
-    if (query) p.push(['q', query])
-    return p
-  }, [segF, canalF, zoneF, statusF, line, query])
+  const filterParams = useMemo(
+    () => contactParams({ view, segment: segF, zone: zoneF, status: statusF, line: lineF, owner: ownerF, channel: canalF, q: query }),
+    [view, segF, zoneF, statusF, lineF, ownerF, canalF, query])
   // Lo mismo más el orden (el de siempre, los más recientes, va sin decirlo)
   const listParams = useMemo<[string, string][]>(() => order === 'recientes' ? filterParams : [...filterParams, ['order', order]], [filterParams, order])
   const firstPageUrl = `/api/data/contacts?${new URLSearchParams([...listParams, ['limit', String(PAGE)], ['facets', '1']])}`
@@ -118,15 +121,14 @@ function ContactosContent() {
   const cached = cachedQueryData(firstPageUrl)
   const [contacts, setContacts]       = useState<any[]>(() => cached?.contacts ?? [])
   const [total, setTotal]             = useState<number>(() => cached?.total ?? 0)
-  const [facets, setFacets]           = useState<Facets | null>(() => cached?.facets ?? null)
+  const [facets, setFacets]           = useState<ContactFacets | null>(() => cached?.facets ?? null)
+  const [team, setTeam]               = useState<Member[]>(() => cached?.team ?? [])
   const [loading, setLoading]         = useState(() => !cached)
   const [loadingMore, setLoadingMore] = useState(false)
   const [loadError, setLoadError]     = useState('')
   useDataReady(loading, 'contactos')
-  // El contacto abierto (su página) sale de la dirección: ?id=…
-  const [selected, setSelected]       = useState<any | null>(null)
+  // El contacto abierto (su ficha) sale de la dirección: ?id=…
   const [closingId, setClosingId]     = useState<string | null>(null)
-  const [deepFailed, setDeepFailed]   = useState<string | null>(null)
   const openedHere = useRef<string | null>(null)   // el que se abrió desde la lista: «Contactos» regresa con back()
   const listScroll = useRef(0)       // dónde iba la lista, para regresar al mismo lugar
   const [showImport, setShowImport]   = useState(false)
@@ -140,7 +142,7 @@ function ContactosContent() {
   const [bulkDeleting, setBulkDeleting]     = useState(false)
   const lastCheckedIdx                      = useRef<number | null>(null)
 
-  const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 2400) }
+  const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 3600) }
 
   /**
    * reset: primera página con los filtros actuales · more: la siguiente página ·
@@ -166,8 +168,7 @@ function ContactosContent() {
       const list: any[] = d.contacts || []
       setContacts(prev => (mode === 'more' ? [...prev, ...list.filter(c => !prev.some(p => p.id === c.id))] : list))
       setTotal(d.total ?? 0)
-      if (d.facets) setFacets(d.facets)
-      setSelected((prev: any) => prev ? (list.find(c => c.id === prev.id) ?? prev) : prev)
+      if (d.facets) { setFacets(d.facets); setTeam(d.team ?? []) }
     } catch (e) {
       if (id === requestRef.current && (e as Error)?.name !== 'AbortError') {
         setLoadError(e instanceof Error && e.message ? e.message : 'No se pudieron cargar los contactos')
@@ -177,29 +178,21 @@ function ContactosContent() {
     }
   }, [firstPageUrl, listParams])
 
-  useQueryEffect(() => { load('reset') }, [load])
-  useDataChanged(['contact'], () => load('refresh'))
+  // Si se llegó directo a una ficha (Agenda, Oportunidades, buscador), la lista se pide al volver a ella
+  const [listOn, setListOn] = useState(!deepId)
+  if (!deepId && !listOn) setListOn(true)
+  useQueryEffect(() => { if (listOn) load('reset') }, [load, listOn])
+  useDataChanged(['contact', 'commercial'], () => { if (listOn) load('refresh') })
 
   /* ?q= desde el buscador global */
   useEffect(() => { if (urlQuery !== null) setSearch(urlQuery) }, [urlQuery])
 
-  /* La página del contacto: con ?id=… en la dirección (desde la lista, el buscador o la bandeja de WhatsApp) */
+  /* La ficha: con ?id=… en la dirección (desde la lista, el buscador, la Agenda, Oportunidades…) */
   const contactId = deepId && deepId !== closingId ? deepId : null
-  const shown = contactId && selected?.id === contactId ? selected : null
-  useQueryEffect(() => {
-    if (!contactId || selected?.id === contactId || loading) return
-    const found = contacts.find(c => c.id === contactId)
-    if (found) { setSelected(found); return }
-    setDeepFailed(null)
-    apiFetch(`/api/data/contacts/${contactId}`).then(r => (r.ok ? r.json() : null))
-      .then(c => { if (c?.id) setSelected(c); else setDeepFailed(contactId) })
-      .catch(() => setDeepFailed(contactId))
-  }, [contactId, selected?.id, loading, contacts])
-
   // Sin ?id= (también con el botón Atrás del navegador) se ve la lista
   useEffect(() => {
     if (deepId) return
-    setSelected(null); setClosingId(null); setDeepFailed(null); openedHere.current = null
+    setClosingId(null); openedHere.current = null
   }, [deepId])
 
   // La página del contacto empieza arriba; al regresar, la lista vuelve a donde iba
@@ -211,12 +204,18 @@ function ContactosContent() {
   const openContact = (c: any) => {
     listScroll.current = window.scrollY
     openedHere.current = c.id
-    setSelected(c)
     router.push(`/contactos?id=${encodeURIComponent(c.id)}`, { scroll: false })
   }
 
+  const from = FROM[searchParams.get('from') ?? ''] ?? null
   const closeDetail = () => {
-    if (!deepId) { setSelected(null); return }
+    if (!deepId) return
+    // Viene de otra pantalla: Atrás si es la de antes en el historial; si no (enlace pegado), se abre
+    if (from) {
+      if (previousPath() === from.href) router.back()
+      else router.push(from.href)
+      return
+    }
     setClosingId(deepId)
     // Abierto desde la lista: Atrás deja el historial como estaba; si no (buscador, enlace), a la lista
     if (openedHere.current === deepId) router.back()
@@ -229,10 +228,23 @@ function ContactosContent() {
   const canalOptions   = useMemo(() => Object.keys(facets?.channel ?? {}).sort(), [facets])
   const zoneOptions    = useMemo(() => Object.keys(facets?.zone ?? {}).sort(), [facets])
   const baseTotal      = facets?.total ?? total
-  const pickersOn = segF.length > 0 || canalF.length > 0 || zoneF.length > 0 || statusF.length > 0
-  const filtersOn = pickersOn || !!line || !!search.trim()
-  const clearPickers = () => { setSegF([]); setCanalF([]); setZoneF([]); setStatusF([]) }
-  const clearFilters = () => { clearPickers(); setLine(null); setSearch('') }
+  // Responsable: solo donde la tienda reparte a sus clientes. Los míos y los sin asignar, primero
+  const salesTeam      = !!session?.store?.salesTeam
+  const uid            = session?.user.id ?? ''
+  const ownerOptions   = useMemo(() => [...(uid ? [uid] : []), NO_OWNER, ...team.filter(m => m.user_id !== uid).map(m => m.user_id)], [team, uid])
+  const ownerLabel     = (v: string) => v === uid ? 'Míos' : v === NO_OWNER ? 'Sin asignar' : team.find(m => m.user_id === v)?.name ?? 'Usuario'
+  const pickersOn = [segF, canalF, zoneF, statusF, lineF, ownerF].some(f => f.length > 0)
+  const filtersOn = pickersOn || view !== 'todos' || !!search.trim()
+  const clearPickers = () => { for (const set of [setSegF, setCanalF, setZoneF, setStatusF, setLineF, setOwnerF]) set([]) }
+  const clearFilters = () => { clearPickers(); setView('todos'); setSearch('') }
+  // La vista ya trae su avance o su teléfono: ese filtro se quita mientras se ve
+  const current = contactView(view)
+  const pickView = (key: ContactView) => {
+    const v = contactView(key)
+    if (v.status) setStatusF([])
+    if (v.line) setLineF([])
+    setView(key)
+  }
   const today = todayISO(session?.store?.timezone)
 
   /* ── Selección múltiple ── */
@@ -295,7 +307,6 @@ function ContactosContent() {
       if (r?.ok) chunk.forEach(id => deleted.add(id))
     }
     setContacts(prev => prev.filter(c => !deleted.has(c.id)))
-    if (shown && deleted.has(shown.id)) closeDetail()
     clearSelection()
     setBulkDeleting(false)
     if (deleted.size) notifyDataChanged('contact')
@@ -309,8 +320,8 @@ function ContactosContent() {
     : filtersOn ? `${fmtN(total)} de ${fmtN(baseTotal)}` : `${fmtN(baseTotal)} contacto${baseTotal !== 1 ? 's' : ''}`
   const tools = isAdmin && (
     <div className={s.tools}>
-      {canManage && <button className="btn btn-ghost" onClick={() => setShowImport(true)} title="Importar desde Excel o CSV" aria-label="Importar"><Ico.upload /> <span className={s.toolText}>Importar</span></button>}
-      <button className="btn btn-ghost" onClick={() => setShowExport(true)} disabled={!baseTotal} title="Exportar a Excel" aria-label="Exportar"><Ico.download /> <span className={s.toolText}>Exportar</span></button>
+      {canManage && <button className="btn btn-ghost" onClick={() => setShowImport(true)} title="Importar desde Excel o CSV"><Ico.upload /> Importar</button>}
+      <button className="btn btn-ghost" onClick={() => setShowExport(true)} disabled={!baseTotal} title="Exportar a Excel"><Ico.download /> Exportar</button>
     </div>
   )
 
@@ -323,21 +334,20 @@ function ContactosContent() {
       <div className={s.head}>
         <h2>Contactos</h2>
         <span className={s.headCount}>{countText ?? <SkText w={80} inline />}</span>
-        {tools}
-      </div>
-      <div className={s.tabsRow}>
-        <div className={`status-tabs ${s.tabs}`} role="group" aria-label="Por teléfono">
-          {PHONE_TABS.map(t => (
-            <button key={t.label} type="button" className={`status-tab ${line === t.key ? 'active' : ''}`} aria-pressed={line === t.key} onClick={() => setLine(t.key)}>
-              {t.label}
-              {facets ? <span className="status-tab-count">{fmtN(t.key ? facets.line[t.key] ?? 0 : baseTotal)}</span> : loading && <Sk w={28} h={16} r={4} />}
-            </button>
-          ))}
-        </div>
-        {tools}
       </div>
 
       <section className={s.card} aria-label="Lista de contactos">
+        <div className={`status-tabs ${s.tabs}`} role="group" aria-label="Vistas">
+          {CONTACT_VIEWS.map(v => {
+            const n = facets ? viewCount(v.key, facets) : undefined
+            return (
+              <button key={v.key} type="button" className={`status-tab ${view === v.key ? 'active' : ''}`} aria-pressed={view === v.key} onClick={() => pickView(v.key)}>
+                {v.label}
+                {n !== undefined ? <span className="status-tab-count">{fmtN(n)}</span> : !facets && loading && <Sk w={28} h={16} r={4} />}
+              </button>
+            )
+          })}
+        </div>
         {someChecked ? (
           /* ── Barra de selección ── */
           <div className={s.selBar}>
@@ -356,13 +366,13 @@ function ContactosContent() {
           <div className={s.bar}>
             <label className={`list-search ${s.search}`}>
               <Ico.search />
-              <input placeholder="Nombre, teléfono o empresa" aria-label="Buscar en la lista" value={search} onChange={e => setSearch(e.target.value)}
+              <input placeholder="Buscar en contactos" aria-label="Buscar en contactos: nombre, teléfono o empresa" value={search} onChange={e => setSearch(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Escape') setSearch('') }} />
               {search && <button onClick={() => setSearch('')} aria-label="Limpiar búsqueda"><X size={15} /></button>}
             </label>
             <div className={s.filters}>
               {/* Los filtros salen de los datos: mientras llegan, su lugar en gris */}
-              {!facets && loading && [96, 70, 84, 76].map((w, i) => <Sk key={i} w={w} h={32} r={6} />)}
+              {!facets && loading && [104, 72, 86, 94, 118, 76].map((w, i) => <Sk key={i} w={w} h={32} r={6} />)}
               {segmentOptions.length > 0 && (
                 <FilterDropdown values={segF} options={segmentOptions} onChange={setSegF}
                   countFor={v => facets?.segment[v] ?? 0} allCount={baseTotal}
@@ -373,10 +383,20 @@ function ContactosContent() {
                   countFor={v => facets?.zone[v] ?? 0} allCount={baseTotal}
                   label="Zona" allLabel="Todas las zonas" searchPlaceholder="Buscar zona…" />
               )}
-              {facets && baseTotal > 0 && (
-                <FilterDropdown values={statusF} options={[...STATUS_CHOICES]} onChange={setStatusF} searchable={false}
-                  countFor={facets.status ? v => facets.status?.[v] ?? 0 : undefined} allCount={facets.status ? baseTotal : undefined}
-                  label="Avance" allLabel="Todos los avances" optionLabel={v => statusInfo(v).label} />
+              {facets && baseTotal > 0 && !current.status && (
+                <FilterDropdown values={statusF} options={STAGE_OPTIONS} onChange={setStatusF} searchable={false}
+                  countFor={facets.status ? v => stageCount(v, facets) : undefined} allCount={facets.status ? baseTotal : undefined}
+                  label="Avance" allLabel="Todos los avances" optionLabel={stageLabel} />
+              )}
+              {facets && baseTotal > 0 && !current.line && (
+                <FilterDropdown values={lineF} options={[...PHONE_FILTERS]} onChange={setLineF} searchable={false}
+                  countFor={v => facets.line[v as PhoneFilter] ?? 0} allCount={baseTotal}
+                  label="Teléfono" allLabel="Todos" optionLabel={v => PHONE_FILTER_LABELS[v as PhoneFilter]} />
+              )}
+              {facets && baseTotal > 0 && salesTeam && (
+                <FilterDropdown values={ownerF} options={ownerOptions} onChange={setOwnerF} searchable={ownerOptions.length > 8}
+                  countFor={facets.owner ? v => facets.owner?.[v] ?? 0 : undefined} allCount={facets.owner ? baseTotal : undefined}
+                  label="Responsable" allLabel="Todos los responsables" optionLabel={ownerLabel} searchPlaceholder="Buscar persona…" />
               )}
               {canalOptions.length > 0 && (
                 <FilterDropdown values={canalF} options={canalOptions} onChange={setCanalF}
@@ -394,7 +414,7 @@ function ContactosContent() {
         )}
 
         {loading ? (
-          <ContactsTableSkeleton selectable={canManage} />
+          <ContactsTableSkeleton selectable={canManage} owner={salesTeam} />
         ) : loadError && contacts.length === 0 ? (
           <LoadFailed message={loadError} onRetry={() => { setLoading(true); load('reset') }} />
         ) : contacts.length === 0 ? (
@@ -407,15 +427,20 @@ function ContactosContent() {
               : <>Aún no tienes contactos.{!readonly && <> {canManage && <><button className="link-btn" onClick={() => setShowImport(true)}>Importa tu Excel</button> o </>}<button className="link-btn" onClick={() => openQuickCreate({ kind: 'contact' })}>{canManage ? 'crea el primero' : 'Crea el primero'}</button>.</>}</>}
           </div>
         ) : (
-          <ContactsTable contacts={contacts} today={today} manage={canManage} waModule={waModule}
+          <ContactsTable contacts={contacts} today={today} manage={canManage} waModule={waModule} owner={salesTeam}
             checked={checkedIds} allChecked={allFilteredChecked} onToggleAll={toggleAll} onToggle={toggleCheck} onOpen={openContact} />
         )}
-        {!loading && contacts.length > 0 && contacts.length < total && (
-          <div className="list-more">
-            <span>Mostrando {fmtN(contacts.length)} de {fmtN(total)}</span>
-            <button className="btn btn-ghost" onClick={() => load('more')} disabled={loadingMore}>
-              {loadingMore ? 'Cargando…' : 'Ver más contactos'}
-            </button>
+        {(tools || contacts.length > 0) && (
+          <div className={s.foot}>
+            {loading ? <SkText w={150} inline /> : contacts.length > 0 && (
+              <span>
+                Mostrando {fmtN(contacts.length)} de {fmtN(total)}
+                {contacts.length < total && (
+                  <button type="button" className={s.more} onClick={() => load('more')} disabled={loadingMore}>{loadingMore ? 'Cargando…' : 'Ver más'}</button>
+                )}
+              </span>
+            )}
+            {tools}
           </div>
         )}
       </section>
@@ -427,19 +452,20 @@ function ContactosContent() {
       </ConfirmDialog>
       </div>
 
-      {contactId && (shown ? (
+      {contactId && (
         <ContactPage
-          key={shown.id}
-          contact={shown}
+          key={contactId}
+          contactId={contactId}
+          initial={contacts.find(c => c.id === contactId)}
+          open={openWith(searchParams)}
+          backLabel={from?.label ?? 'Contactos'}
           readonly={readonly}
           canDelete={canManage}
           waModule={waModule}
           onClose={closeDetail}
-          onUpdated={updated => {
-            setSelected(updated)
-            setContacts(prev => prev.map(c => c.id === updated.id ? updated : c))
-            notifyDataChanged('contact')
-            showToast('Contacto actualizado')
+          onChanged={(updated, message) => {
+            setContacts(prev => prev.map(c => c.id === updated.id ? { ...c, ...updated } : c))
+            showToast(message)
           }}
           onDeleted={id => {
             closeDetail()
@@ -448,13 +474,7 @@ function ContactosContent() {
             showToast('Contacto eliminado')
           }}
         />
-      ) : deepFailed === contactId ? (
-        <div className="empty-state">
-          No se pudo abrir este contacto. <button type="button" className="link-btn" onClick={closeDetail}>Volver a Contactos</button>
-        </div>
-      ) : (
-        <ContactPageSkeleton onBack={closeDetail} />
-      ))}
+      )}
 
       {showImport && (
         <ImportModal

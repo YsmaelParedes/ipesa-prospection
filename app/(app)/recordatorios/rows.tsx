@@ -102,7 +102,7 @@ function ReminderRow({ item, sameDay, readonly, today, onToggle, onDelete, onSno
       <div className={s.actions}>
         {/* Recordatorio ligado a un contacto: su ficha comercial, para registrar la llamada o la visita */}
         {r.contact_id && (
-          <Link href={`/comercial?id=${r.contact_id}`} title={`Abrir la ficha de ${subject ?? 'su cliente'}`} aria-label={`Abrir la ficha de ${subject ?? 'su cliente'}`}
+          <Link href={`/contactos?id=${r.contact_id}&from=agenda`} title={`Abrir la ficha de ${subject ?? 'su cliente'}`} aria-label={`Abrir la ficha de ${subject ?? 'su cliente'}`}
             className={cx(s.icon, s.quiet, s.press)}><UserRound /></Link>
         )}
         {canEdit && <SnoozeMenu onPick={when => onSnooze(r, when)} />}
@@ -127,7 +127,7 @@ function FollowRow({ item, sameDay, readonly, today, onDateSaved }: { item: Agen
   return (
     <article className={s.row}>
       <span className={s.mark} title="Sistema Comercial"><Activity aria-hidden="true" /></span>
-      <Link href={`/comercial?id=${c.id}`} className={s.main}>
+      <Link href={`/contactos?id=${c.id}&from=agenda`} className={s.main}>
         <span className={s.title}>{c.next_action || 'Dar seguimiento'}</span>
         <span className={s.meta}><span>{name}</span><StatusChip value={c.commercial_status} /></span>
       </Link>
@@ -139,7 +139,7 @@ function FollowRow({ item, sameDay, readonly, today, onDateSaved }: { item: Agen
         </div>
       )}
       {when && <span className={cx(s.when, item.late && s.late)}>{when}</span>}
-      {!readonly && <Link href={`/comercial?id=${c.id}`} className={cx(s.register, s.press)} aria-label={`Registrar el seguimiento de ${name}`}>Registrar</Link>}
+      {!readonly && <Link href={`/contactos?id=${c.id}&from=agenda`} className={cx(s.register, s.press)} aria-label={`Registrar el seguimiento de ${name}`}>Registrar</Link>}
       {!readonly && (
         <FollowupDateDialog open={changing} today={today} onClose={() => setChanging(false)}
           onSaved={nc => onDateSaved(nc.next_action_at ? `${name}: ahora el ${fmtDay(nc.next_action_at)}` : `${name}: fecha cambiada`)}

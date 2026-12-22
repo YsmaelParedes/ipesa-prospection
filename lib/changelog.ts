@@ -43,6 +43,20 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.6.0',
+    date: '21 de diciembre, 2026',
+    title: 'Una sola ficha por cliente',
+    items: [
+      'Cada cliente tiene una sola ficha, la misma desde Contactos, Oportunidades, tu Agenda o el buscador. Al regresar vuelves a donde estabas.',
+      'A la izquierda van sus datos y los botones para llamarle, escribirle, cotizarle o ponerte un recordatorio; al centro registras lo que hiciste; a la derecha están su oportunidad, sus cotizaciones, tus recordatorios y sus correos.',
+      'Actividades junta todo lo que se ha registrado con ese cliente, por mes. Puedes buscar por palabra o ver solo llamadas, WhatsApp, correos o visitas.',
+      'En el celular la ficha usa toda la pantalla, con pestañas, y Registrar actividad está siempre abajo.',
+      'La Cartera ahora vive en Contactos: arriba de la lista están las vistas En cotización, Clientes, No contestan y Sin teléfono, con cuántos hay en cada una.',
+      'En los filtros de Contactos, Avance también tiene Sin seguimiento: clientes que ya trabajaste y se quedaron sin fecha para volver.',
+      { text: 'Contactos muestra quién lleva a cada cliente y puedes filtrar por responsable.', module: 'cubeta' },
+    ],
+  },
+  {
     version: '2.5.0',
     date: '21 de diciembre, 2026',
     title: 'Menú y barra de arriba nuevos',
