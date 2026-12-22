@@ -6,7 +6,7 @@ import Link from '@/components/CachedLink'
 import { apiFetch } from '@/lib/apiClient'
 import { useCachedQuery } from '@/lib/useCachedQuery'
 import { notifyDataChanged } from '@/lib/crmEvents'
-import { downloadTableWorkbook } from '@/lib/exportData'
+import { downloadTeamTodayWorkbook } from '@/lib/exportData'
 import { GOAL_KEYS, GOAL_LABELS, type DayCounts, type Goals } from '@/lib/commercial'
 import { filtersQuery, type ReportFilters as Filters } from '@/lib/reports'
 import { Ico, initials } from '../comercial/ui'
@@ -59,9 +59,7 @@ export function EquipoHoyView({ tabs, filters, onFilters, compact, readonly }: {
     if (!data) return
     setExporting(true)
     try {
-      await downloadTableWorkbook(`equipo-hoy-${data.today}.xlsx`, 'Equipo hoy',
-        ['Vendedor', ...GOAL_KEYS.flatMap(k => [GOAL_LABELS[k], `Meta ${GOAL_LABELS[k].toLowerCase()}`]), 'Correos', 'Cotizado', 'Vendido', 'Meta del día %'],
-        data.people.map(p => [p.name, ...GOAL_KEYS.flatMap(k => [p.day[k], p.goals[k]]), p.day.emails ?? 0, p.day.quoted, p.day.sold, Math.round(p.dayCompliance * 100)]))
+      await downloadTeamTodayWorkbook(data)
     } finally { setExporting(false) }
   }
 

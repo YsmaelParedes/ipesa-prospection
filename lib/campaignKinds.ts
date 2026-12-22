@@ -112,6 +112,30 @@ export type CampaignRecipient = {
 
 export type CampaignDetail = CampaignSummary & { recipients: CampaignRecipient[] }
 
+/** Por qué no le llegó, en pocas palabras (Resultados y su Excel). */
+const FAIL_SHORT: Record<FailureKind, string> = {
+  no_whatsapp: 'No tiene WhatsApp',
+  marketing_limit: 'WhatsApp pidió esperar antes de mandarle otra',
+  opt_out: 'Pidió no recibir mensajes',
+  rate_limit: 'WhatsApp pidió esperar entre envíos',
+  quality: 'WhatsApp restringió el número',
+  template: 'Problema con la plantilla',
+  token: 'Se venció la conexión con WhatsApp',
+  other: 'No se pudo entregar',
+}
+
+/**
+ * El motivo de un mensaje que no llegó. Uno sin clasificar: el texto guardado
+ * si está en español; si WhatsApp lo mandó en inglés, en palabras sencillas.
+ */
+export function failReason({ kind, error }: Pick<CampaignRecipient, 'kind' | 'error'>): string {
+  if (kind && kind !== 'other') return FAIL_SHORT[kind]
+  if (!error || !kind) return FAIL_SHORT.other
+  if (/experiment/i.test(error)) return 'WhatsApp no se lo entregó: su número está en una prueba de WhatsApp'
+  if (/\b(failed|message|user|unable|the|not)\b/i.test(error) && !/[áéíóúñ¿]/i.test(error)) return FAIL_SHORT.other
+  return error
+}
+
 /** Pausa máxima entre mensajes de una misma campaña (si pasa más, es otra campaña). */
 export const BATCH_GAP_MS = 30 * 60 * 1000
 /** Una respuesta cuenta si llega dentro de este tiempo después del envío. */

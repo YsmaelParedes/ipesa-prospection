@@ -180,7 +180,7 @@ export const VENTAS: Record<string, DocContent> = {
       },
       {
         id: 'admin', title: 'Agregar, editar y descargar',
-        body: <p>Los administradores agregan productos con <Btn>Nuevo producto</Btn>, los editan desde su ficha y descargan el catálogo en Excel con <Btn>Exportar</Btn>. Para borrar varios, márcalos en la lista. <PlanTag>Cubeta</PlanTag> sin límite de productos.</p>,
+        body: <p>Los administradores agregan productos con <Btn>Nuevo producto</Btn>, los editan desde su ficha y descargan el catálogo en Excel con <Btn>Exportar</Btn>: ese archivo se puede editar y volver a subir en <Btn>Importar</Btn>. Para borrar varios, márcalos en la lista. <PlanTag>Cubeta</PlanTag> sin límite de productos.</p>,
       },
     ],
   },

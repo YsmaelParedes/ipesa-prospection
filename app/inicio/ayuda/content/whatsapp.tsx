@@ -158,7 +158,7 @@ export const WHATSAPP: Record<string, DocContent> = {
             <ul>
               <li>Si mandas la misma plantilla el mismo día a varios grupos, se ve como una sola campaña; al abrirla ves todos juntos o cada grupo por separado.</li>
               <li>Lo que no llegó por un límite temporal de WhatsApp se reintenta desde ahí.</li>
-              <li>Descarga los resultados en Excel.</li>
+              <li>Descarga los resultados en Excel, con lo que respondió cada quien.</li>
             </ul>
             <Note>Meta cobra directamente a tu cuenta los mensajes que envías, según sus tarifas vigentes. Escribe solo a clientes que te dieron permiso.</Note>
           </>

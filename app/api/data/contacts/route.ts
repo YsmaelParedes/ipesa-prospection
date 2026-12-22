@@ -112,7 +112,7 @@ async function GETImpl(req: NextRequest) {
       if (!lite && !ctx.isAdmin) return jsonError('Solo un administrador puede exportar contactos', 403)
       const contacts = await fetchPaged((from, to) => filtered(db.from('contacts').select(columns).eq('store_id', ctx.storeId))
         .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to), 100000)
-      return NextResponse.json({ contacts, total: contacts.length })
+      return NextResponse.json({ contacts: lite ? contacts : await withOwnerNames(ctx.storeId, contacts as unknown as Record<string, unknown>[]), total: contacts.length })
     }
 
     const limit = Math.max(1, Math.min(Number(sp.get('limit')) || PAGE, MAX_PAGE))

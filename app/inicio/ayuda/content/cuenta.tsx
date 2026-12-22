@@ -53,7 +53,7 @@ export const CUENTA: Record<string, DocContent> = {
           <>
             <p>Arriba de Desempeño hay tres botones: por día, semana o mes; el periodo (o tus propias fechas), y <Btn>Agrupado por</Btn>, que cambia la tabla de abajo.</p>
             <p><Btn>Filtrar</Btn> abre lo demás: vendedor, zona, segmento y comparar con el periodo anterior. Lo que pongas aparece debajo de los botones y se quita con un toque. En la tabla por zona o segmento, toca un nombre para ver solo eso.</p>
-            <p>Los filtros quedan en el enlace: si lo compartes, el reporte se abre igual. Descarga lo que ves en Excel.</p>
+            <p>Los filtros quedan en el enlace: si lo compartes, el reporte se abre igual. Descarga lo que ves en Excel: abre con un resumen y sus gráficas, y el detalle va en las demás hojas.</p>
           </>
         ),
       },
@@ -167,7 +167,7 @@ export const CUENTA: Record<string, DocContent> = {
       },
       {
         id: 'descargar', title: 'Descarga toda tu información',
-        body: <p>En <Where>Configuración › General</Where> un administrador descarga en Excel tus contactos, actividades comerciales, pendientes de agenda y cotizaciones. También si un día decides irte.</p>,
+        body: <p>En <Where>Configuración › General</Where> un administrador descarga en Excel tus contactos, actividades comerciales, pendientes de agenda, cotizaciones y productos. El archivo abre con un índice de lo que trae. También si un día decides irte.</p>,
       },
       {
         id: 'borrar', title: 'Borrar tu información',

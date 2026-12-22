@@ -20,9 +20,10 @@ import {
 } from '@/lib/contactList'
 import { notifyDataChanged, openQuickCreate, useDataChanged } from '@/lib/crmEvents'
 import {
-  CONTACT_IMPORT_FIELDS, CONTACT_IMPORT_REQUIRED, buildContactImport, contactSheetRows, contactSheetSummary, guessContactMapping,
+  CONTACT_IMPORT_FIELDS, CONTACT_IMPORT_REQUIRED, buildContactImport, contactSheetSummary, guessContactMapping,
   type ContactImport, type ContactMapping,
 } from '@/lib/contactSheet'
+import { downloadContactsWorkbook } from '@/lib/exportData'
 import { readSheet, SHEET_MAX_BYTES } from '@/lib/sheetFile'
 import { PHONE_FILTERS, PHONE_FILTER_LABELS, type PhoneFilter } from '@/lib/lineType'
 import { WhatsAppTemplatePicker, type WhatsAppTemplateSelection } from '@/components/WhatsAppTemplatePicker'
@@ -512,7 +513,6 @@ function ExportModal({ filterParams, total, visibleTotal, filtered, onClose }: {
   filterParams: [string, string][]; total: number; visibleTotal: number; filtered: boolean; onClose: () => void
 }) {
   const [mode, setMode] = useState<'visible' | 'all'>(filtered ? 'visible' : 'all')
-  const timezone = useSession()?.store?.timezone
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const count = mode === 'visible' ? visibleTotal : total
@@ -520,16 +520,7 @@ function ExportModal({ filterParams, total, visibleTotal, filtered, onClose }: {
   const doExport = async () => {
     setBusy(true); setError('')
     try {
-      const params = new URLSearchParams([...(mode === 'visible' ? filterParams : []), ['all', '1']])
-      const r = await apiFetch(`/api/data/contacts?${params}`)
-      if (!r.ok) throw new Error()
-      const data: any[] = (await r.json()).contacts ?? []
-      const rows = contactSheetRows(data, { profile: 'list', timezone })
-      const XLSX = await import('xlsx')
-      const ws = XLSX.utils.json_to_sheet(rows)
-      const wb = XLSX.utils.book_new()
-      XLSX.utils.book_append_sheet(wb, ws, 'Contactos')
-      XLSX.writeFile(wb, `contactos${mode === 'visible' && filtered ? '-filtrados' : ''}-${new Date().toLocaleDateString('en-CA')}.xlsx`)
+      await downloadContactsWorkbook(mode === 'visible' ? filterParams : [], mode === 'visible' && filtered)
       onClose()
     } catch {
       setError('No se pudo preparar el archivo. Intenta de nuevo.')
@@ -686,7 +677,7 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (summar
     setError('')
     if (file.size > SHEET_MAX_BYTES) { setError('El archivo excede 10 MB.'); return }
     try {
-      const { headers: hdrs, rows: data } = await readSheet(file)
+      const { headers: hdrs, rows: data } = await readSheet(file, 'Contactos')
       if (!data.length) { setError('El archivo no tiene filas de datos.'); return }
       setHeaders(hdrs); setRows(data); autoMap(hdrs); setStep('map')
     } catch {

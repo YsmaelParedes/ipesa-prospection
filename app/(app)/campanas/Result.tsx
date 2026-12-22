@@ -6,11 +6,11 @@ import { apiFetch } from '@/lib/apiClient'
 import { useCachedQuery } from '@/lib/useCachedQuery'
 import { LoadFailed } from '@/components/LoadFailed'
 import { fmtPhone } from '@/lib/phone'
-import { downloadCampaignWorkbook, downloadCampaignsWorkbook } from '@/lib/exportData'
-import { FAILURE_KINDS, type CampaignDetail, type CampaignRecipient, type CampaignSummary, type FailureKind } from '@/lib/campaignKinds'
+import { downloadCampaignsWorkbook } from '@/lib/exportData'
+import { FAILURE_KINDS, failReason, type CampaignDetail, type CampaignRecipient, type CampaignSummary } from '@/lib/campaignKinds'
 import { holdEndsAt } from '@/lib/campaignPlan'
 import { segmentOf, templateTitle } from '@/lib/campaignWizard'
-import { bundleCampaigns, localDay, mergeDetails, type GroupedRecipient } from '@/lib/campaignGroups'
+import { bundleCampaigns, mergeDetails, type GroupedRecipient } from '@/lib/campaignGroups'
 import { ResultSkeleton } from './Skeletons'
 import { campaignWhen, fromTime } from './when'
 import s from './campanas.module.css'
@@ -19,29 +19,6 @@ type Tab = 'r' | 'l' | 'n' | 'f'
 const fmt = (n: number) => n.toLocaleString('es-MX')
 const PAGE = 60
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-
-/** Por qué no le llegó, en pocas palabras. */
-const FAIL_SHORT: Record<FailureKind, string> = {
-  no_whatsapp: 'No tiene WhatsApp',
-  marketing_limit: 'WhatsApp pidió esperar antes de mandarle otra',
-  opt_out: 'Pidió no recibir mensajes',
-  rate_limit: 'WhatsApp pidió esperar entre envíos',
-  quality: 'WhatsApp restringió el número',
-  template: 'Problema con la plantilla',
-  token: 'Se venció la conexión con WhatsApp',
-  other: 'No se pudo entregar',
-}
-
-/**
- * Un motivo sin clasificar: el texto guardado si está en español; si WhatsApp
- * lo mandó en inglés, en palabras sencillas.
- */
-function otherReason(error: string | null): string {
-  if (!error) return FAIL_SHORT.other
-  if (/experiment/i.test(error)) return 'WhatsApp no se lo entregó: su número está en una prueba de WhatsApp'
-  if (/\b(failed|message|user|unable|the|not)\b/i.test(error) && !/[áéíóúñ¿]/i.test(error)) return FAIL_SHORT.other
-  return error
-}
 
 const tabOf = (r: CampaignRecipient): Tab => (r.bucket === 'failed' ? 'f' : r.replied ? 'r' : r.bucket === 'read' ? 'l' : 'n')
 const holdEnds = (r: CampaignRecipient) => holdEndsAt(r.updatedAt)
@@ -146,7 +123,7 @@ export function CampaignResult({ id, group, onBack, onRetry, onOpenChat }: {
     if (active === 'r') return r.reply ? `«${r.reply}»` : 'Respondió'
     if (active === 'l') return 'Leyó el mensaje'
     if (active === 'n') return r.bucket === 'delivered' ? 'Le llegó, no lo ha abierto' : 'Enviado; WhatsApp aún no confirma que le llegó'
-    return r.kind === 'other' ? otherReason(r.error) : FAIL_SHORT[r.kind ?? 'other']
+    return failReason(r)
   }
 
   return (
@@ -213,7 +190,7 @@ export function CampaignResult({ id, group, onBack, onRetry, onOpenChat }: {
       <div className={s.foot}>
         <span className={s.mut}>{live ? 'WhatsApp sigue confirmando entregas; esto se actualiza solo.' : ''}</span>
         <button type="button" className={s.lk}
-          onClick={() => void (details && details.length > 1 ? downloadCampaignsWorkbook(details, `${c.template}-${localDay(c.startedAt)}`) : downloadCampaignWorkbook(c))}>
+          onClick={() => void downloadCampaignsWorkbook(details ?? [c])}>
           <Download aria-hidden="true" />Descargar Excel
         </button>
       </div>

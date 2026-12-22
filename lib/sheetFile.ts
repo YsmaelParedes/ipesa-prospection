@@ -31,14 +31,22 @@ export function sheetFromGrid(grid: unknown[][]): { headers: string[]; rows: Row
 }
 
 /**
- * Lee el archivo (Excel por su extensión; si no, CSV). `sheet`: el nombre de
- * la hoja que se leyó ('' en un CSV). Lanza un error si no se puede leer.
+ * La hoja que se lee: la que se llama como lo que se importa (así la copia de
+ * toda la información se puede volver a subir) o, si no hay, la primera.
  */
-export async function readSheet(file: File): Promise<{ headers: string[]; rows: Row[]; sheet: string }> {
+export const pickSheet = (names: readonly string[], wanted: string) =>
+  names.find(n => n.trim().toLowerCase() === wanted.toLowerCase()) ?? names[0]
+
+/**
+ * Lee el archivo (Excel por su extensión; si no, CSV). `wanted`: el nombre de
+ * la hoja que se busca; `sheet`: el de la que se leyó ('' en un CSV). Lanza un
+ * error si no se puede leer.
+ */
+export async function readSheet(file: File, wanted: string): Promise<{ headers: string[]; rows: Row[]; sheet: string }> {
   if (/\.(xlsx|xls)$/i.test(file.name)) {
     const XLSX = await import('xlsx')
     const wb = XLSX.read(await file.arrayBuffer())
-    const sheet = wb.SheetNames[0]
+    const sheet = pickSheet(wb.SheetNames, wanted)
     const grid = XLSX.utils.sheet_to_json(wb.Sheets[sheet], { header: 1, defval: '' }) as unknown[][]
     return { ...sheetFromGrid(grid), sheet }
   }

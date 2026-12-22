@@ -43,6 +43,21 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.9.0',
+    date: '22 de diciembre, 2026',
+    title: 'Tus Excel, listos para usarse',
+    items: [
+      'Todo lo que descargas en Excel tiene un diseño nuevo: columnas a su medida, filtros puestos, encabezados que no se pierden al bajar y un color por estado. También se imprime bien.',
+      'Las fechas, los montos y los porcentajes ya se pueden ordenar, sumar y usar en tus fórmulas. En Cotizaciones y Oportunidades los totales van arriba y cambian con lo que filtras.',
+      { text: 'El Excel de Reportes abre con un resumen: tus números contra el periodo anterior, las gráficas y qué tanto llevas de cada meta. En las demás hojas ves cada día, vendedor, zona, cotización y venta.', module: 'cubeta' },
+      'El de Cotizaciones trae aparte cada producto cotizado y cuánto suma cada estado. El de Oportunidades, cuánto hay en cada avance.',
+      'El de Contactos ahora lleva el avance de cada cliente, su responsable, lo que sigue y la última nota.',
+      'El de Productos explica cómo editarlo y volver a subirlo, y te deja elegir el IVA y el tipo de una lista.',
+      { text: 'El de una campaña dice cuántas personas la recibieron, la leyeron y respondieron, qué contestó cada quien y por qué no les llegó a los demás.', module: 'campaigns' },
+      'Toda tu información, en Configuración › General, abre con un índice de lo que trae. Ese mismo archivo se puede volver a subir en Contactos y en Productos.',
+    ],
+  },
+  {
     version: '2.8.1',
     date: '22 de diciembre, 2026',
     title: 'Los contactos efectivos, bien explicados',

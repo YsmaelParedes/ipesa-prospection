@@ -9,61 +9,63 @@ import { normalizePhone, sheetPhone } from './phone'
 import { PHONE_FILTER_LABELS, phoneKind } from './lineType'
 import { statusInfo } from './commercial'
 import { dayInZone } from './datetime'
+import type { Column, Tone } from './exportTables'
 
 type Row = Record<string, any>
 
 /**
- * Qué descarga: `backup` es la copia de toda la información de la tienda
- * (con su estado comercial); `list`, la de la pantalla de Contactos.
+ * Qué descarga: `backup` es la copia de toda la información de la tienda;
+ * `list`, la de la pantalla de Contactos, que además lleva el teléfono como lo
+ * piden los sistemas de SMS.
  */
 export type ContactSheetProfile = 'backup' | 'list'
 
-type Column = {
-  header: string
-  /** En qué descargas va. */
-  in: readonly ContactSheetProfile[]
-  /** Cómo se nombra en el aviso de la descarga de Contactos. */
+type ContactColumn = Omit<Column<Row>, 'value'> & {
+  /** Solo en una de las descargas. */
+  only?: ContactSheetProfile
+  /** Cómo se nombra en el aviso de la descarga (si no, el encabezado en minúsculas). */
   say?: string
-  value: (c: Row, timezone?: string) => string | number
+  value: (c: Row, timezone?: string) => string | number | null | undefined
 }
 
-const BOTH = ['backup', 'list'] as const
+/** Un color por avance, los mismos de la app. */
+const STAGE_TONES: Record<string, Tone> = {
+  Prospecto: 'info', Contactado: 'info', 'Cotización': 'warn', Cliente: 'ok', 'No interesado': 'muted', 'Número incorrecto': 'danger',
+}
 
 /** Las columnas, en el orden en que se descargan. */
-const COLUMNS: readonly Column[] = [
-  { header: 'Nombre',           in: BOTH,       say: 'nombre',            value: c => c.name || '' },
-  { header: 'Teléfono',         in: BOTH,       say: 'teléfono',          value: c => sheetPhone(c.phone) },
-  { header: 'Tipo de línea',    in: BOTH,       say: 'tipo de línea',     value: c => PHONE_FILTER_LABELS[phoneKind(c as { phone: string | null; line_type?: string | null })] },
-  { header: 'Para SMS (52+)',   in: ['list'],   say: 'teléfono para SMS', value: c => (c.phone ? `52${normalizePhone(c.phone)}` : '') },
-  { header: 'Correo',           in: BOTH,       say: 'correo',            value: c => c.email || '' },
-  { header: 'Empresa',          in: BOTH,       say: 'empresa',           value: c => c.company || '' },
-  { header: 'Segmento',         in: BOTH,       say: 'segmento',          value: c => c.segment || '' },
-  { header: 'Canal',            in: BOTH,       say: 'canal',             value: c => c.acquisition_channel || '' },
-  { header: 'Zona',             in: BOTH,       say: 'zona',              value: c => c.zone || '' },
-  { header: 'Dirección',        in: BOTH,       say: 'dirección',         value: c => c.address || '' },
-  { header: 'Colonia',          in: ['backup'],                           value: c => c.colonia || '' },
-  { header: 'C.P.',             in: BOTH,       say: 'C.P.',              value: c => c.postal_code || '' },
-  { header: 'Estado comercial', in: ['backup'],                           value: c => (c.commercial_status ? statusInfo(c.commercial_status).label : '') },
-  { header: 'Responsable',      in: ['backup'],                           value: c => c.owner_name ?? '' },
-  { header: 'Próxima acción',   in: ['backup'],                           value: c => (c.next_action_at ? c.next_action || '' : '') },
-  { header: 'Fecha próxima',    in: ['backup'],                           value: c => c.next_action_at || '' },
-  { header: 'Última nota',      in: ['backup'],                           value: c => c.last_note || '' },
-  { header: 'Fecha registro',   in: BOTH,       say: 'fecha de registro', value: (c, tz) => dayInZone(c.created_at, tz) },
+const COLUMNS: readonly ContactColumn[] = [
+  { header: 'Nombre',         value: c => c.name },
+  { header: 'Teléfono',       kind: 'code', value: c => sheetPhone(c.phone) },
+  { header: 'Tipo de línea',  value: c => PHONE_FILTER_LABELS[phoneKind(c as { phone: string | null; line_type?: string | null })] },
+  { header: 'Para SMS (52+)', kind: 'code', only: 'list', say: 'teléfono para SMS', value: c => (c.phone ? `52${normalizePhone(c.phone)}` : '') },
+  { header: 'Correo',         value: c => c.email },
+  { header: 'Empresa',        value: c => c.company },
+  { header: 'Segmento',       value: c => c.segment },
+  { header: 'Canal',          value: c => c.acquisition_channel },
+  { header: 'Avance',         tones: STAGE_TONES, value: c => (c.commercial_status ? statusInfo(c.commercial_status).label : '') },
+  { header: 'Responsable',    value: c => c.owner_name },
+  { header: 'Próxima acción', value: c => (c.next_action_at ? c.next_action : '') },
+  { header: 'Fecha próxima',  kind: 'date', value: c => c.next_action_at },
+  { header: 'Zona',           value: c => c.zone },
+  { header: 'Dirección',      value: c => c.address },
+  { header: 'Colonia',        value: c => c.colonia },
+  { header: 'C.P.',           kind: 'code', say: 'C.P.', value: c => c.postal_code },
+  { header: 'Última nota',    kind: 'note', value: c => c.last_note },
+  { header: 'Fecha registro', kind: 'date', say: 'fecha de registro', value: (c, tz) => dayInZone(c.created_at, tz) },
 ]
 
-const columnsOf = (profile: ContactSheetProfile) => COLUMNS.filter(c => c.in.includes(profile))
+const columnsOf = (profile: ContactSheetProfile) => COLUMNS.filter(c => !c.only || c.only === profile)
 
 /** Encabezados de una descarga, en orden. */
 export const contactSheetHeaders = (profile: ContactSheetProfile) => columnsOf(profile).map(c => c.header)
 
 /**
- * Renglones de una descarga. `timezone`: la de la tienda, para que la fecha de
- * registro sea su día (no el de UTC).
+ * Las columnas de una descarga (lib/exportSheets arma la hoja). `timezone`: la
+ * de la tienda, para que la fecha de registro sea su día (no el de UTC).
  */
-export function contactSheetRows(list: Row[], opts: { profile: ContactSheetProfile; timezone?: string }): Record<string, string | number>[] {
-  const cols = columnsOf(opts.profile)
-  return list.map(c => Object.fromEntries(cols.map(col => [col.header, col.value(c, opts.timezone)])))
-}
+export const contactColumns = (opts: { profile: ContactSheetProfile; timezone?: string }): Column<Row>[] =>
+  columnsOf(opts.profile).map(({ only: _only, say: _say, value, ...c }) => ({ ...c, value: r => value(r, opts.timezone) }))
 
 /** «nombre, teléfono, …, C.P. y fecha de registro» (lo que lleva una descarga). */
 export function contactSheetSummary(profile: ContactSheetProfile): string {

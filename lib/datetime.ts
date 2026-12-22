@@ -132,13 +132,16 @@ export function zonedIso(date: Date, tz = DEFAULT_TZ): string {
  * toma como UTC (cortarlo con slice(0, 10) daba el día siguiente a las altas
  * de la noche). Sirve en navegador y servidor.
  */
-export function dayInZone(iso: string | null | undefined, tz = DEFAULT_TZ): string {
+export const dayInZone = (iso: string | null | undefined, tz = DEFAULT_TZ): string => timeInZone(iso, tz).slice(0, 10)
+
+/** Lo mismo con su hora: "AAAA-MM-DDTHH:MM" (si `iso` ya es un día, solo el día). */
+export function timeInZone(iso: string | null | undefined, tz = DEFAULT_TZ): string {
   if (!iso) return ''
   const s = String(iso).trim().replace(' ', 'T')
   if (!s.includes('T')) return s.slice(0, 10)   // ya es un día
   const date = new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(s) ? s : `${s}Z`)
   if (Number.isNaN(date.getTime())) return s.slice(0, 10)
-  return zonedIso(date, tz).slice(0, 10)
+  return zonedIso(date, tz).slice(0, 16)
 }
 
 /** reminder_date tal como llega de la base → "YYYY-MM-DDTHH:MM:SS". */

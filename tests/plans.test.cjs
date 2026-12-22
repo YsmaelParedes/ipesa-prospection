@@ -128,25 +128,31 @@ test('avisos push: en Litro solo el administrador principal; con plan de equipo,
 })
 
 test('the Desempeño report has one row per seller, the store total and the comparison', () => {
-  const { summaryPeopleRows, summaryTotalsRows } = require('../lib/exportData.ts')
+  const { performanceIndicators, performanceSheets } = require('../lib/exportSheets.ts')
+  const { tableRows } = require('./read-workbook.cjs')
   const counts = (calls, sold) => ({ calls, effective: 1, quotes: 2, followups: 3, sales: 4, quoted: 100, sold })
   const goals = { calls: 30, effective: 15, quotes: 6, followups: 10, sales: 2 }
   const data = {
     period: 'week', from: '2026-11-02', end: '2026-11-04',
     totals: counts(12, 500), prev: counts(8, 200), goals, compliance: 0.5, prevCompliance: 0.256,
+    prevFrom: '2026-10-26', prevEnd: '2026-10-28',
     people: [{ name: 'Ana', counts: counts(10, 300), goals, compliance: 0.64 }],
+    series: { axis: [], sold: [], prevSold: [], activity: [] }, byZone: [], bySegment: [],
   }
-  const rows = summaryPeopleRows(data)
-  assert.equal(rows.length, 2)
+  const sheet = performanceSheets(data, { quoted: [], sold: [] }, { store: {} }).find(s => s.name === 'Por vendedor')
+  const rows = tableRows(sheet)
+  assert.equal(rows.length, 1)
   assert.equal(rows[0]['Vendedor'], 'Ana')
   assert.equal(rows[0]['Llamadas'], 10)
-  assert.equal(rows[0]['Monto vendido'], 300)
-  assert.equal(rows[0]['Cumplimiento %'], 64)
-  assert.equal(rows[1]['Vendedor'], 'Total de la tienda')
-  assert.equal(rows[1]['Monto vendido'], 500)
-  const totals = summaryTotalsRows(data)
-  assert.deepEqual(totals[0], { 'Indicador': 'Llamadas', 'Este periodo': 12, 'Periodo anterior': 8, 'Meta': 30 })
-  assert.deepEqual(totals.at(-1), { 'Indicador': 'Cumplimiento %', 'Este periodo': 50, 'Periodo anterior': 26, 'Meta': 100 })
+  assert.equal(rows[0]['Vendido'], 300)
+  assert.equal(rows[0]['Meta cumplida'], 0.64)
+  // El total es el de la tienda, no la suma de quienes siguen en el equipo
+  const total = sheet.rows[3].cells
+  assert.equal(total[0].v, 'Total de la tienda')
+  assert.equal(total[sheet.table.headers.indexOf('Vendido')].v, 500)
+  const all = performanceIndicators(data)
+  assert.deepEqual(all[0], { label: 'Meta cumplida', kind: 'percent', now: 0.5, prev: 0.256, goal: 1 })
+  assert.deepEqual(all[1], { label: 'Llamadas', kind: 'int', now: 12, prev: 8, goal: 30 })
 })
 
 test('WhatsApp pendiente: «Por activar» si el plan lo incluye; si no, no hay etiqueta', () => {

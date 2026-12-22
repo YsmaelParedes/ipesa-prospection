@@ -176,7 +176,7 @@ function ExportPanel({ store, onDone }: { store: ClientStore; onDone: (msg: stri
     setError('')
     setStep('Contactos')
     try {
-      const n = await downloadStoreWorkbook(store.slug, setStep, store.timezone)
+      const n = await downloadStoreWorkbook(store.slug, store, setStep)
       onDone(`Descargado: ${n.contacts.toLocaleString('es-MX')} contactos, ${n.activities.toLocaleString('es-MX')} actividades comerciales, ${n.reminders.toLocaleString('es-MX')} pendientes de agenda y ${n.quotes.toLocaleString('es-MX')} cotizaciones`)
     } catch (e) {
       setError((e as Error).message)
@@ -187,7 +187,7 @@ function ExportPanel({ store, onDone }: { store: ClientStore; onDone: (msg: stri
 
   return (
     <Card>
-      <Row label="Tu información" hint="Un Excel con tus contactos, su historial comercial, la agenda, las cotizaciones y los catálogos. Es de tu tienda: puedes llevártela cuando quieras." align="center">
+      <Row label="Tu información" hint="Un Excel con tus contactos, su historial comercial, la agenda, las cotizaciones, los productos y los catálogos. Es de tu tienda: puedes llevártela cuando quieras." align="center">
         <div>
           <button className="btn btn-ghost" onClick={run} disabled={!!step}>
             <Ico.download style={{ width: 15, height: 15 }} />

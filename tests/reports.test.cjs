@@ -5,7 +5,7 @@ const {
   parseFilters, filtersQuery, resolveRange, rangeLabel, rangeSpan, activeFilterCount, bucketFor, bucketStart, bucketLabel,
   bucketsFor, effectiveBucket, groupsFor, effectiveGroup, bucketName, DEFAULT_FILTERS, REPORT_THEMES, parseTheme,
 } = require('../lib/reports.ts')
-const { performanceDayRows } = require('../lib/exportData.ts')
+const { performanceDays } = require('../lib/exportSheets.ts')
 
 const UUID = '0b6f2c1e-1111-4a2b-9c3d-123456789abc'
 const sp = q => new URLSearchParams(q)
@@ -119,13 +119,13 @@ test('Reportes: cómo se llama cada fecha en la tabla', () => {
 })
 
 test('Reportes: el Excel de Desempeño trae lo vendido cada día y acumulado', () => {
-  const rows = performanceDayRows({
+  const rows = performanceDays({
     series: { axis: ['2026-11-01', '2026-11-02', '2026-11-03'], sold: [100, 100, 350.5], prevSold: [50, 80, 90], activity: [] },
   })
-  assert.deepEqual(rows.map(r => [r['Día'], r['Vendido ese día'], r['Vendido acumulado'], r['Periodo anterior acumulado']]),
+  assert.deepEqual(rows.map(r => [r.day, r.sold, r.sum, r.prev]),
     [['2026-11-01', 100, 100, 50], ['2026-11-02', 0, 100, 80], ['2026-11-03', 250.5, 350.5, 90]])
   // Los días que aún no llegan no salen
-  assert.equal(performanceDayRows({ series: { axis: ['2026-11-01', '2026-11-02'], sold: [10, null], prevSold: [], activity: [] } }).length, 1)
+  assert.equal(performanceDays({ series: { axis: ['2026-11-01', '2026-11-02'], sold: [10, null], prevSold: [], activity: [] } }).length, 1)
 })
 
 test('Reportes: el tema viene de la dirección; si no es uno conocido, el primero', () => {

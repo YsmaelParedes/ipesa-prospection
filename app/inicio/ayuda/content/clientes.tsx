@@ -66,7 +66,7 @@ export const CLIENTES: Record<string, DocContent> = {
           <>
             <p>Solo los administradores pueden:</p>
             <Terms items={[
-              ['Exportar a Excel', 'lo que estás viendo o toda tu base.'],
+              ['Exportar a Excel', 'lo que estás viendo o toda tu base, con el avance de cada cliente, su responsable y lo que sigue.'],
               ['Importar', <>desde Excel o CSV (ver <DocLink to="importar-contactos" />).</>],
               ['Eliminar contactos.', 'Sus llamadas, cotizaciones y ventas se quedan en tus números y reportes; el contacto no se puede recuperar.'],
             ]} />

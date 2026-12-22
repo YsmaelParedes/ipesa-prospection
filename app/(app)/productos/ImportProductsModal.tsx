@@ -61,7 +61,7 @@ export function ImportProductsModal({ onClose }: { onClose: () => void }) {
     setError('')
     if (f.size > SHEET_MAX_BYTES) { setError('El archivo pasa de 10 MB.'); return }
     try {
-      const { headers: hdrs, rows: data, sheet } = await readSheet(f)
+      const { headers: hdrs, rows: data, sheet } = await readSheet(f, 'Productos')
       if (!hdrs.length || !data.length) { setError('El archivo no tiene filas de productos.'); return }
       setFile({ name: f.name, sheet })
       setHeaders(hdrs); setRows(data)

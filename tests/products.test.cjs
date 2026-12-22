@@ -3,7 +3,7 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const {
   netPrice, grossPrice, priceIn, marginOf, stockLabel, quoteUnit, mainListOf,
-  guessMapping, listNameOf, priceColumnsOf, parseNumber, parseTax, parseKind, buildImport, productRows, headerRowIndex, productViews, shownLists,
+  guessMapping, listNameOf, priceColumnsOf, parseNumber, parseTax, parseKind, buildImport, productColumns, headerRowIndex, productViews, shownLists,
 } = require('../lib/products.ts')
 
 // Encabezados del Excel de inventario de Pulpos (Productos-2026-11-21.xlsx)
@@ -134,7 +134,8 @@ test('descargar y volver a subir: las columnas se reconocen solas', () => {
   const lists = [{ id: 'pub', name: 'Público', is_main: true }, { id: 'apl', name: 'Aplazo', is_main: false }]
   const p = { id: 'p1', kind: 'product', name: 'Rodillo', ext_key: null, sku: 'R1', barcode: null, category: 'COMPLEMENTOS', brand: null,
     unit: 'Pieza', description: null, cost: 50, tax_rate: 16, stock: 3, prices: { pub: 90 }, created_at: '', updated_at: '' }
-  const [row] = productRows([p], lists, { withCost: true })
+  const rowOf = opts => Object.fromEntries(productColumns(lists, opts).map(c => [c.header, c.value(p) ?? '']))
+  const row = rowOf({ withCost: true })
   assert.equal(row['Clave'], 'p1')
   assert.equal(row['Precio Público'], 90)
   assert.equal(row['Precio Aplazo'], '')
@@ -143,7 +144,7 @@ test('descargar y volver a subir: las columnas se reconocen solas', () => {
   assert.deepEqual(plan.lists, ['Público', 'Aplazo'])
   assert.deepEqual(plan.items[0], { name: 'Rodillo', key: 'p1', kind: 'product', sku: 'R1', category: 'COMPLEMENTOS', unit: 'Pieza', stock: 3, cost: 50, tax_rate: 16, prices: [90, null] })
   // Sin costo para quien no es administrador
-  assert.equal('Costo' in productRows([p], lists, { withCost: false })[0], false)
+  assert.equal('Costo' in rowOf({ withCost: false }), false)
 })
 
 test('las vistas: las cinco categorías con más productos, y la elegida aunque no sea de esas', () => {

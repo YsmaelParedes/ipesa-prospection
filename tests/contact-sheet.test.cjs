@@ -4,7 +4,7 @@ require('./register-typescript.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const {
-  contactSheetRows, contactSheetHeaders, contactSheetSummary, guessContactMapping, buildContactImport, CONTACT_IMPORT_FIELDS,
+  contactColumns, contactSheetHeaders, contactSheetSummary, guessContactMapping, buildContactImport, CONTACT_IMPORT_FIELDS,
 } = require('../lib/contactSheet.ts')
 
 const ana = {
@@ -14,10 +14,13 @@ const ana = {
   last_note: 'Pidió precio', created_at: '2026-12-01T05:00:00Z',
 }
 
+/** Los renglones de una descarga, por encabezado. */
+const contactSheetRows = (list, opts) => list.map(c => Object.fromEntries(contactColumns(opts).map(col => [col.header, col.value(c) ?? ''])))
+
 test('copia completa: con zona y tipo de línea, sin perder ninguna columna de antes', () => {
   assert.deepEqual(contactSheetHeaders('backup'), [
-    'Nombre', 'Teléfono', 'Tipo de línea', 'Correo', 'Empresa', 'Segmento', 'Canal', 'Zona', 'Dirección', 'Colonia', 'C.P.',
-    'Estado comercial', 'Responsable', 'Próxima acción', 'Fecha próxima', 'Última nota', 'Fecha registro',
+    'Nombre', 'Teléfono', 'Tipo de línea', 'Correo', 'Empresa', 'Segmento', 'Canal', 'Avance', 'Responsable', 'Próxima acción', 'Fecha próxima',
+    'Zona', 'Dirección', 'Colonia', 'C.P.', 'Última nota', 'Fecha registro',
   ])
   const [row] = contactSheetRows([ana], { profile: 'backup', timezone: 'America/Mexico_City' })
   assert.equal(row['Teléfono'], '2221112233')
@@ -25,20 +28,21 @@ test('copia completa: con zona y tipo de línea, sin perder ninguna columna de a
   assert.equal(row['Zona'], 'Cholula')
   assert.equal(row['Fecha registro'], '2026-11-30')   // su día en la tienda, no el de UTC
   assert.equal(row['Responsable'], 'Sofía')
+  assert.equal(row['Avance'], 'Cotización')
   // Sin fecha, la próxima acción no se muestra
   const [none] = contactSheetRows([{ ...ana, next_action_at: null, phone: null, line_type: null }], { profile: 'backup' })
   assert.equal(none['Próxima acción'], '')
   assert.equal(none['Tipo de línea'], 'Sin teléfono')
 })
 
-test('lista de Contactos: las mismas columnas que antes, y el aviso las nombra', () => {
-  assert.deepEqual(contactSheetHeaders('list'), [
-    'Nombre', 'Teléfono', 'Tipo de línea', 'Para SMS (52+)', 'Correo', 'Empresa', 'Segmento', 'Canal', 'Zona', 'Dirección', 'C.P.', 'Fecha registro',
-  ])
+test('lista de Contactos: lo mismo que la copia y el teléfono para SMS, y el aviso las nombra', () => {
+  const sms = 'Para SMS (52+)'
+  assert.ok(contactSheetHeaders('list').includes(sms))
+  assert.deepEqual(contactSheetHeaders('list').filter(h => h !== sms), contactSheetHeaders('backup'))
   const [row] = contactSheetRows([ana], { profile: 'list' })
   assert.equal(row['Para SMS (52+)'], '522221112233')
   assert.equal(contactSheetSummary('list'),
-    'nombre, teléfono, tipo de línea, teléfono para SMS, correo, empresa, segmento, canal, zona, dirección, C.P. y fecha de registro')
+    'nombre, teléfono, tipo de línea, teléfono para SMS, correo, empresa, segmento, canal, avance, responsable, próxima acción, fecha próxima, zona, dirección, colonia, C.P., última nota y fecha de registro')
 })
 
 test('columnas: primero las que se llaman igual y ninguna dos veces', () => {

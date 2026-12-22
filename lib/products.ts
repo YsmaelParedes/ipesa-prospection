@@ -8,6 +8,7 @@
  * guarda el IVA del producto para volver a sumarlo (lineFromProduct).
  * La base hace lo suyo con import_products y search_products (migrations/).
  */
+import type { Column } from './exportTables'
 
 export type ProductKind = 'product' | 'service'
 
@@ -319,24 +320,33 @@ export function buildImport(
 /* ── Descargar ────────────────────────────────────────────────────────────── */
 
 /**
- * Renglones del Excel de productos: las mismas columnas que se reconocen al
- * importar, así se puede editar y volver a subir. La clave es la de origen o,
- * si se creó en Matices, su id.
+ * Columnas del Excel de productos: las mismas que se reconocen al importar,
+ * así se puede editar y volver a subir. La clave es la de origen o, si se creó
+ * en Matices, su id.
  */
-export function productRows(products: Product[], lists: PriceList[], opts: { withCost: boolean }) {
-  return products.map(p => ({
-    'Nombre': p.name,
-    'Clave': p.ext_key ?? p.id,
-    'Tipo': p.kind === 'service' ? 'Servicio' : 'Producto',
-    'SKU': p.sku ?? '',
-    'Código de barras': p.barcode ?? '',
-    'Categoría': p.category ?? '',
-    'Marca': p.brand ?? '',
-    'Unidad': p.unit ?? '',
-    'Descripción': p.description ?? '',
-    'Existencias': p.kind === 'service' || p.stock === null ? '' : p.stock,
-    ...(opts.withCost ? { 'Costo': p.cost ?? '' } : {}),
-    'IVA': p.tax_rate,
-    ...Object.fromEntries(lists.map(l => [`Precio ${l.name}`, p.prices[l.id] ?? ''])),
-  }))
+export function productColumns(lists: PriceList[], opts: { withCost: boolean }): Column<Product>[] {
+  return [
+    { header: 'Nombre', value: p => p.name },
+    { header: 'SKU', kind: 'code', value: p => p.sku },
+    { header: 'Categoría', value: p => p.category },
+    { header: 'Marca', value: p => p.brand },
+    { header: 'Unidad', value: p => p.unit },
+    { header: 'Existencias', kind: 'number', value: p => (p.kind === 'service' ? null : p.stock) },
+    ...(opts.withCost ? [{ header: 'Costo', kind: 'money', value: p => p.cost } satisfies Column<Product>] : []),
+    ...lists.map((l): Column<Product> => ({ header: `Precio ${l.name}`, kind: 'money', value: p => p.prices[l.id] })),
+    {
+      header: 'IVA', kind: 'percent', value: p => p.tax_rate / 100,
+      help: { title: 'IVA', text: '16 %, 8 % (zona fronteriza) o 0 % si está exento.', options: ['16%', '8%', '0%'] },
+    },
+    {
+      header: 'Tipo', value: p => (p.kind === 'service' ? 'Servicio' : 'Producto'),
+      help: { title: 'Tipo', text: 'Producto o Servicio. Un servicio no lleva existencias.', options: ['Producto', 'Servicio'], strict: 'Elige Producto o Servicio.' },
+    },
+    { header: 'Código de barras', kind: 'code', value: p => p.barcode },
+    { header: 'Descripción', kind: 'note', value: p => p.description },
+    {
+      header: 'Clave', kind: 'code', soft: true, value: p => p.ext_key ?? p.id,
+      help: { title: 'No la cambies', text: 'Con la clave Matices reconoce el producto al volver a subir el archivo. En un producto nuevo, déjala vacía.' },
+    },
+  ]
 }
