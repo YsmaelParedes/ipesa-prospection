@@ -11,10 +11,10 @@
 .sideNav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
 .sideNav ul a { display: block; padding: 6px 10px; border-radius: 8px; font-size: 14px; line-height: 1.35; font-weight: 500; color: var(--muted); transition: background .14s, color .14s; }
 @media (hover: hover) { .sideNav ul a:hover { background: var(--paper); color: var(--ink); } }
-.sideNav ul a.sideOn { background: var(--brand-soft); color: var(--brand-strong); font-weight: 700; }
+.sideNav ul a.sideOn { background: var(--sel); color: var(--sel-ink); font-weight: 700; }
 .sideNav a:focus-visible, .toc a:focus-visible, .card:focus-visible, .pager a:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--brand-ring); }
 .sideContact { display: flex; align-items: center; gap: 8px; margin: 26px 0 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); font-size: 14px; font-weight: 700; color: var(--ink); transition: background .14s; }
-.sideContact svg { width: 16px; height: 16px; color: var(--brand); }
+.sideContact svg { width: 16px; height: 16px; color: var(--brand-ink); }
 @media (hover: hover) { .sideContact:hover { background: var(--paper); } }
 
 /* ── La página ── */
@@ -61,7 +61,7 @@
 .cards > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .card { display: flex; flex-direction: column; gap: 5px; padding: 16px 18px; background: var(--card); transition: background .14s; }
 .card strong { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800; color: var(--ink); }
-.card strong svg { width: 15px; height: 15px; color: var(--brand); transition: transform .15s; }
+.card strong svg { width: 15px; height: 15px; color: var(--brand-ink); transition: transform .15s; }
 .card span { font-size: 14px; line-height: 1.5; color: var(--muted); }
 @media (hover: hover) {
   .card:hover { background: var(--paper); }

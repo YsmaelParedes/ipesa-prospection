@@ -783,15 +783,15 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (summar
           {step === 'preview' && preview && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <div style={{ padding: '14px 16px', background: 'var(--success-soft)', border: '1px solid #BDE7C9', borderRadius: 6, textAlign: 'center' }}>
+                <div style={{ padding: '14px 16px', background: 'var(--success-soft)', border: '1px solid var(--success-line)', borderRadius: 6, textAlign: 'center' }}>
                   <div style={{ fontSize: 30, fontWeight: 700, color: 'var(--success-fill)', lineHeight: 1 }}>{preview.valid.length}</div>
                   <div style={{ fontSize: 12, color: 'var(--success)', marginTop: 4, fontWeight: 600 }}>Teléfonos válidos</div>
                   <div style={{ fontSize: 11, color: 'var(--success-fill)', marginTop: 2 }}>Se importarán</div>
                 </div>
-                <div style={{ padding: '14px 16px', background: 'var(--danger-soft)', border: '1px solid #F7C1C9', borderRadius: 6, textAlign: 'center' }}>
+                <div style={{ padding: '14px 16px', background: 'var(--danger-soft)', border: '1px solid var(--danger-line)', borderRadius: 6, textAlign: 'center' }}>
                   <div style={{ fontSize: 30, fontWeight: 700, color: 'var(--danger)', lineHeight: 1 }}>{preview.invalid + preview.noName}</div>
                   <div style={{ fontSize: 12, color: 'var(--danger-ink)', marginTop: 4, fontWeight: 600 }}>Se omitirán</div>
-                  <div style={{ fontSize: 11, color: '#E8798A', marginTop: 2 }}>Sin nombre o inválidos</div>
+                  <div style={{ fontSize: 11, color: 'var(--danger)', marginTop: 2 }}>Sin nombre o inválidos</div>
                 </div>
               </div>
               {(preview.invalid > 0 || preview.noName > 0) && (

@@ -65,7 +65,7 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, waMod
     ? [{ key: 'found', title: 'Resultados en toda la base', color: 'var(--ink-3)', items: data.found ?? [] }]
     : sub === 'pend'
       ? [
-          { key: 'late', title: 'Vencidos', color: 'var(--brand)', items: data.due.filter(c => dueWhen(c.next_action_at ?? '', today) === 'late') },
+          { key: 'late', title: 'Vencidos', color: 'var(--brand-ink)', items: data.due.filter(c => dueWhen(c.next_action_at ?? '', today) === 'late') },
           { key: 'today', title: 'Para hoy', color: 'var(--warning-fill)', items: data.due.filter(c => dueWhen(c.next_action_at ?? '', today) === 'today') },
         ]
       : sub === 'nuevos'
