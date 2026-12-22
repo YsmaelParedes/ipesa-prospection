@@ -45,7 +45,7 @@ export function TeamDemo() {
             <div key={m.name}>
               <div className={s.who}>
                 <span>{m.name} <small>· {m.calls} llamadas · {m.sales} {m.sales === 1 ? 'venta' : 'ventas'}</small></span>
-                <span className="with-icon">{pct} %{pct >= 100 && <PartyPopper size={13} style={{ color: 'var(--brand)' }} aria-hidden="true" />}</span>
+                <span className="with-icon">{pct} %{pct >= 100 && <PartyPopper size={13} style={{ color: 'var(--brand-ink)' }} aria-hidden="true" />}</span>
               </div>
               <span className={s.track} aria-hidden="true" style={{ display: 'block' }}><b style={{ width: `${pct}%` }} /></span>
             </div>

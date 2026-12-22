@@ -19,7 +19,7 @@
 .suggestWrap { position: relative; }
 .suggestWrap > svg { position: absolute; right: 10px; top: 50%; translate: 0 -50%; width: 14px; height: 14px; color: var(--muted); pointer-events: none; }
 .suggestWrap input { padding-right: 30px !important; }
-.suggest { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; max-height: 220px; overflow-y: auto; background: var(--card); border-radius: var(--radius-sm); box-shadow: 0 0 0 1px rgba(19, 19, 19, .1), var(--shadow-lg); }
+.suggest { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; max-height: 220px; overflow-y: auto; background: var(--card); border-radius: var(--radius-sm); box-shadow: 0 0 0 1px var(--edge-line), var(--shadow-lg); }
 .suggest button { width: 100%; display: block; padding: 8px 11px; font-size: 13px; text-align: left; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .suggest button[aria-selected='true'] { background: var(--paper); }
 @media (hover: hover) { .suggest button:hover { background: var(--paper); } }

@@ -16,7 +16,7 @@
 .btn:active { transform: translateY(1px); }
 .btn:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--brand-ring); }
 .btnPrimary { background: var(--brand); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 10px 24px -12px rgba(229, 10, 38, .9); }
-.btnPrimary:hover { background: var(--brand-strong); }
+.btnPrimary:hover { background: var(--brand-hover); }
 .btnGhost { color: var(--ink-2); }
 .btnGhost:hover { background: var(--paper); color: var(--ink); }
 .btnLight { background: var(--card); color: var(--ink); border-color: var(--line-strong); box-shadow: var(--shadow-sm); }
@@ -83,7 +83,7 @@
 @media (hover: hover) { .navLinks .megaItem:hover { background: var(--paper); } }
 .megaIcon { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border-radius: 11px; }
 .megaIcon svg { width: 19px; height: 19px; }
-.navLinks .megaFoot { display: flex; align-items: center; gap: 6px; margin: 0 -22px; padding: 14px 32px; border-top: 1px solid var(--line); border-radius: 0 0 20px 20px; font-size: 14px; font-weight: 700; color: var(--brand); }
+.navLinks .megaFoot { display: flex; align-items: center; gap: 6px; margin: 0 -22px; padding: 14px 32px; border-top: 1px solid var(--line); border-radius: 0 0 20px 20px; font-size: 14px; font-weight: 700; color: var(--brand-ink); }
 @media (hover: hover) { .navLinks .megaFoot:hover { background: var(--paper); color: var(--brand-strong); } }
 .navLinks .megaFoot::after { display: none; }
 /* Menú de celular por grupos */
@@ -233,7 +233,7 @@
   background: var(--card); border: 2px solid currentColor; box-shadow: 0 0 0 10px var(--card);
   font-family: var(--font-display); font-size: 22px; font-weight: 800;
 }
-.n1 { color: var(--brand); }
+.n1 { color: var(--brand-ink); }
 .n2 { color: var(--c-cyan-ink); }
 .n3 { color: var(--success); }
 

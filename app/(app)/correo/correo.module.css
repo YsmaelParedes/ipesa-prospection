@@ -64,7 +64,7 @@
 .folder span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .folder:hover { background: var(--paper-2); }
 .folderBold { font-weight: 800; color: var(--ink); }
-.folderOn, .folderOn:hover { background: var(--brand-soft); color: var(--brand-strong); font-weight: 800; }
+.folderOn, .folderOn:hover { background: var(--sel); color: var(--sel-ink); font-weight: 800; }
 .count { margin-left: auto; font-size: 12.5px; }
 .navHead { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding: 0 4px 4px 14px; font-size: 15px; font-weight: 800; color: var(--ink); }
 

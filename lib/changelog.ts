@@ -43,6 +43,17 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.10.0',
+    date: '22 de diciembre, 2026',
+    title: 'Modo oscuro nuevo',
+    items: [
+      'El modo oscuro ahora es negro con grises neutros y más contraste en los textos. El color queda para lo importante, como los estados de tus clientes y los botones principales.',
+      'Lo que tienes elegido en el menú, los chats y las pestañas ya no sale en guinda: se ve en blanco sobre gris.',
+      'Las gráficas de Inicio y Reportes se ven en blanco y gris.',
+      'Las casillas marcadas en las listas vuelven a mostrar su palomita.',
+    ],
+  },
+  {
     version: '2.9.0',
     date: '22 de diciembre, 2026',
     title: 'Tus Excel, listos para usarse',

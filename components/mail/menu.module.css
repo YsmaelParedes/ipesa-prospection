@@ -3,7 +3,7 @@
 .menu {
   position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: 260px; box-sizing: border-box; padding: 6px 0;
   background: var(--card); border-radius: 8px; text-align: left;
-  box-shadow: 0 0 0 1px var(--line), 0 16px 34px -12px rgba(19, 19, 19, 0.38);
+  box-shadow: 0 0 0 1px var(--edge-line), 0 16px 34px -12px rgba(19, 19, 19, 0.38);
 }
 .up { top: auto; bottom: calc(100% + 6px); }
 .right { left: auto; right: 0; }

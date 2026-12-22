@@ -30,7 +30,7 @@ const fmtN = (n: number) => n.toLocaleString('es-MX')
 const plural = (n: number, one: string) => `${fmtN(n)} ${one}${n !== 1 ? 's' : ''}`
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1)
 /** El seguimiento comercial lleva el rojo de la marca. */
-const typeInfo = (t: string) => t === COMMERCIAL_TYPE ? { label: 'Sistema Comercial', color: 'var(--brand)' } : remTypeInfo(t)
+const typeInfo = (t: string) => t === COMMERCIAL_TYPE ? { label: 'Sistema Comercial', color: 'var(--brand-ink)' } : remTypeInfo(t)
 
 /* ══════════════ AGENDA ══════════════ */
 export default function AgendaPage() {

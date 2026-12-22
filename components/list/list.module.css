@@ -62,7 +62,7 @@ button.orderSel { width: auto; padding: 6px 8px; border: 1px solid transparent; 
 .t th:last-child, .t td:last-child { padding-inline-end: 22px; }
 /* Toda la celda de la casilla es zona de clic */
 .t th.check, .t td.check { width: 48px; padding-inline-end: 4px; cursor: pointer; }
-.check input { display: block; }
+.check input { display: grid; }
 
 .who { display: flex; align-items: center; gap: 11px; min-width: 190px; }
 .whoText { min-width: 0; }
@@ -128,7 +128,7 @@ button.orderSel { width: auto; padding: 6px 8px; border: 1px solid transparent; 
 }
 
 /* ── Pie: cuántos se ven y, para administradores, Importar y Exportar. Pegado abajo mientras se recorre la lista ── */
-.foot { position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 22px; background: var(--card);
+.foot { position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 22px; background: var(--sheet);
   border-radius: 0 0 11px 11px; font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .more { margin-inline-start: 8px; padding: 6px 0; font-size: 13px; font-weight: 700; color: var(--brand-strong); }
 .more:hover { text-decoration: underline; }
