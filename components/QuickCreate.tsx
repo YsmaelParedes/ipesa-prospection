@@ -46,6 +46,10 @@ function QuickItems({ onPick }: { onPick: () => void }) {
   )
 }
 
+/** Lo que crea directo el botón rojo de cada pantalla. */
+export type CreateKind = 'contact' | 'reminder' | 'quote'
+const CREATE_LABEL: Record<CreateKind, string> = { contact: 'Nuevo contacto', reminder: 'Nuevo recordatorio', quote: 'Nueva cotización' }
+
 /** El campo de la Agenda para escribir un pendiente ahí mismo (app/(app)/recordatorios/Capture.tsx). */
 export const AGENDA_CAPTURE_ID = 'agenda-capture'
 
@@ -71,29 +75,29 @@ export function QuickCreateMenu() {
 }
 
 /**
- * El botón rojo de Contactos y Agenda, junto a su título (computadora): crea
- * directo lo de esa pantalla. En la Agenda lleva al campo de captura.
+ * El botón rojo de Contactos, Oportunidades y Agenda, junto a su título
+ * (computadora): crea directo lo de esa pantalla. En la Agenda lleva al campo
+ * de captura.
  */
-export function PageCreate({ kind }: { kind: 'contact' | 'reminder' }) {
+export function PageCreate({ kind }: { kind: CreateKind }) {
   const create = () => {
     const field = kind === 'reminder' ? document.getElementById(AGENDA_CAPTURE_ID) : null
     if (field?.offsetParent) { field.scrollIntoView({ block: 'center' }); field.focus({ preventScroll: true }) }
     else openQuickCreate({ kind })
   }
-  return <button type="button" className="btn btn-primary" onClick={create}><Ico.plus /> {kind === 'contact' ? 'Nuevo contacto' : 'Nuevo recordatorio'}</button>
+  return <button type="button" className="btn btn-primary" onClick={create}><Ico.plus /> {CREATE_LABEL[kind]}</button>
 }
 
 /**
  * Botón flotante (celular). En una lista crea directo lo de esa pantalla
- * (contacto o recordatorio); en Inicio ofrece las opciones en una hoja.
+ * (contacto, cotización o recordatorio); en Inicio ofrece las opciones en una hoja.
  */
-export function QuickCreateFab({ kind }: { kind?: 'contact' | 'reminder' }) {
+export function QuickCreateFab({ kind }: { kind?: CreateKind }) {
   const [open, setOpen] = useState(false)
-  const item = kind ? ITEMS.find(it => it.kind === kind) : null
   return (
     <>
       <button className="fab" onClick={() => (kind ? openQuickCreate({ kind } as QuickCreateRequest) : setOpen(true))}
-        aria-label={item ? `Nuevo ${item.label.toLowerCase()}` : 'Crear nuevo'} aria-haspopup={kind ? 'dialog' : 'menu'}>
+        aria-label={kind ? CREATE_LABEL[kind] : 'Crear nuevo'} aria-haspopup={kind ? 'dialog' : 'menu'}>
         <Ico.plus />
       </button>
       {open && (

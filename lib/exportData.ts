@@ -6,7 +6,7 @@
  *  · downloadPerformanceWorkbook: el periodo que se ve en Reportes › Desempeño
  *    (o Mi avance), por vendedor, por día, zona y segmento, con cada cotización
  *    y cada venta del periodo.
- *  · downloadOpportunitiesWorkbook: las cotizaciones abiertas de Oportunidades.
+ *  · downloadOpportunitiesWorkbook: lo que se está viendo en Oportunidades.
  *  · downloadCampaignWorkbook / downloadCampaignsWorkbook: resultados de una
  *    campaña o de todas las del periodo (WhatsApp → Resultados).
  */
@@ -17,6 +17,7 @@ import { GOAL_KEYS, GOAL_LABELS, KIND_LABELS, resultLabel, type ActivityKind, ty
 import { contactSheetRows } from './contactSheet'
 import { STATUS_INFO, displayStatus, fmtMoney, fmtQty, isFilled, type QuoteItem, type QuoteStatus } from './quotes'
 import { productFromRow, productRows, type PriceList, type ProductRow } from './products'
+import { STAGE_INFO, expectedOf, isClosed, type Opportunity } from './opportunities'
 
 type Row = Record<string, any>
 type Sheet = { name: string; rows: Row[] }
@@ -122,14 +123,8 @@ export async function downloadPerformanceWorkbook(d: PerformanceData, query: str
   ])
 }
 
-export type OpportunityRow = {
-  name: string; company: string | null; phone: string | null; segment: string | null; zone: string | null
-  owner_name: string | null; quote_amount: number; quoted_at: string | null; probability: number
-  days_idle: number | null; next_action: string | null; next_action_at: string | null
-}
-
-/** Las cotizaciones abiertas que se ven en Oportunidades (con el filtro aplicado). */
-export async function downloadOpportunitiesWorkbook(list: OpportunityRow[], today: string) {
+/** Lo que se ve en Oportunidades, con su vista y sus filtros. */
+export async function downloadOpportunitiesWorkbook(list: readonly Opportunity[], today: string) {
   await writeWorkbook(`oportunidades-${today}.xlsx`, [{
     name: 'Oportunidades',
     rows: list.map(o => ({
@@ -138,13 +133,17 @@ export async function downloadOpportunitiesWorkbook(list: OpportunityRow[], toda
       'Teléfono': sheetPhone(o.phone),
       'Segmento': o.segment ?? '',
       'Zona': o.zone ?? '',
+      'Avance': STAGE_INFO[o.stage].one,
       'Vendedor': o.owner_name ?? 'Sin asignar',
-      'Cotizado el': dateTime(o.quoted_at).slice(0, 10),
-      'Monto': o.quote_amount,
-      'Probabilidad %': Math.round(o.probability * 100),
-      'Días sin contacto': o.days_idle ?? '',
-      'Próximo seguimiento': o.next_action_at ? o.next_action || 'Dar seguimiento' : 'Sin seguimiento',
-      'Fecha': o.next_action_at ?? '',
+      'Cotización': o.folio ?? '',
+      'Cotizado el': o.quoted_on ?? '',
+      'Monto': o.amount ?? '',
+      'Esperado': o.stage === 'cotizacion' && o.amount ? expectedOf([o]) : '',
+      'Ganada o perdida el': o.closed_on ?? '',
+      'Nota': o.note ?? '',
+      'Días sin contacto': isClosed(o.stage) ? '' : o.days_idle ?? '',
+      'Próximo seguimiento': isClosed(o.stage) ? '' : o.next_action_at ? o.next_action || 'Dar seguimiento' : 'Sin seguimiento',
+      'Fecha': isClosed(o.stage) ? '' : o.next_action_at ?? '',
     })),
   }])
 }

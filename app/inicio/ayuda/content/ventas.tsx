@@ -23,9 +23,23 @@ export const VENTAS: Record<string, DocContent> = {
           <>
             <Terms items={[
               ['Hoy.', 'A quién contactar hoy: Pendientes (te toca volver o se te pasó), Nuevos (prospectos sin contactar) y Para visita (sin teléfono). El buscador de Hoy busca en toda tu base y te dice cuándo le toca a cada quien.'],
-              ['Oportunidades.', 'Tus cotizaciones abiertas y lo que vale cada una. Está en el menú, junto a Contactos. Arriba salen las que se quedaron sin seguimiento.'],
+              ['Oportunidades.', 'Tus clientes por etapa, con lo que vale cada cotización. Está en el menú, junto a Contactos.'],
             ]} />
             <p>Toda tu base por etapa está en <DocLink to="contactos">Contactos</DocLink>. Ahí también están «No contestan» y «Sin seguimiento», para que ningún cliente se pierda.</p>
+          </>
+        ),
+      },
+      {
+        id: 'oportunidades', title: 'Tablero o lista',
+        body: (
+          <>
+            <p>En <Where>Oportunidades</Where> eliges cómo ver a tus clientes: en <b>Tablero</b>, con una columna por etapa, o en <b>Lista</b>. En el celular ves una etapa a la vez.</p>
+            <Terms items={[
+              ['Contactados.', 'Ya hablaste con ellos y todavía no les cotizas. Primero, los que tocan antes.'],
+              ['Cotización enviada.', 'Lo que tienes cotizado sin respuesta. Arriba salen las que se quedaron sin seguimiento y las que llevan más tiempo sin contacto; con más de 7 días se marcan en rojo.'],
+              ['Ganadas y Perdidas.', 'Lo que vendiste y lo que se perdió este mes, el mes pasado o este año.'],
+            ]} />
+            <p>Toca una tarjeta para abrir la ficha del cliente y registrar cómo le fue. En la computadora, al pasar el mouse por una cotización salen <b>Ganada</b> y <b>Perdida</b>. Para que un cliente cambie de etapa, solo registra lo que pasó.</p>
           </>
         ),
       },
@@ -119,7 +133,7 @@ export const VENTAS: Record<string, DocContent> = {
         id: 'cerrar', title: 'Aceptada o rechazada',
         body: (
           <>
-            <p>Al marcarla <b>aceptada</b> registras la venta con el monto de la cotización. Al marcarla <b>rechazada</b> puedes registrar al cliente como No interesado para que salga de Oportunidades.</p>
+            <p>Al marcarla <b>aceptada</b> registras la venta con el monto de la cotización. Al marcarla <b>rechazada</b> puedes registrar al cliente como No interesado para que pase a Perdidas en Oportunidades.</p>
             <p>En la lista de Cotizaciones ves cuánto cotizaste y cuánto te aceptaron en el mes.</p>
           </>
         ),

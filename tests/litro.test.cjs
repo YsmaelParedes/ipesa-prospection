@@ -60,46 +60,30 @@ test('Novedades en Litro no cuenta lo de Reportes, equipo ni WhatsApp; en Cubeta
 
 // ─── Oportunidades ───────────────────────────────────────────────────────────
 
-const contacts = [
-  { id: 'c1', owner_id: 'admin', commercial_status: 'cotizacion', last_activity_at: '2026-12-10T10:00:00Z', next_action_at: '2026-12-20' },
-  { id: 'c2', owner_id: 'vendedor', commercial_status: 'cotizacion', last_activity_at: '2026-12-11T10:00:00Z', next_action_at: '2026-12-20' },
-]
-function opportunities(ctx) {
-  return loadIsolated('app/api/data/commercial/opportunities/route.ts', {
+async function opportunities(ctx) {
+  let asked
+  const { GET } = loadIsolated('app/api/data/commercial/opportunities/route.ts', {
     mocks: {
       'next/server': { NextResponse },
       '@/lib/storeActivity': { storeDays: () => ({ today: '2026-12-17' }) },
-      '@/lib/storeContext': {
-        requireStore: async () => ctx, getUserNameMap: async () => new Map([['admin', 'Ana'], ['vendedor', 'Luis']]),
-        getTestUserIds: async () => new Set(), getDb: () => ({ from: () => ({}) }),
-      },
+      '@/lib/storeContext': { requireStore: async () => ({ storeId: 's', uid: 'admin', isAdmin: true, ...ctx }) },
       '@/lib/validation': { serverError: (_w, e) => { throw e } },
-      // Cada quien trae lo suyo, o todo si no se pide un vendedor
-      '@/lib/paged': { byList: (ids, query) => query(ids), fetchPaged: async () => contacts.filter(c => asked.includes(c.id)) },
-      '@/lib/commercialServer': { COMMERCIAL_COLUMNS: '*', hasSalesTeam },
-      '@/lib/openQuoteServer': {
-        openQuoteContactIds: async (_c, uid) => (asked = contacts.filter(c => !uid || c.owner_id === uid).map(c => c.id)),
-        openQuotesOf: async () => new Map(),
-      },
-      '@/lib/commercial': require('../lib/commercial.ts'),
+      '@/lib/commercialServer': { hasSalesTeam, hasReports: c => planOf(c.plan).reports },
+      '@/lib/opportunitiesServer': { loadOpportunities: async (_c, o) => { asked = o; return [] } },
+      '@/lib/opportunities': require('../lib/opportunities.ts'),
     },
     globals,
-  }).GET
-}
-let asked = []
-const idsOf = async (ctx, path) => {
-  const { body } = await opportunities({ storeId: 's', uid: 'admin', isAdmin: true, ...ctx })(request(path))
-  return { ids: Array.from(body.opportunities, o => o.id).sort(), team: body.team }
+  })
+  const { body } = await GET(request('?period=year'))
+  return { owner: asked.owner, period: asked.period, team: body.team, salesTeam: body.salesTeam, reports: body.reports }
 }
 
-test('Oportunidades en Litro: el administrador ve todas las de la tienda, sin vista de equipo', async () => {
-  assert.deepEqual(await idsOf({ plan: 'litro' }, ''), { ids: ['c1', 'c2'], team: false })
-  assert.deepEqual(await idsOf({ plan: 'litro' }, '?scope=team'), { ids: ['c1', 'c2'], team: false })
+test('Oportunidades en Litro: el administrador ve todas las de la tienda, sin vista de equipo ni Excel', async () => {
+  assert.deepEqual(await opportunities({ plan: 'litro' }), { owner: null, period: 'year', team: false, salesTeam: false, reports: false })
 })
-test('Oportunidades en Cubeta sigue igual: las suyas o las del equipo', async () => {
-  assert.deepEqual(await idsOf({ plan: 'cubeta' }, ''), { ids: ['c1'], team: false })
-  assert.deepEqual(await idsOf({ plan: 'cubeta' }, '?scope=team'), { ids: ['c1', 'c2'], team: true })
-  assert.deepEqual(await idsOf({ plan: 'cubeta', isAdmin: false, uid: 'vendedor' }, '?scope=team'), { ids: ['c2'], team: false })
+test('Oportunidades en Cubeta: el administrador, las del equipo; cada vendedor, solo las suyas', async () => {
+  assert.deepEqual(await opportunities({ plan: 'cubeta' }), { owner: null, period: 'year', team: true, salesTeam: true, reports: true })
+  assert.deepEqual(await opportunities({ plan: 'cubeta', isAdmin: false, uid: 'vendedor' }), { owner: 'vendedor', period: 'year', team: false, salesTeam: true, reports: true })
 })
 
 // ─── Inicio ──────────────────────────────────────────────────────────────────

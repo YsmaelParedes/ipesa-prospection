@@ -13,7 +13,7 @@ import { trackPath } from '@/lib/navTrail'
 import { BrandLogo } from '@/components/Brand'
 import GlobalSearch from '@/components/GlobalSearch'
 import { AccountMenu, AccountSkeleton } from '@/components/AccountMenu'
-import { PageCreate, QuickCreateFab, QuickCreateHost, QuickCreateMenu } from '@/components/QuickCreate'
+import { PageCreate, QuickCreateFab, QuickCreateHost, QuickCreateMenu, type CreateKind } from '@/components/QuickCreate'
 import { FirstStepsWidget } from '@/components/FirstStepsWidget'
 import { ComposeDock } from '@/components/mail/ComposeDock'
 import { MailWindowFrame } from '@/components/mail/MailWindowFrame'
@@ -73,11 +73,18 @@ const FULL_MENU = menuFor({ isAdmin: true, modules: null, reports: true, mail: t
 // Páginas tipo "app" que ocupan exactamente el alto de la pantalla
 const FILL_ROUTES = ['/whatsapp', '/correo']
 // Botón flotante (celular): qué crea en cada pantalla (en Inicio, a elegir)
-const FAB_ROUTES: Record<string, 'contact' | 'reminder' | undefined> = {
+const FAB_ROUTES: Record<string, CreateKind | undefined> = {
   '/': undefined, '/contactos': 'contact', '/comercial': 'contact', '/recordatorios': 'reminder',
 }
 // Computadora: donde el renglón del título lleva el total (PageCount) y el botón rojo que crea lo de la pantalla
-const OWN_CREATE: Record<string, 'contact' | 'reminder' | undefined> = { '/contactos': 'contact', '/recordatorios': 'reminder' }
+const OWN_CREATE: Record<string, CreateKind | undefined> = { '/contactos': 'contact', '/recordatorios': 'reminder' }
+/** Lo que se crea en la pantalla. Hoy y Oportunidades comparten dirección: en Oportunidades, una cotización. */
+const inOpportunities = (pathname: string, tab: string | null | undefined) => pathname === '/comercial' && tab === 'oportunidades'
+const ownCreate = (pathname: string, tab: string | null | undefined) => (inOpportunities(pathname, tab) ? 'quote' : OWN_CREATE[pathname])
+const fabCreate = (pathname: string, tab: string | null | undefined) => (inOpportunities(pathname, tab) ? 'quote' : FAB_ROUTES[pathname])
+/** Donde va el total. En /comercial siempre está su lugar: sin total no se ve. */
+const hasCount = (pathname: string) => !!OWN_CREATE[pathname] || pathname === '/comercial'
+const CREATE_WIDTH: Record<CreateKind, number> = { contact: 152, reminder: 182, quote: 166 }
 // Inicio empieza con su propio saludo: ahí el título solo es para lectores de pantalla (ver también .own-head en globals.css)
 const headClass = (pathname: string) => `page-head ${pathname === '/' ? 'sr-only' : ''}`
 
@@ -341,6 +348,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   // Prueba de Cubeta de una tienda nueva: el administrador ve cuántos días le quedan
   const trialDaysLeft = session?.isAdmin && store?.trialEndsAt && !readonly
     ? Math.max(1, Math.ceil((new Date(store.trialEndsAt).getTime() - Date.now()) / 86_400_000)) : null
+  const create       = ownCreate(pathname, tab)
   const showFab      = !readonly && !onHold && pathname in FAB_ROUTES
 
   // Lo que toca hoy (vencidos + hoy): contador de la campana y de Agenda
@@ -549,11 +557,11 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
         <div className="sheet">
           <div className={headClass(pathname)}>
             <h1>{titlePage?.label ?? APP_NAME}</h1>
-            {OWN_CREATE[pathname] && <div id="page-count" className="page-count" />}
+            {hasCount(pathname) && <div id="page-count" className="page-count" />}
             <div className="page-tools">
               {/* Lo propio de la pantalla: «¿Cómo funciona?» del Sistema Comercial */}
               <div id="page-slot" className="page-slot" />
-              {OWN_CREATE[pathname] && !readonly && !onHold && <PageCreate kind={OWN_CREATE[pathname]} />}
+              {create && !readonly && !onHold && <PageCreate kind={create} />}
             </div>
           </div>
           <div className="content">{onHold && store ? <LitroNotice storeName={store.name} /> : <QueryBoundary>{children}</QueryBoundary>}</div>
@@ -580,7 +588,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
       </nav>}
 
       {/* ── Crear (celular) y formularios de alta compartidos ── */}
-      {showFab && <QuickCreateFab kind={FAB_ROUTES[pathname]} />}
+      {showFab && <QuickCreateFab kind={fabCreate(pathname, tab)} />}
       <QuickCreateHost />
 
       {/* ── Correo: ventanas de redactar que siguen abiertas en todas las secciones ── */}
@@ -673,6 +681,7 @@ function AppFrameSkeleton() {
   const active   = pageAt(entries, pathname, tab)
   const page     = active ?? pageAt(FULL_MENU, pathname, tab)
   // Hoy y Oportunidades comparten dirección: mientras no se sepa cuál es, el título va en gris
+  const create   = ownCreate(pathname, tab)
   const unsure   = !search && menuPages(entries).filter(p => p.path === page?.path).length > 1
   return (
     <div className={`app ${fill ? 'app--fill' : ''}`}>
@@ -703,8 +712,8 @@ function AppFrameSkeleton() {
         <div className="sheet">
           <div className={headClass(pathname)}>
             <h1>{unsure ? <SkText w={130} /> : page?.label ?? APP_NAME}</h1>
-            {OWN_CREATE[pathname] && <div className="page-count"><SkText w={96} inline /></div>}
-            <div className="page-tools" aria-hidden="true">{OWN_CREATE[pathname] && <Sk w={OWN_CREATE[pathname] === 'contact' ? 152 : 182} h={36} r={6} />}</div>
+            {create && <div className="page-count"><SkText w={96} inline /></div>}
+            <div className="page-tools" aria-hidden="true">{create && <Sk w={CREATE_WIDTH[create]} h={36} r={6} />}</div>
           </div>
           <div className="content"><RouteSkeleton pathname={pathname} tab={tab} /></div>
         </div>

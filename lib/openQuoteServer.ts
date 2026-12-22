@@ -12,14 +12,17 @@ import {
   type OpenQuote, type QuoteEvent, type QuoteOutcome,
 } from './openQuote'
 
-/** Actividades de cotización y venta de esos clientes, agrupadas por cliente. */
-export async function quoteEventsOf(ctx: StoreContext, contactIds: readonly string[]): Promise<Map<string, QuoteEvent[]>> {
+/** Actividades de cotización y venta de esos clientes, agrupadas por cliente. `notes`: también lo que se anotó en cada una. */
+export async function quoteEventsOf(
+  ctx: StoreContext, contactIds: readonly string[], { notes = false }: { notes?: boolean } = {},
+): Promise<Map<string, (QuoteEvent & { note?: string | null })[]>> {
+  type Row = QuoteEvent & { contact_id: string; note?: string | null }
   const db = getDb()
-  const byContact = new Map<string, QuoteEvent[]>()
+  const byContact = new Map<string, Row[]>()
   // Todas las páginas: un bloque puede juntar más de 1,000 actividades
-  const rows = await byList<QuoteEvent & { contact_id: string }>(contactIds, part =>
-    fetchPaged<QuoteEvent & { contact_id: string }>((from, to) =>
-      db.from('commercial_activities').select(QUOTE_EVENT_COLUMNS)
+  const rows = await byList<Row>(contactIds, part =>
+    fetchPaged<Row>((from, to) =>
+      db.from('commercial_activities').select(notes ? `${QUOTE_EVENT_COLUMNS}, note` : QUOTE_EVENT_COLUMNS)
         .eq('store_id', ctx.storeId).in('contact_id', part).or(QUOTE_EVENT_FILTER)
         .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to), 200000))
   for (const r of rows) {

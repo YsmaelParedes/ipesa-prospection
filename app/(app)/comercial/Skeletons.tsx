@@ -4,7 +4,12 @@
  * datos nada cambie de lugar.
  */
 import { ChevronRight, Search } from 'lucide-react'
-import { Loading, Sk, SkText, skRows, skWidth } from '@/components/Skeleton'
+import { Loading, Sk, SkCircle, SkText, skRows, skWidth } from '@/components/Skeleton'
+import { STAGES, STAGE_INFO } from '@/lib/opportunities'
+import { CardsSkeleton } from './OppBoard'
+import { OppHead } from './OppTable'
+import l from '../contactos/contactos.module.css'
+import o from './oportunidades.module.css'
 import s from './comercial.module.css'
 
 /** Cuadro de iniciales (el avatar del sistema comercial es cuadrado). */
@@ -20,20 +25,6 @@ export function FiltersSkeleton({ placeholder }: { placeholder: string }) {
         <Search size={16} />
         <input type="search" placeholder={placeholder} aria-label={placeholder} disabled />
       </label>
-    </div>
-  )
-}
-
-/** Cifras de arriba (los nombres de cada una ya se ven). */
-export function KpisSkeleton({ labels }: { labels: string[] }) {
-  return (
-    <div className={s.kpis}>
-      {labels.map(label => (
-        <div key={label} className={`${s.elev} ${s.kpi}`}>
-          <small>{label}</small>
-          <b className={s.num}><SkText w={64} /></b>
-        </div>
-      ))}
     </div>
   )
 }
@@ -186,39 +177,81 @@ export function HoySkeleton() {
 
 /* ── Oportunidades ── */
 
-export function OportunidadesRowsSkeleton({ rows = 6 }: { rows?: number }) {
+/** La tabla mientras carga (la página ya muestra sus pestañas y sus filtros). */
+export function OppTableSkeleton({ rows = 9, closed = null, owner = true }: { rows?: number; closed?: 'ganada' | 'perdida' | null; owner?: boolean }) {
   return (
-    <>
-      <div className={`${s.oppRow} ${s.oppHead}`} aria-hidden="true">
-        <span>Cliente</span><span className={s.optional}>Zona</span><span className={s.optional}>Cotizado el</span>
-        <span className={s.optional}>Sin contacto</span><span className={`${s.right} ${s.optional}`}>Monto</span>
-        <span className={`${s.right} ${s.optional}`}>Prob.</span><span />
-      </div>
-      {skRows(rows, i => (
-        <div key={i} className={s.oppRow}>
-          <span style={{ minWidth: 0 }}>
-            <span className={s.name}><SkText w={skWidth(i, 0.9)} /></span>
-            <span className={s.meta}><SkText w={skWidth(i + 3, 0.6)} /></span>
-          </span>
-          <span className={s.optional}><SkText w={70} /></span>
-          <span className={s.optional}><SkText w={52} /></span>
-          <span className={s.optional}><SkText w={48} /></span>
-          <span className={`${s.right} ${s.optional}`}><SkText w={70} style={{ marginLeft: 'auto' }} /></span>
-          <span className={`${s.right} ${s.optional}`}><SkText w={36} style={{ marginLeft: 'auto' }} /></span>
-          <span className={s.oppActs}><Sk w={74} h={30} r={6} /><Sk w={64} h={30} r={6} /><Sk w={92} h={30} r={6} /></span>
-        </div>
-      ))}
-    </>
+    <Loading label="Cargando oportunidades…">
+      <table className={`${l.t} ${o.table}`}>
+        <OppHead closed={closed} owner={owner} />
+        <tbody>
+          {skRows(rows, i => (
+            <tr key={i}>
+              <td>
+                <div className={l.who}>
+                  <span className={l.ava} style={{ background: 'none' }}><SkCircle size={32} /></span>
+                  <div className={l.whoText} style={{ flex: 1 }}>
+                    <span className={l.name}><SkText w={skWidth(i, 1.4)} style={{ maxWidth: 180 }} /></span>
+                    <span className={l.sub}><SkText w={skWidth(i + 4, 1.1)} style={{ maxWidth: 130 }} /></span>
+                  </div>
+                </div>
+              </td>
+              {!closed && <td><Sk w={76} h={20} r={5} /></td>}
+              <td className={o.right}><SkText w={62} inline /></td>
+              {!closed && <td className={`${o.right} ${o.colExpected}`}><SkText w={56} inline /></td>}
+              <td className={o.nowrap}><SkText w={44} /></td>
+              <td><SkText w={skWidth(i + 1)} style={{ maxWidth: 130 }} /></td>
+              <td className={l.colActs}>{owner && <span className={l.owner}><SkText w={skWidth(i + 4)} style={{ maxWidth: 96 }} /></span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Loading>
   )
 }
 
-/** «filters»: la fila de «Mías / De todo el equipo» y el segmento (solo si la vista los va a mostrar). */
-export function OportunidadesSkeleton({ filters = false }: { filters?: boolean }) {
+/** Oportunidades al entrar: el tablero (o la lista, si así la dejaste) y, en el celular, una etapa. */
+export function OportunidadesSkeleton({ mode = 'tablero' }: { mode?: 'tablero' | 'lista' }) {
+  const search = (
+    <label className={`list-search ${l.search}`}>
+      <Search size={16} style={{ color: 'var(--muted)', flexShrink: 0 }} />
+      <input placeholder="Buscar oportunidad" disabled aria-label="Buscar oportunidad" />
+    </label>
+  )
   return (
-    <Loading label="Cargando oportunidades…">
-      <KpisSkeleton labels={['Cotizaciones abiertas', 'Cotizado', 'Esperado (monto × probabilidad)', 'Más de 7 días sin contacto']} />
-      {filters && <div className={s.filters}><Sk w={64} h={33} r={6} /><Sk w={150} h={33} r={6} /><Sk w={190} h={38} r={8} /></div>}
-      <div className={`${s.elev} ${s.listCard}`}><OportunidadesRowsSkeleton /></div>
+    <Loading label="Cargando oportunidades…" className={mode === 'tablero' ? 'fill-page' : undefined}>
+      <div className={mode === 'tablero' ? `${o.onlyWide} fill-page` : o.onlyWide}>
+        <section className={mode === 'tablero' ? `${l.card} ${o.fill} fill-page` : l.card}>
+          <div className={`status-tabs ${l.tabs}`} aria-hidden="true">
+            {[118, 34, 164, 58, 60].map((w, i) => <span key={i} className={`status-tab ${i ? '' : 'active'}`}><SkText w={w} inline /><Sk w={22} h={18} r={4} /></span>)}
+          </div>
+          <div className={`${l.bar} ${mode === 'tablero' ? o.noLine : ''}`}>
+            {search}
+            <div className={l.filters} aria-hidden="true">{[112, 72, 98, 96].map((w, i) => <Sk key={i} w={w} h={32} r={6} />)}</div>
+            <div className={o.seg} aria-hidden="true"><Sk w={92} h={28} r={4} /><Sk w={68} h={28} r={4} /></div>
+          </div>
+          {mode === 'lista' ? <OppTableSkeleton /> : (
+            <div className={o.board}>
+              {STAGES.map((stage, i) => (
+                <div key={stage} className={o.col}>
+                  <div className={o.colHead}><span className={o.chip} style={{ margin: 0, background: STAGE_INFO[stage].bg, color: STAGE_INFO[stage].color }}>{STAGE_INFO[stage].title}</span><SkText w={18} inline style={{ marginInlineStart: 'auto' }} /></div>
+                  <div className={o.scroll}><CardsSkeleton stage={stage} rows={[5, 4, 3, 2][i]} /></div>
+                  <div className={o.colFoot}><SkText w={56} inline /></div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+      <div className={o.onlyPhone}>
+        <div className={`status-tabs ${o.stages}`} aria-hidden="true">
+          {STAGES.map(stage => <span key={stage} className={`status-tab ${stage === 'cotizacion' ? 'active' : ''}`}>{STAGE_INFO[stage].tab}<Sk w={22} h={18} r={4} /></span>)}
+        </div>
+        <div className={o.sum} aria-hidden="true">
+          <div><b><SkText w={104} /></b><span><SkText w={62} /></span></div>
+          <div className={o.pickers}><Sk w={132} h={40} r={6} /></div>
+        </div>
+        <CardsSkeleton stage="cotizacion" rows={5} />
+      </div>
     </Loading>
   )
 }

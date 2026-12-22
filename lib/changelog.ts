@@ -43,6 +43,21 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.7.0',
+    date: '21 de diciembre, 2026',
+    title: 'Oportunidades en tablero o en lista',
+    items: [
+      'Oportunidades muestra a tus clientes por etapa: Contactados, Cotización enviada, Ganadas y Perdidas, con lo que suma cada una.',
+      'Elige verlas en Tablero o en Lista. Matices recuerda cómo las dejaste.',
+      'Arriba hay vistas ya listas: las que llevan más de 7 días sin contacto, las Ganadas y las Perdidas de este mes, el mes pasado o este año.',
+      'Busca por cliente, teléfono o folio, y filtra por zona o segmento.',
+      'Toca una tarjeta para abrir la ficha del cliente. En la computadora, al pasar el mouse por una cotización puedes marcarla como Ganada o Perdida.',
+      'En el celular ves una etapa a la vez, con el monto a la vista. El botón rojo ahora crea una cotización.',
+      { text: 'Si eres administrador, ves las de todo el equipo, con quién lleva a cada cliente, y puedes quedarte solo con las tuyas.', module: 'cubeta' },
+      { text: 'Descargar Excel está en el menú de tres puntos y baja justo lo que estás viendo.', module: 'cubeta' },
+    ],
+  },
+  {
     version: '2.6.0',
     date: '21 de diciembre, 2026',
     title: 'Una sola ficha por cliente',

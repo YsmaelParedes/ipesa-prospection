@@ -17,7 +17,7 @@ import { CommercialTour } from './CommercialTour'
 import { commercialTour, type CommercialStep } from './tourSteps'
 import { Ico, bizName, useWide, whenPhrase, type TodayData } from './ui'
 import s from './comercial.module.css'
-import { HoySkeleton, OportunidadesSkeleton } from './Skeletons'
+import { HoySkeleton } from './Skeletons'
 
 const PATH = '/api/data/commercial'
 /** Prospectos nuevos por página y lo más que se pide de una vez (igual que el servidor). */
@@ -166,8 +166,6 @@ function ComercialContent() {
   const openClient = useCallback((o: Opened) => router.push(clientHref(o, 'oportunidades')), [router])
 
   const salesTeam = !!data?.salesTeam
-  const reports = !!data?.reports
-  const isAdmin = !!data?.isAdmin
   // Oportunidades viene en todos los planes. Lo del equipo está en Reportes.
   const TABS: { key: Tab; label: string; count?: number }[] = [
     { key: 'hoy', label: 'Hoy', count: data?.dueTotal },
@@ -205,9 +203,12 @@ function ComercialContent() {
       setOpened(null)
     }
   }, [tourClient, wide, setTab])
-  // «¿Cómo funciona?» va junto al título; en el celular, junto a las pestañas
+  // Lo de la derecha va junto al título y, en el celular, junto a las pestañas:
+  // «¿Cómo funciona?» en Hoy, el menú ⋮ en Oportunidades (lo pone OportunidadesView)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const [tabsSlot, setTabsSlot] = useState<HTMLElement | null>(null)
   useEffect(() => { setSlot(document.getElementById('page-slot')) }, [])
+  const withTitle = useWide(961)
   // La primera vez sale sola: también hay que recordar cómo estaba la pantalla
   useEffect(() => {
     if (guide.open && !beforeTour.current) beforeTour.current = { tab, sub, opened }
@@ -215,7 +216,7 @@ function ComercialContent() {
 
   return (
     <>
-      {slot && createPortal(<GuideButton onClick={startTour} />, slot)}
+      {slot && tab === 'hoy' && createPortal(<GuideButton onClick={startTour} />, slot)}
       <div className={`${s.tabsRow} page-tabs`}>
         <div className={s.tabs} role="tablist" aria-label="Sistema Comercial" data-tour="tabs">
           {TABS.map(t => (
@@ -224,7 +225,7 @@ function ComercialContent() {
             </button>
           ))}
         </div>
-        <GuideButton onClick={startTour} />
+        {tab === 'hoy' ? <GuideButton onClick={startTour} /> : <span ref={setTabsSlot} />}
       </div>
       {guide.open && data && (
         <CommercialTour
@@ -233,17 +234,17 @@ function ComercialContent() {
           onClose={endTour} />
       )}
 
-      {!data && loadError && !loading ? (
+      {/* Oportunidades pide lo suyo: no espera a la lista de Hoy */}
+      {tab === 'oportunidades' && !moved ? (
+        <OportunidadesView uid={session?.user?.id ?? ''} readonly={readonly} menuSlot={withTitle ? slot : tabsSlot} onOpen={openClient} onGuide={startTour} />
+      ) : !data && loadError && !loading ? (
         <LoadFailed message={loadError} onRetry={() => { setLoading(true); load() }} />
       ) : loading || !data || moved ? (
-        // La pestaña pedida (?tab=) con la forma que tendrá; las demás pestañas aparecen al cargar
-        tab === 'oportunidades' ? <OportunidadesSkeleton /> : <HoySkeleton />
-      ) : tab === 'hoy' ? (
+        <HoySkeleton />
+      ) : (
         <HoyView data={data} wide={wide} sub={sub} zone={zone} segment={segment} query={query} readonly={readonly} waModule={waModule} storeName={session?.store?.name} loadingMore={loadingMore}
           onSub={setSub} onZone={setZone} onSegment={setSegment} onQuery={setQuery} onClear={() => { setZone(''); setSegment(''); setQuery('') }}
           onMore={loadMore} onSaved={onSaved} opened={opened} onOpen={setOpened} />
-      ) : (
-        <OportunidadesView pickTeam={isAdmin && salesTeam} reports={reports} segments={data.segments ?? []} onOpen={openClient} />
       )}
 
       {toast && <div className="toast-fixed"><Ico.check /> {toast}</div>}

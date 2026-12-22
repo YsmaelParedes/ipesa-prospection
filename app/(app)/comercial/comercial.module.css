@@ -75,7 +75,7 @@
 @media (hover: hover) {
   .row:hover { background: var(--paper); }
   .row[aria-current='true']:hover { background: var(--brand-softer); }
-  .pill:not([aria-pressed='true']):hover, .ghostBtn:hover, .chipPick:hover { background: var(--paper); }
+  .pill:not([aria-pressed='true']):hover, .chipPick:hover { background: var(--paper); }
 }
 .avatar { width: 36px; height: 36px; border-radius: 6px; display: grid; place-items: center; font-weight: 800; font-size: 12px; flex-shrink: 0; }
 .name { font-weight: 800; font-size: 13.5px; line-height: 1.25; overflow-wrap: anywhere; }
@@ -199,22 +199,6 @@
 .closePick button[aria-checked='true'] { border-color: var(--brand); background: var(--brand-softer); }
 @media (hover: hover) { .closePick button[aria-checked='false']:hover { background: var(--paper); } }
 
-/* ── Oportunidades ── */
-.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-.kpi { padding: 12px 14px; }
-.kpi small { display: block; color: var(--muted); font-size: 11.5px; font-weight: 700; }
-.kpi b { font-family: var(--font-display); font-size: 21px; }
-.oppRow { display: grid; grid-template-columns: minmax(0, 1.6fr) 110px 100px 110px 120px 70px auto; gap: 12px; align-items: center; padding: 12px 14px; box-shadow: 0 -1px 0 var(--line); font-size: 13px; }
-.oppHead { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; background: var(--paper); box-shadow: none; padding-top: 9px; padding-bottom: 9px; }
-.right { text-align: right; }
-.mobileOnly { display: none; }
-.prob { font-size: 11px; font-weight: 800; color: var(--warning); background: var(--warning-soft); padding: 2px 7px; border-radius: 4px; }
-.oppActs { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
-.oppActs button { min-height: 34px; padding: 0 12px; border-radius: 6px; font-weight: 800; font-size: 12.5px; }
-.win { background: var(--success-soft); color: var(--success); }
-.lose { background: var(--paper); color: var(--ink-3); }
-.follow { background: var(--inv); color: var(--on-inv); }
-
 /* ── Actividad diaria ── */
 .dayLabel { margin: 0 0 10px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
@@ -226,16 +210,11 @@
 .month { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 12px; box-shadow: 0 -1px 0 var(--line); font-size: 12.5px; color: var(--muted); }
 .month b { color: var(--ink); }
 .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
-.ghostBtn { padding: 9px 14px; border-radius: 8px; font-weight: 700; font-size: 13px; box-shadow: inset 0 0 0 1px var(--line-strong); background: var(--card); color: var(--ink-2); }
 .goalGrid { display: grid; grid-template-columns: 1fr 80px; gap: 8px 12px; align-items: center; font-size: 13px; }
 .goalGrid input { width: 100%; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 6px; font: inherit; text-align: right; }
 
 @media (max-width: 1100px) {
   .todayGrid { grid-template-columns: minmax(0, 1fr); }
-  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .oppRow { grid-template-columns: minmax(0, 1fr) auto; }
-  .oppRow > .optional { display: none; }
-  .mobileOnly { display: inline; }
 }
 @media (max-width: 760px) {
   /* Con cinco pestañas ya no caben de un tirón: se deslizan de lado */
@@ -247,8 +226,6 @@
   .segmentPick { flex: 1 1 40%; min-width: 0; }
   .subTab { flex: 1; justify-content: center; padding: 9px 6px; font-size: 12px; }
   .funnel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pRow { grid-template-columns: 36px minmax(0, 1fr) auto; }
-  .pRow > .optional { display: none; }
   .stats { width: 100%; }
   .stat { flex: 1; min-width: 0; }
   .goal { grid-template-columns: 110px 1fr 56px; }

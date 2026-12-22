@@ -70,6 +70,24 @@ export function openQuoteOf(status: string | null | undefined, history: readonly
   return { open, amount: priced ? quoteAmountOf(priced) : null, quotedAt: (priced ?? last)?.created_at ?? null }
 }
 
+/** Actividad que da por perdida una cotización: No interesado o Número incorrecto. */
+export type LossEvent = { created_at: string; note?: string | null }
+
+/**
+ * La cotización que un cliente perdido dejó sin comprar y cuándo se perdió: la
+ * primera vez que dijo que no (o su número resultó malo) después de su última
+ * cotización. Volver a llamarle meses después y que diga otra vez que no no la
+ * cambia de mes. null si nunca se le cotizó o ya había comprado.
+ */
+export function lostQuoteOf(history: readonly QuoteEvent[], losses: readonly LossEvent[]): { amount: number | null; quotedAt: string; lostAt: string; note: string | null } | null {
+  const last = latest(history, isQuote)
+  const quote = openQuoteOf(null, history)
+  if (!last || !quote.open) return null
+  let loss: LossEvent | null = null
+  for (const l of losses) if (l.created_at >= last.created_at && (!loss || l.created_at < loss.created_at)) loss = l
+  return loss && { amount: quote.amount, quotedAt: quote.quotedAt ?? last.created_at, lostAt: loss.created_at, note: loss.note ?? null }
+}
+
 export type QuoteOutcome = 'abierta' | 'ganada' | 'perdida'
 
 /**

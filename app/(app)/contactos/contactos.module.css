@@ -105,7 +105,13 @@ button.orderSel { width: auto; padding: 6px 8px; border: 1px solid transparent; 
   .tabs.tabs { padding-inline: 12px; }
 }
 /* La hoja tiene menos margen en pantallas chicas (.content en globals.css) */
-@media (min-width: 961px) and (max-width: 1365px) { .card { margin: 0 -18px -48px; } }
+@media (min-width: 961px) and (max-width: 1365px) {
+  .card { margin: 0 -18px -48px; }
+  .tabs.tabs { padding-inline: 8px; }
+  .bar, .selBar, .foot { padding-inline: 18px; }
+  .t th:first-child, .t td:first-child { padding-inline-start: 18px; }
+  .t th:last-child, .t td:last-child { padding-inline-end: 18px; }
+}
 
 /* Primero se va la zona, luego el segmento y al final quién lo lleva (siguen en la ficha y en los filtros) */
 @container lista (max-width: 1080px) { .colZone { display: none; } }

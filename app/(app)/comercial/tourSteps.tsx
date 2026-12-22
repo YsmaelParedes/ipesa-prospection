@@ -37,7 +37,7 @@ export function commercialTour({ salesTeam, readonly, clientId }: {
       body: (
         <ul>
           <li><b>Hoy:</b> a quién contactar hoy. Empieza por Pendientes.</li>
-          <li><b>Oportunidades:</b> tus cotizaciones abiertas.</li>
+          <li><b>Oportunidades:</b> tus clientes por etapa, del primer contacto a la venta.</li>
         </ul>
       ),
     },

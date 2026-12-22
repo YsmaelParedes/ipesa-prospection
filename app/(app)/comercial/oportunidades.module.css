@@ -1,0 +1,134 @@
+/* ============================================================
+   Oportunidades — el tablero por etapas y lo que la lista no
+   comparte con Contactos (pestañas, filtros, tabla y pie salen
+   de ../contactos/contactos.module.css).
+   ============================================================ */
+
+/* ── Barra: el periodo, tablero o lista y el menú ⋮ ── */
+.noLine.noLine { border-bottom: 0; }
+button.period { width: auto; min-height: 0; padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.seg { display: flex; gap: 2px; margin-inline-start: auto; padding: 3px; border-radius: 6px; background: var(--paper-2); }
+.seg button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 4px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.seg button svg { width: 15px; height: 15px; }
+.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: var(--shadow-sm); }
+.kebab { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--ink-2); }
+@media (hover: hover) {
+  button.period:hover { border-color: var(--ink-3); }
+  .seg button:hover { color: var(--ink); }
+  .kebab:hover, .kebab[aria-expanded='true'] { background: var(--paper); }
+}
+.failed { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--danger-ink); }
+.failedRow { padding: 0 22px 10px; }
+
+/* ── Tablero: llena lo que queda de la pantalla (fill-page en globals.css) y cada columna se recorre sola ── */
+.fill.fill { margin-bottom: 0; }
+.board { flex: 1 1 440px; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 12px; padding: 2px 22px 16px; }
+@media (max-height: 559px) { .board { height: 440px; } }
+.col { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.colHead { display: flex; align-items: center; gap: 8px; padding: 11px 12px 8px; }
+.colHead > span { margin-inline-start: auto; font-size: 12.5px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chip { margin: 0; padding: 3px 8px; border-radius: 5px; font-size: 11.5px; font-weight: 700; line-height: 1.35; letter-spacing: 0; white-space: nowrap; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 2px 8px 8px; }
+.colFoot > span { white-space: nowrap; }
+.colFoot { display: flex; align-items: center; gap: 8px; min-height: 41px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.colFoot b { margin-inline-start: auto; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.more { padding: 0; font-size: 12.5px; white-space: nowrap; font-weight: 700; color: var(--brand-strong); }
+.more:hover { text-decoration: underline; }
+.colFoot .more:not(:has(+ b)) { margin-inline-start: auto; }
+.empty { margin: 0; padding: 18px 10px; text-align: center; font-size: 12.5px; line-height: 1.5; color: var(--muted); text-wrap: balance; }
+
+/* ── Tarjeta ── */
+.cards { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.card { position: relative; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); box-shadow: var(--shadow-sm); }
+.name { display: block; margin: 0; font-family: var(--font-body); font-size: 13.5px; font-weight: 700; line-height: 1.35; letter-spacing: 0; color: var(--ink); overflow-wrap: anywhere; }
+/* Toda la tarjeta abre la ficha */
+.tap .name a::after { content: ''; position: absolute; inset: 0; border-radius: 8px; }
+.name a:focus-visible { outline: none; }
+.name a:focus-visible::after { outline: 2px solid var(--brand); outline-offset: 2px; }
+.amount { display: block; margin: 5px 0 4px; font-family: var(--font-display); font-size: 18px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.amount small { font-family: var(--font-body); font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+.detail { display: block; margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foot { display: flex; align-items: center; gap: 6px; min-height: 33px; margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.foot > svg { width: 14px; height: 14px; flex-shrink: 0; }
+.foot > span:not(.ava) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.late { color: var(--brand-strong); }
+.today { color: var(--warning); }
+.ava { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; margin-inline-start: auto; border-radius: 50%; background: var(--paper-2); color: var(--ink-3); font-size: 10px; font-weight: 800; }
+
+/* Ganada y Perdida toman el lugar del pie con el mouse encima o con el teclado; con el dedo, en la ficha */
+.acts { position: absolute; inset-inline: 8px; bottom: 7px; display: flex; gap: 6px; background: var(--card); opacity: 0; pointer-events: none; }
+.acts button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; height: 30px; padding: 0 6px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+.acts svg { width: 14px; height: 14px; flex-shrink: 0; }
+.win { background: var(--success-soft); color: var(--success); }
+.lose { background: var(--paper-2); color: var(--ink-3); }
+.card:focus-within .acts { opacity: 1; pointer-events: auto; }
+@media (hover: hover) {
+  .tap:hover { border-color: var(--line-strong); }
+  .card:hover .acts { opacity: 1; pointer-events: auto; }
+  .win:hover { background: var(--success); color: var(--card); }
+  .lose:hover { background: var(--ink-3); color: var(--card); }
+}
+@media (hover: none) { .acts { display: none; } }
+@media (prefers-reduced-motion: no-preference) { .acts, .card { transition: opacity 120ms ease-out, border-color 120ms ease-out; } }
+
+/* Una sola etapa (Más de 7 días sin contacto, Ganadas, Perdidas): sus tarjetas a lo ancho */
+.solo { grid-template-columns: minmax(0, 1fr); }
+.solo .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); align-items: start; }
+
+/* La hoja tiene menos margen en pantallas chicas (.content en globals.css) */
+@media (min-width: 961px) and (max-width: 1365px) {
+  .board { gap: 10px; padding-inline: 18px; }
+  .failedRow { padding-inline: 18px; }
+}
+/* Columnas angostas: el pie de la tarjeta pasa a dos renglones en vez de cortarse */
+@container lista (max-width: 900px) {
+  .foot > span:not(.ava) { white-space: normal; line-height: 1.3; }
+  .foot { align-items: center; min-height: 40px; }
+  .acts { bottom: 10px; }
+  .colFoot { padding-inline: 10px; }
+}
+
+/* ── Lista: lo que no trae la tabla de Contactos ── */
+.table .right { text-align: end; }
+.table .right + td:not(.right), .table .right + th:not(.right) { padding-inline-start: 28px; }
+.money { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.money b { font-weight: 700; }
+.nowrap { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lateText { color: var(--brand-strong); font-weight: 700; }
+.warnText { color: var(--warning); font-weight: 600; }
+.note { max-width: 300px; overflow-wrap: anywhere; }
+.table tbody tr.gone { cursor: default; }
+@container lista (max-width: 860px) { .colExpected { display: none; } }
+@media (hover: hover) { .actWin:hover { background: var(--success-soft); color: var(--success); } }
+
+/* ── Celular: las etapas son las pestañas y las tarjetas van a lo ancho ── */
+.stages.stages { margin: 0 -16px 14px; padding-inline: 8px; }
+.sum { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.sum > div:first-child { flex-shrink: 0; min-height: 47px; }
+.sum b { display: block; font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sum span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.pickers { display: flex; align-items: center; gap: 8px; flex: 1 1 0; min-width: 0; margin-inline-end: -16px; padding-inline-end: 16px; overflow-x: auto; scrollbar-width: none; }
+.pickers::-webkit-scrollbar { display: none; }
+.pickers > * { flex-shrink: 0; min-height: 40px; }
+.pickers > :first-child { margin-inline-start: auto; }
+.phoneMore { display: flex; justify-content: center; padding: 14px 0 4px; }
+.phoneMore .more { min-height: 44px; padding: 0 18px; font-size: 13.5px; }
+@media (max-width: 960px) {
+  .cards { gap: 10px; }
+  .card { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 14px; }
+  .name { font-size: 14.5px; }
+  .amount { margin: 0; text-align: end; }
+  .detail { grid-column: 1 / -1; margin-top: 2px; }
+  .foot { grid-column: 1 / -1; font-size: 12.5px; }
+  .empty { padding: 40px 20px; font-size: 13.5px; }
+  .kebab { width: 40px; height: 40px; }
+  .acts { display: none; }
+}
+@media (max-width: 640px) {
+  .stages.stages { margin-inline: -14px; }
+  .stages :global(.status-tab) { padding-inline: 10px; }
+  .pickers { margin-inline-end: -14px; padding-inline-end: 14px; }
+}
+/* Mientras carga no se sabe el ancho: van las dos formas y se ve la que toca */
+@media (max-width: 960px) { .onlyWide.onlyWide { display: none; } }
+@media (min-width: 961px) { .onlyPhone { display: none; } }

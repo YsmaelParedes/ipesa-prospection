@@ -550,7 +550,7 @@ export default function QuoteEditorPage() {
         ) : undefined}
         onConfirm={() => decide('rejected')} onCancel={() => { setDialog(null); setActionError('') }}>
         {quote?.contact_id && registerLost
-          ? 'El cliente sale de Oportunidades y te recordamos volver a ofrecerle en 90 días.'
+          ? 'El cliente pasa a Perdidas en Oportunidades y te recordamos volver a ofrecerle en 90 días.'
           : 'No cambia nada del cliente en el sistema comercial.'}
       </ConfirmDialog>
 

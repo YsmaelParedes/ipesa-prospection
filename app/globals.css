@@ -1162,6 +1162,17 @@ html[data-ventana='correo'] {
 .main--fill .query-scope,
 .main--fill .query-scope > .query-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .main--fill .query-scope > .query-view[hidden] { display: none; }
+/* Una pantalla que solo a veces va así (el tablero de Oportunidades) lo pide con la clase fill-page.
+   En ventanas muy bajas se recorre como las demás */
+@media (min-width: 961px) and (min-height: 560px) {
+  .app:has(.fill-page) { height: 100vh; height: 100dvh; min-height: 0; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+  .main:has(.fill-page) { min-height: 0; overflow: hidden; }
+  .sheet:has(.fill-page) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .content:has(.fill-page), .query-scope:has(.fill-page), .query-view:has(.fill-page) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .query-view[hidden]:has(.fill-page) { display: none; }
+  .content:has(.fill-page) { padding-bottom: 0; }
+  .fill-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+}
 
 
 /* ============================================================

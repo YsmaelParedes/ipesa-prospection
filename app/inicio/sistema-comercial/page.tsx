@@ -70,7 +70,7 @@ export default function SistemaComercialPage() {
         <div className={`${s.wrap} ${s.split} ${s.splitRev}`}>
           <div>
             <h2 className={s.h2}>Oportunidades: cada cotización, a la vista</h2>
-            <p className={s.sub}>Todas las cotizaciones abiertas, la más vieja primero, con su monto. Cuando el cliente responde, la marcas como Ganada, Perdida o Seguimiento.</p>
+            <p className={s.sub}>Todas las cotizaciones abiertas, la más vieja primero, con su monto. Cuando el cliente responde, la marcas como Ganada o Perdida.</p>
             <Bullets items={[
               'Cuánto tienes cotizado y cuánto esperas vender',
               'Aviso de las que llevan más de 7 días sin contacto',

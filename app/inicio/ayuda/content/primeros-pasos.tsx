@@ -84,7 +84,7 @@ export const PRIMEROS_PASOS: Record<string, DocContent> = {
             <Terms items={[
               ['Inicio.', 'Tus números del mes y lo que toca hoy.'],
               ['Contactos.', 'Toda tu base de clientes, por etapa, y la ficha de cada uno.'],
-              ['Oportunidades.', 'Tus cotizaciones abiertas y lo que vale cada una.'],
+              ['Oportunidades.', 'Tus clientes por etapa: contactados, cotizados, ganados y perdidos.'],
               ['Cotizaciones y Productos.', 'Lo que le mandas a tus clientes y tu catálogo.'],
               ['Sistema Comercial.', 'Hoy y Agenda: a quién contactar y tus recordatorios.'],
               ['Mensajes.', <>WhatsApp y Correo. <PlanTag /></>],
