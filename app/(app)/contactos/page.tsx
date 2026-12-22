@@ -11,7 +11,7 @@ import { Suspense, useEffect, useState, useCallback, useMemo, useRef } from 'rea
 import { useRouter, useSearchParams } from 'next/navigation'
 import { FilterDropdown } from '@/components/CrmUI'
 import { Select, toOptions } from '@/components/Select'
-import { TopbarCount } from '@/components/TopbarCount'
+import { PageCount } from '@/components/PageCount'
 import { useSession } from '@/lib/profile'
 import { STATUS_CHOICES, statusInfo, todayISO } from '@/lib/commercial'
 import { CONTACT_ORDERS, type ContactOrder } from '@/lib/contactList'
@@ -316,10 +316,10 @@ function ContactosContent() {
 
   return (
     <>
-      <TopbarCount>{countText ?? <SkText w={96} inline />}</TopbarCount>
+      <PageCount>{countText ?? <SkText w={96} inline />}</PageCount>
       <div hidden={!!contactId}>
       <PlanLimitHint kind="contacts" used={baseTotal} />
-      {/* Celular: el título con su total. En computadora van en la barra de arriba */}
+      {/* Celular: el título con su total. En computadora los pone el renglón del título */}
       <div className={s.head}>
         <h2>Contactos</h2>
         <span className={s.headCount}>{countText ?? <SkText w={80} inline />}</span>

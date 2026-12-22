@@ -13,40 +13,41 @@ const SELLER = { isAdmin: false, modules: ALL, reports: true }
 const outline = access => menuFor(access).map(e => e.kind === 'divider' ? '---' : e.kind === 'page'
   ? e.page.label + (e.page.locked ? '*' : '')
   : `${e.label}: ${e.pages.map(p => p.label + (p.locked ? '*' : '')).join(', ')}`)
-const LOOSE = ['Inicio', 'Agenda', 'Contactos', '---']
-const SALES = ['Sistema Comercial: Hoy, Cartera, Oportunidades', 'Ventas: Cotizaciones, Productos']
+// Lo de todos los días va arriba y siempre igual; los grupos cambian con el plan y el rol
+const TOP = ['Inicio', '---', 'Contactos', 'Oportunidades', 'Cotizaciones', 'Productos', 'Sistema Comercial: Hoy, Agenda, Cartera']
 
-test('administrador con todos los módulos: lo suelto arriba, los grupos y al final Fórmulas', () => {
-  assert.deepEqual(outline(ADMIN), [
-    ...LOOSE, 'WhatsApp: Conversaciones, Campañas, Plantillas', ...SALES, 'Reportes', '---', 'Fórmulas',
+test('administrador con todo: primero los registros y después los grupos', () => {
+  assert.deepEqual(outline({ ...ADMIN, mail: true }), [
+    ...TOP, 'Mensajes: WhatsApp, Correo', 'Marketing: Campañas, Plantillas', 'Tienda: Reportes, Fórmulas',
   ])
 })
 
-test('vendedor: sin Campañas, así que WhatsApp no se despliega; Reportes es una sola entrada', () => {
-  assert.deepEqual(outline(SELLER), [...LOOSE, 'WhatsApp', ...SALES, 'Reportes', '---', 'Fórmulas'])
+test('vendedor: sin Campañas ni Plantillas, así que Marketing no sale', () => {
+  assert.deepEqual(outline(SELLER), [...TOP, 'Mensajes: WhatsApp', 'Tienda: Reportes, Fórmulas'])
 })
 
-test('Litro: todas las secciones, con candado las de Cubeta, y sin Fórmulas no queda línea al final', () => {
+test('Litro: todas las secciones, con candado las de Cubeta', () => {
   const litro = pilot => ({ isAdmin: true, modules: NONE, reports: false, locks: planLocks({ plan: 'litro', mail_pilot: pilot }) })
   // Correo ya es para todas las tiendas con Cubeta: igual estén marcadas o no
   for (const pilot of [true, false]) {
     assert.deepEqual(outline(litro(pilot)), [
-      ...LOOSE, 'Correo*', 'WhatsApp: Conversaciones*, Campañas*, Plantillas*', ...SALES, 'Reportes*',
+      ...TOP, 'Mensajes: WhatsApp*, Correo*', 'Marketing: Campañas*, Plantillas*', 'Tienda: Reportes*',
     ])
   }
   assert.deepEqual([planLocks({ plan: 'cubeta' }), planLocks({ plan: 'interno', mail_pilot: true })], [[], []])
 })
 
 test('Cubeta sin WhatsApp conectado: se le ofrece al administrador, sin candados', () => {
-  assert.deepEqual(outline({ isAdmin: true, modules: NONE, reports: true, locks: [] }), [...LOOSE, 'WhatsApp', ...SALES, 'Reportes'])
-  // Sin WhatsApp, el vendedor no lo ve
-  assert.equal(outline({ isAdmin: false, modules: NONE, reports: true }).includes('WhatsApp'), false)
+  assert.deepEqual(outline({ isAdmin: true, modules: NONE, reports: true, locks: [] }), [...TOP, 'Mensajes: WhatsApp', 'Tienda: Reportes'])
+  // Sin WhatsApp ni Correo, el vendedor no ve Mensajes
+  assert.deepEqual(outline({ isAdmin: false, modules: NONE, reports: true }), [...TOP, 'Tienda: Reportes'])
 })
 
 test('campañas piden el módulo y que WhatsApp esté activo', () => {
-  assert.equal(outline({ ...ADMIN, modules: { ...ALL, whatsapp: false } })[4], 'WhatsApp')
+  const marketing = access => outline(access).find(x => x.startsWith('Marketing'))
+  assert.equal(marketing({ ...ADMIN, modules: { ...ALL, whatsapp: false } }), undefined)
   // Sin campañas, el administrador sigue teniendo sus plantillas (para el chat)
-  assert.equal(outline({ ...ADMIN, modules: { ...ALL, campaigns: false } })[4], 'WhatsApp: Conversaciones, Plantillas')
+  assert.equal(marketing({ ...ADMIN, modules: { ...ALL, campaigns: false } }), 'Marketing: Plantillas')
 })
 
 test('una sola pantalla con cada nombre', () => {
@@ -80,19 +81,20 @@ test('en qué pantalla está según la dirección', () => {
 test('el grupo de la pantalla actual', () => {
   const entries = menuFor(ADMIN)
   assert.equal(groupOf(entries, pageAt(entries, '/comercial', 'cartera')), 'comercial')
-  assert.equal(groupOf(entries, pageAt(entries, '/whatsapp', null)), 'whatsapp')
+  assert.equal(groupOf(entries, pageAt(entries, '/recordatorios', null)), 'comercial')
+  assert.equal(groupOf(entries, pageAt(entries, '/whatsapp', null)), 'mensajes')
+  assert.equal(groupOf(entries, pageAt(entries, '/campanas', null)), 'marketing')
+  // Lo suelto no es de ningún grupo, aunque comparta ruta con Hoy
+  assert.equal(groupOf(entries, pageAt(entries, '/comercial', 'oportunidades')), null)
   assert.equal(groupOf(entries, pageAt(entries, '/', null)), null)
   assert.equal(groupOf(entries, null), null)
-  const seller = menuFor(SELLER)
-  assert.equal(groupOf(seller, pageAt(seller, '/whatsapp', null)), null)
 })
 
-test('título: la subsección y, debajo, su grupo', () => {
+test('título de la pantalla: el mismo nombre que en el menú', () => {
   const entries = menuFor(ADMIN)
-  const p = pageAt(entries, '/comercial', 'cartera')
-  assert.deepEqual([p.title, p.subtitle], ['Cartera', 'Sistema Comercial'])
-  const wa = pageAt(menuFor(SELLER), '/whatsapp', null)
-  assert.deepEqual([wa.title, wa.subtitle], ['WhatsApp', 'Conversaciones con tus clientes'])
+  assert.equal(pageAt(entries, '/comercial', 'cartera').label, 'Cartera')
+  assert.equal(pageAt(entries, '/whatsapp', null).label, 'WhatsApp')
+  assert.equal(pageAt(entries, '/configuracion', 'equipo').label, 'Configuración')
 })
 
 test('direcciones: la principal sin ?tab=; al volver a la portada de Reportes se conserva el periodo', () => {

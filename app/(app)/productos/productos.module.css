@@ -8,7 +8,6 @@
 
 /* ── Encabezado ── */
 .head { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; margin-bottom: 16px; }
-.head h2 { font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
 .count { font-size: 13px; color: var(--muted); }
 .headActions { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .head :global(.btn) svg, .empty :global(.btn) svg, .fichaHead :global(.btn) svg, .selBar :global(.btn) svg { width: 15px; height: 15px; flex-shrink: 0; }

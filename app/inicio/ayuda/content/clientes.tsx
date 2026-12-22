@@ -11,7 +11,7 @@ export const CLIENTES: Record<string, DocContent> = {
         id: 'alta', title: 'Da de alta un contacto',
         body: (
           <>
-            <p>Con <Btn>+ Nuevo</Btn> › <Btn>Contacto</Btn> desde cualquier pantalla. Cada contacto puede llevar:</p>
+            <p>Con <Btn>Agregar</Btn> › <Btn>Contacto</Btn> desde cualquier pantalla. Cada contacto puede llevar:</p>
             <Terms items={[
               ['Nombre, teléfono y correo.', 'El teléfono es para llamarle o escribirle por WhatsApp.'],
               ['Empresa, dirección y C.P.', 'Si no tiene teléfono, guárdalo con su dirección: aparece en Hoy como «Para visita».'],
@@ -129,7 +129,7 @@ export const CLIENTES: Record<string, DocContent> = {
         body: (
           <>
             <p>En la computadora, escríbelo arriba de tu <Where>Agenda</Where>, elige cuándo y toca <Btn>Agregar</Btn>. Si es para un cliente, elígelo en <Btn>Cliente</Btn> y queda ligado a él.</p>
-            <p>Desde cualquier pantalla, con <Btn>+ Nuevo</Btn> › <Btn>Recordatorio</Btn>: ahí también puedes ponerle prioridad.</p>
+            <p>Desde cualquier pantalla, con <Btn>Agregar</Btn> › <Btn>Recordatorio</Btn>: ahí también puedes ponerle prioridad.</p>
           </>
         ),
       },

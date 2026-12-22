@@ -403,7 +403,7 @@ function LogoStep({ store, onLogo, onBack, onNext }: {
   return (
     <>
       <StepHead n={2} title="Sube el logo de tu sucursal">
-        Aparece en el menú y en las invitaciones a tu equipo. Si aún no tienes uno, usamos el de {APP_NAME}.
+        Aparece arriba en todas las pantallas y en las invitaciones a tu equipo. Si aún no tienes uno, usamos el de {APP_NAME}.
       </StepHead>
       {error && <AuthAlert>{error}</AuthAlert>}
       <div
@@ -428,7 +428,7 @@ function LogoStep({ store, onLogo, onBack, onNext }: {
         </div>
         <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={e => upload(e.target.files?.[0])} />
       </div>
-      <p className={s.tip}><strong>Tip:</strong> un logo horizontal con fondo blanco o transparente luce mejor en el menú.</p>
+      <p className={s.tip}><strong>Tip:</strong> un logo horizontal con fondo blanco o transparente luce mejor.</p>
       <Actions onBack={onBack}>
         <NextButton type="button" onClick={onNext} busy={busy}>{store.logoUrl ? 'Continuar' : 'Omitir por ahora'}</NextButton>
       </Actions>
@@ -590,13 +590,12 @@ function DoneStep({ store, modules, invites }: { store: ClientStore; modules: St
 
 /* ── Vista previa ───────────────────────────────────────────────────────── */
 const PREVIEW_NAV: { label: string; icon: React.ComponentType<IconProps>; module?: StoreModule }[] = [
-  { label: 'Dashboard', icon: Ic.dashboard },
+  { label: 'Inicio', icon: Ic.dashboard },
   { label: 'Contactos', icon: Ic.contacts },
   { label: 'Sistema Comercial', icon: Ic.leads },
+  { label: 'Agenda', icon: Ic.clock },
   { label: 'WhatsApp', icon: Ic.chat, module: 'whatsapp' },
-  { label: 'Recordatorios', icon: Ic.clock },
   { label: 'Fórmulas', icon: Ic.flask, module: 'formulas' },
-  { label: 'Configuración', icon: Ic.settings },
 ]
 const BARS = [38, 62, 48, 80, 56, 92, 70]
 
@@ -636,8 +635,8 @@ function BrandPreview({ name, logoUrl, modules, focus }: {
         </div>
       </div>
       <p className={s.previewNote}>
-        {focus === 'name' && 'El nombre de tu sucursal aparece junto al logo, en el menú de toda la app.'}
-        {focus === 'logo' && `Tu logo reemplaza al de ${APP_NAME} en el menú de tu equipo.`}
+        {focus === 'name' && 'El nombre de tu sucursal aparece en todas las pantallas de tu equipo.'}
+        {focus === 'logo' && `Tu logo reemplaza al de ${APP_NAME} en todas las pantallas de tu equipo.`}
         {focus === 'nav' && 'Así se verá el menú de tu equipo.'}
       </p>
     </div>

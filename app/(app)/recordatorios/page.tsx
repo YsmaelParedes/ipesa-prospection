@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { CalendarDays, Check, X } from 'lucide-react'
 import { LoadFailed } from '@/components/LoadFailed'
 import { SkText } from '@/components/Skeleton'
-import { TopbarCount } from '@/components/TopbarCount'
+import { PageCount } from '@/components/PageCount'
 import { cachedQueryData, apiFetch } from '@/lib/apiClient'
 import { COMMERCIAL_TYPE, agendaGroups, byDate, dayOf, fmtDayLong, followupItem, reminderItem, type AgendaItem } from '@/lib/agenda'
 import type { CommercialContact } from '@/lib/commercial'
@@ -134,7 +134,7 @@ export default function AgendaPage() {
 
   return (
     <>
-      <TopbarCount>{countText ?? <SkText w={96} inline />}</TopbarCount>
+      <PageCount>{countText ?? <SkText w={96} inline />}</PageCount>
       <div className={s.agenda}>
       <div className={s.head}>
         <h2>Agenda</h2>

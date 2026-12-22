@@ -3,8 +3,11 @@
  * está según la dirección. Lo dibujan components/SideMenu.tsx (menú lateral) y
  * AppShell (barra de abajo del celular y título de la pantalla).
  *
- * Un grupo se despliega y muestra sus pantallas. Las de una misma sección
- * (Hoy, Cartera y Oportunidades) comparten ruta y se distinguen con ?tab=; la
+ * Arriba va lo que se consulta todo el día (Contactos, Oportunidades,
+ * Cotizaciones y Productos) y después los grupos, por tipo de trabajo. Los
+ * grupos salen abiertos; cada quien puede cerrar los que no usa.
+ *
+ * Hoy, Cartera y Oportunidades comparten ruta y se distinguen con ?tab=; la
  * principal no lleva ?tab=. En la computadora el menú las cambia; en el
  * celular, donde el menú está escondido, siguen las pestañas en la página.
  *
@@ -15,30 +18,26 @@
 import type { StoreModules } from './stores'
 import { SCREENS, inMenu, screenAccess, type Need, type ScreenId, type Viewer } from './screenAccess'
 
-export type MenuIcon = 'home' | 'whatsapp' | 'mail' | 'contacts' | 'commercial' | 'sales' | 'chart' | 'calendar' | 'formulas' | 'settings'
-
 /** Pantallas del menú (Equipo hoy se abre dentro de Reportes). */
 export type MenuPageId = Exclude<ScreenId, 'equipoHoy'>
 
 export type MenuPage = {
   id: MenuPageId
+  /** Nombre en el menú y título de la pantalla. */
   label: string
   path: string
   /** Valor de ?tab= (sin él, es la principal de su ruta). */
   tab?: string
-  /** Título de la barra superior. */
-  title: string
-  subtitle: string
   /** Se ve con candado (viene en Cubeta). */
   locked?: boolean
 }
 
-export type MenuGroupId = 'whatsapp' | 'comercial' | 'ventas'
+export type MenuGroupId = 'comercial' | 'mensajes' | 'marketing' | 'tienda'
 
 export type MenuEntry =
-  | { kind: 'page'; icon: MenuIcon; page: MenuPage }
-  | { kind: 'group'; id: MenuGroupId; label: string; icon: MenuIcon; pages: MenuPage[] }
-  /** Línea entre lo suelto y los grupos. */
+  | { kind: 'page'; page: MenuPage }
+  | { kind: 'group'; id: MenuGroupId; label: string; pages: MenuPage[] }
+  /** Línea entre Inicio y lo demás. */
   | { kind: 'divider'; id: string }
 
 export type MenuAccess = {
@@ -53,71 +52,60 @@ export type MenuAccess = {
   locks?: readonly Need[]
 }
 
-/** Dirección de una pantalla, de la tabla de lib/screenAccess.ts. */
-const at = (id: MenuPageId) => {
+/** Una pantalla con su dirección, de la tabla de lib/screenAccess.ts. */
+const screen = (id: MenuPageId, label: string): MenuPage => {
   const s: { path: string; tab?: string } = SCREENS[id]
-  return s.tab ? { path: s.path, tab: s.tab } : { path: s.path }
+  return { id, label, path: s.path, ...(s.tab ? { tab: s.tab } : {}) }
 }
-const single = (id: MenuPageId, label: string, subtitle: string): MenuPage => ({ id, label, ...at(id), title: label, subtitle })
 
-export const CONFIG_PAGE = single('configuracion', 'Configuración', 'Tu tienda, equipo e integraciones')
+export const CONFIG_PAGE = screen('configuracion', 'Configuración')
 
 /** El menú de alguien cuya tienda aún no se sabe: modules null; Reportes y Correo como digan. */
 const menuViewer = ({ isAdmin, modules, reports, mail = false, locks = [] }: MenuAccess): Viewer =>
   ({ isAdmin, modules, features: { reports, mail }, locks })
 
-/**
- * Lo que ve esta persona, en orden: arriba lo suelto de todos los días, luego
- * los grupos y al final las herramientas. Así lo suelto no se mueve al abrir
- * un grupo.
- */
+/** Lo que ve esta persona, en orden. Un grupo sin nada que mostrar no sale. */
 export function menuFor(access: MenuAccess): MenuEntry[] {
   const viewer = menuViewer(access)
-  const verdict = (id: MenuPageId) => screenAccess(id, viewer)
-  const shown = (id: MenuPageId) => inMenu(verdict(id))
-  const lock = (id: MenuPageId) => verdict(id).verdict === 'locked' ? { locked: true } : {}
-  const sub = (id: MenuPageId, label: string): Omit<MenuPage, 'title' | 'subtitle'> => ({ id, label, ...at(id), ...lock(id) })
-  const group = (id: MenuGroupId, label: string, icon: MenuIcon, pages: Omit<MenuPage, 'title' | 'subtitle'>[]): MenuEntry =>
-    ({ kind: 'group', id, label, icon, pages: pages.map(p => ({ ...p, title: p.label, subtitle: label })) })
-  const page = (icon: MenuIcon, p: MenuPage): MenuEntry => ({ kind: 'page', icon, page: { ...p, ...lock(p.id) } })
-  const divider = (id: string): MenuEntry => ({ kind: 'divider', id })
-
-  const campaigns = shown('campanas')
-  const templates = shown('plantillas')
+  const visible = (pages: MenuPage[]) => pages.flatMap(p => {
+    const v = screenAccess(p.id, viewer)
+    return inMenu(v) ? [v.verdict === 'locked' ? { ...p, locked: true } : p] : []
+  })
+  const loose = (...pages: MenuPage[]): MenuEntry[] => visible(pages).map(page => ({ kind: 'page', page }))
+  const group = (id: MenuGroupId, label: string, ...all: MenuPage[]): MenuEntry[] => {
+    const pages = visible(all)
+    return pages.length ? [{ kind: 'group', id, label, pages }] : []
+  }
 
   return [
-    page('home', single('inicio', 'Inicio', 'Tus números y lo que toca hoy')),
-    page('calendar', single('agenda', 'Agenda', 'Recordatorios y seguimientos')),
-    page('contacts', single('contactos', 'Contactos', 'Tu base de clientes')),
-    divider('grupos'),
-    // El Gmail o el Outlook de cada persona (arriba de WhatsApp)
-    ...(shown('correo') ? [page('mail', single('correo', 'Correo', 'Tu Gmail u Outlook'))] : []),
-    ...(campaigns || templates
-      ? [group('whatsapp', 'WhatsApp', 'whatsapp', [
-        sub('conversaciones', 'Conversaciones'),
-        // Los resultados de cada campaña se abren desde Campañas
-        ...(campaigns ? [sub('campanas', 'Campañas')] : []),
-        ...(templates ? [sub('plantillas', 'Plantillas')] : []),
-      ])]
-      // Con una sola pantalla no hay nada que desplegar
-      : shown('conversaciones')
-        ? [page('whatsapp', single('conversaciones', 'WhatsApp', 'Conversaciones con tus clientes'))]
-        : []),
-    group('comercial', 'Sistema Comercial', 'commercial', [
-      sub('hoy', 'Hoy'),
-      sub('cartera', 'Cartera'),
-      sub('oportunidades', 'Oportunidades'),
-    ]),
-    group('ventas', 'Ventas', 'sales', [
-      sub('cotizaciones', 'Cotizaciones'),
-      sub('productos', 'Productos'),
-    ]),
-    // Una sola entrada, como en Pulpos: la portada junta los reportes por tema y cada
-    // uno se abre desde su tarjeta. Cada quien ve lo suyo; en Litro, con candado
-    page('chart', single('reportes', 'Reportes', 'Todos tus números, por tema')),
-    ...(shown('formulas')
-      ? [divider('herramientas'), page('formulas', single('formulas', 'Fórmulas', 'Igualación de colores'))]
-      : []),
+    ...loose(screen('inicio', 'Inicio')),
+    { kind: 'divider', id: 'registros' },
+    ...loose(
+      screen('contactos', 'Contactos'),
+      screen('oportunidades', 'Oportunidades'),
+      screen('cotizaciones', 'Cotizaciones'),
+      screen('productos', 'Productos'),
+    ),
+    ...group('comercial', 'Sistema Comercial',
+      screen('hoy', 'Hoy'),
+      screen('agenda', 'Agenda'),
+      screen('cartera', 'Cartera'),
+    ),
+    ...group('mensajes', 'Mensajes',
+      screen('conversaciones', 'WhatsApp'),
+      // El Gmail o el Outlook de cada persona
+      screen('correo', 'Correo'),
+    ),
+    ...group('marketing', 'Marketing',
+      // Los resultados de cada campaña se abren desde Campañas
+      screen('campanas', 'Campañas'),
+      screen('plantillas', 'Plantillas'),
+    ),
+    ...group('tienda', 'Tienda',
+      // Una sola entrada: la portada junta los reportes por tema y cada uno se abre desde su tarjeta
+      screen('reportes', 'Reportes'),
+      screen('formulas', 'Fórmulas'),
+    ),
   ]
 }
 

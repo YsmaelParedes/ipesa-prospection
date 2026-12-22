@@ -36,7 +36,7 @@ button.orderSel { width: auto; padding: 6px 8px; border: 1px solid transparent; 
 @media (hover: hover) { button.orderSel:hover { background: var(--paper); } }
 
 /* Selección: se queda a la vista mientras se sigue marcando hacia abajo */
-.selBar { position: sticky; top: var(--bar-top, 70px); z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 11px 16px;
+.selBar { position: sticky; top: var(--bar); z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 11px 16px;
   border-radius: 7px 7px 0 0; background: var(--inv); color: var(--on-inv); }
 .selBar strong { font-size: 13.5px; font-variant-numeric: tabular-nums; }
 .selBar :global(.btn) { padding: 7px 12px; font-size: 12.5px; }

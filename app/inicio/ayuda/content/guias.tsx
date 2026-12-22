@@ -62,7 +62,7 @@ export const GUIAS: Record<string, DocContent> = {
     sections: [
       {
         id: 'empieza', title: '1. Empieza la cotización',
-        body: <p>Toca <Btn>+ Nuevo</Btn> › <Btn>Cotización</Btn>, o <Btn>Cotizar</Btn> desde la ficha del cliente. Elige <Btn>Hacer cotización en Matices</Btn>. Si ya la hiciste en otro sistema o a mano, elige <Btn>Subir cotización</Btn> (más abajo te explicamos cómo).</p>,
+        body: <p>Toca <Btn>Agregar</Btn> › <Btn>Cotización</Btn>, o <Btn>Cotizar</Btn> desde la ficha del cliente. Elige <Btn>Hacer cotización en Matices</Btn>. Si ya la hiciste en otro sistema o a mano, elige <Btn>Subir cotización</Btn> (más abajo te explicamos cómo).</p>,
       },
       {
         id: 'productos', title: '2. Agrega productos',
@@ -92,7 +92,7 @@ export const GUIAS: Record<string, DocContent> = {
       },
       {
         id: 'cierra', title: '5. Ciérrala',
-        body: <p>Cuando te responda, márcala como <b>aceptada</b> y registra la venta con su monto, o como <b>rechazada</b>. Mientras tanto aparece en <Where>Sistema Comercial › Oportunidades</Where> con lo que vale.</p>,
+        body: <p>Cuando te responda, márcala como <b>aceptada</b> y registra la venta con su monto, o como <b>rechazada</b>. Mientras tanto aparece en <Where>Oportunidades</Where> con lo que vale.</p>,
       },
       {
         id: 'subir', title: 'Si ya la tenías hecha',
@@ -120,7 +120,7 @@ export const GUIAS: Record<string, DocContent> = {
       },
       {
         id: 'quien', title: '1. Elige a quién',
-        body: <p>Abre <Where>WhatsApp › Campañas</Where> y toca <Btn>Nueva campaña</Btn>. Marca uno o varios grupos (tus segmentos: pintores, constructoras…) o <b>Todos tus clientes</b>. También puedes buscar personas para agregar o quitar.</p>,
+        body: <p>Abre <Where>Marketing › Campañas</Where> y toca <Btn>Nueva campaña</Btn>. Marca uno o varios grupos (tus segmentos: pintores, constructoras…) o <b>Todos tus clientes</b>. También puedes buscar personas para agregar o quitar.</p>,
       },
       {
         id: 'plantilla', title: '2. Escoge la plantilla',
@@ -137,7 +137,7 @@ export const GUIAS: Record<string, DocContent> = {
       },
       {
         id: 'resultados', title: '4. Mira quién respondió',
-        body: <p>Abre la campaña en la lista: ves cuántas se enviaron, cuántas se leyeron y quién te contestó, con lo que te dijo. Las respuestas llegan a <Where>WhatsApp › Conversaciones</Where> para que tu equipo las atienda.</p>,
+        body: <p>Abre la campaña en la lista: ves cuántas se enviaron, cuántas se leyeron y quién te contestó, con lo que te dijo. Las respuestas llegan a <Where>WhatsApp</Where> para que tu equipo las atienda.</p>,
       },
       {
         id: 'siguiente', title: 'Siguiente',

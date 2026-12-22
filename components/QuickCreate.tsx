@@ -11,11 +11,10 @@ import {
   notifyDataChanged, openQuickCreate, useQuickCreateRequests,
   type DataKind, type QuickCreateRequest,
 } from '@/lib/crmEvents'
-import { Check, ChevronDown, Clock, FileText, Package, Plus, UserPlus } from 'lucide-react'
+import { Check, CirclePlus, Clock, FileText, Package, Plus, UserPlus } from 'lucide-react'
 
 const Ico = {
   plus:     () => <Plus aria-hidden="true" />,
-  chevron:  () => <ChevronDown aria-hidden="true" />,
   contact:  () => <UserPlus aria-hidden="true" />,
   reminder: () => <Clock aria-hidden="true" />,
   quote:    () => <FileText aria-hidden="true" />,
@@ -50,12 +49,8 @@ function QuickItems({ onPick }: { onPick: () => void }) {
 /** El campo de la Agenda para escribir un pendiente ahí mismo (app/(app)/recordatorios/Capture.tsx). */
 export const AGENDA_CAPTURE_ID = 'agenda-capture'
 
-/**
- * Botón "+ Nuevo" de la barra superior (computadora). En Contactos y Agenda
- * crea directo lo de esa pantalla («Nuevo contacto») y la flecha abre lo demás:
- * así queda un solo botón rojo. En la Agenda lleva al campo de captura.
- */
-export function QuickCreateMenu({ primary }: { primary?: 'contact' | 'reminder' }) {
+/** Botón «Agregar» de la barra de arriba (computadora): crea lo que sea desde cualquier pantalla. */
+export function QuickCreateMenu() {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -67,28 +62,25 @@ export function QuickCreateMenu({ primary }: { primary?: 'contact' | 'reminder' 
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
   }, [open])
 
-  const create = () => {
-    setOpen(false)
-    const field = primary === 'reminder' ? document.getElementById(AGENDA_CAPTURE_ID) : null
-    if (field?.offsetParent) { field.scrollIntoView({ block: 'center' }); field.focus({ preventScroll: true }) }
-    else if (primary) openQuickCreate({ kind: primary })
-  }
-
   return (
     <div className="qc-wrap" ref={ref}>
-      {primary ? (
-        <div className="qc-split">
-          <button className="btn btn-primary qc-btn" onClick={create}><Ico.plus /> <span>Nuevo<span className="qc-long">{primary === 'contact' ? ' contacto' : ' recordatorio'}</span></span></button>
-          <button className="btn btn-primary qc-btn" onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="Crear otra cosa" title="Crear otra cosa"><Ico.chevron /></button>
-        </div>
-      ) : (
-        <button className="btn btn-primary qc-btn" onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open}>
-          <Ico.plus /> Nuevo <span className="qc-chev"><Ico.chevron /></span>
-        </button>
-      )}
+      <button type="button" className="btn-icon" onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="Agregar" title="Agregar"><CirclePlus aria-hidden="true" /></button>
       {open && <div className="qc-menu" role="menu"><QuickItems onPick={() => setOpen(false)} /></div>}
     </div>
   )
+}
+
+/**
+ * El botón rojo de Contactos y Agenda, junto a su título (computadora): crea
+ * directo lo de esa pantalla. En la Agenda lleva al campo de captura.
+ */
+export function PageCreate({ kind }: { kind: 'contact' | 'reminder' }) {
+  const create = () => {
+    const field = kind === 'reminder' ? document.getElementById(AGENDA_CAPTURE_ID) : null
+    if (field?.offsetParent) { field.scrollIntoView({ block: 'center' }); field.focus({ preventScroll: true }) }
+    else openQuickCreate({ kind })
+  }
+  return <button type="button" className="btn btn-primary" onClick={create}><Ico.plus /> {kind === 'contact' ? 'Nuevo contacto' : 'Nuevo recordatorio'}</button>
 }
 
 /**

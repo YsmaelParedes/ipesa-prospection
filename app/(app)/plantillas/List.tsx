@@ -53,7 +53,7 @@ export function TemplateList({ templates, error, loading, refreshing, onReload, 
 
   return (
     <>
-      <div className={s.head}>
+      <div className={`own-head ${s.head}`}>
         <h2>Plantillas</h2>
         {!empty && (
           <>

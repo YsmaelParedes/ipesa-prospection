@@ -19,7 +19,7 @@ const text = (v: string | null | undefined) => v ?? ''
 const numText = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n))
 
 /**
- * Agregar o editar un producto (un solo formulario, también en «+ Nuevo»).
+ * Agregar o editar un producto (un solo formulario, también en «Agregar»).
  * Los datos a la izquierda; el costo, el IVA, las existencias y el precio de
  * cada lista (con su margen) a la derecha. Solo administradores.
  */

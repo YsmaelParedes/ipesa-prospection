@@ -132,7 +132,7 @@ export const CUENTA: Record<string, DocContent> = {
       },
       {
         id: 'varias', title: 'Si estás en varias tiendas',
-        body: <p>Arriba del menú se ve el nombre de tu tienda. Si perteneces a más de una, ahí aparece el selector para cambiarte. Cada sucursal es una cuenta aparte, con su propio plan, equipo y datos.</p>,
+        body: <p>Bajo tu nombre, arriba a la derecha (en el celular, al final del menú), se ve el nombre de tu tienda. Si perteneces a más de una, toca tu nombre para cambiarte. Cada sucursal es una cuenta aparte, con su propio plan, equipo y datos.</p>,
       },
     ],
   },

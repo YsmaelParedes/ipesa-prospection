@@ -23,7 +23,7 @@ export const VENTAS: Record<string, DocContent> = {
           <Terms items={[
             ['Hoy.', 'A quién contactar hoy: Pendientes (te toca volver o se te pasó), Nuevos (prospectos sin contactar) y Para visita (sin teléfono). El buscador de Hoy busca en toda tu base y te dice cuándo le toca a cada quien.'],
             ['Cartera.', 'Toda tu base por etapa, con filtros de zona y segmento. Aquí están también «Número incorrecto» y «Sin seguimiento», para que ningún cliente se pierda.'],
-            ['Oportunidades.', 'Tus cotizaciones abiertas y lo que vale cada una. Arriba salen las que se quedaron sin seguimiento.'],
+            ['Oportunidades.', 'Tus cotizaciones abiertas y lo que vale cada una. Está en el menú, junto a Contactos. Arriba salen las que se quedaron sin seguimiento.'],
           ]} />
         ),
       },
@@ -79,7 +79,7 @@ export const VENTAS: Record<string, DocContent> = {
         id: 'crear', title: 'Crea una cotización',
         body: (
           <>
-            <p>Desde <Btn>+ Nuevo</Btn> › <Btn>Cotización</Btn>, desde la ficha del cliente con <Btn>Cotizar</Btn> o en <Where>Ventas › Cotizaciones</Where>. Primero eliges:</p>
+            <p>Desde <Btn>Agregar</Btn> › <Btn>Cotización</Btn>, desde la ficha del cliente con <Btn>Cotizar</Btn> o en <Where>Cotizaciones</Where>. Primero eliges:</p>
             <Terms items={[
               ['Hacer cotización en Matices:', 'con tus productos y precios.'],
               ['Subir cotización:', 'un PDF o una foto de una que ya hiciste en otro sistema o a mano (hasta 10 MB), con su total.'],
@@ -141,7 +141,7 @@ export const VENTAS: Record<string, DocContent> = {
         id: 'catalogo', title: 'Tu catálogo',
         body: (
           <>
-            <p>En <Where>Ventas › Productos</Where> ves cada producto con su existencia, categoría, marca y precios. Búscalo por nombre, SKU o código de barras.</p>
+            <p>En <Where>Productos</Where> ves cada producto con su existencia, categoría, marca y precios. Búscalo por nombre, SKU o código de barras.</p>
             <p>Cada producto tiene su ficha con sus precios. Los administradores ven además el costo, el margen y la ganancia.</p>
           </>
         ),
@@ -164,7 +164,7 @@ export const VENTAS: Record<string, DocContent> = {
       },
       {
         id: 'admin', title: 'Agregar, editar y descargar',
-        body: <p>Los administradores agregan productos con <Btn>+ Nuevo</Btn> › <Btn>Producto</Btn>, los editan desde su ficha y descargan el catálogo en Excel. <PlanTag>Cubeta</PlanTag> sin límite de productos.</p>,
+        body: <p>Los administradores agregan productos con <Btn>Agregar</Btn> › <Btn>Producto</Btn>, los editan desde su ficha y descargan el catálogo en Excel. <PlanTag>Cubeta</PlanTag> sin límite de productos.</p>,
       },
     ],
   },

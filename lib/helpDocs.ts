@@ -19,7 +19,7 @@ export const HELP_GROUPS: HelpGroup[] = [
     docs: [
       { slug: '', title: 'Bienvenida', desc: 'Qué es Matices y por dónde empezar.' },
       { slug: 'inicio-rapido', title: 'Inicio rápido', desc: 'Crea tu cuenta, configura tu tienda y deja todo listo en minutos.' },
-      { slug: 'conoce-la-app', title: 'Conoce la app', desc: 'El menú, el Inicio, el buscador y el botón «+ Nuevo».' },
+      { slug: 'conoce-la-app', title: 'Conoce la app', desc: 'El menú, la barra de arriba, el Inicio, el buscador y el botón Agregar.' },
       { slug: 'equipo', title: 'Tu equipo y sus permisos', desc: 'Invita a tus vendedores y decide qué puede hacer cada uno.' },
     ],
   },

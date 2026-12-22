@@ -246,9 +246,9 @@ function ComercialContent() {
       setOpened(null)
     }
   }, [tourClient, wide, setTab])
-  // «¿Cómo funciona?» va en la barra de arriba; en el celular, junto a las pestañas
+  // «¿Cómo funciona?» va junto al título; en el celular, junto a las pestañas
   const [slot, setSlot] = useState<HTMLElement | null>(null)
-  useEffect(() => { setSlot(document.getElementById('topbar-slot')) }, [])
+  useEffect(() => { setSlot(document.getElementById('page-slot')) }, [])
   // La primera vez sale sola: también hay que recordar cómo estaba la pantalla
   useEffect(() => {
     if (guide.open && !beforeTour.current) beforeTour.current = { tab, sub, opened }

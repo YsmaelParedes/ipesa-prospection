@@ -132,7 +132,7 @@
 
 /* ── Ficha (panel derecho en computadora; ventana en celular) ── */
 /* Fija arriba al bajar la lista; mide lo que cabe en pantalla y, al terminar su scroll, deja que la página siga bajando */
-.pane { position: sticky; top: 12px; padding: 18px 20px; max-height: calc(100dvh - 24px); overflow-y: auto; container: pane / inline-size; }
+.pane { position: sticky; top: calc(var(--bar) + 12px); padding: 18px 20px; max-height: calc(100dvh - var(--bar) - 24px); overflow-y: auto; container: pane / inline-size; }
 .paneHead { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
 .paneWho { flex: 1 1 200px; min-width: 0; }
 .headActs { display: flex; gap: 8px; flex: 1 1 100%; }

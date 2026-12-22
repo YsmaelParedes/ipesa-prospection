@@ -32,7 +32,7 @@ const TABS: Tab[] = [
   { id: 'avisos',    group: 'cuenta', label: 'Avisos',       icon: Ico.bell,  description: 'Recordatorios a su hora y tu agenda a las 8:00, aunque la app esté cerrada.',
     withWhatsApp: 'Recordatorios a su hora, tu agenda a las 8:00 y mensajes de clientes, aunque la app esté cerrada.' },
   { id: 'seguridad', group: 'cuenta', label: 'Seguridad',    icon: Ico.lock,  description: 'Tu contraseña y tu sesión en este dispositivo.' },
-  { id: 'tienda',    group: 'tienda', label: 'General',      icon: Ico.store, description: 'Los datos de tu tienda. Tu equipo ve el nombre y el logo en el menú.' },
+  { id: 'tienda',    group: 'tienda', label: 'General',      icon: Ico.store, description: 'Los datos de tu tienda. Tu equipo ve el nombre y el logo arriba, en todas las pantallas.' },
   { id: 'equipo',    group: 'tienda', label: 'Equipo',       icon: Ico.users, description: 'Quién tiene acceso a esta tienda y con qué rol.' },
   { id: 'catalogos', group: 'tienda', label: 'Catálogos',    icon: Ico.tag,   description: 'Las opciones con las que tu equipo clasifica a sus contactos.' },
   { id: 'cotizaciones', group: 'tienda', label: 'Cotizaciones', icon: Ico.quote, description: 'Lo que lleva de inicio cada cotización: validez, IVA, condiciones y datos fiscales.' },

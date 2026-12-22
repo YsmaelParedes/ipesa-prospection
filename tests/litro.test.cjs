@@ -41,7 +41,7 @@ test('al terminar los 14 días, la tienda con todo encendido conserva sus seccio
   assert.deepEqual({ ...after.modules }, { whatsapp: false, campaigns: false, formulas: false })
   // Las mismas secciones que en la prueba; las de Cubeta, con candado
   assert.deepEqual(after.pages, during.pages)
-  assert.deepEqual(after.locked, ['correo', 'conversaciones', 'campanas', 'plantillas', 'reportes'])
+  assert.deepEqual(after.locked, ['conversaciones', 'correo', 'campanas', 'plantillas', 'reportes'])
   assert.equal(settingsTabOpen('plan', viewerOf({ isAdmin: true, store: after })), true)
 })
 

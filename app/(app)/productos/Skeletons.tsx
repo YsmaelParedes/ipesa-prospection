@@ -27,7 +27,7 @@ export function ProductRowsSkeleton({ rows = 8, check = false }: { rows?: number
 export function ProductsPageSkeleton() {
   return (
     <>
-      <div className={s.head}>
+      <div className={`own-head ${s.head}`}>
         <h2>Productos</h2>
         <div className={s.headActions}><Sk w={140} h={36} r={8} /><Sk w={150} h={36} r={8} /></div>
       </div>

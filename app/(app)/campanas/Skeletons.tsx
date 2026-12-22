@@ -30,7 +30,7 @@ export function HomeListSkeleton({ rows = 5 }: { rows?: number }) {
 export function CampaignsPageSkeleton() {
   return (
     <>
-      <div className={s.head}>
+      <div className={`own-head ${s.head}`}>
         <h2>Campañas</h2>
         <Sk w={150} h={36} r={8} style={{ marginLeft: 'auto' }} />
       </div>

@@ -70,7 +70,7 @@ export const WHATSAPP: Record<string, DocContent> = {
         id: 'bandeja', title: 'La bandeja',
         body: (
           <>
-            <p>En <Where>WhatsApp › Conversaciones</Where> están todos los chats de tu tienda. Cada conversación está ligada a su cliente: mientras respondes ves su historial, sus cotizaciones y su siguiente paso.</p>
+            <p>En <Where>WhatsApp</Where> están todos los chats de tu tienda. Cada conversación está ligada a su cliente: mientras respondes ves su historial, sus cotizaciones y su siguiente paso.</p>
             <p>Busca por nombre o número (sin importar acentos) y filtra los chats que todavía no son tus contactos para darlos de alta.</p>
           </>
         ),
@@ -110,7 +110,7 @@ export const WHATSAPP: Record<string, DocContent> = {
     sections: [
       {
         id: 'quien-puede', title: 'Quién puede',
-        body: <p>Campañas viene en el plan Cubeta <PlanTag />, también en los {TRIAL_DAYS} días de prueba, con tu WhatsApp conectado. La manejan los administradores, en <Where>WhatsApp › Campañas</Where>.</p>,
+        body: <p>Campañas viene en el plan Cubeta <PlanTag />, también en los {TRIAL_DAYS} días de prueba, con tu WhatsApp conectado. La manejan los administradores, en <Where>Marketing › Campañas</Where>.</p>,
       },
       {
         id: 'pasos', title: 'Una campaña en 3 pasos',

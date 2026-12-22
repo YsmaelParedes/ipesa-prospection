@@ -1,17 +1,21 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react'
 import Link from '@/components/CachedLink'
 import { WhatsAppIcon } from '@/components/icons'
 import { useRail } from '@/lib/appFrame'
-import { groupOf, menuFor, pageHref, type MenuAccess, type MenuEntry, type MenuIcon, type MenuPage, type MenuPageId } from '@/lib/menu'
-import { Activity, AppWindow, Briefcase, CalendarCheck, ChartColumn, ChevronDown, FlaskConical, House, Lock, Mail, Settings, Users } from 'lucide-react'
+import { groupOf, menuFor, pageHref, type MenuAccess, type MenuEntry, type MenuPage, type MenuPageId } from '@/lib/menu'
+import {
+  AppWindow, CalendarDays, ChartColumn, ChevronDown, CircleDollarSign, ContactRound, FileText, House, LayoutTemplate, Lock, Mail, Megaphone, Package, Palette, PhoneCall, Settings, UsersRound,
+} from 'lucide-react'
 
-type IconProps = { className?: string }
+type IconProps = { className?: string; style?: CSSProperties }
 
-export const MENU_ICONS: Record<MenuIcon, React.ComponentType<IconProps>> = {
-  home: House, whatsapp: WhatsAppIcon, mail: Mail, contacts: Users, commercial: Activity, sales: Briefcase,
-  chart: ChartColumn, calendar: CalendarCheck, formulas: FlaskConical, settings: Settings,
+export const MENU_ICONS: Record<MenuPageId, React.ComponentType<IconProps>> = {
+  inicio: House, contactos: ContactRound, oportunidades: CircleDollarSign, cotizaciones: FileText, productos: Package,
+  hoy: PhoneCall, agenda: CalendarDays, cartera: UsersRound,
+  conversaciones: WhatsAppIcon, correo: Mail, campanas: Megaphone, plantillas: LayoutTemplate,
+  reportes: ChartColumn, formulas: Palette, configuracion: Settings,
 }
 
 export type MenuBadge = { n: number; cls: string }
@@ -31,10 +35,11 @@ export const noClickRing = {
   },
 }
 
-const OPEN_KEY = 'crm:menu:open'
-const readOpen = (): string[] => {
+// Se guardan los que se cerraron: lo que no está aquí sale abierto
+const CLOSED_KEY = 'crm:menu:closed'
+const readClosed = (): string[] => {
   try {
-    const v = JSON.parse(window.localStorage.getItem(OPEN_KEY) ?? '[]')
+    const v = JSON.parse(window.localStorage.getItem(CLOSED_KEY) ?? '[]')
     return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []
   } catch { return [] }
 }
@@ -47,25 +52,24 @@ const ACCESS_KEY = 'crm:menu:access'
 export function rememberMenu(access: MenuAccess) {
   try { window.localStorage.setItem(ACCESS_KEY, JSON.stringify(access)) } catch {}
 }
-/** El menú de la última vez en este equipo (o el de todos); `known`: ya se sabe de quién es. */
-export function useRememberedMenu(): { entries: MenuEntry[]; known: boolean } {
-  const [menu, setMenu] = useState({ entries: BASE_MENU, known: false })
+/** El menú de la última vez en este equipo (o el de todos). */
+export function useRememberedMenu(): MenuEntry[] {
+  const [entries, setEntries] = useState(BASE_MENU)
   useLayoutEffect(() => {
     try {
       const a = JSON.parse(window.localStorage.getItem(ACCESS_KEY) ?? 'null') as MenuAccess | null
-      if (a && typeof a.isAdmin === 'boolean') setMenu({ entries: menuFor({ isAdmin: a.isAdmin, modules: a.modules ?? null, reports: !!a.reports, mail: !!a.mail, locks: Array.isArray(a.locks) ? a.locks : [] }), known: true })
+      if (a && typeof a.isAdmin === 'boolean') setEntries(menuFor({ isAdmin: a.isAdmin, modules: a.modules ?? null, reports: !!a.reports, mail: !!a.mail, locks: Array.isArray(a.locks) ? a.locks : [] }))
     } catch {}
   }, [])
-  return menu
+  return entries
 }
 
 /**
- * Menú lateral con grupos que se despliegan. El clic en un grupo solo lo abre
- * o lo cierra; el de la pantalla actual se abre solo y los demás se quedan como
- * se dejaron en este equipo. Con el grupo cerrado, su número sale en el grupo.
- * Al abrir, el submenú baja y sus pantallas aparecen una tras otra (globals.css).
- * Con el menú escondido (lib/appFrame.ts) quedan los íconos con su número, y un
- * grupo abre sus pantallas en un recuadro a un lado.
+ * Menú lateral: cada pantalla con su ícono y su número, en grupos con título.
+ * Los grupos salen abiertos; el que se cierra se queda cerrado en este equipo
+ * hasta que se abra o se entre a una de sus pantallas, y su número pasa al
+ * título. Con el menú escondido (lib/appFrame.ts) quedan solo los íconos y una
+ * línea en lugar de cada título.
  */
 export function SideMenu({ entries, active, at, badgeOf, pending, elsewhere, onNavigate }: {
   entries: MenuEntry[]
@@ -81,39 +85,31 @@ export function SideMenu({ entries, active, at, badgeOf, pending, elsewhere, onN
   const rail = useRail()
   const current = groupOf(entries, active)
   // null: aún no se lee lo guardado en este equipo (en el servidor no existe)
-  const [saved, setSaved] = useState<string[] | null>(null)
-  const open = saved ?? (current ? [current] : [])
+  const [closed, setClosed] = useState<string[] | null>(null)
   useLayoutEffect(() => {
-    setSaved(o => {
-      const base = o ?? readOpen()
-      return current && !base.includes(current) ? [...base, current] : base
-    })
+    setClosed(c => (c ?? readClosed()).filter(id => id !== current))
   }, [current])
   useEffect(() => {
-    if (!saved) return
-    try { window.localStorage.setItem(OPEN_KEY, JSON.stringify(saved)) } catch {}
-  }, [saved])
-  // Las animaciones empiezan después de la primera pintada: al cargar, los grupos ya salen abiertos
+    if (!closed) return
+    try { window.localStorage.setItem(CLOSED_KEY, JSON.stringify(closed)) } catch {}
+  }, [closed])
+  // Las animaciones empiezan después de la primera pintada: al cargar, los grupos ya salen como quedaron
   const [ready, setReady] = useState(false)
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 80)
     return () => clearTimeout(t)
   }, [])
-  const toggle = (id: string) => setSaved(open.includes(id) ? open.filter(x => x !== id) : [...open, id])
-  // Con el menú escondido: el grupo abierto a un lado y el botón del que sale
-  const [fly, setFly] = useState<{ id: string; from: HTMLButtonElement } | null>(null)
-  useEffect(() => { setFly(null) }, [active?.id, rail])
+  const toggle = (id: string) => setClosed(c => c?.includes(id) ? c.filter(x => x !== id) : [...(c ?? []), id])
 
-  const link = (p: MenuPage, icon?: MenuIcon, i = 0) => {
-    const Ic = icon ? MENU_ICONS[icon] : null
+  const link = (p: MenuPage) => {
+    const Ic = MENU_ICONS[p.id]
     const badge = badgeOf(p.id)
     const tag = pending?.(p.id)
     const on = active?.id === p.id
     return (
       <Link key={p.id} href={pageHref(p, at)} data-tour={`nav-${p.id}`} className={`nav-item ${on ? 'active' : ''}`} aria-current={on ? 'page' : undefined}
-        onClick={() => { setFly(null); onNavigate?.() }} {...(icon && rail ? iconOnly(p.label, badge, tag) : {})}
-        style={icon ? undefined : { '--i': i } as CSSProperties}>
-        {Ic && <Ic className="nav-icon" />}
+        onClick={onNavigate} {...(rail ? iconOnly(p.label, badge, tag) : {})}>
+        <Ic className="nav-icon" />
         <span>{p.label}</span>
         {elsewhere === p.id && <span className="nav-elsewhere" title="Abierto en otra ventana"><AppWindow role="img" aria-label="Abierto en otra ventana" /></span>}
         {badge && <Count badge={badge} />}
@@ -124,31 +120,23 @@ export function SideMenu({ entries, active, at, badgeOf, pending, elsewhere, onN
   }
 
   return (
-    <nav className="nav" aria-label="Menú principal" data-ready={ready || undefined}>
+    <nav className="nav" aria-label="Menú principal" data-ready={ready || undefined} data-tour="menu">
       {entries.map(e => {
         if (e.kind === 'divider') return <hr key={e.id} className="nav-divider" />
-        if (e.kind === 'page') return link(e.page, e.icon)
-        const Ic = MENU_ICONS[e.icon]
-        const isOpen = open.includes(e.id)
-        const badge = isOpen && !rail ? null : e.pages.map(p => badgeOf(p.id)).find(Boolean) ?? null
-        const flying = rail && fly?.id === e.id
-        // Todo el grupo con candado (WhatsApp en Litro): cerrado también lo dice
-        const locked = !isOpen && e.pages.every(p => p.locked)
+        if (e.kind === 'page') return link(e.page)
+        const isOpen = !closed?.includes(e.id)
+        const badge = isOpen ? null : e.pages.map(p => badgeOf(p.id)).find(Boolean) ?? null
         return (
-          <div key={e.id} data-tour={`menu-${e.id}`}>
-            <button type="button" className={`nav-item nav-group ${current === e.id ? 'inside' : ''}`} aria-expanded={rail ? flying : isOpen} aria-controls={rail ? undefined : `menu-${e.id}`}
-              {...(rail ? iconOnly(e.label, badge) : {})}
-              onClick={b => { if (rail) setFly(flying ? null : { id: e.id, from: b.currentTarget }); else toggle(e.id) }}>
-              <Ic className="nav-icon" />
+          <div key={e.id}>
+            {/* Con el menú escondido el título es solo una línea (globals.css) */}
+            <button type="button" className="nav-group" aria-expanded={isOpen} aria-controls={`menu-${e.id}`} inert={rail} onClick={() => toggle(e.id)}>
               <span>{e.label}</span>
-              {badge && <Count badge={badge} />}
-              {locked && <Lock className="nav-lock" role="img" aria-label="Con candado, viene en Cubeta" />}
               <ChevronDown className="nav-chev" aria-hidden="true" />
+              {badge && <Count badge={badge} />}
             </button>
-            <div id={`menu-${e.id}`} className="nav-fold" data-open={isOpen || undefined} inert={!isOpen}>
-              <div className="nav-subs">{e.pages.map((p, i) => link(p, undefined, i))}</div>
+            <div id={`menu-${e.id}`} className="nav-fold" data-open={isOpen || undefined} inert={!isOpen && !rail}>
+              <div className="nav-subs">{e.pages.map(link)}</div>
             </div>
-            {flying && <Flyout label={e.label} from={fly.from} onClose={() => setFly(null)}>{e.pages.map(p => link(p))}</Flyout>}
           </div>
         )
       })}
@@ -159,43 +147,5 @@ export function SideMenu({ entries, active, at, badgeOf, pending, elsewhere, onN
 /** Con el menú escondido solo se ve el ícono: el nombre va al pasar el ratón y para quien usa lector de pantalla. */
 const iconOnly = (label: string, badge: MenuBadge | null, tag?: string | null) =>
   ({ title: tag ? `${label} (${tag.toLowerCase()})` : label, 'aria-label': [label, badge?.n, tag].filter(Boolean).join(', ') })
-
-/** Las pantallas de un grupo, a un lado de su ícono. Se cierra al elegir, con un clic fuera o con Escape. */
-function Flyout({ label, from, onClose, children }: { label: string; from: HTMLButtonElement; onClose: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const close = useRef(onClose)
-  useEffect(() => { close.current = onClose })
-  // Junto al ícono, sin salirse por abajo en pantallas bajitas
-  useLayoutEffect(() => {
-    const box = ref.current
-    if (!box) return
-    const r = from.getBoundingClientRect()
-    box.style.left = `${r.right + 10}px`
-    box.style.top = `${Math.max(8, Math.min(r.top - 6, window.innerHeight - box.offsetHeight - 8))}px`
-  }, [from])
-  useEffect(() => {
-    const outside = (t: EventTarget | null) => !(t instanceof Node) || !(ref.current?.contains(t) || from.contains(t))
-    const onDown = (e: PointerEvent) => { if (outside(e.target)) close.current() }
-    const onFocus = (e: FocusEvent) => { if (outside(e.target)) close.current() }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { close.current(); from.focus() } }
-    const shut = () => close.current()
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('focusin', onFocus)
-    document.addEventListener('keydown', onKey)
-    window.addEventListener('resize', shut)
-    return () => {
-      document.removeEventListener('pointerdown', onDown)
-      document.removeEventListener('focusin', onFocus)
-      document.removeEventListener('keydown', onKey)
-      window.removeEventListener('resize', shut)
-    }
-  }, [from])
-  return (
-    <div ref={ref} className="nav-fly" role="group" aria-label={label}>
-      <div className="nav-fly-title">{label}</div>
-      {children}
-    </div>
-  )
-}
 
 const Count = ({ badge }: { badge: MenuBadge }) => <span className={`nav-count ${badge.cls}`}>{badge.n > 99 ? '99+' : badge.n}</span>

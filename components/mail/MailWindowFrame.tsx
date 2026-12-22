@@ -47,7 +47,7 @@ export function MailWindowFrame({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="app" onClickCapture={elsewhere}>
+    <div className="app app--fill" onClickCapture={elsewhere}>
       <div className="brand-line" aria-hidden="true" />
       <main className="main main--fill">
         {update.latest && (

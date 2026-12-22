@@ -72,7 +72,7 @@ export default function CotizacionesPage() {
 
   return (
     <>
-      <div className={s.head}>
+      <div className={`own-head ${s.head}`}>
         <h2>Cotizaciones</h2>
         {!readonly && (
           <div className={s.headActions}>

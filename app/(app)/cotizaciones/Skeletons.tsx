@@ -23,7 +23,7 @@ export function QuoteRowsSkeleton({ rows = 6 }: { rows?: number }) {
 export function QuotesPageSkeleton() {
   return (
     <>
-      <div className={s.head}>
+      <div className={`own-head ${s.head}`}>
         <h2>Cotizaciones</h2>
         <div className={s.headActions}><Sk w={164} h={36} r={8} /></div>
       </div>

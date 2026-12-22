@@ -34,7 +34,7 @@ export function phoneDigits(raw: string): string {
 }
 
 /**
- * Alta de contacto (la usan Contactos, el botón "+ Nuevo", el buscador y el
+ * Alta de contacto (la usan Contactos, el botón «Agregar», el buscador y el
  * sistema comercial). Avisa si el teléfono ya es de otro contacto antes de guardar.
  */
 export default function ContactFormModal({ initialName = '', initialPhone = '', initialEmail = '', onClose, onSaved }: {

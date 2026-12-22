@@ -24,7 +24,7 @@ export const PRIMEROS_PASOS: Record<string, DocContent> = {
             <p>Al entrar por primera vez, un asistente te pide tres cosas:</p>
             <Terms items={[
               ['Tu sucursal.', 'El nombre y la ubicación de tu tienda.'],
-              ['Tu logo.', 'Sale en el menú de tu equipo y en tus cotizaciones. Puedes saltarlo y subirlo después.'],
+              ['Tu logo.', 'Sale arriba en todas las pantallas de tu equipo y en tus cotizaciones. Puedes saltarlo y subirlo después.'],
               ['Tu equipo.', 'Invita a tus vendedores con su correo. También lo puedes hacer después.'],
             ]} />
           </>
@@ -36,7 +36,7 @@ export const PRIMEROS_PASOS: Record<string, DocContent> = {
           <>
             <p>
               Si tienes tu lista de clientes en Excel, impórtala en <Where>Contactos › Importar</Where>: Matices reconoce las columnas y tú
-              confirmas. Si no tienes lista, da de alta tus clientes con <Btn>+ Nuevo</Btn> › <Btn>Contacto</Btn> conforme los vayas atendiendo.
+              confirmas. Si no tienes lista, da de alta tus clientes con <Btn>Agregar</Btn> › <Btn>Contacto</Btn> conforme los vayas atendiendo.
             </p>
             <p>Paso a paso en <DocLink to="importar-contactos" />.</p>
           </>
@@ -74,23 +74,40 @@ export const PRIMEROS_PASOS: Record<string, DocContent> = {
   },
 
   'conoce-la-app': {
-    lead: 'Dónde está cada cosa: el menú, la pantalla de Inicio, el buscador y el botón para crear lo que necesites.',
+    lead: 'Dónde está cada cosa: el menú, la barra de arriba, la pantalla de Inicio, el buscador y el botón para agregar lo que necesites.',
     sections: [
       {
         id: 'menu', title: 'El menú',
         body: (
           <>
-            <p>En la computadora el menú está a la izquierda (el botón junto al título de la pantalla lo esconde para darte más espacio); en el celular, en la barra de abajo y en el botón de menú. Arriba va lo de todos los días y después los grupos:</p>
+            <p>En la computadora el menú está a la izquierda; en el celular, en la barra de abajo y en el botón de menú. Primero va lo que usas todo el tiempo y después los grupos:</p>
             <Terms items={[
               ['Inicio.', 'Tus números del mes y lo que toca hoy.'],
-              ['Agenda.', 'Tus recordatorios y los seguimientos de tus clientes, por día.'],
               ['Contactos.', 'Toda tu base de clientes.'],
-              ['WhatsApp.', <>Conversaciones, Campañas y Plantillas. <PlanTag /></>],
-              ['Sistema Comercial.', 'Hoy, Cartera y Oportunidades: a quién contactar y cómo te fue.'],
-              ['Ventas.', 'Cotizaciones y Productos.'],
-              ['Reportes.', 'Cómo va el equipo hoy y en cualquier periodo.'],
+              ['Oportunidades.', 'Tus cotizaciones abiertas y lo que vale cada una.'],
+              ['Cotizaciones y Productos.', 'Lo que le mandas a tus clientes y tu catálogo.'],
+              ['Sistema Comercial.', 'Hoy, Agenda y Cartera: a quién contactar, tus recordatorios y tu base por etapa.'],
+              ['Mensajes.', <>WhatsApp y Correo. <PlanTag /></>],
+              ['Marketing.', <>Campañas y Plantillas. <PlanTag /></>],
+              ['Tienda.', <>Reportes: cómo va el equipo hoy y en cualquier periodo. <PlanTag /></>],
             ]} />
-            <p>Abajo están <Btn>Configuración</Btn> y <Btn>Ayuda</Btn>. Toca un grupo para ver sus pantallas; el grupo donde estás se abre solo.</p>
+            <p>Toca el título de un grupo para cerrarlo o abrirlo. En la computadora, <Btn>Esconder menú</Btn> (abajo) lo deja en puros íconos y te da más espacio.</p>
+          </>
+        ),
+      },
+      {
+        id: 'barra', title: 'La barra de arriba',
+        body: (
+          <>
+            <p>Está en todas las pantallas. De izquierda a derecha:</p>
+            <Terms items={[
+              ['Buscar cliente.', 'Encuentra a cualquiera de tu base.'],
+              ['Agregar.', 'Crea un contacto, un recordatorio, una cotización o un producto.'],
+              ['Ayuda y Configuración.', 'Este centro de ayuda y los datos de tu tienda.'],
+              ['La campana.', 'Tus recordatorios vencidos y los de hoy.'],
+              ['Tu nombre.', 'Tu cuenta, el modo claro u oscuro, las novedades y Cerrar sesión. Si estás en varias tiendas, aquí cambias de una a otra.'],
+            ]} />
+            <p>En el celular, tu nombre, Configuración y Ayuda están al final del menú.</p>
           </>
         ),
       },
@@ -111,10 +128,10 @@ export const PRIMEROS_PASOS: Record<string, DocContent> = {
         ),
       },
       {
-        id: 'nuevo', title: 'El botón «+ Nuevo»',
+        id: 'nuevo', title: 'El botón Agregar',
         body: (
           <>
-            <p>Desde cualquier pantalla crea lo que necesites sin cambiarte de sección:</p>
+            <p>Es el <b>+</b> de la barra de arriba; en el celular, el botón rojo de abajo. Crea lo que necesites sin cambiarte de pantalla:</p>
             <Terms items={[
               ['Contacto:', 'un cliente nuevo en tu base.'],
               ['Recordatorio:', 'una llamada, visita o tarea con fecha y hora.'],

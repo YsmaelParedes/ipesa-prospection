@@ -127,7 +127,7 @@ export function ReportsHub({ filters, onFilters, isAdmin, teamOpen }: { filters:
             </Card>
             <Card title="Hechas en Matices" href="/cotizaciones" link="Ver cotizaciones">
               <Big value={fmt(ov.products.quotes)} />
-              <Note>Cotizaciones armadas y enviadas desde Ventas › Cotizaciones en este periodo.</Note>
+              <Note>Cotizaciones armadas y enviadas desde Cotizaciones en este periodo.</Note>
             </Card>
           </>
         )}

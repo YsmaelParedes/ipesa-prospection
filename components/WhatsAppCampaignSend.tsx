@@ -16,7 +16,7 @@ export type CampaignPhase = 'idle' | 'confirm' | 'sending' | 'results'
 type BatchResult = { contactId?: string; ok: boolean; skipped?: boolean; held?: boolean; error?: string; note?: string; requeue?: boolean }
 
 /**
- * Orquesta confirmar → enviar → resultados (Contactos y WhatsApp › Campañas).
+ * Orquesta confirmar → enviar → resultados (Contactos y Campañas).
  * Se manda por lotes: el servidor envía cada lote con poca concurrencia,
  * dentro de los límites de velocidad de Meta, sin pausas artificiales.
  */
@@ -153,7 +153,7 @@ export function CampaignProgressPanel({ total, done, sent, failed, skipped, onCa
 
 export function CampaignResultsPanel({ sent, skipped, failed, outcomes, stopReason, onDone, doneLabel = 'Listo', onViewResults }: {
   sent: number; skipped: number; failed: number; outcomes: CampaignOutcome[]; stopReason?: string; onDone: () => void; doneLabel?: string
-  /** Botón "Ver en Resultados" (solo en WhatsApp › Campañas). */
+  /** Botón "Ver en Resultados" (solo en Campañas). */
   onViewResults?: () => void
 }) {
   const problems = outcomes.filter(o => !o.ok)

@@ -45,7 +45,7 @@
 .empty svg { flex-shrink: 0; }
 
 /* WhatsApp: el chat ocupa la columna */
-.cols .waHead { padding: 16px 18px 12px; margin: 0; }
+.cols .waHead { padding: 16px 18px 12px; margin: 0; gap: 6px 8px; flex-wrap: wrap; }
 .waHead :global(.link-btn) { white-space: nowrap; }
 .cols .waChat { min-height: 300px; max-height: 440px; justify-content: flex-end; }
 .waEmpty { flex: 1; display: grid; place-items: center; align-content: center; gap: 8px; padding: 24px; text-align: center; font-size: 12.5px; line-height: 1.5; color: var(--muted); }

@@ -11,7 +11,8 @@ import SessionScope from '@/components/SessionScope'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { BrandLogo } from '@/components/Brand'
 import GlobalSearch from '@/components/GlobalSearch'
-import { QuickCreateFab, QuickCreateHost, QuickCreateMenu } from '@/components/QuickCreate'
+import { AccountMenu, AccountSkeleton } from '@/components/AccountMenu'
+import { PageCreate, QuickCreateFab, QuickCreateHost, QuickCreateMenu } from '@/components/QuickCreate'
 import { FirstStepsWidget } from '@/components/FirstStepsWidget'
 import { ComposeDock } from '@/components/mail/ComposeDock'
 import { MailWindowFrame } from '@/components/mail/MailWindowFrame'
@@ -21,25 +22,24 @@ import { useComposeState } from '@/lib/mail/composeStore'
 import { onMailWindowRequest, useMailWindowOpen } from '@/lib/mail/mailWindow'
 import type { MailCounts } from '@/lib/mail/types'
 import { BASE_MENU, MENU_ICONS, SideMenu, noClickRing, rememberMenu, useRememberedMenu, type MenuBadge } from '@/components/SideMenu'
-import { APP_NAME, BRAND_MARK } from '@/lib/brand'
+import { APP_NAME } from '@/lib/brand'
 import { invalidateSession, useSession } from '@/lib/profile'
-import { signOut } from '@/lib/signOut'
-import { CURRENT_VERSION, changelogFor } from '@/lib/changelog'
+import { changelogFor } from '@/lib/changelog'
 import { useAppUpdate } from '@/lib/useAppUpdate'
 import { SYSTEM_NOTICE } from '@/lib/systemNotice'
-import { CONFIG_PAGE, menuFor, menuPages, pageAt, type MenuPageId } from '@/lib/menu'
+import { menuFor, menuPages, pageAt, type MenuPageId } from '@/lib/menu'
 import { HELP_BASE } from '@/lib/helpDocs'
-import { ROLE_LABELS, STATUS_LABELS, whatsappPendingTag } from '@/lib/stores'
+import { STATUS_LABELS, whatsappPendingTag } from '@/lib/stores'
 import { reminderSubject, reminderTitle, type Reminder } from '@/lib/crm'
 import { notifyDataChanged, openQuickCreate, useDataChanged } from '@/lib/crmEvents'
 import { fmtDue, isDueToday, isOverdue } from '@/lib/datetime'
 import { enableDevicePush, pushSupport, refreshDevicePush, resumeDevicePush, testDevicePush } from '@/lib/pushClient'
 import { CopyGuard } from '@/components/CopyGuard'
-import { ThemeMenu } from '@/components/ThemeMenu'
-import { Sk, SkCircle, SkText } from '@/components/Skeleton'
+import { useThemePref } from '@/components/ThemeMenu'
+import { Sk, SkText } from '@/components/Skeleton'
 import { RouteSkeleton } from '@/components/skeletons/RouteSkeleton'
 import {
-  Settings, Bell, Menu, Plus, CircleHelp, LogOut, Check, ArrowUp, Sparkles, X, Wrench, Store, ChevronsUpDown, Lock, BellOff, Search, PanelLeftClose, PanelLeftOpen,
+  Settings, Bell, Menu, Plus, CircleQuestionMark, CirclePlus, Check, ArrowUp, Sparkles, X, Wrench, Lock, BellOff, Search, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react'
 
 /** Estado de los avisos push en este dispositivo. */
@@ -52,14 +52,9 @@ function pushStateOf(sub: PushSubscription | null): 'blocked' | 'off' | 'on' {
 const PUSH_PROMPT_SNOOZE_MS = 7 * 86_400_000
 
 /* ── Iconos (Lucide); los del menú están en SideMenu ── */
-type IconProps = { className?: string; style?: React.CSSProperties; strokeWidth?: number }
 const Icon = {
-  settings: Settings, bell: Bell, menu: Menu, plus: Plus, help: CircleHelp, logout: LogOut, check: Check, arrowUp: ArrowUp,
-  sparkles: Sparkles, close: X, wrench: Wrench, store: Store, chevrons: ChevronsUpDown, lock: Lock, bellOff: BellOff,
-}
-
-function initials(name: string) {
-  return name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+  settings: Settings, bell: Bell, menu: Menu, plus: Plus, help: CircleQuestionMark, check: Check, arrowUp: ArrowUp,
+  sparkles: Sparkles, close: X, wrench: Wrench, lock: Lock, bellOff: BellOff,
 }
 
 /* Barra de abajo del celular: lo de todos los días. Lo demás, en el menú. */
@@ -70,7 +65,6 @@ const BOTTOM: { id: MenuPageId; label: string; paths: MenuPageId[] }[] = [
   { id: 'hoy', label: 'Comercial', paths: ['hoy', 'cartera', 'oportunidades'] },
   { id: 'agenda', label: 'Agenda', paths: ['agenda'] },
 ]
-const BOTTOM_ICONS = { inicio: MENU_ICONS.home, conversaciones: MENU_ICONS.whatsapp, contactos: MENU_ICONS.contacts, hoy: MENU_ICONS.commercial, agenda: MENU_ICONS.calendar } as Record<MenuPageId, React.ComponentType<IconProps>>
 
 /** Todas las pantallas: el título de una que no está en el menú de esta persona. */
 const FULL_MENU = menuFor({ isAdmin: true, modules: null, reports: true, mail: true })
@@ -81,8 +75,10 @@ const FILL_ROUTES = ['/whatsapp', '/correo']
 const FAB_ROUTES: Record<string, 'contact' | 'reminder' | undefined> = {
   '/': undefined, '/contactos': 'contact', '/comercial': 'contact', '/recordatorios': 'reminder',
 }
-// Computadora: donde el botón rojo crea directo lo de la pantalla, y junto al título va su total (TopbarCount)
+// Computadora: donde el renglón del título lleva el total (PageCount) y el botón rojo que crea lo de la pantalla
 const OWN_CREATE: Record<string, 'contact' | 'reminder' | undefined> = { '/contactos': 'contact', '/recordatorios': 'reminder' }
+// Inicio empieza con su propio saludo: ahí el título solo es para lectores de pantalla (ver también .own-head en globals.css)
+const headClass = (pathname: string) => `page-head ${pathname === '/' ? 'sr-only' : ''}`
 
 function AppShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -96,9 +92,10 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   // En Litro solo entra el administrador principal: a los demás no se les ofrece nada
   // que abrir ni se pide nada por ellos (el servidor lo niega y taparía el aviso)
   const onHold      = !!session?.litroBlocked
+  // El tema sigue al equipo y a las otras ventanas aunque el menú de la cuenta esté cerrado
+  useThemePref()
 
   const [drawerOpen,    setDrawerOpen]    = useState(false)
-  const [storeMenuOpen, setStoreMenuOpen] = useState(false)
   const [bellOpen,      setBellOpen]      = useState(false)
   const [reminders,     setReminders]     = useState<Reminder[]>([])
   const [showScrollTop, setShowScrollTop] = useState(false)
@@ -116,17 +113,6 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   const swRegRef    = useRef<ServiceWorkerRegistration | null>(null)
   const notifiedRef = useRef<Set<string>>(new Set())  // IDs ya notificados esta sesión
   const bellRef      = useRef<HTMLDivElement>(null)
-  const storeMenuRef = useRef<HTMLDivElement>(null)
-
-  /* Cerrar el menú de tiendas al hacer clic fuera o con Escape */
-  useEffect(() => {
-    if (!storeMenuOpen) return
-    const onDown = (e: MouseEvent) => { if (!storeMenuRef.current?.contains(e.target as Node)) setStoreMenuOpen(false) }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setStoreMenuOpen(false) }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [storeMenuOpen])
 
   /* Aviso de sistema en mejoras — banner descartable, ver lib/systemNotice.ts */
   useEffect(() => {
@@ -168,7 +154,6 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
 
   /* Cambiar de tienda (solo si pertenece a varias) */
   const switchStore = async (storeId: string) => {
-    setStoreMenuOpen(false)
     if (storeId === store?.id) return
     const r = await apiFetch('/api/stores/switch', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ storeId }),
@@ -348,8 +333,6 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   }, [session, store, onHold])
   const pages        = menuPages(entries)
   const readonly     = store?.access === 'readonly'
-  // Una sola tienda por cuenta: el menú aparece si hay a dónde cambiar (alguien en varias tiendas)
-  const hasStoreMenu = !!session && session.stores.length > 1
   // Stripe no pudo cobrar: los administradores ven el aviso para actualizar la tarjeta
   const paymentIssue = !!session?.isAdmin && !!store?.subscription && (store.subscription.status === 'past_due' || store.subscription.status === 'unpaid')
   // Prueba de Cubeta de una tienda nueva: el administrador ve cuántos días le quedan
@@ -369,181 +352,123 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   const waTag = store ? whatsappPendingTag(store) : null
   const pendingSetup = (id: MenuPageId) => id === 'conversaciones' && waOff
 
+  // La tienda con su logo; sin él, el de Matices
+  const logo = store?.logoUrl
+    ? <img src={store.logoUrl} alt={store.name} width={480} height={209} className="brand-logo" />
+    : <BrandLogo />
+  const inConfig = active?.id === 'configuracion'
+  const account = (up: boolean) => session && (
+    <AccountMenu session={session} up={up} onHold={onHold} onSwitch={switchStore} onNews={() => { setDrawerOpen(false); setWhatsNewOpen(true) }} />
+  )
+
   return (
-    <div className="app">
+    <div className={`app ${fill ? 'app--fill' : ''}`}>
       <div className="brand-line" aria-hidden="true" />
       <div className={`sidebar-scrim ${drawerOpen ? 'open' : ''}`} onClick={() => setDrawerOpen(false)} />
 
-      {/* ── Sidebar ── */}
-      <aside className={`sidebar ${drawerOpen ? 'open' : ''}`} {...noClickRing}>
-        <div className="brand">
-          <img src={BRAND_MARK} alt="" width={64} height={64} className="brand-mark" />
-          {store?.logoUrl
-            ? <img src={store.logoUrl} alt={store.name} width={480} height={209} className="brand-logo" />
-            : <BrandLogo />}
-          {store && (
-            <div className="store-switch" ref={storeMenuRef}>
-              {/* Con una sola tienda es solo el nombre; el selector aparece cuando hay a cuál cambiarse */}
-              {hasStoreMenu ? (
-                <button
-                  className="store-switch-btn"
-                  onClick={() => setStoreMenuOpen(o => !o)}
-                  aria-expanded={storeMenuOpen}
-                  aria-haspopup="menu"
-                  title="Cambiar de tienda"
-                >
-                  <Icon.store className="store-switch-icon" />
-                  <span className="store-switch-name">{store.name}</span>
-                  <Icon.chevrons className="store-switch-chev" />
-                </button>
-              ) : (
-                <div className="store-current">
-                  <Icon.store className="store-switch-icon" />
-                  <span className="store-switch-name">{store.name}</span>
-                </div>
-              )}
-              {storeMenuOpen && session && (
-                <div className="store-menu" role="menu">
-                  {session.stores.map(s => (
-                    <button key={s.id} role="menuitem" className={`store-menu-item ${s.id === store.id ? 'current' : ''}`} onClick={() => switchStore(s.id)}>
-                      <span>{s.name}</span>
-                      <small>{ROLE_LABELS[s.role]}</small>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+      {/* ── Barra de arriba: lo mismo en todas las pantallas ── */}
+      <header className="topbar">
+        <button className="menu-btn" onClick={() => setDrawerOpen(true)} aria-label="Abrir menú">
+          <Icon.menu />
+        </button>
+        <Link href="/" className="topbar-brand" aria-label={`${store?.logoUrl ? store.name : APP_NAME}, ir a Inicio`}>{logo}</Link>
+        <div className="topbar-brand-mini"><BrandLogo /></div>
 
+        {!onHold && <GlobalSearch />}
+
+        <div className="topbar-actions">
+          {!readonly && !onHold && <QuickCreateMenu />}
+          {/* Ayuda: el Centro de ayuda del sitio, en otra pestaña (desde ahí se escribe a soporte con la tienda ya identificada) */}
+          <a className="btn-icon hide-sm" href={HELP_BASE} target="_blank" rel="noopener" aria-label="Ayuda" title="Ayuda"><Icon.help aria-hidden="true" /></a>
+          {!onHold && <Link href="/configuracion" className="btn-icon hide-sm" aria-label="Configuración" title="Configuración" aria-current={inConfig ? 'page' : undefined}><Icon.settings aria-hidden="true" /></Link>}
+
+          {/* Campana: recordatorios pendientes */}
+          {!onHold && <div className="bell-wrap" ref={bellRef}>
+            <button className="btn-icon" title="Recordatorios" aria-label={`Recordatorios${dueCount ? `: ${dueCount} para hoy` : ''}`} aria-expanded={bellOpen}
+              onClick={() => { setBellOpen(o => !o); setNow(new Date()) }}>
+              <Icon.bell aria-hidden="true" style={dueCount > 0 ? { color: 'var(--brand)' } : undefined} />
+              {dueCount > 0 && <span className="bell-badge">{dueCount > 9 ? '9+' : dueCount}</span>}
+            </button>
+
+            {bellOpen && (
+              <div className="notif-panel">
+                <div className="notif-head">
+                  Recordatorios
+                  <span className="notif-head-sub">{reminders.length ? `${reminders.length} pendiente${reminders.length !== 1 ? 's' : ''}` : ''}</span>
+                  {!readonly && (
+                    <button className="notif-new" onClick={() => { setBellOpen(false); openQuickCreate({ kind: 'reminder' }) }}>
+                      <Icon.plus style={{ width: 12, height: 12 }} /> Nuevo
+                    </button>
+                  )}
+                </div>
+
+                {reminders.length === 0 ? (
+                  <div className="notif-empty">
+                    <Icon.check style={{ width: 28, height: 28, color: 'var(--success)', opacity: 0.5, display: 'block', margin: '0 auto 10px' }} />
+                    Sin recordatorios pendientes
+                  </div>
+                ) : (
+                  reminders.slice(0, 8).map(r => {
+                    const overdue = isOverdue(r.fecha_recordatorio, now)
+                    const subject = reminderSubject(r)
+                    return (
+                      <div className="notif-row" key={r.id}>
+                        <span className="notif-dot" style={{ background: overdue ? 'var(--brand)' : isDueToday(r.fecha_recordatorio, now) ? 'var(--warning-fill)' : 'var(--c-cyan)' }}></span>
+                        <div className="notif-info">
+                          <div className="notif-lead">{reminderTitle(r)}</div>
+                          {subject && <div className="notif-nota">{subject}</div>}
+                          <div className="notif-time" style={{ color: overdue ? 'var(--brand)' : undefined }}>{fmtDue(r.fecha_recordatorio, now)}</div>
+                        </div>
+                        {!readonly && <button className="notif-done with-icon" onClick={() => completeReminder(r.id)}><Icon.check style={{ width: 12, height: 12 }} strokeWidth={3} /> Listo</button>}
+                      </div>
+                    )
+                  })
+                )}
+
+                <Link href="/recordatorios" className="notif-foot">
+                  {reminders.length > 8 ? `Ver los ${reminders.length} en la Agenda →` : 'Abrir la Agenda →'}
+                </Link>
+                {(pushState === 'off' || pushState === 'blocked') && (
+                  <Link href="/configuracion?tab=avisos" className="notif-push-hint">
+                    <Icon.bellOff style={{ width: 14, height: 14, flexShrink: 0 }} />
+                    {pushState === 'blocked'
+                      ? 'Los avisos están bloqueados en este navegador. Ver cómo activarlos'
+                      : 'Activa los avisos en este dispositivo para no perderte ninguno'}
+                  </Link>
+                )}
+              </div>
+            )}
+          </div>}
+          <span className="topbar-line hide-sm" aria-hidden="true" />
+          {session && <div className="hide-sm">{account(false)}</div>}
+        </div>
+      </header>
+
+      {/* ── Menú: a la izquierda; en el celular se abre encima ── */}
+      <aside className={`sidebar ${drawerOpen ? 'open' : ''}`} {...noClickRing}>
+        <div className="side-head">
+          {logo}
+          <button type="button" className="btn-icon" onClick={() => setDrawerOpen(false)} aria-label="Cerrar menú"><Icon.close aria-hidden="true" /></button>
+        </div>
         <SideMenu entries={entries} active={active} at={{ pathname, search: new URLSearchParams(search) }} badgeOf={badgeFor}
           pending={id => pendingSetup(id) ? waTag : undefined} elsewhere={mailElsewhere ? 'correo' : null} onNavigate={() => setDrawerOpen(false)} />
-
-        <nav className="nav nav-bottom" aria-label="Ajustes">
-          {!onHold && (
-            <Link href="/configuracion" className={`nav-item ${active?.id === CONFIG_PAGE.id ? 'active' : ''}`} aria-current={active?.id === CONFIG_PAGE.id ? 'page' : undefined}
-              {...(rail ? { title: 'Configuración', 'aria-label': 'Configuración' } : {})}>
-              <Icon.settings className="nav-icon" />
-              <span>Configuración</span>
-            </Link>
-          )}
-          {/* Ayuda: el Centro de ayuda del sitio, en otra pestaña (desde ahí se escribe a soporte con la tienda ya identificada) */}
-          <a className="nav-item" href={HELP_BASE} target="_blank" rel="noopener" title={rail ? 'Ayuda' : 'Centro de ayuda de Matices'} aria-label={rail ? 'Ayuda' : undefined}>
-            <Icon.help className="nav-icon" />
-            <span>Ayuda</span>
-          </a>
-        </nav>
-
-        <div className="user-card">
-          <div className="avatar-ring" title={rail ? displayName : undefined}><div className="avatar">{displayName ? initials(displayName) : '·'}</div></div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="user-name">{displayName || '…'}</div>
-            <div className="user-role">{session?.role ? ROLE_LABELS[session.role] : ''}</div>
-          </div>
-          <ThemeMenu />
-          <button onClick={() => signOut()} title="Cerrar sesión" aria-label="Cerrar sesión" className="logout-btn">
-            <Icon.logout style={{ width: 16, height: 16 }} />
+        {/* Computadora: deja el menú en una tira de íconos, como se quede en este equipo */}
+        {!onHold && <div className="side-foot">
+          <button type="button" className="nav-item" onClick={toggleRail} {...(rail ? { title: 'Mostrar menú', 'aria-label': 'Mostrar menú' } : {})}>
+            <PanelLeftClose className="nav-icon in-full" aria-hidden="true" /><PanelLeftOpen className="nav-icon in-rail" aria-hidden="true" />
+            <span>Esconder menú</span>
           </button>
+        </div>}
+        {/* Celular: la cuenta, Configuración y Ayuda, siempre a la vista al pie */}
+        <div className="side-me">
+          {session && account(true)}
+          {!onHold && <Link href="/configuracion" className="btn-icon" aria-label="Configuración" aria-current={inConfig ? 'page' : undefined}><Icon.settings aria-hidden="true" /></Link>}
+          <a className="btn-icon" href={HELP_BASE} target="_blank" rel="noopener" aria-label="Ayuda"><Icon.help aria-hidden="true" /></a>
         </div>
-        <button className="version-btn" onClick={() => setWhatsNewOpen(true)} title="Ver novedades de esta versión">
-          <Icon.sparkles style={{ width: 12, height: 12 }} /> Novedades · v{CURRENT_VERSION}
-        </button>
       </aside>
 
-      {/* ── Main ── */}
+      {/* ── La pantalla ── */}
       <main className={`main ${fill ? 'main--fill' : ''}`}>
-        <div className="topbar">
-          <button className="menu-btn" onClick={() => setDrawerOpen(true)} aria-label="Abrir menú">
-            <Icon.menu />
-          </button>
-
-          <div className="topbar-brand-mini">
-            <BrandLogo />
-          </div>
-
-          {/* Computadora: deja el menú en una tira de íconos, como se quede en este equipo */}
-          <button type="button" className="btn-icon rail-btn" onClick={toggleRail} title={rail ? 'Mostrar menú' : 'Esconder menú'} aria-label={rail ? 'Mostrar menú' : 'Esconder menú'}>
-            <PanelLeftClose className="in-full" aria-hidden="true" /><PanelLeftOpen className="in-rail" aria-hidden="true" />
-          </button>
-
-          <div className="topbar-title-block">
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 0 }}>
-              <h1 className="topbar-title">{titlePage?.title ?? APP_NAME}</h1>
-              {/* Cada uno con su key: sin ella React reusa el mismo <div> al cambiar de pantalla, le
-                  escribe el subtítulo encima y borra el total que Agenda o Contactos pusieron ahí
-                  (TopbarCount). Al quitarlo ya no lo encuentra y la pantalla se cae («removeChild»). */}
-              {OWN_CREATE[pathname]
-                ? <div key="count" id="topbar-count" className="topbar-count" />
-                : <div key="sub" className="topbar-sub">{titlePage?.subtitle}</div>}
-            </div>
-          </div>
-
-          <div className="topbar-actions">
-            {/* Lo propio de la pantalla (computadora): «¿Cómo funciona?» del Sistema Comercial */}
-            <div id="topbar-slot" className="topbar-slot" />
-            {!onHold && <GlobalSearch />}
-            {!readonly && !onHold && <QuickCreateMenu primary={OWN_CREATE[pathname]} />}
-
-            {/* Campana: recordatorios pendientes */}
-            {!onHold && <div className="bell-wrap" ref={bellRef}>
-              <button className="btn-icon" title="Recordatorios" aria-label={`Recordatorios${dueCount ? `: ${dueCount} para hoy` : ''}`} aria-expanded={bellOpen}
-                onClick={() => { setBellOpen(o => !o); setNow(new Date()) }}>
-                <Icon.bell style={{ width: 16, height: 16, color: dueCount > 0 ? 'var(--brand)' : 'var(--ink-2)' }} />
-                {dueCount > 0 && <span className="bell-badge">{dueCount > 9 ? '9+' : dueCount}</span>}
-              </button>
-
-              {bellOpen && (
-                <div className="notif-panel">
-                  <div className="notif-head">
-                    Recordatorios
-                    <span className="notif-head-sub">{reminders.length ? `${reminders.length} pendiente${reminders.length !== 1 ? 's' : ''}` : ''}</span>
-                    {!readonly && (
-                      <button className="notif-new" onClick={() => { setBellOpen(false); openQuickCreate({ kind: 'reminder' }) }}>
-                        <Icon.plus style={{ width: 12, height: 12 }} /> Nuevo
-                      </button>
-                    )}
-                  </div>
-
-                  {reminders.length === 0 ? (
-                    <div className="notif-empty">
-                      <Icon.check style={{ width: 28, height: 28, color: 'var(--success)', opacity: 0.5, display: 'block', margin: '0 auto 10px' }} />
-                      Sin recordatorios pendientes
-                    </div>
-                  ) : (
-                    reminders.slice(0, 8).map(r => {
-                      const overdue = isOverdue(r.fecha_recordatorio, now)
-                      const subject = reminderSubject(r)
-                      return (
-                        <div className="notif-row" key={r.id}>
-                          <span className="notif-dot" style={{ background: overdue ? 'var(--brand)' : isDueToday(r.fecha_recordatorio, now) ? 'var(--warning-fill)' : 'var(--c-cyan)' }}></span>
-                          <div className="notif-info">
-                            <div className="notif-lead">{reminderTitle(r)}</div>
-                            {subject && <div className="notif-nota">{subject}</div>}
-                            <div className="notif-time" style={{ color: overdue ? 'var(--brand)' : undefined }}>{fmtDue(r.fecha_recordatorio, now)}</div>
-                          </div>
-                          {!readonly && <button className="notif-done with-icon" onClick={() => completeReminder(r.id)}><Icon.check style={{ width: 12, height: 12 }} strokeWidth={3} /> Listo</button>}
-                        </div>
-                      )
-                    })
-                  )}
-
-                  <Link href="/recordatorios" className="notif-foot">
-                    {reminders.length > 8 ? `Ver los ${reminders.length} en la Agenda →` : 'Abrir la Agenda →'}
-                  </Link>
-                  {(pushState === 'off' || pushState === 'blocked') && (
-                    <Link href="/configuracion?tab=avisos" className="notif-push-hint">
-                      <Icon.bellOff style={{ width: 14, height: 14, flexShrink: 0 }} />
-                      {pushState === 'blocked'
-                        ? 'Los avisos están bloqueados en este navegador. Ver cómo activarlos'
-                        : 'Activa los avisos en este dispositivo para no perderte ninguno'}
-                    </Link>
-                  )}
-                </div>
-              )}
-            </div>}
-          </div>
-        </div>
-
         {update.latest && (
           <div className="plan-banner push" role="status">
             <Icon.sparkles style={{ width: 16, height: 16, flexShrink: 0 }} />
@@ -618,13 +543,24 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <div className="content">{onHold && store ? <LitroNotice storeName={store.name} /> : <QueryBoundary>{children}</QueryBoundary>}</div>
+        <div className="sheet">
+          <div className={headClass(pathname)}>
+            <h1>{titlePage?.label ?? APP_NAME}</h1>
+            {OWN_CREATE[pathname] && <div id="page-count" className="page-count" />}
+            <div className="page-tools">
+              {/* Lo propio de la pantalla: «¿Cómo funciona?» del Sistema Comercial */}
+              <div id="page-slot" className="page-slot" />
+              {OWN_CREATE[pathname] && !readonly && !onHold && <PageCreate kind={OWN_CREATE[pathname]} />}
+            </div>
+          </div>
+          <div className="content">{onHold && store ? <LitroNotice storeName={store.name} /> : <QueryBoundary>{children}</QueryBoundary>}</div>
+        </div>
       </main>
 
       {/* ── Bottom nav (celular) ── */}
       {pages.length > 0 && <nav className="bottom-nav" aria-label="Navegación principal">
         {BOTTOM.filter(b => pages.some(p => p.id === b.id)).map(b => {
-          const Ic = BOTTOM_ICONS[b.id]
+          const Ic = MENU_ICONS[b.id]
           const page = pages.find(p => p.id === b.id)!
           // El número de Hoy solo va en el menú: aquí no cabe otro
           const badge = b.id === 'hoy' ? null : badgeFor(b.id)
@@ -729,64 +665,51 @@ function AppFrameSkeleton() {
   const query    = useSyncExternalStore(noSubscribe, () => window.location.search, () => null)
   const search   = query === null ? null : new URLSearchParams(query)
   const fill     = FILL_ROUTES.some(r => pathname.startsWith(r))
-  const { entries, known } = useRememberedMenu()
+  const entries  = useRememberedMenu()
   const tab      = search?.get('tab') ?? null
   const active   = pageAt(entries, pathname, tab)
   const page     = active ?? pageAt(FULL_MENU, pathname, tab)
-  // Mientras no se sepa cuál de las pantallas de la sección es, solo el nombre de la sección
-  const several  = menuPages(entries).filter(p => p.path === page?.path).length > 1
-  const unsure   = several && (!search || (page?.path === '/reportes' && !known))
-  const title    = { t: (unsure ? page?.subtitle : page?.title) ?? APP_NAME, s: unsure ? '' : page?.subtitle ?? '' }
+  // Hoy, Cartera y Oportunidades comparten dirección: mientras no se sepa cuál es, el título va en gris
+  const unsure   = !search && menuPages(entries).filter(p => p.path === page?.path).length > 1
   return (
-    <div className="app">
+    <div className={`app ${fill ? 'app--fill' : ''}`}>
       <div className="brand-line" aria-hidden="true" />
+      <header className="topbar">
+        <span className="menu-btn" aria-hidden="true"><Icon.menu /></span>
+        <div className="topbar-brand"><BrandLogo /></div>
+        <div className="topbar-brand-mini"><BrandLogo /></div>
+        <div className="gsearch" aria-hidden="true"><div className="gsearch-input"><Search /><input placeholder="Buscar cliente…" disabled tabIndex={-1} /><kbd className="gsearch-shortcut">/</kbd></div></div>
+        <span className="btn-icon gsearch-mobile-btn" aria-hidden="true"><Search /></span>
+        <div className="topbar-actions" aria-hidden="true">
+          <span className="btn-icon hide-sm"><CirclePlus /></span>
+          <span className="btn-icon hide-sm"><Icon.help /></span>
+          <span className="btn-icon hide-sm"><Icon.settings /></span>
+          <span className="btn-icon"><Icon.bell /></span>
+          <span className="topbar-line hide-sm" />
+          <div className="hide-sm"><AccountSkeleton /></div>
+        </div>
+      </header>
       <aside className="sidebar">
-        <div className="brand">
-          <img src={BRAND_MARK} alt="" width={64} height={64} className="brand-mark" />
-          <BrandLogo />
-          <div className="store-switch"><div className="store-current"><Icon.store className="store-switch-icon" /><SkText w={120} /></div></div>
-        </div>
         <SideMenu entries={entries} active={search ? active : null} at={{ pathname, search: search ?? new URLSearchParams() }} badgeOf={() => null} />
-        <nav className="nav nav-bottom" aria-label="Ajustes">
-          <Link href="/configuracion" className={`nav-item ${active?.id === CONFIG_PAGE.id ? 'active' : ''}`}>
-            <Icon.settings className="nav-icon" /><span>Configuración</span>
-          </Link>
-          <a className="nav-item" href={HELP_BASE} target="_blank" rel="noopener"><Icon.help className="nav-icon" /><span>Ayuda</span></a>
-        </nav>
-        <div className="user-card" aria-hidden="true">
-          <div className="avatar-ring"><SkCircle size={34} /></div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="user-name"><SkText w="70%" /></div>
-            <div className="user-role"><SkText w="40%" /></div>
-          </div>
+        <div className="side-foot" aria-hidden="true">
+          <span className="nav-item"><PanelLeftClose className="nav-icon in-full" /><PanelLeftOpen className="nav-icon in-rail" /><span>Esconder menú</span></span>
         </div>
-        <div className="version-btn" aria-hidden="true"><Icon.sparkles style={{ width: 12, height: 12 }} /> Novedades · v{CURRENT_VERSION}</div>
       </aside>
 
       <main className={`main ${fill ? 'main--fill' : ''}`}>
-        <div className="topbar">
-          <span className="menu-btn" aria-hidden="true"><Icon.menu /></span>
-          <div className="topbar-brand-mini"><BrandLogo /></div>
-          <span className="btn-icon rail-btn" aria-hidden="true"><PanelLeftClose className="in-full" /><PanelLeftOpen className="in-rail" /></span>
-          <div className="topbar-title-block">
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 0 }}>
-              <h1 className="topbar-title">{title.t}</h1>
-              {OWN_CREATE[pathname] ? <div className="topbar-count"><SkText w={96} inline /></div> : <div className="topbar-sub">{title.s}</div>}
-            </div>
+        <div className="sheet">
+          <div className={headClass(pathname)}>
+            <h1>{unsure ? <SkText w={130} /> : page?.label ?? APP_NAME}</h1>
+            {OWN_CREATE[pathname] && <div className="page-count"><SkText w={96} inline /></div>}
+            <div className="page-tools" aria-hidden="true">{OWN_CREATE[pathname] && <Sk w={OWN_CREATE[pathname] === 'contact' ? 152 : 182} h={36} r={6} />}</div>
           </div>
-          <div className="topbar-actions" aria-hidden="true">
-            <div className="gsearch"><div className="gsearch-input"><Search /><input placeholder="Buscar cliente…" disabled tabIndex={-1} /></div></div>
-            <span className="btn-icon gsearch-mobile-btn"><Search /></span>
-            <Sk w={OWN_CREATE[pathname] ? 190 : 92} h={34} r={6} className="hide-sm" />
-            <span className="btn-icon"><Icon.bell style={{ width: 16, height: 16, color: 'var(--ink-2)' }} /></span>
-          </div>
+          <div className="content"><RouteSkeleton pathname={pathname} tab={tab} /></div>
         </div>
-        <div className="content"><RouteSkeleton pathname={pathname} tab={tab} /></div>
       </main>
 
       <nav className="bottom-nav" aria-label="Navegación principal">
         {BOTTOM.map(b => {
-          const Ic = BOTTOM_ICONS[b.id]
+          const Ic = MENU_ICONS[b.id]
           const on = !!active && b.paths.includes(active.id)
           return (
             <Link key={b.id} href={menuPages(BASE_MENU).find(p => p.id === b.id)!.path} className={on ? 'active' : ''} aria-current={on ? 'page' : undefined}>

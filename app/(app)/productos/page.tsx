@@ -110,7 +110,7 @@ export default function ProductosPage() {
 
   return (
     <>
-      <div className={s.head}>
+      <div className={`own-head ${s.head}`}>
         <h2>Productos</h2>
         {total !== undefined && total > 0 && <span className={s.count}>{fmtCount(total)} producto{total === 1 ? '' : 's'}{main ? ` · precios de ${main.name}` : ''}</span>}
         {session?.isAdmin && (

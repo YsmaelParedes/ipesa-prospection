@@ -1,6 +1,6 @@
 /**
- * Notas de versión ("Novedades"). No se abren solas: se consultan con el
- * botón de la versión, abajo en el menú. La entrada más reciente va primero y
+ * Notas de versión ("Novedades"). No se abren solas: se consultan en
+ * «Novedades», en el menú de tu nombre. La entrada más reciente va primero y
  * su número es la versión de la app (CURRENT_VERSION).
  *
  * Las leen TODAS las tiendas y todo su equipo. Solo va lo que el usuario
@@ -42,6 +42,20 @@ export type ChangelogEntry = {
 export type VisibleEntry = { version: string; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.5.0',
+    date: '21 de diciembre, 2026',
+    title: 'Menú y barra de arriba nuevos',
+    items: [
+      'Arriba, en todas las pantallas, tienes el buscador, Agregar, Ayuda, Configuración, la campana de tus recordatorios y tu nombre.',
+      'Toca tu nombre para ver tu cuenta, cambiar entre claro y oscuro, leer las novedades o cerrar sesión. Si estás en varias tiendas, ahí cambias de una a otra.',
+      'El menú se ve completo de un vistazo: primero Contactos, Oportunidades, Cotizaciones y Productos, y después los grupos. Toca el título de un grupo para cerrarlo.',
+      'Agenda está ahora dentro de Sistema Comercial, junto a Hoy y Cartera.',
+      { text: 'Campañas y Plantillas tienen su propio grupo: Marketing.', module: 'campaigns' },
+      '«+ Nuevo» ahora se llama Agregar: es el + de la barra de arriba. En el celular sigue siendo el botón rojo de abajo.',
+      'El título de cada pantalla y sus botones van en el mismo renglón, para que te quepa más.',
+    ],
+  },
   {
     version: '2.4.0',
     date: '21 de diciembre, 2026',

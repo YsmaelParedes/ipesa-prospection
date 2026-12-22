@@ -29,7 +29,7 @@ export function TemplateRowsSkeleton({ rows = 5 }: { rows?: number }) {
 export function TemplatesPageSkeleton() {
   return (
     <>
-      <div className={s.head}>
+      <div className={`own-head ${s.head}`}>
         <h2>Plantillas</h2>
         <Sk w={110} h={36} r={8} />
         <Sk w={150} h={36} r={8} />

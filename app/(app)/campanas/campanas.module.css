@@ -22,7 +22,6 @@
 
 /* ── Inicio ── */
 .head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-.head h2 { font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
 .head :global(.btn) { margin-left: auto; }
 .quota { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
 

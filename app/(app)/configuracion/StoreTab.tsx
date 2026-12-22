@@ -100,7 +100,7 @@ export function StoreTab({ store }: { store: ClientStore }) {
       )}
 
       <Card as="form" onSubmit={save}>
-        <Row label="Logo" hint={`Sale en el menú de tu equipo y en las invitaciones. Horizontal, con fondo blanco o transparente. PNG, JPG o WebP de hasta 2 MB.`}>
+        <Row label="Logo" hint={`Sale arriba en todas las pantallas y en las invitaciones. Horizontal, con fondo blanco o transparente. PNG, JPG o WebP de hasta 2 MB.`}>
           <div className={s.logoLine}>
             <div className={s.logoPreview}>
               {logoUrl
@@ -119,7 +119,7 @@ export function StoreTab({ store }: { store: ClientStore }) {
           <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={e => upload(e.target.files?.[0])} />
         </Row>
 
-        <Row label="Nombre" htmlFor="st-name" hint="Así aparece en el menú de tu equipo.">
+        <Row label="Nombre" htmlFor="st-name" hint="Así aparece arriba a la derecha, junto a cada persona de tu equipo.">
           <input id="st-name" className={s.input} value={form.name} onChange={set('name')} maxLength={80} required placeholder="Pinturas La Paleta" />
         </Row>
 

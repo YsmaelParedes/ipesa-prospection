@@ -144,7 +144,7 @@ export function CampaignHome({ onStart, onOpen }: { onStart: (start: WizardStart
 
   return (
     <>
-      <div className={s.head}>
+      <div className={`own-head ${s.head}`}>
         <h2>Campañas</h2>
         {!empty && newButton}
       </div>

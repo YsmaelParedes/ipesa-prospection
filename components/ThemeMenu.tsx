@@ -1,14 +1,14 @@
 'use client'
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Check, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react'
+import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
+import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react'
 import { THEME_KEY, THEME_PREFS, applyTheme, currentTheme, readThemePref, type ThemePref } from '@/lib/theme'
 import s from './ThemeMenu.module.css'
 
-const OPTIONS: Record<ThemePref, { icon: LucideIcon; title: string; text: string }> = {
-  auto:  { icon: Monitor, title: 'Automático', text: 'Como tu celular o computadora' },
-  light: { icon: Sun,     title: 'Claro',      text: 'Fondo blanco' },
-  dark:  { icon: Moon,    title: 'Oscuro',     text: 'Fondo negro, cansa menos de noche' },
+const OPTIONS: Record<ThemePref, { icon: LucideIcon; title: string }> = {
+  auto:  { icon: Monitor, title: 'Automático, como tu equipo' },
+  light: { icon: Sun,     title: 'Claro' },
+  dark:  { icon: Moon,    title: 'Oscuro' },
 }
 
 // La preferencia vive en localStorage; otras pestañas avisan con «storage»
@@ -47,50 +47,24 @@ export function useThemePref(): ThemePref {
 }
 
 /**
- * Botón junto a «Cerrar sesión» con el menú Automático / Claro / Oscuro.
+ * Renglón «Apariencia» del menú de la cuenta: Automático, Claro u Oscuro.
  * El tema ya se puso antes de pintar (THEME_SCRIPT); aquí se cambia.
  */
-export function ThemeMenu() {
+export function ThemeRow() {
   const pref = useThemePref()
-  const [open, setOpen] = useState(false)
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const btnRef = useRef<HTMLButtonElement>(null)
-  const menuId = useId()
-
-  // Clic fuera o Esc cierran; Esc regresa el foco al botón
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: PointerEvent) => { if (!wrapRef.current?.contains(e.target as Node)) setOpen(false) }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); btnRef.current?.focus() } }
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [open])
-
-  const Current = OPTIONS[pref].icon
-  const pick = (p: ThemePref) => { setPref(p); setOpen(false); btnRef.current?.focus() }
-
   return (
-    <div ref={wrapRef} className={s.wrap}>
-      <button ref={btnRef} type="button" className={s.btn} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined}
-        aria-label={`Apariencia: ${OPTIONS[pref].title}`} title="Apariencia" onClick={() => setOpen(o => !o)}>
-        <Current size={15} aria-hidden="true" />
-      </button>
-      {open && (
-        <div id={menuId} role="menu" aria-label="Apariencia" className={s.menu}>
-          <div className={s.head}>Apariencia</div>
-          {THEME_PREFS.map(p => {
-            const o = OPTIONS[p]
-            return (
-              <button key={p} type="button" role="menuitemradio" aria-checked={pref === p} className={s.item} onClick={() => pick(p)}>
-                <span className={s.ico}><o.icon size={15} aria-hidden="true" /></span>
-                <span className={s.txt}><strong>{o.title}</strong>{o.text}</span>
-                {pref === p && <Check size={16} className={s.check} aria-hidden="true" />}
-              </button>
-            )
-          })}
-        </div>
-      )}
+    <div className={s.row} role="group" aria-label="Apariencia">
+      <span>Apariencia</span>
+      <span className={s.seg}>
+        {THEME_PREFS.map(p => {
+          const { icon: Icon, title } = OPTIONS[p]
+          return (
+            <button key={p} type="button" aria-pressed={pref === p} aria-label={title} title={title} onClick={() => setPref(p)}>
+              <Icon size={15} aria-hidden="true" />
+            </button>
+          )
+        })}
+      </span>
     </div>
   )
 }

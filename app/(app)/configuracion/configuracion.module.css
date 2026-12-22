@@ -12,7 +12,7 @@
 
 /* ── Navegación por secciones: dos grupos, iconos en gris y solo la activa en rojo ── */
 .layout { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 32px; align-items: start; }
-.nav { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 18px; }
+.nav { position: sticky; top: calc(var(--bar) + 20px); display: flex; flex-direction: column; gap: 18px; }
 .navGroup { display: flex; flex-direction: column; gap: 2px; }
 .navLabel { padding: 0 10px 6px; font-size: 11.5px; font-weight: 700; color: var(--muted-2); }
 .navItem {
