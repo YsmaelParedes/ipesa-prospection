@@ -66,6 +66,23 @@ export const IMPORT_CHUNK = 500
 export const PRODUCT_MAX = { name: 300, ext_key: 200, sku: 80, barcode: 80, category: 100, brand: 100, unit: 40, description: 2000, listName: 80 } as const
 export const MAX_PRICE = 100_000_000
 
+/** Lo que ya usa la tienda en sus productos. Los conteos, si la base ya los da. */
+export type ProductFacets = { categories: string[]; brands: string[]; units: string[]; category_counts?: Record<string, number> }
+
+/** Cuántas categorías salen como vistas; todas están en el filtro. */
+const CATEGORY_VIEWS = 5
+/** Las vistas de Productos: todos, las categorías con más productos y, si no es de esas, la elegida. */
+export function productViews(facets: Pick<ProductFacets, 'categories' | 'category_counts'> | undefined, chosen: string): string[] {
+  const n = facets?.category_counts ?? {}
+  const top = [...(facets?.categories ?? [])].sort((a, b) => (n[b] ?? 0) - (n[a] ?? 0)).slice(0, CATEGORY_VIEWS)
+  return ['', ...top, ...(chosen && !top.includes(chosen) ? [chosen] : [])]
+}
+/** Los precios que caben en la lista: el de la lista principal y el de la que sigue. */
+export function shownLists<T extends PriceList>(lists: readonly T[]): T[] {
+  const main = mainListOf([...lists])
+  return main ? [main, ...lists.filter(l => l !== main)].slice(0, 2) : []
+}
+
 export const PRODUCT_ORDERS = [
   { value: 'name', label: 'Nombre A–Z' },
   { value: 'name_desc', label: 'Nombre Z–A' },

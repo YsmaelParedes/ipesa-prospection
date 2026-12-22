@@ -15,8 +15,8 @@ export const CUENTA: Record<string, DocContent> = {
         id: 'portada', title: 'La portada',
         body: (
           <>
-            <p>Al abrir <Where>Reportes</Where> ves una tarjeta por cada reporte, agrupadas por tema. Cada una enseña su número principal y, con <Btn>Ver reporte</Btn>, abre el detalle. <PlanTag /></p>
-            <p>El periodo de arriba (hoy, esta semana, este mes, mes pasado o este año) cambia todas las tarjetas a la vez. Dentro de un reporte, <Btn>Reportes</Btn> te regresa a la portada con el mismo periodo.</p>
+            <p>En <Where>Reportes</Where> eliges un tema arriba y ves una tarjeta por cada reporte. Cada una enseña su número principal y, con <Btn>Ver detalle</Btn>, abre el reporte. <PlanTag /></p>
+            <p>El periodo (hoy, esta semana, este mes, mes pasado o este año) cambia todas las tarjetas a la vez. En Sistema Comercial también puedes ver solo un vendedor, una zona o un segmento, y descargar todo en Excel con <Btn>Exportar</Btn>. Dentro de un reporte, <Btn>Reportes</Btn> te regresa a la portada con el mismo periodo.</p>
           </>
         ),
       },
@@ -24,14 +24,14 @@ export const CUENTA: Record<string, DocContent> = {
         id: 'equipo-hoy', title: 'Equipo hoy',
         body: (
           <>
-            <p>Los administradores abren <b>Equipo hoy</b> desde la tarjeta «Avance de cada vendedor»: cada vendedor contra su meta del día, cómo le fue y su detalle.</p>
+            <p>Los administradores abren <b>Equipo hoy</b> desde la tarjeta «Meta cumplida»: cada vendedor contra su meta del día, cómo le fue y su detalle.</p>
             <p>Aquí se editan las <b>metas</b>: la de la tienda y, si quieres, una propia para cada vendedor.</p>
           </>
         ),
       },
       {
         id: 'mi-avance', title: 'Mi avance',
-        body: <p>Cada vendedor abre <b>Mi avance</b> desde la tarjeta «Tu avance»: su meta de hoy, lo que lleva en el periodo y sus cotizaciones abiertas.</p>,
+        body: <p>Cada vendedor abre <b>Mi avance</b> desde la tarjeta «Meta cumplida»: su meta de hoy, lo que lleva en el periodo y sus cotizaciones abiertas.</p>,
       },
       {
         id: 'desempeno', title: 'Desempeño',

@@ -3,7 +3,7 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const {
   parseFilters, filtersQuery, resolveRange, rangeLabel, rangeSpan, activeFilterCount, bucketFor, bucketStart, bucketLabel,
-  bucketsFor, effectiveBucket, groupsFor, effectiveGroup, bucketName, DEFAULT_FILTERS,
+  bucketsFor, effectiveBucket, groupsFor, effectiveGroup, bucketName, DEFAULT_FILTERS, REPORT_THEMES, parseTheme,
 } = require('../lib/reports.ts')
 const { performanceDayRows } = require('../lib/exportData.ts')
 
@@ -126,4 +126,10 @@ test('Reportes: el Excel de Desempeño trae lo vendido cada día y acumulado', (
     [['2026-11-01', 100, 100, 50], ['2026-11-02', 0, 100, 80], ['2026-11-03', 250.5, 350.5, 90]])
   // Los días que aún no llegan no salen
   assert.equal(performanceDayRows({ series: { axis: ['2026-11-01', '2026-11-02'], sold: [10, null], prevSold: [], activity: [] } }).length, 1)
+})
+
+test('Reportes: el tema viene de la dirección; si no es uno conocido, el primero', () => {
+  assert.equal(parseTheme('clientes'), 'clientes')
+  assert.equal(parseTheme(null), 'comercial')
+  assert.equal(parseTheme('otro'), REPORT_THEMES[0].key)
 })

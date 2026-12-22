@@ -6,7 +6,7 @@ import { Search } from 'lucide-react'
 import { Loading, Sk, SkCircle, SkText, skRows, skWidth } from '@/components/Skeleton'
 import { CONTACT_VIEWS } from '@/lib/contactList'
 import { ContactsHead } from '@/app/(app)/contactos/ContactsTable'
-import s from '@/app/(app)/contactos/contactos.module.css'
+import s from '@/components/list/list.module.css'
 
 /** Solo la tabla: la página ya muestra sus pestañas y sus filtros. */
 export function ContactsTableSkeleton({ rows = 10, selectable = false, owner = true }: { rows?: number; selectable?: boolean; /** Con la columna Responsable (tiendas que reparten clientes). */ owner?: boolean }) {

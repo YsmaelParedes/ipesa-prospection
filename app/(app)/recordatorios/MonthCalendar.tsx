@@ -21,7 +21,7 @@ export function MonthCalendar({ items, today, day, onPick }: {
   for (const i of items) { const l = byDay.get(i.day); if (l) l.push(i); else byDay.set(i.day, [i]) }
 
   return (
-    <section className={`${s.panel} ${s.month}`} aria-label="Calendario">
+    <section className={s.month} aria-label="Calendario">
       <div className={s.monthHead}>
         <h3 aria-live="polite">{monthLabel(first)}</h3>
         <button type="button" className={`${s.icon} ${s.press}`} onClick={() => setOffset(o => o - 1)} aria-label="Mes anterior" title="Mes anterior"><ChevronLeft /></button>

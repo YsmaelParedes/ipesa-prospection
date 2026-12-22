@@ -9,6 +9,7 @@ import { fmtPhone } from './phone'
 import { parseFields, type Schema } from './validation'
 import {
   MAX_TOTAL, displayStatus, parseItems, parseQuoteSettings, quoteTotals,
+  type QuoteDisplayStatus,
   type QuoteDoc, type QuoteItem, type QuoteSettings, type QuoteStatus, type QuoteStore, type SendVia,
 } from './quotes'
 
@@ -43,6 +44,14 @@ export function quoteToClient(q: QuoteRow, names: Map<string, string>, today: st
     display_status: displayStatus(q.status, q.valid_until, today),
     file: file_path ? { name: file_name ?? 'archivo', mime: file_mime ?? '', size: Number(file_size) || 0 } : null,
   }
+}
+
+/** Solo las de un estado, como se ve en la app: una enviada que ya pasó su fecha es «Vencida». */
+export function ofQuoteStatus<Q>(query: Q, status: QuoteDisplayStatus, today: string): Q {
+  const q = query as any
+  if (status === 'expired') return q.eq('status', 'sent').lt('valid_until', today)
+  if (status === 'sent') return q.eq('status', 'sent').gte('valid_until', today)
+  return q.eq('status', status)
 }
 
 export const storeToday = (ctx: Pick<StoreContext, 'store'>) => todayISO(ctx.store.timezone || undefined)

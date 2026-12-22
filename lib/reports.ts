@@ -3,7 +3,8 @@
  * Los usan la pantalla y el servidor, para que «Este mes» o «Mes pasado»
  * sean exactamente los mismos días en los dos lados.
  *
- * En la dirección: ?tab=equipo|desempeno|avance&period=month&from=&to=
+ * En la dirección: ?tema=cotizaciones|whatsapp|clientes|productos (portada)
+ * &tab=equipo|desempeno|avance&period=month&from=&to=
  * &compare=0&sellers=id,id&zone=&segment=&group=fecha|vendedor|zona|segmento
  * &bucket=day|week|month. Solo van los que no son el valor de siempre, así
  * que un enlace compartido abre el reporte tal cual.
@@ -11,6 +12,14 @@
 import { addDays, addMonths, periodRange, previousSameDays, startOfWeek } from './commercial'
 
 export type ReportTab = 'equipo' | 'desempeno' | 'avance'
+
+/** Los temas de la portada (?tema=); sin él, el primero. */
+export type ReportTheme = 'comercial' | 'cotizaciones' | 'whatsapp' | 'clientes' | 'productos'
+export const REPORT_THEMES: { key: ReportTheme; label: string }[] = [
+  { key: 'comercial', label: 'Sistema Comercial' }, { key: 'cotizaciones', label: 'Cotizaciones' }, { key: 'whatsapp', label: 'WhatsApp' },
+  { key: 'clientes', label: 'Clientes' }, { key: 'productos', label: 'Productos' },
+]
+export const parseTheme = (v: string | null): ReportTheme => REPORT_THEMES.find(t => t.key === v)?.key ?? REPORT_THEMES[0].key
 
 export type Preset = 'today' | 'week' | 'month' | 'last_month' | 'year' | 'custom'
 export const PRESETS: Preset[] = ['today', 'week', 'month', 'last_month', 'year', 'custom']

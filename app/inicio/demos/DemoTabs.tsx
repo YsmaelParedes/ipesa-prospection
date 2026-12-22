@@ -2,6 +2,8 @@
 
 import { useRef, useState } from 'react'
 import Link from 'next/link'
+import type { MenuPageId } from '@/lib/menu'
+import { AppFrame } from './AppFrame'
 import { CallDemo } from './CallDemo'
 import { CampaignDemo } from './CampaignDemo'
 import { ContactsDemo } from './ContactsDemo'
@@ -19,6 +21,8 @@ export type DemoKey = 'call' | 'quote' | 'contacts' | 'team' | 'campaign' | 'mai
 const DEMOS: Record<DemoKey, {
   tab: string; icon: React.ReactNode; title: string; text: string; steps: string[]; tryIt: string; href: string; more: string
   Demo: () => React.ReactElement
+  /** En qué pantalla de la app va (se marca en el menú) y su título. `names`: cabe el menú completo. */
+  at: MenuPageId; screen: string; names?: boolean
   /** A todo lo ancho: la explicación va abajo, en un renglón (la hoja de la cotización y la bandeja necesitan espacio). */
   wide?: boolean
 }> = {
@@ -27,42 +31,42 @@ const DEMOS: Record<DemoKey, {
     title: 'Registrar una llamada', text: 'Así trabaja un vendedor en la pantalla Hoy del Sistema Comercial.',
     steps: ['Toca a un cliente de tu lista.', 'Elige cómo te fue.', 'Acepta la fecha que te sugerimos y guarda.'],
     tryIt: 'Pruébalo: registra una «Cotización» y mira cómo avanza tu meta.', href: '/inicio/sistema-comercial', more: 'Conoce el Sistema Comercial',
-    Demo: CallDemo,
+    Demo: CallDemo, at: 'hoy', screen: 'Hoy',
   },
   quote: {
     tab: 'Cotizaciones', icon: <FileText aria-hidden="true" />,
     title: 'Cotizaciones', text: 'Arma la cotización y mírala al momento, tal como la recibirá tu cliente.',
     steps: ['Cambia una cantidad o un precio.', 'Agrega un producto con tu último precio.', 'Envíala por WhatsApp.'],
     tryIt: 'Pruébalo: agrega un producto y mira cómo cambia el total.', href: '/inicio/cotizaciones', more: 'Conoce Cotizaciones',
-    Demo: QuoteDemo, wide: true,
+    Demo: QuoteDemo, at: 'cotizaciones', screen: 'Nueva cotización', wide: true,
   },
   contacts: {
     tab: 'Contactos', icon: <Users aria-hidden="true" />,
     title: 'Contactos', text: 'De un vistazo: a quién puedes escribirle o llamarle, en qué va cada uno y qué sigue.',
-    steps: ['Filtra por WhatsApp, fijo o sin teléfono.', 'Ordena por «Siguiente paso»: lo vencido sale primero.', 'Llama, escribe o toca el nombre para ver su ficha.'],
+    steps: ['Elige una vista: con WhatsApp, en cotización, clientes…', 'Ordena por «Siguiente paso»: lo vencido sale primero.', 'Llama, escribe o toca el nombre para ver su ficha.'],
     tryIt: 'Pruébalo: escribe «jose», sin acento, y encuentra a José.', href: '/inicio/contactos', more: 'Conoce Contactos',
-    Demo: ContactsDemo,
+    Demo: ContactsDemo, at: 'contactos', screen: 'Contactos',
   },
   team: {
     tab: 'Equipo y metas', icon: <ChartColumn aria-hidden="true" />,
     title: 'Equipo y metas', text: 'El administrador ve a cada vendedor contra su meta del día.',
     steps: ['Registra una venta de un vendedor.', 'Cambia la meta diaria.', 'Mira cómo se mueven las barras.'],
     tryIt: 'Pruébalo: baja la meta a 20 y ve quién la cumple.', href: '/inicio/sistema-comercial#equipo', more: 'Conoce Equipo',
-    Demo: TeamDemo,
+    Demo: TeamDemo, at: 'reportes', screen: 'Equipo hoy',
   },
   campaign: {
     tab: 'Campañas', icon: <Megaphone aria-hidden="true" />,
     title: 'Campañas', text: 'Manda una promoción por WhatsApp a tus grupos de clientes, con el nombre de cada uno.',
     steps: ['Elige uno o varios grupos.', 'Escoge la plantilla y mira cómo llega.', 'Revisa los datos y envía.'],
     tryIt: 'Pruébalo: elige «Todos tus clientes» y mira qué pasa con el límite del día.', href: '/inicio/campanas', more: 'Conoce Campañas',
-    Demo: CampaignDemo,
+    Demo: CampaignDemo, at: 'campanas', screen: 'Nueva campaña',
   },
   mail: {
     tab: 'Correo', icon: <Mail aria-hidden="true" />,
     title: 'Correo', text: `Tu bandeja dentro de Matices, con la forma de Gmail o de Outlook. ${MAIL_STATUS}.`,
     steps: ['Abre el correo de un cliente.', 'Respóndele, cotízale o ponte un recordatorio.', 'Cambia de Gmail a Outlook.'],
     tryIt: 'Pruébalo: responde el correo de Constructora Ávila y cambia a Outlook.', href: '/inicio/correo', more: 'Conoce Correo',
-    Demo: MailDemo, wide: true,
+    Demo: MailDemo, at: 'correo', screen: 'Correo', wide: true, names: true,
   },
 }
 const ORDER: DemoKey[] = ['call', 'quote', 'contacts', 'team', 'campaign', 'mail']
@@ -102,7 +106,7 @@ export function DemoTabs({ bare = false }: { bare?: boolean }) {
     setActive(next)
     refs.current[next]?.focus()
   }
-  const { Demo, wide } = DEMOS[active]
+  const { Demo, wide, at, screen, names } = DEMOS[active]
   return (
     <div>
       <div className={s.tabs} role="tablist" aria-label="Demos de Matices" onKeyDown={onKey}>
@@ -121,7 +125,7 @@ export function DemoTabs({ bare = false }: { bare?: boolean }) {
           className={s.stage} role="tabpanel" id="demo-panel" aria-labelledby={`demo-tab-${active}`}
           onPointerDownCapture={() => demoUsed(active)} onKeyDownCapture={() => demoUsed(active)}
         >
-          <Demo key={active} />
+          <AppFrame at={at} title={screen} names={names}><Demo key={active} /></AppFrame>
         </div>
         {!bare && (wide ? <WideNote k={active} link /> : <Side k={active} link />)}
       </div>
@@ -131,10 +135,10 @@ export function DemoTabs({ bare = false }: { bare?: boolean }) {
 
 /** Una sola demo con su explicación (páginas de producto). */
 export function SingleDemo({ k }: { k: DemoKey }) {
-  const { Demo, wide } = DEMOS[k]
+  const { Demo, wide, at, screen, names } = DEMOS[k]
   return (
     <div className={`${s.layout} ${wide ? s.layoutWide : ''}`}>
-      <div className={s.stage} onPointerDownCapture={() => demoUsed(k)} onKeyDownCapture={() => demoUsed(k)}><Demo /></div>
+      <div className={s.stage} onPointerDownCapture={() => demoUsed(k)} onKeyDownCapture={() => demoUsed(k)}><AppFrame at={at} title={screen} names={names}><Demo /></AppFrame></div>
       {wide ? <WideNote k={k} link={false} /> : <Side k={k} link={false} />}
     </div>
   )

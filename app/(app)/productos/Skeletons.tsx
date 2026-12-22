@@ -1,25 +1,37 @@
 /**
- * Productos mientras carga: la lista (encabezado, buscador y renglones) y la
+ * Productos mientras carga: la lista (vistas, buscador y renglones) y la
  * ficha, con las mismas clases que las pantallas.
  */
 import { Loading, Sk, SkText, skRows, skWidth } from '@/components/Skeleton'
+import { BarSkeleton, ViewTabsSkeleton } from '@/components/list/parts'
+import { ProductHead } from './ProductTable'
+import l from '@/components/list/list.module.css'
 import s from './productos.module.css'
 
-export function ProductRowsSkeleton({ rows = 8, check = false }: { rows?: number; check?: boolean }) {
+export function ProductTableSkeleton({ rows = 10, check = false }: { rows?: number; check?: boolean }) {
   return (
-    <Loading label="Cargando productos…" className={`${s.list} ${check ? '' : s.noCheck}`}>
-      <div className={s.listHead}>
-        {check && <span />}<span>Producto</span><span>Existencias</span><span>Categoría</span><span className={s.right}>Precio</span>
-      </div>
-      {skRows(rows, i => (
-        <div key={i} className={s.row}>
-          {check && <span className={s.check}><Sk w={16} h={16} r={4} /></span>}
-          <span className={s.product}><b><SkText w={skWidth(i, 0.75)} /></b><small><SkText w={skWidth(i + 3, 0.3)} /></small></span>
-          <span className={s.stockCell}><Sk w={64} h={20} r={4} /></span>
-          <span className={s.category}><SkText w={skWidth(i + 1, 0.6)} /></span>
-          <span className={s.price}><SkText w={64} /></span>
-        </div>
-      ))}
+    <Loading label="Cargando productos…">
+      <table className={`${l.t} ${l.two} ${check ? l.manage : ''}`}>
+        <ProductHead lists={[null]} check={check && <th className={l.check}><Sk w={16} h={16} r={4} /></th>} />
+        <tbody>
+          {skRows(rows, i => (
+            <tr key={i}>
+              {check && <td className={l.check}><Sk w={16} h={16} r={4} /></td>}
+              <td className={`${l.cMain} ${l.skMain}`}>
+                <div className={l.who}>
+                  <Sk w={32} h={32} r={6} className={l.ico} />
+                  <div className={l.whoText} style={{ flex: 1 }}><span className={l.name}><SkText w={skWidth(i, 1)} style={{ maxWidth: 260 }} /></span></div>
+                </div>
+              </td>
+              <td className={l.cMeta}><SkText w={70} /></td>
+              <td className={l.hide820}><SkText w={skWidth(i + 1)} style={{ maxWidth: 110 }} /></td>
+              <td className={l.hide1080}><SkText w={56} /></td>
+              <td className={l.cTag}><Sk w={64} h={22} r={4} style={{ display: 'inline-block' }} /></td>
+              <td className={`${l.right} ${l.cSide}`}><SkText w={64} inline /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Loading>
   )
 }
@@ -27,15 +39,17 @@ export function ProductRowsSkeleton({ rows = 8, check = false }: { rows?: number
 export function ProductsPageSkeleton() {
   return (
     <>
-      <div className={`own-head ${s.head}`}>
+      <div className={l.head}>
         <h2>Productos</h2>
-        <div className={s.headActions}><Sk w={140} h={36} r={8} /><Sk w={150} h={36} r={8} /></div>
+        <span className={l.headCount}><SkText w={80} inline /></span>
+        <div className={l.headTools}><Sk w={40} h={40} r={6} /></div>
       </div>
-      <div className={s.controls}>
-        <div className={s.search}><Sk w="100%" h={36} r={6} /></div>
-        <Sk w={190} h={36} r={6} /><Sk w={190} h={36} r={6} /><Sk w={160} h={36} r={6} />
-      </div>
-      <ProductRowsSkeleton />
+      <section className={l.card}>
+        <ViewTabsSkeleton labels={['Todos']} />
+        <BarSkeleton placeholder="Buscar por nombre o SKU" filters={[164, 146]} />
+        <ProductTableSkeleton />
+        <div className={l.foot}><SkText w={150} inline /></div>
+      </section>
     </>
   )
 }

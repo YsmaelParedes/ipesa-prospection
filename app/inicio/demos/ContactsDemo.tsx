@@ -4,12 +4,12 @@ import { useMemo, useState } from 'react'
 import { ArrowLeft, FileText, MapPin, Phone, Search } from 'lucide-react'
 import { WhatsAppIcon } from '@/components/icons'
 import { STATUS_CHOICES, statusInfo, type CommercialStatus } from '@/lib/commercial'
-import { CONTACT_ORDERS, nextStepWhen, type ContactOrder } from '@/lib/contactList'
+import { CONTACT_ORDERS, CONTACT_VIEWS, contactView, nextStepWhen, type ContactOrder, type ContactView } from '@/lib/contactList'
 import { initials, norm, useToast } from './shared'
 import s from './demos.module.css'
 
 /**
- * Demo de Contactos: la tabla de trabajo de la app. Pestañas por teléfono,
+ * Demo de Contactos: la tabla de trabajo de la app. Sus vistas con cuántos hay,
  * búsqueda sin acentos, filtro por avance, orden por siguiente paso y llamar o
  * escribir desde el renglón. Al tocar un contacto se abre su ficha.
  */
@@ -37,10 +37,12 @@ const CONTACTS: Contact[] = [
   { id: 'ca', name: 'Constructora Ávila', zone: 'Atlixco', segment: 'Constructora', phone: '244 220 8890', line: 'whatsapp', status: 'cotizacion', step: { text: 'Confirmar la obra', day: '2026-12-15' },
     history: [['Hace 3 días', 'Le enviaste una cotización por $96,300'], ['Hace 6 días', 'Visita: obra de 40 departamentos']] },
 ]
-const TABS: [Line | 'all', string][] = [
-  ['all', 'Todos'], ['whatsapp', 'Con WhatsApp'], ['fijo', 'Fijo'], ['sin_verificar', 'Sin verificar'], ['sin_telefono', 'Sin teléfono'],
-]
-const inTab = (c: Contact, tab: Line | 'all') => tab === 'all' || c.line === tab
+/** Las vistas de la app; aquí nadie deja de contestar. */
+const VIEWS = CONTACT_VIEWS.filter(v => v.key !== 'no_contestan')
+const inView = (c: Contact, key: ContactView) => {
+  const v = contactView(key)
+  return (!v.line || c.line === v.line) && (!v.status || c.status === v.status)
+}
 
 /** Verde con su logo: tiene WhatsApp. Pin: sin teléfono, para visitarlo. */
 function PhoneText({ c }: { c: Contact }) {
@@ -73,7 +75,7 @@ function Step({ c }: { c: Contact }) {
 
 export function ContactsDemo() {
   const [q, setQ] = useState('')
-  const [tab, setTab] = useState<Line | 'all'>('all')
+  const [tab, setTab] = useState<ContactView>('todos')
   const [status, setStatus] = useState('')
   const [order, setOrder] = useState<ContactOrder>('recientes')
   const [open, setOpen] = useState<string | null>(null)
@@ -83,7 +85,7 @@ export function ContactsDemo() {
     const words = norm(q.trim()).split(/\s+/).filter(Boolean)
     const digits = q.replace(/\D/g, '')
     const found = CONTACTS.filter(c => {
-      if (!inTab(c, tab) || (status && c.status !== status)) return false
+      if (!inView(c, tab) || (status && c.status !== status)) return false
       if (digits.length >= 3 && !/[a-z]/i.test(q)) return c.phone.replace(/\D/g, '').includes(digits)
       const hay = norm(`${c.name} ${c.zone} ${c.segment}`)
       return words.every(w => hay.includes(w))
@@ -128,18 +130,18 @@ export function ContactsDemo() {
   return (
     <div className={s.ctDemo} data-demo="contacts">
       {node}
-      <div className={s.ctTabs} role="group" aria-label="Filtrar por teléfono">
-        {TABS.map(([k, label]) => (
+      <div className={s.ctTabs} role="group" aria-label="Vistas">
+        {VIEWS.map(({ key: k, label }) => (
           <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} data-demo-filter={k}>
-            {label}<small>{CONTACTS.filter(c => inTab(c, k)).length}</small>
+            {label}<small>{CONTACTS.filter(c => inView(c, k)).length}</small>
           </button>
         ))}
       </div>
-      <div className={`${s.card} ${s.ct}`}>
+      <div className={s.ct}>
         <div className={s.ctBar}>
           <label className={`${s.search} ${s.ctSearch}`}>
             <Search aria-hidden="true" />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Nombre, teléfono o zona" aria-label="Buscar contacto de ejemplo" data-demo-search />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar en contactos" aria-label="Buscar contacto de ejemplo" data-demo-search />
           </label>
           <select className={s.ctSelect} value={status} onChange={e => setStatus(e.target.value)} aria-label="Filtrar por avance">
             <option value="">Avance: todos</option>

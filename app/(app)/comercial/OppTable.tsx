@@ -11,7 +11,7 @@ import { nextStepWhen } from '@/lib/contactList'
 import { STAGE_INFO, expectedOf, isStale, opportunityDetail, type Opportunity, type Stage } from '@/lib/opportunities'
 import { ClientLink, type OpenOpportunity } from './OppBoard'
 import { bizName, money } from './ui'
-import l from '../contactos/contactos.module.css'
+import l from '@/components/list/list.module.css'
 import o from './oportunidades.module.css'
 
 const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ')
@@ -24,15 +24,15 @@ export function OppHead({ closed, owner }: { closed: Extract<Stage, 'ganada' | '
         <th scope="col">Cliente</th>
         {closed ? (
           <>
-            <th scope="col" className={o.right}>{closed === 'ganada' ? 'Vendido' : 'Cotizado'}</th>
+            <th scope="col" className={l.right}>{closed === 'ganada' ? 'Vendido' : 'Cotizado'}</th>
             <th scope="col">{closed === 'ganada' ? 'Se vendió' : 'Se perdió'}</th>
             <th scope="col">{closed === 'ganada' ? 'Nota' : 'Motivo'}</th>
           </>
         ) : (
           <>
             <th scope="col">Avance</th>
-            <th scope="col" className={o.right}>Cotizado</th>
-            <th scope="col" className={cx(o.right, o.colExpected)}>Esperado</th>
+            <th scope="col" className={l.right}>Cotizado</th>
+            <th scope="col" className={cx(l.right, o.colExpected)}>Esperado</th>
             <th scope="col">Sin contacto</th>
             <th scope="col">Siguiente paso</th>
           </>
@@ -75,16 +75,16 @@ export function OppTable({ list, today, closed, owner, actions, onOpen }: {
               </td>
               {closed ? (
                 <>
-                  <td className={cx(o.right, o.money)}>{x.amount ? <b>{money(x.amount)}</b> : <span className={l.muted}>Sin monto</span>}</td>
-                  <td className={o.nowrap}>{x.closed_on ? fmtDayShort(x.closed_on, today) : none}</td>
+                  <td className={cx(l.right, l.money)}>{x.amount ? <b>{money(x.amount)}</b> : <span className={l.muted}>Sin monto</span>}</td>
+                  <td className={l.nowrap}>{x.closed_on ? fmtDayShort(x.closed_on, today) : none}</td>
                   <td className={o.note}>{x.note || none}</td>
                 </>
               ) : (
                 <>
                   <td><span className={l.stage} style={{ background: info.bg, color: info.color }}>{info.one}</span></td>
-                  <td className={cx(o.right, o.money)}>{x.amount ? <b>{money(x.amount)}</b> : <span className={l.muted}>{quoted ? 'Sin monto' : 'Sin cotizar'}</span>}</td>
-                  <td className={cx(o.right, o.money, o.colExpected)}>{quoted && x.amount ? money(expectedOf([x])) : ''}</td>
-                  <td className={cx(o.nowrap, isStale(x) && o.lateText)}>{x.days_idle === null ? none : x.days_idle === 0 ? 'Hoy' : `${x.days_idle} ${x.days_idle === 1 ? 'día' : 'días'}`}</td>
+                  <td className={cx(l.right, l.money)}>{x.amount ? <b>{money(x.amount)}</b> : <span className={l.muted}>{quoted ? 'Sin monto' : 'Sin cotizar'}</span>}</td>
+                  <td className={cx(l.right, l.money, o.colExpected)}>{quoted && x.amount ? money(expectedOf([x])) : ''}</td>
+                  <td className={cx(l.nowrap, isStale(x) && o.lateText)}>{x.days_idle === null ? none : x.days_idle === 0 ? 'Hoy' : `${x.days_idle} ${x.days_idle === 1 ? 'día' : 'días'}`}</td>
                   <td>{when
                     ? <div className={l.step}><b>{x.next_action || 'Dar seguimiento'}</b><span className={cx(when.tone === 'late' && l.late, when.tone === 'today' && l.today)}>{when.label}</span></div>
                     : <span className={quoted ? o.warnText : l.muted}>{quoted ? 'Sin seguimiento' : 'Sin programar'}</span>}</td>

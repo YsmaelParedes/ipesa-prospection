@@ -1,5 +1,7 @@
+import { ChevronLeft } from 'lucide-react'
 import { Loading, Sk, SkText, skRows, skWidth } from '@/components/Skeleton'
 import { GOAL_KEYS, GOAL_LABELS } from '@/lib/commercial'
+import l from '@/components/list/list.module.css'
 import s from './reportes.module.css'
 import { ReportsHubSkeleton } from './ReportsHub'
 
@@ -129,21 +131,15 @@ export function ReportesPageSkeleton({ tab }: { tab?: string | null }) {
   const second = tab === 'desempeno'
   return (
     <div className={s.page}>
-      <div className={`${s.head} ${second ? s.headStack : ''}`}>
-      <div className={s.row}>
-        <span className={s.back}>Reportes</span>
-        <div className={s.tabs}>
-          <span className={s.tab} aria-selected={!second}>Equipo hoy</span>
-          <span className={s.tab} aria-selected={second}>Desempeño</span>
-        </div>
-        <div className={s.spacer} />
-        <Sk w={140} h={36} r={6} />
+      <div className={`status-tabs ${l.tabs} ${s.tabs}`} aria-hidden="true">
+        <span className={`status-tab ${s.back}`}><ChevronLeft />Reportes</span>
+        <span className={`status-tab ${second ? '' : 'active'}`}>{tab === 'avance' ? 'Mi avance' : 'Equipo hoy'}</span>
+        <span className={`status-tab ${second ? 'active' : ''}`}>Desempeño</span>
       </div>
-      {second ? (
-        <div className={s.toolbar}><Sk w={110} h={36} r={6} /><Sk w={130} h={36} r={6} /><Sk w={190} h={36} r={6} /><div className={s.spacer} /><Sk w={96} h={36} r={6} /></div>
-      ) : (
-        <div className={s.row}><Sk w={140} h={36} r={6} /><div className={s.spacer} /><Sk w={96} h={36} r={6} /></div>
-      )}
+      <div className={s.toolbar}>
+        {(second ? [110, 130, 190] : [140]).map(w => <Sk key={w} w={w} h={36} r={6} />)}
+        <div className={s.spacer} />
+        {[96, 104].map(w => <Sk key={w} w={w} h={36} r={6} />)}
       </div>
       {second ? <DesempenoSkeleton /> : <EquipoHoySkeleton />}
     </div>

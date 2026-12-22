@@ -12,7 +12,7 @@ import { holdEndsAt } from '@/lib/campaignPlan'
 import { segmentOf, templateTitle } from '@/lib/campaignWizard'
 import { bundleCampaigns, localDay, mergeDetails, type GroupedRecipient } from '@/lib/campaignGroups'
 import { ResultSkeleton } from './Skeletons'
-import { campaignWhen, fromTime } from './Home'
+import { campaignWhen, fromTime } from './when'
 import s from './campanas.module.css'
 
 type Tab = 'r' | 'l' | 'n' | 'f'

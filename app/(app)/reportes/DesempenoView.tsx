@@ -96,22 +96,21 @@ export function DesempenoView({ tabs, filters, onFilters, compact, isAdmin }: {
     try { await downloadPerformanceWorkbook(data, query) } catch { setExportError('No se pudo descargar el reporte. Inténtalo de nuevo.') } finally { setExporting(false) }
   }
 
-  // Arriba: volver, las pestañas y Excel; debajo, por día/semana/mes · el periodo · agrupado por · Filtrar
+  // Arriba: volver y las pestañas; debajo, por día/semana/mes · el periodo · agrupado por · Filtrar · Exportar
   const bar = (
-    <div className={`${s.head} ${s.headStack}`}>
-      <div className={s.row}>
-        {tabs}
-        <div className={s.spacer} />
-        <button type="button" className={`${s.btn} ${compact ? s.iconBtn : ''} ${s.press}`} disabled={!data || exporting} onClick={download}
-          aria-label={compact ? 'Descargar Excel' : undefined}>
-          <Download aria-hidden="true" />{!compact && (exporting ? 'Preparando…' : 'Descargar Excel')}
-        </button>
-      </div>
+    <>
+      {tabs}
       <ReportFilters filters={filters} onChange={f => { setDetail(null); onFilters(f) }} options={data?.options}
         noSellers={!isAdmin} compact={compact} range={data ? { from: data.from, end: data.end, today: data.today } : undefined}
         groups={{ options: groupsFor(isAdmin), current: group }}
-        buckets={data ? { options: bucketsFor(rangeDays(data.from, data.end)), current: data.series.bucket } : undefined} />
-    </div>
+        buckets={data ? { options: bucketsFor(rangeDays(data.from, data.end)), current: data.series.bucket } : undefined}
+        tools={
+        <button type="button" className={`${s.btn} ${compact ? s.iconBtn : ''} ${s.press}`} disabled={!data || exporting} onClick={download}
+          aria-label={compact ? 'Exportar' : undefined}>
+          <Download aria-hidden="true" />{!compact && (exporting ? 'Preparando…' : 'Exportar')}
+        </button>
+        } />
+    </>
   )
 
   if (error && !data) return <>{bar}<div className={`${s.card} ${s.error}`} role="alert">{error.message || 'No se pudo cargar el reporte'}</div></>

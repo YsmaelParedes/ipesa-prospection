@@ -8,7 +8,7 @@ import { Loading, Sk, SkCircle, SkText, skRows, skWidth } from '@/components/Ske
 import { STAGES, STAGE_INFO } from '@/lib/opportunities'
 import { CardsSkeleton } from './OppBoard'
 import { OppHead } from './OppTable'
-import l from '../contactos/contactos.module.css'
+import l from '@/components/list/list.module.css'
 import o from './oportunidades.module.css'
 import s from './comercial.module.css'
 
@@ -196,9 +196,9 @@ export function OppTableSkeleton({ rows = 9, closed = null, owner = true }: { ro
                 </div>
               </td>
               {!closed && <td><Sk w={76} h={20} r={5} /></td>}
-              <td className={o.right}><SkText w={62} inline /></td>
-              {!closed && <td className={`${o.right} ${o.colExpected}`}><SkText w={56} inline /></td>}
-              <td className={o.nowrap}><SkText w={44} /></td>
+              <td className={l.right}><SkText w={62} inline /></td>
+              {!closed && <td className={`${l.right} ${o.colExpected}`}><SkText w={56} inline /></td>}
+              <td className={l.nowrap}><SkText w={44} /></td>
               <td><SkText w={skWidth(i + 1)} style={{ maxWidth: 130 }} /></td>
               <td className={l.colActs}>{owner && <span className={l.owner}><SkText w={skWidth(i + 4)} style={{ maxWidth: 96 }} /></span>}</td>
             </tr>

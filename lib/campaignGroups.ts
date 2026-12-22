@@ -57,6 +57,28 @@ export function bundleCampaigns(list: CampaignSummary[]): CampaignBundle[] {
 
 const sum = (list: CampaignSummary[], k: 'total' | 'failed' | 'seen' | 'replied' | 'pending') => list.reduce((n, c) => n + (c[k] ?? 0), 0)
 
+/** A cuántas personas de esta campaña les falta el mensaje (no cupieron en el límite del día, por ejemplo). */
+export function leftToSend(bundle: Pick<CampaignBundle, 'ids'>, pending: readonly { campaignId: string; contactIds: readonly string[] }[]): number {
+  return pending.filter(p => bundle.ids.some(id => id.endsWith(`.${p.campaignId}`))).reduce((n, p) => n + p.contactIds.length, 0)
+}
+
+/* La lista de Campañas: sus vistas y sus órdenes. */
+export type CampaignView = 'todas' | 'enviadas' | 'pendientes'
+export const CAMPAIGN_VIEWS: { key: CampaignView; label: string }[] = [
+  { key: 'todas', label: 'Todas' }, { key: 'enviadas', label: 'Enviadas' }, { key: 'pendientes', label: 'Con pendientes' },
+]
+export const CAMPAIGN_ORDERS = [
+  { value: 'recientes', label: 'Recientes' },
+  { value: 'personas', label: 'Más personas' },
+  { value: 'respuestas', label: 'Más respuestas' },
+] as const
+/** `list` ya viene de la más reciente a la más antigua. */
+export function sortBundles(list: CampaignBundle[], order: string): CampaignBundle[] {
+  if (order === 'personas') return [...list].sort((a, b) => b.total - a.total)
+  if (order === 'respuestas') return [...list].sort((a, b) => b.replied - a.replied)
+  return list
+}
+
 /** «Herrero, Escuelas y 7 más» (o el nombre del único envío). */
 export const bundleLabel = (labels: string[]) => (labels.length ? shortNames(labels) : null)
 

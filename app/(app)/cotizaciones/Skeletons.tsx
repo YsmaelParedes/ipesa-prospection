@@ -1,21 +1,33 @@
 /**
- * Cotizaciones mientras carga: la lista (cifras, filtros y renglones) y el
+ * Cotizaciones mientras carga: la lista (vistas, filtros y renglones) y el
  * editor (formulario y hoja), con las mismas clases que las pantallas.
  */
 import { Loading, Sk, SkText, skRows, skWidth } from '@/components/Skeleton'
+import { BarSkeleton, ViewTabsSkeleton } from '@/components/list/parts'
+import { QUOTE_VIEWS } from '@/lib/quoteList'
+import { QuoteHead } from './QuoteTable'
+import l from '@/components/list/list.module.css'
 import s from './cotizaciones.module.css'
 
-export function QuoteRowsSkeleton({ rows = 6 }: { rows?: number }) {
+export function QuoteTableSkeleton({ rows = 10, owner = true }: { rows?: number; owner?: boolean }) {
   return (
-    <Loading label="Cargando cotizaciones…" className={s.list}>
-      {skRows(rows, i => (
-        <div key={i} className={s.row}>
-          <div className={s.folio}><SkText w={34} /><small><SkText w={40} /></small></div>
-          <div className={s.client}><b><SkText w={skWidth(i, 0.7)} /></b><small><SkText w={skWidth(i + 2, 0.4)} /></small></div>
-          <div className={s.amount}><SkText w={72} /></div>
-          <div className={s.statusCell}><Sk w={74} h={22} r={4} /></div>
-        </div>
-      ))}
+    <Loading label="Cargando cotizaciones…">
+      <table className={`${l.t} ${l.two}`}>
+        <QuoteHead owner={owner} />
+        <tbody>
+          {skRows(rows, i => (
+            <tr key={i}>
+              <td className={l.cMeta}><SkText w={34} inline /><span className={l.onlyNarrow}> <SkText w={90} inline /></span></td>
+              <td className={`${l.cMain} ${l.skMain}`}><span className={l.name}><SkText w={skWidth(i, 0.8)} style={{ maxWidth: 220 }} /></span><span className={l.sub}><SkText w={skWidth(i + 2, 0.5)} style={{ maxWidth: 150 }} /></span></td>
+              <td className={l.hide820}><SkText w={46} /></td>
+              <td><SkText w={52} /></td>
+              <td className={`${l.right} ${l.cSide}`}><SkText w={72} inline /></td>
+              <td className={l.cTag}><Sk w={78} h={22} r={4} style={{ display: 'inline-block' }} /></td>
+              {owner && <td className={l.hide940}><SkText w={skWidth(i + 4)} style={{ maxWidth: 110 }} /></td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Loading>
   )
 }
@@ -23,20 +35,14 @@ export function QuoteRowsSkeleton({ rows = 6 }: { rows?: number }) {
 export function QuotesPageSkeleton() {
   return (
     <>
-      <div className={`own-head ${s.head}`}>
-        <h2>Cotizaciones</h2>
-        <div className={s.headActions}><Sk w={164} h={36} r={8} /></div>
-      </div>
-      <div className={s.stats}>
-        {['Cotizado este mes', 'Aceptado este mes', 'Aceptación'].map(l => (
-          <div key={l} className={s.stat}><small>{l}</small><strong><SkText w={110} /></strong><span><SkText w={90} /></span></div>
-        ))}
-      </div>
-      <div className={s.controls}>
-        <div className={s.chips}><Sk w={64} h={32} r={6} /><Sk w={92} h={32} r={6} /><Sk w={84} h={32} r={6} /><Sk w={92} h={32} r={6} /></div>
-        <div className={s.search}><Sk w="100%" h={34} r={6} /></div>
-      </div>
-      <QuoteRowsSkeleton />
+      <div className={l.head}><h2>Cotizaciones</h2><div className={l.headTools}><Sk w={40} h={40} r={6} /></div></div>
+      <p className={l.headNote}><SkText w={220} inline /></p>
+      <section className={l.card}>
+        <ViewTabsSkeleton labels={QUOTE_VIEWS.map(v => v.label)} />
+        <BarSkeleton placeholder="Buscar cliente o folio" filters={[134, 134]} />
+        <QuoteTableSkeleton />
+        <div className={l.foot}><SkText w={150} inline /></div>
+      </section>
     </>
   )
 }

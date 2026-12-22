@@ -11,6 +11,7 @@ import {
   SAMPLE_CLIENT, SAMPLE_DISCOUNT, SAMPLE_FOLIO, SAMPLE_ITEMS, SAMPLE_SELLER, SAMPLE_STORE, SAMPLE_SUGGESTIONS, SAMPLE_TERMS,
 } from './quoteSample'
 import { demoUsed, useToast } from './shared'
+import { AppFrame } from './AppFrame'
 import s from './demos.module.css'
 
 /**
@@ -37,7 +38,7 @@ const useToday = () => useSyncExternalStore(noSubscribe, () => todayISO(), () =>
 export function QuoteDemoStage() {
   return (
     <div className={s.stage} onPointerDownCapture={() => demoUsed('quote')} onKeyDownCapture={() => demoUsed('quote')}>
-      <QuoteDemo />
+      <AppFrame at="cotizaciones" title="Nueva cotización"><QuoteDemo /></AppFrame>
     </div>
   )
 }

@@ -73,23 +73,20 @@ export function MiAvanceView({ tabs, filters, onFilters, compact }: {
 
   return (
     <>
-      <div className={s.head}>
-      <div className={s.row}>
-        {tabs}
-        <div className={s.spacer} />
-        <button type="button" className={`${s.btn} ${compact ? s.iconBtn : ''} ${s.press}`} disabled={!data || exporting} onClick={download}
-          aria-label={compact ? 'Descargar Excel' : undefined}>
-          <Download aria-hidden="true" />{!compact && (exporting ? 'Preparando…' : 'Descargar Excel')}
-        </button>
-      </div>
+      {tabs}
       <div className={s.mine}><UserRound aria-hidden="true" />Aquí ves solo tus números: tus llamadas, tus cotizaciones y tus clientes.</div>
-      </div>
       {todayCard}
 
       <div className={s.sectionRow}>
         <h2 className={s.sectionTitle}>En el periodo</h2>
         <ReportFilters filters={filters} onChange={onFilters} options={data?.options} noSellers compact={compact}
-          range={data ? { from: data.from, end: data.end, today: data.today } : undefined} />
+          range={data ? { from: data.from, end: data.end, today: data.today } : undefined}
+          tools={
+        <button type="button" className={`${s.btn} ${compact ? s.iconBtn : ''} ${s.press}`} disabled={!data || exporting} onClick={download}
+          aria-label={compact ? 'Exportar' : undefined}>
+          <Download aria-hidden="true" />{!compact && (exporting ? 'Preparando…' : 'Exportar')}
+        </button>
+          } />
       </div>
 
       {error && !data ? <div className={`${s.card} ${s.error}`} role="alert">{error.message || 'No se pudo cargar tu avance'}</div>

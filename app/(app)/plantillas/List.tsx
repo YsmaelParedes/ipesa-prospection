@@ -1,13 +1,19 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { AlertTriangle, ChevronRight, Plus, RefreshCw, Search } from 'lucide-react'
+import { AlertTriangle, Plus, RefreshCw } from 'lucide-react'
 import { SiWhatsapp } from '@icons-pack/react-simple-icons'
 import { LoadFailed } from '@/components/LoadFailed'
+import { PageCount } from '@/components/PageCount'
+import { SkText } from '@/components/Skeleton'
+import { PageTools } from '@/components/list/PageTools'
+import { ListFoot, ListSearch, ViewTabs } from '@/components/list/parts'
 import { templateTitle } from '@/lib/campaignWizard'
 import { templateState, type ManagedTemplate, type TemplateState } from '@/lib/whatsappTemplates'
-import { CATEGORY_LABEL, StatusBadge, fmt, keyOf, languageLabel, type TemplateStats } from './ui'
-import { TemplateRowsSkeleton } from './Skeletons'
+import { TemplateTable } from './TemplateTable'
+import { fmt, type TemplateStats } from './ui'
+import { TemplateTableSkeleton } from './Skeletons'
+import l from '@/components/list/list.module.css'
 import s from './plantillas.module.css'
 
 const FILTERS: { key: '' | TemplateState; label: string }[] = [
@@ -18,9 +24,8 @@ const FILTERS: { key: '' | TemplateState; label: string }[] = [
 const plain = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 /**
- * Plantillas de la tienda: el botón para crear una, filtros por estado y la
- * lista (al tocar una, su detalle). Los números son de las campañas de los
- * últimos 90 días.
+ * Plantillas de la tienda por su estado en WhatsApp (al tocar una, su
+ * detalle). Los números son de las campañas de los últimos 90 días.
  */
 export function TemplateList({ templates, error, loading, refreshing, onReload, stats, onNew, onOpen }: {
   templates: ManagedTemplate[] | undefined
@@ -51,78 +56,61 @@ export function TemplateList({ templates, error, loading, refreshing, onReload, 
     <button type="button" className={`btn btn-primary ${s.press}`} onClick={onNew}><Plus aria-hidden="true" /> Nueva plantilla</button>
   )
 
-  return (
+  const tools = (
     <>
-      <div className={`own-head ${s.head}`}>
-        <h2>Plantillas</h2>
-        {!empty && (
-          <>
-            <button type="button" className={`btn btn-ghost ${s.press}`} onClick={onReload} disabled={refreshing} aria-label="Actualizar estados" title="Ver si WhatsApp ya las revisó">
-              <RefreshCw aria-hidden="true" /> {refreshing ? 'Actualizando…' : 'Actualizar'}
-            </button>
-            {newButton}
-          </>
-        )}
-      </div>
+      <button type="button" className={`btn btn-ghost ${s.press}`} onClick={onReload} disabled={refreshing} title="Ver si WhatsApp ya las revisó">
+        <RefreshCw aria-hidden="true" /> <span className={s.lb}>{refreshing ? 'Actualizando…' : 'Actualizar'}</span>
+      </button>
+      {newButton}
+    </>
+  )
+  const countText = loading ? null : templates?.length ? `${fmt(templates.length)} ${templates.length === 1 ? 'plantilla' : 'plantillas'}` : ''
+  const notice = error && !loading && (
+    <div className={`${s.banner} ${s.warn} ${s.flat}`} role="alert"><AlertTriangle aria-hidden="true" /><div className={s.g}>{error}</div></div>
+  )
 
-      {error && !loading && (
-        <div className={`${s.banner} ${s.warn}`} role="alert"><AlertTriangle aria-hidden="true" /><div className={s.g}>{error}</div></div>
-      )}
-
-      {loading ? (
-        <TemplateRowsSkeleton />
-      ) : empty ? (
+  if (empty) {
+    return (
+      <>
+        <div className={l.head}><h2>Plantillas</h2></div>
         <div className={s.zero}>
           <span className={s.wi}><SiWhatsapp aria-hidden="true" /></span>
           <h3>Tus mensajes, aprobados por WhatsApp</h3>
           <p>Para escribirle a muchos clientes a la vez, WhatsApp pide usar plantillas que revisa antes. Crea una aquí: normalmente la revisa en minutos.</p>
           {newButton}
         </div>
-      ) : !templates?.length ? (
-        error ? null : <LoadFailed message="No se pudieron cargar tus plantillas" onRetry={onReload} />
-      ) : (
-        <>
-          <div className={s.controls}>
-            <div className={s.chips} role="group" aria-label="Estado">
-              {FILTERS.filter(f => !f.key || counts.get(f.key) || filter === f.key).map(f => (
-                <button key={f.key || 'todas'} type="button" className={`${s.chip} ${s.press}`} aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>
-                  {f.label} {f.key ? fmt(counts.get(f.key) ?? 0) : fmt(templates.length)}
-                </button>
-              ))}
-            </div>
-            <label className={s.search}>
-              <Search aria-hidden="true" />
-              <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar plantilla" aria-label="Buscar plantilla" />
-            </label>
-          </div>
+      </>
+    )
+  }
 
-          {shown.length ? (
-            <div className={s.list}>
-              <div className={s.lh} aria-hidden="true"><span>Plantilla</span><span>Estado</span><span>Enviados</span><span>Leídos</span><span>Respondieron</span><span /></div>
-              {shown.map(t => {
-                const st = stats?.get(t.name)
-                return (
-                  <button key={t.id || keyOf(t)} type="button" className={s.lr} onClick={() => onOpen(keyOf(t))}>
-                    <span style={{ minWidth: 0 }}>
-                      <b>{templateTitle(t.name)}</b>
-                      <small>{[CATEGORY_LABEL[t.category ?? ''] ?? t.category, languageLabel(t.language)].filter(Boolean).join(' · ')}</small>
-                      {st && <small className={s.ms}>{fmt(st.replied)} de {fmt(st.sent)} respondieron</small>}
-                    </span>
-                    <StatusBadge status={t.status} />
-                    <span className={s.num}>{st ? fmt(st.sent) : '—'}</span>
-                    <span className={s.num}>{st ? fmt(st.seen) : '—'}</span>
-                    <span className={`${s.num} ${s.r}`}>{st ? fmt(st.replied) : '—'}</span>
-                    <ChevronRight aria-hidden="true" />
-                  </button>
-                )
-              })}
-            </div>
-          ) : (
-            <p className={s.more}>Ninguna plantilla coincide.</p>
-          )}
-          {stats && <p className={s.more}>Enviados, leídos y respondieron: campañas de los últimos 90 días.</p>}
-        </>
-      )}
+  return (
+    <>
+      <PageCount>{countText ?? <SkText w={84} inline />}</PageCount>
+      <PageTools>{tools}</PageTools>
+      <div className={l.head}>
+        <h2>Plantillas</h2>
+        <div className={`${l.headTools} ${s.headTools}`}>{tools}</div>
+      </div>
+
+      <section className={l.card} aria-label="Lista de plantillas">
+        <ViewTabs value={filter} onChange={setFilter} views={FILTERS.filter(f => !f.key || counts.get(f.key) || filter === f.key)
+          .map(f => ({ ...f, count: loading ? undefined : !templates ? null : f.key ? counts.get(f.key) ?? 0 : templates.length }))} />
+        <div className={l.bar}><ListSearch value={q} onChange={setQ} placeholder="Buscar plantilla" /></div>
+        {notice && <div className={l.notices}>{notice}</div>}
+
+        {loading ? (
+          <TemplateTableSkeleton />
+        ) : !templates?.length ? (
+          error ? null : <LoadFailed message="No se pudieron cargar tus plantillas" onRetry={onReload} />
+        ) : !shown.length ? (
+          <div className="empty-state">Ninguna plantilla coincide. <button type="button" className="link-btn" onClick={() => { setFilter(''); setQ('') }}>Quitar filtros</button></div>
+        ) : (
+          <TemplateTable list={shown} stats={stats} onOpen={onOpen} />
+        )}
+        {!!templates?.length && shown.length > 0 && (
+          <ListFoot shown={shown.length} total={templates.length} note={stats && 'Resultados de las campañas de los últimos 90 días'} />
+        )}
+      </section>
     </>
   )
 }

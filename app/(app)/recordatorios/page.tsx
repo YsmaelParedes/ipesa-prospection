@@ -6,7 +6,8 @@ import { LoadFailed } from '@/components/LoadFailed'
 import { SkText } from '@/components/Skeleton'
 import { PageCount } from '@/components/PageCount'
 import { cachedQueryData, apiFetch } from '@/lib/apiClient'
-import { COMMERCIAL_TYPE, agendaGroups, byDate, dayOf, fmtDayLong, followupItem, reminderItem, type AgendaItem } from '@/lib/agenda'
+import { ViewTabs } from '@/components/list/parts'
+import { AGENDA_VIEWS, COMMERCIAL_TYPE, agendaGroups, byDate, dayOf, fmtDayLong, followupItem, inAgendaView, reminderItem, type AgendaItem, type AgendaView } from '@/lib/agenda'
 import type { CommercialContact } from '@/lib/commercial'
 import { REMINDER_TYPES, remTypeInfo, type Reminder } from '@/lib/crm'
 import { notifyDataChanged, useDataChanged } from '@/lib/crmEvents'
@@ -17,6 +18,7 @@ import { AgendaListSkeleton, AgendaSideSkeleton } from './AgendaSkeleton'
 import { Capture } from './Capture'
 import { MonthCalendar } from './MonthCalendar'
 import { AgendaRow, type RowActions } from './rows'
+import l from '@/components/list/list.module.css'
 import s from './agenda.module.css'
 
 /** GET /api/data/commercial/agenda: seguimientos del sistema comercial con su fecha. */
@@ -38,7 +40,8 @@ export default function AgendaPage() {
   const [commercial, setCommercial] = useState<CommercialData | null>(() => cachedQueryData('/api/data/commercial/agenda') ?? null)
   const [loading, setLoading] = useState(() => !cachedQueryData('/api/data/reminders'))
   useDataReady(loading, 'recordatorios')
-  const [tab, setTab] = useState<'pending' | 'done'>('pending')
+  const [view, setView] = useState<AgendaView>('pendientes')
+  const tab = view === 'completados' ? 'done' : 'pending'
   const [type, setType] = useState<string | null>(null)
   const [day, setDay] = useState<string | null>(null)
   const [allLate, setAllLate] = useState(false)
@@ -90,7 +93,7 @@ export default function AgendaPage() {
   }
   const onAdd = async (body: Record<string, unknown>, when: string) => {
     const ok = await mutate('/api/data/reminders', 'POST', body, `Agregado para el ${when}`)
-    if (ok) { setTab('pending'); setDay(null); setType(null) }
+    if (ok) { setView('pendientes'); setDay(null); setType(null) }
     return ok
   }
 
@@ -111,9 +114,13 @@ export default function AgendaPage() {
   const followTotal = Math.max(commercial?.total ?? 0, followShown)
   const openCount = open.length - followShown + followTotal
   const lateCount = open.filter(i => i.late).length
+  const todayCount = open.filter(i => inAgendaView(i, 'hoy', today)).length
+  const counts: Record<AgendaView, number> = {
+    pendientes: openCount, vencidos: lateCount, hoy: todayCount, proximos: openCount - lateCount - todayCount, completados: done.length,
+  }
 
   const ofType = (list: AgendaItem[]) => type ? list.filter(i => i.type === type) : list
-  const shown = ofType(tab === 'pending' ? pending : done).filter(i => tab === 'done' || !day || i.day === day)
+  const shown = ofType(tab === 'pending' ? pending : done).filter(i => tab === 'done' || (day ? i.day === day : inAgendaView(i, view, today)))
   const groups = tab === 'done' || day ? [] : agendaGroups(shown, today)
 
   const typeCounts = useMemo(() => {
@@ -124,46 +131,46 @@ export default function AgendaPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, pending, done, followTotal, type])
 
-  const pickTab = (t: 'pending' | 'done') => { setTab(t); setDay(null); setJustDone(new Set()) }
+  const pickView = (v: AgendaView) => { setView(v); setDay(null); setJustDone(new Set()) }
   // En el celular, al elegir se cierra el calendario para ver la lista
-  const pickDay = (d: string | null) => { setDay(d); if (d) { setTab('pending'); setShowSide(false) } }
+  const pickDay = (d: string | null) => { setDay(d); if (d) { setView('pendientes'); setShowSide(false) } }
 
   const countText = loading ? null : openCount === 0 ? 'Sin pendientes'
-    : <>{plural(openCount, 'pendiente')}{lateCount > 0 && <>, <b>{plural(lateCount, 'vencido')}</b></>}</>
+    : <>{plural(openCount, 'pendiente')}{lateCount > 0 && <span className={s.wide}>, <b>{plural(lateCount, 'vencido')}</b></span>}</>
   const failed = !!loadError && reminders.length === 0 && !commercial
 
   return (
     <>
       <PageCount>{countText ?? <SkText w={96} inline />}</PageCount>
       <div className={s.agenda}>
-      <div className={s.head}>
+      <div className={l.head}>
         <h2>Agenda</h2>
-        <span className={s.headCount}>{countText ?? <SkText w={110} inline />}</span>
+        <span className={`${l.headCount} ${s.headCount}`}>{countText ?? <SkText w={110} inline />}</span>
+        <div className={l.headTools}>
+          <button type="button" className={`${s.chip} ${s.sideBtn} ${s.press}`} aria-expanded={showSide} aria-pressed={showSide} onClick={() => setShowSide(o => !o)}><CalendarDays aria-hidden="true" /> Calendario</button>
+        </div>
       </div>
 
+      <section className={l.card} aria-label="Agenda">
+      <ViewTabs value={view} onChange={pickView} views={AGENDA_VIEWS.map(v => ({ ...v, count: loading ? undefined : failed ? null : counts[v.key] }))} />
       <div className={s.layout}>
         <div className={s.top}>
           {!readonly && <Capture onAdd={onAdd} />}
-          <div className={s.controls}>
-            <div className={s.seg} role="group" aria-label="Qué ver">
-              {([['pending', 'Pendientes', openCount], ['done', 'Completados', done.length]] as const).map(([key, label, n]) => (
-                <button key={key} type="button" aria-pressed={tab === key} className={s.press} onClick={() => pickTab(key)}>
-                  {label}{loading ? <SkText w={14} inline style={{ marginLeft: 5 }} /> : <span className={s.segN}>{fmtN(n)}</span>}
-                </button>
-              ))}
+          {(day || type) && (
+            <div className={s.controls}>
+              {day && <button type="button" className={`${s.chip} ${s.press}`} aria-pressed onClick={() => setDay(null)} aria-label={`Quitar el filtro: ${fmtDayLong(day)}`}>{cap(fmtDayLong(day))}<X aria-hidden="true" /></button>}
+              {type && <button type="button" className={`${s.chip} ${s.press}`} aria-pressed onClick={() => setType(null)} aria-label={`Quitar el filtro: ${typeInfo(type).label}`}>{typeInfo(type).label}<X aria-hidden="true" /></button>}
             </div>
-            <button type="button" className={`${s.chip} ${s.sideBtn} ${s.press}`} aria-expanded={showSide} aria-pressed={showSide} onClick={() => setShowSide(o => !o)}><CalendarDays aria-hidden="true" /> Calendario</button>
-            {day && <button type="button" className={`${s.chip} ${s.press}`} aria-pressed onClick={() => setDay(null)} aria-label={`Quitar el filtro: ${fmtDayLong(day)}`}>{cap(fmtDayLong(day))}<X aria-hidden="true" /></button>}
-            {type && <button type="button" className={`${s.chip} ${s.press}`} aria-pressed onClick={() => setType(null)} aria-label={`Quitar el filtro: ${typeInfo(type).label}`}>{typeInfo(type).label}<X aria-hidden="true" /></button>}
-          </div>
+          )}
         </div>
 
         <aside className={`${s.side} ${showSide ? s.sideOpen : ''}`} aria-label="Calendario y tipos">
+          <div className={s.sideIn}>
           {loading ? <AgendaSideSkeleton /> : (
             <>
               <MonthCalendar items={ofType(open)} today={today} day={day} onPick={pickDay} />
               {typeCounts.length > 0 && (
-                <section className={`${s.panel} ${s.types}`} aria-labelledby="agenda-types">
+                <section className={s.types} aria-labelledby="agenda-types">
                   <h3 id="agenda-types">Por tipo</h3>
                   {typeCounts.map(t => (
                     <button key={t.type} type="button" aria-pressed={type === t.type} onClick={() => { setType(type === t.type ? null : t.type); setShowSide(false) }}>
@@ -174,6 +181,7 @@ export default function AgendaPage() {
               )}
             </>
           )}
+          </div>
         </aside>
 
         <div className={s.lists}>
@@ -182,7 +190,7 @@ export default function AgendaPage() {
           ) : failed ? (
             <LoadFailed message={loadError} onRetry={() => { setLoading(true); load() }} />
           ) : shown.length === 0 ? (
-            <Empty tab={tab} day={!!day} type={type} readonly={readonly} />
+            <Empty view={view} day={!!day} type={type} readonly={readonly} />
           ) : tab === 'done' ? (
             <section className={s.list} aria-label="Completados">{shown.map(i => <AgendaRow key={i.key} item={i} {...rowActions} />)}</section>
           ) : day ? (
@@ -190,21 +198,23 @@ export default function AgendaPage() {
           ) : (
             <>
               {groups.map(g => {
-                const short = g.id === 'late' && !allLate && g.items.length > LATE_MAX
+                const long = view === 'pendientes' && g.id === 'late' && g.items.length > LATE_MAX
+                const short = long && !allLate
                 return (
                   <Group key={g.id} label={g.label} sub={g.sub} late={g.id === 'late'} items={short ? g.items.slice(0, LATE_SHOWN) : g.items} total={g.items.filter(i => !i.done).length} actions={rowActions}
-                    more={g.id === 'late' && g.items.length > LATE_MAX && (
+                    more={long && (
                       <button type="button" className={s.more} onClick={() => setAllLate(a => !a)}>{short ? `Ver ${fmtN(g.items.length - LATE_SHOWN)} más` : 'Ver menos'}</button>
                     )} />
                 )
               })}
-              {(!type || type === COMMERCIAL_TYPE) && followShown < followTotal && (
+              {(view === 'pendientes' || view === 'proximos') && (!type || type === COMMERCIAL_TYPE) && followShown < followTotal && (
                 <p className={s.capNote}>Se muestran los {fmtN(followShown)} seguimientos más próximos de {fmtN(followTotal)}. Los demás aparecen conforme se acerque su fecha.</p>
               )}
             </>
           )}
         </div>
       </div>
+      </section>
       </div>
 
       {toast && (
@@ -226,9 +236,8 @@ function Group({ label, sub, late, items, total, sameDay, more, actions }: {
   return (
     <section className={s.group} aria-label={label}>
       <div className={s.groupHead}>
-        <h3 className={late ? s.late : undefined}>{label}</h3>
+        <h3 className={late ? s.late : undefined}>{label} <small>{fmtN(total ?? items.filter(i => !i.done).length)}</small></h3>
         {sub && <span>{sub}</span>}
-        <small>{fmtN(total ?? items.filter(i => !i.done).length)}</small>
       </div>
       <div className={s.list}>
         {items.map(i => <AgendaRow key={i.key} item={i} sameDay={sameDay} {...actions} />)}
@@ -238,15 +247,17 @@ function Group({ label, sub, late, items, total, sameDay, more, actions }: {
   )
 }
 
-function Empty({ tab, day, type, readonly }: { tab: 'pending' | 'done'; day: boolean; type: string | null; readonly: boolean }) {
-  const title = tab === 'done' ? (type ? `Ninguno de ${typeInfo(type).label} completado` : 'Todavía no completas ninguno')
-    : day ? 'Nada para este día' : type ? `Sin pendientes de ${typeInfo(type).label}` : 'Todo al día'
+function Empty({ view, day, type, readonly }: { view: AgendaView; day: boolean; type: string | null; readonly: boolean }) {
+  const done = view === 'completados'
+  const title = done ? (type ? `Ninguno de ${typeInfo(type).label} completado` : 'Todavía no completas ninguno')
+    : day ? 'Nada para este día' : type ? `Sin pendientes de ${typeInfo(type).label}`
+      : view === 'vencidos' ? 'Nada vencido' : view === 'hoy' ? 'Nada para hoy' : view === 'proximos' ? 'Nada próximo' : 'Todo al día'
   return (
     <div className={s.empty}>
       <span className={s.emptyMark}><Check aria-hidden="true" /></span>
       <div>
         <h3>{title}</h3>
-        {tab === 'done' ? <p>Aquí quedan los que marques como listos.</p> : !readonly && (
+        {done ? <p>Aquí quedan los que marques como listos.</p> : !readonly && (
           <p><span className={s.wide}>Escribe arriba lo que sigue y elige cuándo.</span><span className={s.narrow}>Toca el botón + para programar una llamada, una visita o una tarea.</span></p>
         )}
       </div>

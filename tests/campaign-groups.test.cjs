@@ -1,7 +1,7 @@
 require('./register-typescript.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { bundleCampaigns, bundleLabel, mergeDetails, localDay } = require('../lib/campaignGroups.ts')
+const { bundleCampaigns, bundleLabel, leftToSend, mergeDetails, localDay, sortBundles } = require('../lib/campaignGroups.ts')
 
 // Mediodía local: el mismo día en cualquier zona horaria razonable
 const at = (day, hour) => new Date(`${day}T${String(hour).padStart(2, '0')}:00:00`).toISOString()
@@ -45,4 +45,17 @@ test('al abrirla, los resultados se juntan y cada quien queda en el grupo de su 
   // Un solo envío queda tal cual
   const one = detail('x', 'Pintores', 9, [rec('9', 'read')])
   assert.equal(mergeDetails([one]), one)
+})
+
+test('la lista: a cuántos les falta y en qué orden', () => {
+  const list = bundleCampaigns([
+    summary('2026-11-10.c1', 'buen_fin', '2026-11-10', 20, 'Herrero', { total: 30, replied: 1 }),
+    summary('2026-11-10.c2', 'buen_fin', '2026-11-10', 21, 'Escuelas', { total: 20, replied: 1 }),
+    summary('2026-11-12.c3', 'precios', '2026-11-12', 10, 'Pintores', { total: 40, replied: 9 }),
+  ])
+  const pending = [{ campaignId: 'c1', contactIds: ['a', 'b'] }, { campaignId: 'c2', contactIds: ['c'] }, { campaignId: 'otra', contactIds: ['d'] }]
+  assert.deepEqual(list.map(b => [b.template, leftToSend(b, pending)]), [['precios', 0], ['buen_fin', 3]])
+  assert.deepEqual(sortBundles(list, 'recientes').map(b => b.template), ['precios', 'buen_fin'])
+  assert.deepEqual(sortBundles(list, 'personas').map(b => b.total), [50, 40])
+  assert.deepEqual(sortBundles(list, 'respuestas').map(b => b.replied), [9, 2])
 })

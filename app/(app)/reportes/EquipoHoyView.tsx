@@ -66,25 +66,22 @@ export function EquipoHoyView({ tabs, filters, onFilters, compact, readonly }: {
   }
 
   const bar = (
-    <div className={s.head}>
-    <div className={s.row}>
+    <>
       {tabs}
-      <div className={s.spacer} />
-      {!readonly && (
-        <button type="button" className={`${s.btn} ${s.press}`} disabled={!data} onClick={() => setEditing(true)}>
-          <Pencil aria-hidden="true" />Editar metas
+      <ReportFilters filters={filters} onChange={onFilters} options={data?.options} noPeriod compact={compact}
+        lead={data && <span className={s.dayLabel}>Hoy · {dayName(data.today)}</span>}
+        tools={<>
+        {!readonly && (
+          <button type="button" className={`${s.btn} ${s.press}`} disabled={!data} onClick={() => setEditing(true)}>
+            <Pencil aria-hidden="true" />Editar metas
+          </button>
+        )}
+        <button type="button" className={`${s.btn} ${compact ? s.iconBtn : ''} ${s.press}`} disabled={!data || exporting} onClick={download}
+          aria-label={compact ? 'Exportar' : undefined}>
+          <Download aria-hidden="true" />{!compact && (exporting ? 'Preparando…' : 'Exportar')}
         </button>
-      )}
-      <button type="button" className={`${s.btn} ${compact ? s.iconBtn : ''} ${s.press}`} disabled={!data || exporting} onClick={download}
-        aria-label={compact ? 'Descargar Excel' : undefined}>
-        <Download aria-hidden="true" />{!compact && (exporting ? 'Preparando…' : 'Descargar Excel')}
-      </button>
-    </div>
-    <div className={s.row}>
-      {data && <span className={s.dayLabel}>Hoy · {dayName(data.today)}</span>}
-      <ReportFilters filters={filters} onChange={onFilters} options={data?.options} noPeriod compact={compact} />
-    </div>
-    </div>
+        </>} />
+    </>
   )
 
   if (error && !data) return <>{bar}<div className={`${s.card} ${s.error}`} role="alert">{error.message || 'No se pudo cargar la actividad del día'}</div></>

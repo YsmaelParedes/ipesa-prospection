@@ -1,7 +1,7 @@
 'use client'
 
 import { STATUS_INFO, type QuoteDisplayStatus, type QuoteItem, type QuoteStatus, type SendVia } from '@/lib/quotes'
-import s from './cotizaciones.module.css'
+import { Badge } from '@/components/list/parts'
 
 /** Una cotización como la manda la API (lib/quotesServer quoteToClient). */
 export type Quote = {
@@ -22,7 +22,7 @@ export type Quote = {
 
 export function StatusBadge({ status }: { status: QuoteDisplayStatus }) {
   const info = STATUS_INFO[status]
-  return <span className={`${s.status} ${s[`tone-${info.tone}`]}`}><i aria-hidden="true" />{info.label}</span>
+  return <Badge tone={info.tone}>{info.label}</Badge>
 }
 
 const SHORT = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' })

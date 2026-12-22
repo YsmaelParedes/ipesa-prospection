@@ -30,11 +30,39 @@
 @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 
 .stage {
-  position: relative; background: var(--card); border-radius: 20px; padding: 20px; min-height: 440px;
+  position: relative; background: var(--bg); border-radius: 20px;
   border: 1px solid transparent;
   box-shadow: 0 0 0 1px var(--line), 0 28px 64px -24px rgba(19, 19, 19, .30), 0 10px 24px -10px rgba(19, 19, 19, .14);
 }
-@media (max-width: 640px) { .stage { padding: 14px; min-height: 0; } }
+/* El marco de la app (AppFrame.tsx): su menú y la hoja blanca. El menú va en puros íconos, o con nombres
+   donde cabe; en el celular solo queda la hoja, como en la app */
+.frame { display: grid; grid-template-columns: 58px minmax(0, 1fr); min-height: 520px; }
+.menu { padding: 14px 9px 12px; user-select: none; }
+.menuLogo { display: block; height: 26px; margin: 0 0 12px; overflow: hidden; font-size: 17px; }
+.menuLogo img { margin-inline: 8px; }
+.menuLine { display: block; height: 1px; margin: 7px 8px; background: var(--line-strong); }
+.menuGroup::before { content: ''; display: block; height: 1px; margin: 7px 8px; background: var(--line-strong); }
+.menuGroup small { display: none; padding: 8px 10px 5px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.menuItem { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; height: 31px; border-radius: 6px; font-size: 13px; color: var(--ink-3); }
+.menuItem svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--muted); }
+.menuItem b { display: none; font-weight: 600; white-space: nowrap; }
+.menuOn { background: var(--brand-soft); color: var(--brand-strong); }
+.menuOn svg { color: var(--brand); }
+.menuOn::before { content: ''; position: absolute; left: -9px; top: 5px; bottom: 5px; width: 4px; border-radius: 0 4px 4px 0; background: var(--spectrum-v); }
+.screen { position: relative; min-width: 0; margin: 10px 10px 10px 0; padding: 18px 20px 20px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 1px var(--ring); }
+.screenTitle { margin-bottom: 14px; font-family: var(--font-display); font-size: 21px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; color: var(--ink); }
+@media (min-width: 1180px) {
+  .frameNames { grid-template-columns: 176px minmax(0, 1fr); }
+  .frameNames .menuItem { justify-content: flex-start; padding: 0 10px; }
+  .frameNames .menuItem b, .frameNames .menuGroup small { display: block; }
+  .frameNames .menuGroup::before { display: none; }
+}
+@media (max-width: 760px) {
+  .frame { display: block; min-height: 0; }
+  .menu { display: none; }
+  .stage { background: var(--card); }
+  .screen { margin: 0; padding: 14px; box-shadow: none; border-radius: 20px; }
+}
 
 .side h3 { margin: 0 0 10px; font-family: var(--font-display); font-size: 22px; letter-spacing: -0.015em; }
 .side p { margin: 0 0 14px; color: var(--muted); font-size: 15px; line-height: 1.6; text-wrap: pretty; }
@@ -105,7 +133,7 @@ button.row { cursor: pointer; }
 .search svg { width: 17px; height: 17px; color: var(--muted); flex-shrink: 0; }
 .search input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 16px; background: transparent; color: var(--ink); }
 
-.ctTabs { display: flex; gap: 2px; margin-bottom: 14px; border-bottom: 1px solid var(--line-strong); overflow-x: auto; scrollbar-width: none; }
+.ctTabs { display: flex; gap: 2px; margin: -4px -20px 0; padding: 0 9px; border-bottom: 1px solid var(--line-strong); overflow-x: auto; scrollbar-width: none; }
 .ctTabs::-webkit-scrollbar { display: none; }
 .ctTabs button {
   display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; min-height: 42px; padding: 0 11px; border: 0; background: transparent;
@@ -118,8 +146,10 @@ button.row { cursor: pointer; }
 .ctTabs button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 @media (hover: hover) { .ctTabs button:hover { color: var(--ink); } }
 
-.ct { container: contactos / inline-size; }
-.ctBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }
+/* La lista va de orilla a orilla de la hoja, como en la app */
+.ct { container: contactos / inline-size; margin: 0 -20px; }
+.ct:last-child { margin-bottom: -20px; border-end-start-radius: 12px; border-end-end-radius: 12px; overflow: hidden; }
+.ctBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
 .ctSearch.ctSearch { flex: 1 1 200px; margin: 0; padding: 7px 11px; border-radius: 8px; background: var(--paper); }
 .ctSelect {
   flex: 0 1 auto; min-width: 0; height: 40px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--card);
@@ -132,7 +162,7 @@ button.row { cursor: pointer; }
 .ctTable td { height: 58px; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .ctTable tbody tr { cursor: pointer; }
 .ctTable tbody tr:last-child td { border-bottom: 0; }
-.ctTable th:first-child, .ctTable td:first-child { padding-inline-start: 14px; }
+.ctTable th:first-child, .ctTable td:first-child { padding-inline-start: 20px; }
 .ctName button { display: block; padding: 0; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.35; text-align: start; color: var(--ink); cursor: pointer; }
 .ctName button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 3px; }
 .ctName small { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); }
@@ -170,6 +200,13 @@ button.row { cursor: pointer; }
   .ctActs button { width: 44px; height: 44px; }
   .ctSelect { flex: 1 1 130px; }
   .ctSearch.ctSearch { flex-basis: 100%; }
+}
+
+@media (max-width: 760px) {
+  .ctTabs { margin-inline: -14px; padding-inline: 4px; }
+  .ct { margin-inline: -14px; }
+  .ct:last-child { margin-bottom: -14px; border-end-start-radius: 20px; border-end-end-radius: 20px; }
+  .ctBar { padding-inline: 14px; }
 }
 
 /* La ficha */
@@ -265,7 +302,7 @@ button.row { cursor: pointer; }
 .qNext { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
 .qNext svg { width: 17px; height: 17px; flex-shrink: 0; margin-top: 1px; color: var(--success); stroke-width: 3; }
 .qSent .qAdd { margin-top: 6px; border-style: solid; }
-.qPaper { padding: 18px; border-radius: 12px; background: var(--paper); }
+.qPaper { padding: 14px; border-radius: 12px; background: var(--paper); }
 .qSheet { border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 18px 40px -22px rgba(19, 19, 19, .35); }
 @media (max-width: 640px) { .qPaper { padding: 10px; } }
 

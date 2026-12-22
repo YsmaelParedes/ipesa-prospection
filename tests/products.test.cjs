@@ -3,7 +3,7 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const {
   netPrice, grossPrice, priceIn, marginOf, stockLabel, quoteUnit, mainListOf,
-  guessMapping, listNameOf, priceColumnsOf, parseNumber, parseTax, parseKind, buildImport, productRows, headerRowIndex,
+  guessMapping, listNameOf, priceColumnsOf, parseNumber, parseTax, parseKind, buildImport, productRows, headerRowIndex, productViews, shownLists,
 } = require('../lib/products.ts')
 
 // Encabezados del Excel de inventario de Pulpos (Productos-2026-11-21.xlsx)
@@ -144,4 +144,21 @@ test('descargar y volver a subir: las columnas se reconocen solas', () => {
   assert.deepEqual(plan.items[0], { name: 'Rodillo', key: 'p1', kind: 'product', sku: 'R1', category: 'COMPLEMENTOS', unit: 'Pieza', stock: 3, cost: 50, tax_rate: 16, prices: [90, null] })
   // Sin costo para quien no es administrador
   assert.equal('Costo' in productRows([p], lists, { withCost: false })[0], false)
+})
+
+test('las vistas: las cinco categorías con más productos, y la elegida aunque no sea de esas', () => {
+  const facets = { categories: ['A', 'B', 'C', 'D', 'E', 'F', 'G'], category_counts: { A: 1, B: 9, C: 3, D: 7, E: 5, F: 2, G: 8 } }
+  assert.deepEqual(productViews(facets, ''), ['', 'B', 'G', 'D', 'E', 'C'])
+  assert.deepEqual(productViews(facets, 'G'), ['', 'B', 'G', 'D', 'E', 'C'])
+  assert.deepEqual(productViews(facets, 'A'), ['', 'B', 'G', 'D', 'E', 'C', 'A'])
+  assert.deepEqual(productViews(undefined, ''), [''])
+  // Mientras la base no da los conteos, en su orden
+  assert.deepEqual(productViews({ categories: ['A', 'B'] }, ''), ['', 'A', 'B'])
+})
+
+test('en la lista caben dos precios: el principal primero', () => {
+  const list = (id, is_main = false) => ({ id, name: id, is_main })
+  assert.deepEqual(shownLists([list('may'), list('pub', true), list('tar')]).map(l => l.id), ['pub', 'may'])
+  assert.deepEqual(shownLists([list('pub', true)]).map(l => l.id), ['pub'])
+  assert.deepEqual(shownLists([]), [])
 })

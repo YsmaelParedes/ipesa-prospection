@@ -4,17 +4,19 @@ import { useMemo } from 'react'
 import { useCachedQuery } from '@/lib/useCachedQuery'
 import type { CampaignSummary } from '@/lib/campaignKinds'
 import { LANGUAGES } from '@/lib/templateBuilder'
-import { STATE_LABEL, templateState } from '@/lib/whatsappTemplates'
-import s from './plantillas.module.css'
+import { STATE_LABEL, templateState, type TemplateState } from '@/lib/whatsappTemplates'
+import { Badge, type Tone } from '@/components/list/parts'
 
 export const CATEGORY_LABEL: Record<string, string> = { MARKETING: 'Marketing', UTILITY: 'Utilidad', AUTHENTICATION: 'Autenticación' }
 export const languageLabel = (code: string) => LANGUAGES.find(([c]) => c === code)?.[1] ?? code
 export const keyOf = (t: { name: string; language: string }) => `${t.name}|${t.language}`
 export const fmt = (n: number) => n.toLocaleString('es-MX')
 
+const TONE: Record<TemplateState, Tone> = { ok: 'ok', review: 'info', rejected: 'danger', paused: 'warn', off: 'muted' }
+
 export function StatusBadge({ status }: { status: string }) {
   const st = templateState(status)
-  return <span className={`${s.badge} ${s[`st-${st}`]}`}><i aria-hidden="true" />{STATE_LABEL[st]}</span>
+  return <Badge tone={TONE[st]}>{STATE_LABEL[st]}</Badge>
 }
 
 export type TemplateStats = { sent: number; seen: number; replied: number }

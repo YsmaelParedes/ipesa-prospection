@@ -1,15 +1,21 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { ChevronRight, FileText, MessageCircle, Package, Target, Users } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { useCachedQuery } from '@/lib/useCachedQuery'
-import { Select } from '@/components/Select'
+import { PageCount } from '@/components/PageCount'
+import { PickFilter, ViewTabs } from '@/components/list/parts'
 import { Sk, SkText } from '@/components/Skeleton'
 import { templateTitle } from '@/lib/campaignWizard'
-import { PRESETS, PRESET_LABELS, filtersQuery, rangeLabel, type GroupBy, type Preset, type ReportFilters as Filters } from '@/lib/reports'
+import { downloadPerformanceWorkbook } from '@/lib/exportData'
+import {
+  DEFAULT_FILTERS, PRESETS, PRESET_LABELS, REPORT_THEMES, filtersQuery, rangeSpan,
+  type GroupBy, type Preset, type ReportFilters as Filters, type ReportTheme,
+} from '@/lib/reports'
 import { Delta, money, pct } from './charts'
 import type { PerfData } from './types'
+import l from '@/components/list/list.module.css'
 import h from './hub.module.css'
 
 /** Respuesta de /api/data/reports/overview. */
@@ -32,111 +38,147 @@ export type Overview = {
 
 const fmt = (n: number) => n.toLocaleString('es-MX')
 /** El periodo de la portada; «Elegir fechas» vive dentro de cada reporte. */
-const HUB_PRESETS = PRESETS.filter(p => p !== 'custom')
+const PERIODS = PRESETS.filter(p => p !== 'custom').map(p => ({ value: p === DEFAULT_FILTERS.period ? '' : p, label: PRESET_LABELS[p] }))
+/** En una tarjeta caben los primeros; los demás, en el detalle. */
+const TOP = 4
 
 /**
- * Portada de Reportes (como la de Pulpos): los reportes agrupados por tema,
- * cada uno en una tarjeta con su número principal y «Ver reporte». El periodo
- * de arriba vale para todas. El administrador ve a su equipo; el vendedor,
- * solo lo suyo. Lo del Sistema Comercial abre Desempeño, Equipo hoy o Mi
- * avance; lo demás, su sección (Campañas, Contactos, Cotizaciones…).
+ * Portada de Reportes: un tema a la vez (pestañas) y cada reporte en su
+ * tarjeta, con su número principal y «Ver detalle». El periodo vale para
+ * todos los temas; vendedor, zona y segmento, solo para el Sistema Comercial.
+ * El administrador ve a su equipo; el vendedor, solo lo suyo. Lo del Sistema
+ * Comercial abre Desempeño, Equipo hoy o Mi avance; lo demás, su sección
+ * (Campañas, Contactos, Cotizaciones…).
  */
-export function ReportsHub({ filters, onFilters, isAdmin, teamOpen }: { filters: Filters; onFilters: (f: Filters) => void; isAdmin: boolean; teamOpen: boolean }) {
-  // La portada solo usa el periodo; los demás filtros se ponen dentro de cada reporte
-  const base: Filters = { ...filters, period: filters.period === 'custom' ? 'month' : filters.period, sellers: [], zone: '', segment: '', group: '', bucket: '' }
+export function ReportsHub({ theme, onTheme, filters, onFilters, isAdmin, teamOpen, whatsapp }: {
+  theme: ReportTheme; onTheme: (t: ReportTheme) => void
+  filters: Filters; onFilters: (f: Filters) => void
+  isAdmin: boolean; teamOpen: boolean
+  /** La tienda tiene WhatsApp: si no, no sale su pestaña. */
+  whatsapp: boolean
+}) {
+  const themes = REPORT_THEMES.filter(t => t.key !== 'whatsapp' || whatsapp)
+  const shown = themes.some(t => t.key === theme) ? theme : themes[0].key
+  const own = shown === 'comercial'
+  const period: Preset = filters.period === 'custom' ? DEFAULT_FILTERS.period : filters.period
+  const base: Filters = { ...DEFAULT_FILTERS, compare: filters.compare, period, ...(own ? { sellers: isAdmin ? filters.sellers : [], zone: filters.zone, segment: filters.segment } : {}) }
   const query = filtersQuery(base)
-  const qs = query ? `?${query}` : ''
-  const { data: perf, error: perfError } = useCachedQuery<PerfData>(`/api/data/commercial/summary${qs}`)
-  const { data: ov, error: ovError } = useCachedQuery<Overview>(`/api/data/reports/overview${qs}`)
+  // Los números de WhatsApp, clientes y productos solo dependen del periodo
+  const byPeriod = filtersQuery({ ...DEFAULT_FILTERS, compare: filters.compare, period })
+  const { data: perf, error: perfError } = useCachedQuery<PerfData>(`/api/data/commercial/summary${query ? `?${query}` : ''}`)
+  const { data: ov, error: ovError } = useCachedQuery<Overview>(own ? null : `/api/data/reports/overview${byPeriod ? `?${byPeriod}` : ''}`)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState('')
+
   // `ver` abre en Desempeño la lista de lo cotizado o lo vendido, no solo el reporte general
   const report = (tab: 'desempeno' | 'equipo' | 'avance', { group, ver }: { group?: GroupBy; ver?: 'cotizado' | 'vendido' } = {}) =>
-    `/reportes?${new URLSearchParams([...new URLSearchParams(query), ['tab', tab], ...(group ? [['group', group]] : []), ...(ver ? [['ver', ver]] : [])])}`
+    `/reportes?${new URLSearchParams([...new URLSearchParams(query), ...(own ? [] : [['tema', shown]]), ['tab', tab], ...(group ? [['group', group]] : []), ...(ver ? [['ver', ver]] : [])])}`
+  const download = async () => {
+    if (!perf) return
+    setExporting(true); setExportError('')
+    try { await downloadPerformanceWorkbook(perf, query) } catch { setExportError('No se pudo descargar el reporte. Inténtalo de nuevo.') } finally { setExporting(false) }
+  }
 
-  const sections: { id: string; title: string; show: boolean }[] = [
-    { id: 'comercial', title: 'Sistema Comercial', show: true },
-    { id: 'cotizaciones', title: 'Cotizaciones', show: true },
-    { id: 'whatsapp', title: 'WhatsApp', show: !ov || !!ov.whatsapp },
-    { id: 'clientes', title: 'Clientes', show: true },
-    { id: 'productos', title: 'Productos', show: true },
-  ]
+  const exportBtn = own && (
+    <button type="button" className="btn btn-ghost" disabled={!perf || exporting} onClick={download}><Download size={15} aria-hidden="true" /> {exporting ? 'Preparando…' : 'Exportar'}</button>
+  )
+
+  const span = perf ? rangeSpan({ from: perf.from, end: perf.end }, perf.today) : ov ? rangeSpan({ from: ov.from, end: ov.end }, ov.today) : perfError || ovError ? '' : null
+  const opts = perf?.options
+  const pick = (all: string, list: readonly string[], chosen: string) =>
+    [{ value: '', label: all }, ...[...(chosen && !list.includes(chosen) ? [chosen] : []), ...list].map(v => ({ value: v, label: v }))]
+  const many = base.sellers.length > 1
+  const sellers = opts?.sellers ?? []
+  const filtered = !!(base.sellers.length || base.zone || base.segment)
+  const ratio = (n: number, of: number) => pct(n / Math.max(1, of))
 
   return (
-    <div className={h.hub}>
-      <div className={h.top}>
-        <Select value={base.period} onChange={v => onFilters({ ...base, period: v as Preset })} aria-label="Periodo" className={h.period}
-          options={HUB_PRESETS.map(p => ({ value: p, label: PRESET_LABELS[p] }))} />
-        {perf && <span className={h.span}>{rangeLabel(perf.period, { from: perf.from, end: perf.end }, perf.today)}</span>}
-        <nav className={h.jump} aria-label="Ir a un tema">
-          {sections.filter(x => x.show).map(x => <a key={x.id} href={`#rep-${x.id}`}>{x.title}</a>)}
-        </nav>
+    <>
+      <PageCount>{span ?? <SkText w={96} inline />}</PageCount>
+      <div className={l.head}>
+        <h2>Reportes</h2>
+        <span className={l.headCount}>{span ?? <SkText w={96} inline />}</span>
+        <div className={l.headTools}>{exportBtn}</div>
       </div>
 
-      {/* ── Sistema Comercial ── */}
-      <Section id="comercial" icon={<Target />} tone={h.tBrand} title="Sistema Comercial" desc="Llamadas, metas y lo que vende cada quien">
-        {perfError && !perf ? <Failed /> : !perf ? <CardsSkeleton n={6} /> : (
-          <>
-            <Card title="Llamadas" href={report('desempeno')}>
-              <Big value={fmt(perf.totals.calls)} delta={<Delta now={perf.totals.calls} before={perf.prev.calls} />} />
-              <Spark values={perf.series.activity.map(a => a.count)} label="Contactos registrados por día" />
-            </Card>
-            <Card title="Contactos efectivos" href={report('desempeno')}>
-              <Big value={fmt(perf.totals.effective)} delta={<Delta now={perf.totals.effective} before={perf.prev.effective} />} />
-              <Note>Contestaron o se avanzó con el cliente. {perf.totals.calls ? `${pct(perf.totals.effective / Math.max(1, perf.totals.calls))} de las llamadas.` : ''}</Note>
-            </Card>
-            <Card title="Vendido" href={report('desempeno')}>
-              <Big value={money(perf.totals.sold)} delta={<Delta now={perf.totals.sold} before={perf.prev.sold} money />} />
-              <Spark values={dailyFromCumulative(perf.series.sold)} label="Vendido por día" money />
-            </Card>
-            {isAdmin ? (
-              <Card title="Avance de cada vendedor" href={teamOpen ? report('equipo') : report('desempeno')} link={teamOpen ? 'Equipo hoy y metas' : undefined}>
-                <Rows head={['Vendedor', 'De su meta']} empty="Aún no hay vendedores con actividad en este periodo."
-                  rows={perf.people.slice(0, 4).map(p => ({ key: p.user_id, label: p.name, value: pct(p.compliance) }))} />
-              </Card>
-            ) : (
-              <Card title="Tu avance" href={report('avance')}>
-                <Big value={pct(perf.compliance)} delta={<Delta now={perf.compliance} before={perf.prevCompliance} points />} />
-                <Note>De tu meta en este periodo.</Note>
-              </Card>
+      <section className={l.card} aria-label="Reportes">
+        <ViewTabs views={themes.map(t => ({ ...t, count: null }))} value={shown} onChange={onTheme} />
+        <div className={`${l.bar} ${h.bar}`}>
+          <div className={l.filters}>
+            <PickFilter label="Periodo" value={period === DEFAULT_FILTERS.period ? '' : period} options={PERIODS}
+              onChange={v => onFilters({ ...filters, period: (v || DEFAULT_FILTERS.period) as Preset, from: '', to: '' })} />
+            {own && isAdmin && (sellers.length > 1 || base.sellers.length > 0) && (
+              <PickFilter label="Vendedor" value={many ? 'varios' : base.sellers[0] ?? ''} onChange={v => { if (v !== 'varios') onFilters({ ...filters, sellers: v ? [v] : [] }) }}
+                options={[{ value: '', label: 'Todo el equipo' }, ...(many ? [{ value: 'varios', label: `${base.sellers.length} vendedores` }] : []), ...sellers.map(x => ({ value: x.id, label: x.name }))]} />
             )}
-            <Card title="De llamada a venta" href={report('desempeno')}>
-              <Steps steps={[
-                ['Llamadas', perf.totals.calls], ['Efectivos', perf.totals.effective],
-                ['Cotización', perf.totals.quotes], ['Venta', perf.totals.sales],
-              ]} />
-            </Card>
-            <Card title="Vendido por zona" href={report('desempeno', { group: 'zona' })}>
-              <Rows head={['Zona', 'Vendido']} empty="Aún no hay ventas registradas en este periodo."
-                rows={perf.byZone.slice(0, 4).map(z => ({ key: z.name, label: z.name, value: money(z.value) }))} />
-            </Card>
-          </>
-        )}
-      </Section>
+            {own && (opts?.zones.length || base.zone) ? (
+              <PickFilter label="Zona" value={base.zone} options={pick('Todas las zonas', opts?.zones ?? [], base.zone)} onChange={zone => onFilters({ ...filters, zone })} />
+            ) : null}
+            {own && (opts?.segments.length || base.segment) ? (
+              <PickFilter label="Segmento" value={base.segment} options={pick('Todos los segmentos', opts?.segments ?? [], base.segment)} onChange={segment => onFilters({ ...filters, segment })} />
+            ) : null}
+            {filtered && <button type="button" className={l.clear} onClick={() => onFilters({ ...filters, sellers: [], zone: '', segment: '' })}>Limpiar</button>}
+          </div>
+          <div className={`${l.tools} ${h.wideTools}`}>{exportBtn}</div>
+        </div>
+        {exportError && <p className={l.failed} role="alert">{exportError}</p>}
 
-      {/* ── Cotizaciones ── */}
-      <Section id="cotizaciones" icon={<FileText />} tone={h.tMagenta} title="Cotizaciones" desc="Lo que cotizas y cuánto se cierra">
-        {perfError && !perf ? <Failed /> : !perf || !ov ? <CardsSkeleton n={3} /> : (
-          <>
-            <Card title="Cotizado" href={report('desempeno', { ver: 'cotizado' })}>
-              <Big value={money(perf.totals.quoted)} delta={<Delta now={perf.totals.quoted} before={perf.prev.quoted} money />} />
-              <Note>{perf.totals.quotes === 1 ? '1 cotización registrada' : `${fmt(perf.totals.quotes)} cotizaciones registradas`} en el Sistema Comercial.</Note>
-            </Card>
-            <Card title="Cómo terminó lo cotizado" href={report('desempeno', { ver: 'cotizado' })}>
-              <Steps money steps={[
-                ['Se vendió', perf.quotedOutcome.won], ['Sigue abierto', perf.quotedOutcome.open], ['No se vendió', perf.quotedOutcome.lost],
-              ]} />
-            </Card>
-            <Card title="Hechas en Matices" href="/cotizaciones" link="Ver cotizaciones">
-              <Big value={fmt(ov.products.quotes)} />
-              <Note>Cotizaciones armadas y enviadas desde Cotizaciones en este periodo.</Note>
-            </Card>
-          </>
-        )}
-      </Section>
+        <div className={h.cards}>
+          {shown === 'comercial' && (perfError && !perf ? <Failed /> : !perf ? <CardsSkeleton n={6} /> : (
+            <>
+              <Card title="Vendido" href={report('desempeno', { ver: 'vendido' })}>
+                <Big value={money(perf.totals.sold)} delta={<Delta now={perf.totals.sold} before={perf.prev.sold} money />} />
+                <Spark values={dailyFromCumulative(perf.series.sold)} label="Vendido por día" money />
+              </Card>
+              <Card title="Cotizado" href={report('desempeno', { ver: 'cotizado' })}>
+                <Big value={money(perf.totals.quoted)} delta={<Delta now={perf.totals.quoted} before={perf.prev.quoted} money />} />
+                <Bars money empty="Aún no hay cotizaciones registradas en este periodo." rows={outcome(perf)} />
+              </Card>
+              <Card title="Contactos efectivos" href={report('desempeno')}>
+                <Big value={fmt(perf.totals.effective)} delta={<Delta now={perf.totals.effective} before={perf.prev.effective} />} />
+                {isAdmin && perf.people.length > 1
+                  ? <Bars empty="Sin actividad en este periodo." rows={[...perf.people].sort((a, b) => b.counts.effective - a.counts.effective).slice(0, 3).map(p => [p.name, p.counts.effective])} />
+                  : <Spark values={perf.series.activity.map(a => a.count)} label="Contactos registrados por día" />}
+              </Card>
+              <Card title="De llamada a venta" href={report('desempeno')}>
+                <Bars empty="Sin actividad en este periodo." rows={[
+                  ['Llamadas', perf.totals.calls], ['Efectivos', perf.totals.effective], ['Cotizados', perf.totals.quotes], ['Ventas', perf.totals.sales],
+                ]} />
+                {perf.totals.calls > 0 && <Note>{ratio(perf.totals.effective, perf.totals.calls)} de las llamadas fueron efectivas.</Note>}
+              </Card>
+              <Card title="Vendido por zona" href={report('desempeno', { group: 'zona' })}>
+                <Bars money empty="Aún no hay ventas registradas en este periodo." rows={perf.byZone.slice(0, TOP).map(z => [z.name, z.value])} />
+              </Card>
+              {isAdmin ? (
+                <Card title="Meta cumplida" href={teamOpen ? report('equipo') : report('desempeno')} link={teamOpen ? 'Equipo hoy' : undefined}>
+                  <Bars percent empty="Aún no hay vendedores con actividad en este periodo." rows={perf.people.slice(0, TOP).map(p => [p.name, p.compliance])} />
+                </Card>
+              ) : (
+                <Card title="Meta cumplida" href={report('avance')} link="Mi avance">
+                  <Big value={pct(perf.compliance)} delta={<Delta now={perf.compliance} before={perf.prevCompliance} points />} />
+                  <Note>De tu meta en este periodo.</Note>
+                </Card>
+              )}
+            </>
+          ))}
 
-      {/* ── WhatsApp ── */}
-      {(!ov || ov.whatsapp) && (
-        <Section id="whatsapp" icon={<MessageCircle />} tone={h.tWa} title="WhatsApp" desc="Conversaciones y campañas">
-          {ovError && !ov ? <Failed /> : !ov?.whatsapp ? <CardsSkeleton n={3} /> : (
+          {shown === 'cotizaciones' && ((perfError && !perf) || (ovError && !ov) ? <Failed /> : !perf || !ov ? <CardsSkeleton n={3} /> : (
+            <>
+              <Card title="Cotizado" href={report('desempeno', { ver: 'cotizado' })}>
+                <Big value={money(perf.totals.quoted)} delta={<Delta now={perf.totals.quoted} before={perf.prev.quoted} money />} />
+                <Note>{perf.totals.quotes === 1 ? '1 cotización registrada' : `${fmt(perf.totals.quotes)} cotizaciones registradas`} en el Sistema Comercial.</Note>
+              </Card>
+              <Card title="Cómo terminó lo cotizado" href={report('desempeno', { ver: 'cotizado' })}>
+                <Bars money empty="Aún no hay cotizaciones registradas en este periodo." rows={outcome(perf)} />
+              </Card>
+              <Card title="Hechas en Matices" href="/cotizaciones" link="Ver cotizaciones">
+                <Big value={fmt(ov.products.quotes)} />
+                <Note>Cotizaciones armadas y enviadas desde Cotizaciones en este periodo.</Note>
+              </Card>
+            </>
+          ))}
+
+          {shown === 'whatsapp' && (ovError && !ov ? <Failed /> : !ov?.whatsapp ? <CardsSkeleton n={3} /> : (
             <>
               <Card title="Clientes que escribieron" href="/whatsapp" link="Ver conversaciones">
                 <Big value={fmt(ov.whatsapp.chats)} delta={<Delta now={ov.whatsapp.chats} before={ov.whatsapp.prevChats} />} />
@@ -156,48 +198,44 @@ export function ReportsHub({ filters, onFilters, isAdmin, teamOpen }: { filters:
                 <Note>Contactos que respondieron BAJA: ya no reciben campañas.</Note>
               </Card>
             </>
-          )}
-        </Section>
-      )}
+          ))}
 
-      {/* ── Clientes ── */}
-      <Section id="clientes" icon={<Users />} tone={h.tCyan} title="Clientes" desc="Tu base de contactos">
-        {ovError && !ov ? <Failed /> : !ov || !perf ? <CardsSkeleton n={4} /> : (
-          <>
-            <Card title="Contactos nuevos" href="/contactos" link="Ver contactos">
-              <Big value={fmt(ov.clients.created)} delta={<Delta now={ov.clients.created} before={ov.clients.prevCreated} />} />
-              <Note>De {fmt(ov.clients.total)} contactos en total.</Note>
-            </Card>
-            <Card title="Compraron por primera vez" href={report('desempeno')}>
-              <Big value={fmt(perf.newClients)} delta={<Delta now={perf.newClients} before={perf.prevNewClients} unit />} />
-              <Note>Clientes con su primera venta registrada en este periodo.</Note>
-            </Card>
-            <Card title="Por segmento" href="/contactos" link="Ver contactos">
-              <Rows head={['Segmento', 'Contactos']} empty="Tus contactos aún no tienen segmento."
-                rows={ov.clients.bySegment.map(x => ({ key: x.name, label: x.name, value: fmt(x.value) }))} />
-            </Card>
-            <Card title="Teléfonos" href="/contactos" link="Ver contactos">
-              <Steps steps={[
-                ['Con WhatsApp', ov.clients.lines.whatsapp], ['Fijo', ov.clients.lines.fijo],
-                ['Sin verificar', ov.clients.lines.unverified], ['Sin teléfono', ov.clients.lines.noPhone],
-              ]} />
-            </Card>
-          </>
-        )}
-      </Section>
+          {shown === 'clientes' && ((perfError && !perf) || (ovError && !ov) ? <Failed /> : !ov || !perf ? <CardsSkeleton n={4} /> : (
+            <>
+              <Card title="Contactos nuevos" href="/contactos" link="Ver contactos">
+                <Big value={fmt(ov.clients.created)} delta={<Delta now={ov.clients.created} before={ov.clients.prevCreated} />} />
+                <Note>De {fmt(ov.clients.total)} contactos en total.</Note>
+              </Card>
+              <Card title="Compraron por primera vez" href={report('desempeno')}>
+                <Big value={fmt(perf.newClients)} delta={<Delta now={perf.newClients} before={perf.prevNewClients} unit />} />
+                <Note>Clientes con su primera venta registrada en este periodo.</Note>
+              </Card>
+              <Card title="Por segmento" href="/contactos" link="Ver contactos">
+                <Bars empty="Tus contactos aún no tienen segmento." rows={ov.clients.bySegment.map(x => [x.name, x.value])} />
+              </Card>
+              <Card title="Teléfonos" href="/contactos" link="Ver contactos">
+                <Bars empty="Aún no tienes contactos." rows={[
+                  ['Con WhatsApp', ov.clients.lines.whatsapp], ['Fijo', ov.clients.lines.fijo],
+                  ['Sin verificar', ov.clients.lines.unverified], ['Sin teléfono', ov.clients.lines.noPhone],
+                ]} />
+              </Card>
+            </>
+          ))}
 
-      {/* ── Productos ── */}
-      <Section id="productos" icon={<Package />} tone={h.tTeal} title="Productos" desc="Lo que más cotizas">
-        {ovError && !ov ? <Failed /> : !ov ? <CardsSkeleton n={1} /> : (
-          <Card title="Más cotizados" href="/productos" link="Ver productos" wide>
-            <Rows head={['Producto', 'Cotizado']} empty="Aún no hay cotizaciones con productos en este periodo."
-              rows={ov.products.top.map(p => ({ key: p.name, label: p.name, sub: p.times === 1 ? '1 vez' : `${fmt(p.times)} veces`, value: money(p.amount) }))} />
-          </Card>
-        )}
-      </Section>
-    </div>
+          {shown === 'productos' && (ovError && !ov ? <Failed /> : !ov ? <CardsSkeleton n={1} wide /> : (
+            <Card title="Más cotizados" href="/productos" link="Ver productos" wide>
+              <Rows head={['Producto', 'Cotizado']} empty="Aún no hay cotizaciones con productos en este periodo."
+                rows={ov.products.top.map(p => ({ key: p.name, label: p.name, sub: p.times === 1 ? '1 vez' : `${fmt(p.times)} veces`, value: money(p.amount) }))} />
+            </Card>
+          ))}
+        </div>
+      </section>
+    </>
   )
 }
+
+/** En qué va lo cotizado del periodo, en dinero. */
+const outcome = (p: PerfData): [string, number][] => [['Se vendió', p.quotedOutcome.won], ['Sigue abierto', p.quotedOutcome.open], ['No se vendió', p.quotedOutcome.lost]]
 
 /** Lo vendido acumulado día por día → lo de cada día (sin los días que no han llegado). */
 function dailyFromCumulative(values: (number | null)[]): number[] {
@@ -211,26 +249,12 @@ function dailyFromCumulative(values: (number | null)[]): number[] {
   return out
 }
 
-function Section({ id, icon, tone, title, desc, children }: { id: string; icon: ReactNode; tone: string; title: string; desc: string; children: ReactNode }) {
-  return (
-    <section id={`rep-${id}`} className={h.section} aria-labelledby={`rep-${id}-t`}>
-      <div className={h.sectionHead}>
-        <span className={`${h.sectionIcon} ${tone}`} aria-hidden="true">{icon}</span>
-        <div><h2 id={`rep-${id}-t`}>{title}</h2><p>{desc}</p></div>
-      </div>
-      <div className={h.cards}>{children}</div>
-    </section>
-  )
-}
-
-function Card({ title, href, link = 'Ver reporte', wide, children }: { title: string; href: string; link?: string; wide?: boolean; children: ReactNode }) {
+function Card({ title, href, link = 'Ver detalle', wide, children }: { title: string; href: string; link?: string; wide?: boolean; children: ReactNode }) {
   return (
     <article className={`${h.card} ${wide ? h.wide : ''}`}>
-      <div className={h.cardHead}>
-        <h3>{title}</h3>
-        <Link href={href} className={h.go}>{link}<ChevronRight aria-hidden="true" /></Link>
-      </div>
+      <h3>{title}</h3>
       {children}
+      <Link href={href} className={h.go} aria-label={`${link}: ${title}`}>{link}</Link>
     </article>
   )
 }
@@ -247,7 +271,7 @@ function Spark({ values, label, money: isMoney }: { values: number[]; label: str
   const total = values.reduce((a, b) => a + b, 0)
   return (
     <div className={h.spark} role="img" aria-label={`${label}: ${isMoney ? money(total) : fmt(total)} en ${values.length} ${values.length === 1 ? 'columna' : 'columnas'}`}>
-      {values.map((v, i) => <i key={i} style={{ height: `${Math.max(3, (v / max) * 100)}%` }} />)}
+      {values.map((v, i) => <i key={i} className={v ? undefined : h.none} style={{ height: `${Math.max(4, (v / max) * 100)}%` }} />)}
     </div>
   )
 }
@@ -267,17 +291,17 @@ function Rows({ head, rows, empty }: { head: [string, string]; rows: { key: stri
   )
 }
 
-/** Barras que bajan de una etapa a la siguiente (o partes de un total). */
-function Steps({ steps, money: isMoney }: { steps: [string, number][]; money?: boolean }) {
-  const max = Math.max(1, ...steps.map(([, n]) => n))
-  if (steps.every(([, n]) => !n)) return <p className={h.empty}>Sin actividad en este periodo.</p>
+/** Barras con su número: etapas que bajan, partes de un total o quién lleva cuánto. */
+function Bars({ rows, empty, money: isMoney, percent }: { rows: [string, number][]; empty: string; money?: boolean; percent?: boolean }) {
+  if (!rows.length || (!percent && rows.every(([, n]) => !n))) return <p className={h.empty}>{empty}</p>
+  const max = percent ? 1 : Math.max(1, ...rows.map(([, n]) => n))
   return (
-    <div className={h.steps}>
-      {steps.map(([label, n], i) => (
-        <div key={label} className={h.step}>
-          <span>{label}</span>
-          <span className={h.track} aria-hidden="true"><i className={h[`s${i}`]} style={{ width: `${(n / max) * 100}%` }} /></span>
-          <b>{isMoney ? money(n) : fmt(n)}</b>
+    <div className={h.bars}>
+      {rows.map(([label, n], i) => (
+        <div key={`${label}-${i}`} className={h.barRow}>
+          <span title={label}>{label}</span>
+          <span className={h.track} aria-hidden="true">{n > 0 && <i style={{ width: `${Math.min(1, n / max) * 100}%` }} />}</span>
+          <b>{percent ? pct(n) : isMoney ? money(n) : fmt(n)}</b>
         </div>
       ))}
     </div>
@@ -285,18 +309,19 @@ function Steps({ steps, money: isMoney }: { steps: [string, number][]; money?: b
 }
 
 function Failed() {
-  return <p className={`${h.card} ${h.empty}`} role="alert">No se pudo cargar esta parte. Recarga la página para intentarlo de nuevo.</p>
+  return <p className={h.failed} role="alert">No se pudo cargar esta parte. Recarga la página para intentarlo de nuevo.</p>
 }
 
 /** Mientras carga: tarjetas con la misma forma. */
-function CardsSkeleton({ n }: { n: number }) {
+function CardsSkeleton({ n, wide }: { n: number; wide?: boolean }) {
   return (
     <>
       {Array.from({ length: n }, (_, i) => (
-        <div key={i} className={h.card} aria-hidden="true">
-          <div className={h.cardHead}><SkText w={110} /><SkText w={70} /></div>
-          <div className={h.big}><Sk w={96} h={28} /></div>
-          <Sk h={56} />
+        <div key={i} className={`${h.card} ${wide ? h.wide : ''}`} aria-hidden="true">
+          <h3><SkText w={110} /></h3>
+          <div className={h.big}><b><SkText w={104} /></b></div>
+          <Sk h={78} r={6} />
+          <span className={h.go}><SkText w={68} /></span>
         </div>
       ))}
     </>
@@ -306,14 +331,18 @@ function CardsSkeleton({ n }: { n: number }) {
 /** La portada completa mientras se decide qué mostrar. */
 export function ReportsHubSkeleton() {
   return (
-    <div className={h.hub} aria-hidden="true">
-      <div className={h.top}><Sk w={160} h={36} /></div>
-      {[6, 3].map((n, i) => (
-        <section key={i} className={h.section}>
-          <div className={h.sectionHead}><Sk w={34} h={34} /><div><SkText w={160} /><SkText w={240} /></div></div>
-          <div className={h.cards}><CardsSkeleton n={n} /></div>
-        </section>
-      ))}
+    <div aria-hidden="true">
+      <div className={l.head}><h2>Reportes</h2><span className={l.headCount}><SkText w={96} inline /></span></div>
+      <section className={l.card}>
+        <div className={`status-tabs ${l.tabs}`}>
+          {REPORT_THEMES.map((t, i) => <span key={t.key} className={`status-tab ${i ? '' : 'active'}`}>{t.label}</span>)}
+        </div>
+        <div className={`${l.bar} ${h.bar}`}>
+          <div className={l.filters}>{[96, 134, 138].map(w => <Sk key={w} w={w} h={32} r={6} />)}</div>
+          <div className={`${l.tools} ${h.wideTools}`}><Sk w={94} h={32} r={6} /></div>
+        </div>
+        <div className={h.cards}><CardsSkeleton n={6} /></div>
+      </section>
     </div>
   )
 }

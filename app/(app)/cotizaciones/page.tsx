@@ -1,52 +1,45 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import Link from 'next/link'
-import { FileText, Plus, Search } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Download, FileText, SlidersHorizontal } from 'lucide-react'
 import { useSession } from '@/lib/profile'
-import { openQuickCreate } from '@/lib/crmEvents'
 import { useCachedQuery } from '@/lib/useCachedQuery'
-import { fmtMoney, folioLabel } from '@/lib/quotes'
-import { Select } from '@/components/Select'
+import { usePagedList } from '@/lib/usePagedList'
+import { moneyText } from '@/lib/commercialChanges'
+import { QUOTE_ORDERS, QUOTE_PERIOD_OPTIONS, QUOTE_VIEWS, type QuotesSummary } from '@/lib/quoteList'
+import type { QuoteDisplayStatus } from '@/lib/quotes'
+import { downloadQuotesWorkbook } from '@/lib/exportData'
 import { LoadFailed } from '@/components/LoadFailed'
+import { PageCount } from '@/components/PageCount'
 import { SkText } from '@/components/Skeleton'
-import { QuoteRowsSkeleton } from './Skeletons'
-import { StatusBadge, shortDay, viewedAt, type Quote } from './ui'
-import s from './cotizaciones.module.css'
+import { MoreMenu, PageTools } from '@/components/list/PageTools'
+import { ListEmpty, ListFoot, ListSearch, OrderPicker, PickFilter, ViewTabs } from '@/components/list/parts'
+import { QuoteTableSkeleton } from './Skeletons'
+import { QuoteTable } from './QuoteTable'
+import type { Quote } from './ui'
+import l from '@/components/list/list.module.css'
 
-type ListData = {
-  quotes: Quote[]; truncated: boolean; today: string
-  stats: { quoted: number; accepted: number; sentCount: number; acceptedCount: number }
-}
+type ListData = { quotes: Quote[]; total: number; today: string }
 type Member = { user_id: string; display_name: string; status: string }
 
-const productCount = (q: Quote) => {
-  if (q.file) return q.file.mime === 'application/pdf' ? 'PDF subido' : 'Foto subida'
-  const n = q.items.filter(i => i.description.trim()).length
-  return n ? `${n} producto${n === 1 ? '' : 's'}` : 'Sin productos'
-}
-
-const FILTERS = [
-  { key: '', label: 'Todas' },
-  { key: 'draft', label: 'Borradores' },
-  { key: 'sent', label: 'Enviadas' },
-  { key: 'accepted', label: 'Aceptadas' },
-  { key: 'rejected', label: 'Rechazadas' },
-  { key: 'expired', label: 'Vencidas' },
-] as const
-
 /**
- * Cotizaciones: las cifras del mes, la lista con filtros y el botón para
- * hacer una nueva. El vendedor ve las suyas; un administrador, las de todos.
+ * Cotizaciones: por estado, con buscador y filtros. Junto al título, lo del
+ * mes. El vendedor ve las suyas; un administrador, las de todos.
  */
 export default function CotizacionesPage() {
+  const router = useRouter()
   const session = useSession()
   const isAdmin = !!session?.isAdmin
   const readonly = session?.store?.access === 'readonly'
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState<QuoteDisplayStatus | ''>('')
   const [seller, setSeller] = useState('')
+  const [period, setPeriod] = useState('')
+  const [order, setOrder] = useState('recientes')
   const [q, setQ] = useState('')
   const [query, setQuery] = useState('')
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState('')
   // Busca cuando dejas de escribir (no una petición por letra)
   useEffect(() => {
     const t = setTimeout(() => setQuery(q.trim()), 280)
@@ -56,99 +49,90 @@ export default function CotizacionesPage() {
   const params = new URLSearchParams()
   if (status) params.set('status', status)
   if (seller) params.set('user', seller)
+  if (period) params.set('period', period)
   if (query) params.set('q', query)
-  const { data, error, loading, reload } = useCachedQuery<ListData>(`/api/data/quotes${params.size ? `?${params}` : ''}`)
-  // Filtrar por vendedor es del equipo de ventas: en Litro trabaja una sola persona
-  const pickSeller = isAdmin && !!session?.store?.salesTeam
-  const { data: team } = useCachedQuery<{ members: Member[] }>(pickSeller ? '/api/store/members' : null)
-  const sellers = useMemo(() => (team?.members ?? []).filter(m => m.status === 'active'), [team])
+  if (order !== 'recientes') params.set('order', order)
+  const list = usePagedList<Quote, ListData>(`/api/data/quotes${params.size ? `?${params}` : ''}`, d => d.quotes)
+  const { data: summary, error: summaryError } = useCachedQuery<QuotesSummary>(`/api/data/quotes/summary${seller ? `?user=${seller}` : ''}`)
+  // Ver las de una persona es del equipo de ventas: en Litro trabaja una sola
+  const team = isAdmin && !!session?.store?.salesTeam
+  const { data: members } = useCachedQuery<{ members: Member[] }>(team ? '/api/store/members' : null)
+  const sellers = useMemo(() => (members?.members ?? []).filter(m => m.status === 'active'), [members])
 
-  // Las cifras solo dependen del vendedor: al cambiar de estado o buscar, se quedan las de antes
-  const lastStats = useRef<{ key: string; value: ListData['stats'] } | null>(null)
-  if (data?.stats) lastStats.current = { key: seller, value: data.stats }
-  const stats = data?.stats ?? (lastStats.current?.key === seller ? lastStats.current.value : undefined)
-  const rate = stats && stats.sentCount ? Math.round((stats.acceptedCount / stats.sentCount) * 100) : null
-  const filtered = !!(status || seller || query)
+  const { data } = list
+  const filtered = !!(status || seller || period || query)
+  const noneYet = !filtered && data?.total === 0
+  const clear = () => { setStatus(''); setSeller(''); setPeriod(''); setQ(''); setQuery('') }
+
+  // Baja todas las que coinciden, no solo las que ya se ven
+  async function download() {
+    setExporting(true); setExportError('')
+    try { await downloadQuotesWorkbook(params.toString()) } catch (e) { setExportError((e as Error).message) } finally { setExporting(false) }
+  }
+
+  const month = summary?.month
+  const monthText = month
+    ? month.sentCount
+      ? `Este mes: ${moneyText(month.quoted)} cotizado · ${moneyText(month.accepted)} aceptado (${Math.round((month.acceptedCount / month.sentCount) * 100)} %)`
+      : summary.total ? 'Este mes todavía no envías ninguna' : ''
+    : summaryError ? '' : null
+  const menu = (
+    <MoreMenu actions={[
+      isAdmin && !!data?.total && { label: 'Descargar Excel', icon: Download, onSelect: download, disabled: exporting },
+      isAdmin && !readonly && { label: 'Ajustes de cotizaciones', icon: SlidersHorizontal, href: '/configuracion?tab=cotizaciones' },
+    ]} />
+  )
 
   return (
     <>
-      <div className={`own-head ${s.head}`}>
+      <PageCount>{monthText ?? <SkText w={220} inline />}</PageCount>
+      <PageTools>{menu}</PageTools>
+      {/* Celular: el título con su menú y lo del mes. En computadora van en el renglón del título */}
+      <div className={l.head}>
         <h2>Cotizaciones</h2>
-        {!readonly && (
-          <div className={s.headActions}>
-            <button className={`btn btn-primary ${s.press}`} onClick={() => openQuickCreate({ kind: 'quote' })}><Plus aria-hidden="true" /> Nueva cotización</button>
+        <div className={l.headTools}>{menu}</div>
+      </div>
+      {monthText !== '' && <p className={l.headNote}>{monthText ?? <SkText w={220} inline />}</p>}
+
+      <section className={l.card} aria-label="Lista de cotizaciones">
+        <ViewTabs value={status} onChange={setStatus} views={QUOTE_VIEWS.map(v => ({
+          ...v, count: summary ? (v.key ? summary.counts[v.key] : summary.total) : summaryError ? null : undefined,
+        }))} />
+        {!noneYet && (
+          <div className={l.bar}>
+            <ListSearch value={q} onChange={setQ} placeholder="Buscar cliente o folio" />
+            <div className={l.filters}>
+              <PickFilter value={period} onChange={setPeriod} options={QUOTE_PERIOD_OPTIONS} label="Fecha" />
+              {team && sellers.length > 1 && (
+                <PickFilter value={seller} onChange={setSeller} label="Responsable"
+                  options={[{ value: '', label: 'Todo el equipo' }, ...sellers.map(m => ({ value: m.user_id, label: m.display_name }))]} />
+              )}
+              {(seller || period || query) && <button type="button" className={l.clear} onClick={() => { setSeller(''); setPeriod(''); setQ(''); setQuery('') }}>Limpiar</button>}
+            </div>
+            <OrderPicker value={order} onChange={setOrder} options={QUOTE_ORDERS} />
           </div>
         )}
-      </div>
 
-      <div className={s.stats}>
-        <div className={s.stat}>
-          <small>Cotizado este mes</small>
-          <strong>{stats ? fmtMoney(stats.quoted) : <SkText w={110} />}</strong>
-          <span>{stats ? `${stats.sentCount} enviada${stats.sentCount === 1 ? '' : 's'}` : <SkText w={70} />}</span>
-        </div>
-        <div className={s.stat}>
-          <small>Aceptado este mes</small>
-          <strong>{stats ? fmtMoney(stats.accepted) : <SkText w={110} />}</strong>
-          <span>{stats ? `${stats.acceptedCount} aceptada${stats.acceptedCount === 1 ? '' : 's'}` : <SkText w={70} />}</span>
-        </div>
-        <div className={s.stat}>
-          <small>Aceptación</small>
-          <strong>{!stats ? <SkText w={60} /> : rate === null ? '—' : `${rate} %`}</strong>
-          <span>{!stats ? <SkText w={120} /> : stats.sentCount ? 'de las enviadas este mes' : 'Aún no hay enviadas este mes'}</span>
-        </div>
-      </div>
-
-      <div className={s.controls}>
-        <div className={s.chips} role="group" aria-label="Estado">
-          {FILTERS.map(f => (
-            <button key={f.key} className={`${s.chip} ${s.press}`} aria-pressed={status === f.key} onClick={() => setStatus(f.key)}>{f.label}</button>
-          ))}
-        </div>
-        {pickSeller && sellers.length > 1 && (
-          <div className={s.seller}>
-            <Select value={seller} onChange={setSeller} aria-label="Vendedor"
-              options={[{ value: '', label: 'Todo el equipo' }, ...sellers.map(m => ({ value: m.user_id, label: m.display_name }))]} />
-          </div>
+        {list.loading ? (
+          <QuoteTableSkeleton owner={team} />
+        ) : !data ? (
+          <LoadFailed message={list.error?.message || 'No se pudieron cargar las cotizaciones'} onRetry={list.reload} />
+        ) : noneYet ? (
+          <ListEmpty icon={<FileText />} title="Todavía no hay cotizaciones">
+            Arma una con tus productos y precios, o sube una que ya hiciste, y mándala por WhatsApp o correo.
+          </ListEmpty>
+        ) : !list.rows.length ? (
+          <div className="empty-state">Ninguna cotización coincide. <button type="button" className="link-btn" onClick={clear}>Quitar filtros</button></div>
+        ) : (
+          <QuoteTable list={list.rows} today={data.today} owner={team} onOpen={id => router.push(`/cotizaciones/${id}`)} />
         )}
-        <label className={s.search}>
-          <Search aria-hidden="true" />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar cliente o folio" aria-label="Buscar cliente o folio" />
-        </label>
-      </div>
-
-      {loading ? (
-        <QuoteRowsSkeleton />
-      ) : error && !data ? (
-        <LoadFailed message={error.message || 'No se pudieron cargar las cotizaciones'} onRetry={reload} />
-      ) : !data?.quotes.length ? (
-        <div className={s.empty}>
-          <div className={s.mark}><FileText aria-hidden="true" /></div>
-          <h3>{filtered ? 'Sin cotizaciones con ese filtro' : 'Todavía no hay cotizaciones'}</h3>
-          <p>{filtered ? 'Prueba con otro estado o búsqueda.' : 'Arma una con tus productos y precios, o sube una que ya hiciste, y mándala por WhatsApp o correo.'}</p>
-          {!filtered && !readonly && <button className="btn btn-primary" onClick={() => openQuickCreate({ kind: 'quote' })}><Plus aria-hidden="true" /> Nueva cotización</button>}
-        </div>
-      ) : (
-        <>
-          <div className={s.list}>
-            {data.quotes.map(qt => (
-              <div key={qt.id} className={s.row}>
-                <div className={s.folio}>{qt.folio ? folioLabel(qt.folio) : 'Subida'}<small>{shortDay(qt.issued_on)}</small></div>
-                <div className={s.client}>
-                  <Link href={`/cotizaciones/${qt.id}`} className={s.rowLink}><b>{qt.client_name.trim() || 'Sin cliente'}</b></Link>
-                  <small>
-                    {[isAdmin && qt.seller_name, qt.viewed_at ? `Vista el ${viewedAt(qt.viewed_at)}` : null,
-                      qt.status === 'sent' && !qt.viewed_at ? 'Sin abrir' : null].filter(Boolean).join(' · ') || productCount(qt)}
-                  </small>
-                </div>
-                <div className={s.amount}>{fmtMoney(qt.total)}</div>
-                <div className={s.statusCell}><StatusBadge status={qt.display_status} /></div>
-              </div>
-            ))}
-          </div>
-          {data.truncated && <p className={s.more}>Se muestran las 300 más recientes. Usa la búsqueda para encontrar una más antigua.</p>}
-        </>
-      )}
+        {exportError && <p className={l.failed} role="alert">{exportError}</p>}
+        {!!list.rows.length && data && (
+          <ListFoot shown={list.rows.length} total={data.total} more={list.more} busy={list.loadingMore} failed={list.moreFailed} onMore={list.loadMore}>
+            {isAdmin && <button type="button" className="btn btn-ghost" onClick={download} disabled={exporting}><Download size={14} aria-hidden="true" /> {exporting ? 'Preparando…' : 'Exportar'}</button>}
+          </ListFoot>
+        )}
+      </section>
     </>
   )
 }

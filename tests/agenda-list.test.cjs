@@ -1,7 +1,7 @@
 require('./register-typescript.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { agendaGroups, followupItem, reminderItem, itemWhen, groupOf, gapDays, monthStart, monthCells, monthLabel, fmtDayLong } = require('../lib/agenda.ts')
+const { AGENDA_VIEWS, agendaGroups, inAgendaView, followupItem, reminderItem, itemWhen, groupOf, gapDays, monthStart, monthCells, monthLabel, fmtDayLong } = require('../lib/agenda.ts')
 const { nextStepWhen } = require('../lib/contactList.ts')
 
 // Lunes 14 de diciembre de 2026, 10:00
@@ -81,4 +81,17 @@ test('Contactos: cuándo toca el siguiente paso', () => {
   assert.deepEqual(w('2026-12-15'), { tone: 'later', label: 'Mañana' })
   assert.deepEqual(w('2026-12-18'), { tone: 'later', label: '18 dic' })
   assert.deepEqual(w('2027-01-12'), { tone: 'later', label: '12 ene 2027' })
+})
+
+test('las vistas: vencidos, hoy y próximos reparten lo pendiente sin repetir', () => {
+  const items = [
+    fol('ayer', '2026-12-13'), rem('ya-paso', '2026-12-14T09:00:00'), rem('en-la-tarde', '2026-12-14T16:30:00'),
+    fol('hoy', TODAY), rem('manana', '2026-12-15T09:00:00'), rem('lejos', '2026-12-28T09:00:00'),
+  ]
+  const of = view => items.filter(i => inAgendaView(i, view, TODAY)).map(i => i.key)
+  assert.deepEqual(of('vencidos'), ['c-ayer', 'r-ya-paso'])
+  assert.deepEqual(of('hoy'), ['r-en-la-tarde', 'c-hoy'])
+  assert.deepEqual(of('proximos'), ['r-manana', 'r-lejos'])
+  assert.equal(of('pendientes').length, items.length)
+  assert.equal(AGENDA_VIEWS[0].key, 'pendientes')
 })

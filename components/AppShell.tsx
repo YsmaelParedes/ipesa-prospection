@@ -22,7 +22,8 @@ import { useMailAccount } from '@/lib/mail/client'
 import { useComposeState } from '@/lib/mail/composeStore'
 import { onMailWindowRequest, useMailWindowOpen } from '@/lib/mail/mailWindow'
 import type { MailCounts } from '@/lib/mail/types'
-import { BASE_MENU, MENU_ICONS, SideMenu, noClickRing, rememberMenu, useRememberedMenu, type MenuBadge } from '@/components/SideMenu'
+import { MENU_ICONS } from '@/components/menuIcons'
+import { BASE_MENU, SideMenu, noClickRing, rememberMenu, useRememberedMenu, type MenuBadge } from '@/components/SideMenu'
 import { APP_NAME } from '@/lib/brand'
 import { invalidateSession, useSession } from '@/lib/profile'
 import { changelogFor } from '@/lib/changelog'
@@ -74,17 +75,19 @@ const FULL_MENU = menuFor({ isAdmin: true, modules: null, reports: true, mail: t
 const FILL_ROUTES = ['/whatsapp', '/correo']
 // Botón flotante (celular): qué crea en cada pantalla (en Inicio, a elegir)
 const FAB_ROUTES: Record<string, CreateKind | undefined> = {
-  '/': undefined, '/contactos': 'contact', '/comercial': 'contact', '/recordatorios': 'reminder',
+  '/': undefined, '/contactos': 'contact', '/comercial': 'contact', '/recordatorios': 'reminder', '/cotizaciones': 'quote', '/productos': 'product',
 }
-// Computadora: donde el renglón del título lleva el total (PageCount) y el botón rojo que crea lo de la pantalla
-const OWN_CREATE: Record<string, CreateKind | undefined> = { '/contactos': 'contact', '/recordatorios': 'reminder' }
+// Computadora: donde el renglón del título lleva el botón rojo que crea lo de la pantalla
+const OWN_CREATE: Record<string, CreateKind | undefined> = { '/contactos': 'contact', '/recordatorios': 'reminder', '/cotizaciones': 'quote', '/productos': 'product' }
 /** Lo que se crea en la pantalla. Hoy y Oportunidades comparten dirección: en Oportunidades, una cotización. */
 const inOpportunities = (pathname: string, tab: string | null | undefined) => pathname === '/comercial' && tab === 'oportunidades'
 const ownCreate = (pathname: string, tab: string | null | undefined) => (inOpportunities(pathname, tab) ? 'quote' : OWN_CREATE[pathname])
 const fabCreate = (pathname: string, tab: string | null | undefined) => (inOpportunities(pathname, tab) ? 'quote' : FAB_ROUTES[pathname])
-/** Donde va el total. En /comercial siempre está su lugar: sin total no se ve. */
-const hasCount = (pathname: string) => !!OWN_CREATE[pathname] || pathname === '/comercial'
-const CREATE_WIDTH: Record<CreateKind, number> = { contact: 152, reminder: 182, quote: 166 }
+/** El catálogo solo lo cambian los administradores. */
+const canCreate = (kind: CreateKind | undefined, isAdmin: boolean) => (kind === 'product' && !isAdmin ? undefined : kind)
+const CREATE_WIDTH: Record<CreateKind, number> = { contact: 152, reminder: 182, quote: 166, product: 157 }
+/** Mientras carga: lo que ocupan los botones de las pantallas que ponen los suyos (components/list/PageTools.tsx). */
+const TOOLS_WIDTH: Record<string, number[]> = { '/campanas': [157], '/plantillas': [112, 157] }
 // Inicio empieza con su propio saludo: ahí el título solo es para lectores de pantalla (ver también .own-head en globals.css)
 const headClass = (pathname: string) => `page-head ${pathname === '/' ? 'sr-only' : ''}`
 
@@ -348,8 +351,9 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   // Prueba de Cubeta de una tienda nueva: el administrador ve cuántos días le quedan
   const trialDaysLeft = session?.isAdmin && store?.trialEndsAt && !readonly
     ? Math.max(1, Math.ceil((new Date(store.trialEndsAt).getTime() - Date.now()) / 86_400_000)) : null
-  const create       = ownCreate(pathname, tab)
-  const showFab      = !readonly && !onHold && pathname in FAB_ROUTES
+  const create       = canCreate(ownCreate(pathname, tab), !!session?.isAdmin)
+  const fabKind      = canCreate(fabCreate(pathname, tab), !!session?.isAdmin)
+  const showFab      = !readonly && !onHold && pathname in FAB_ROUTES && (pathname === '/' || !!fabKind)
 
   // Lo que toca hoy (vencidos + hoy): contador de la campana y de Agenda
   const dueCount = reminders.filter(r => isDueToday(r.fecha_recordatorio, now)).length
@@ -557,9 +561,9 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
         <div className="sheet">
           <div className={headClass(pathname)}>
             <h1>{titlePage?.label ?? APP_NAME}</h1>
-            {hasCount(pathname) && <div id="page-count" className="page-count" />}
+            <div id="page-count" className="page-count" />
             <div className="page-tools">
-              {/* Lo propio de la pantalla: «¿Cómo funciona?» del Sistema Comercial */}
+              {/* Lo propio de la pantalla: el menú ⋮, «¿Cómo funciona?»… (components/list/PageTools.tsx) */}
               <div id="page-slot" className="page-slot" />
               {create && !readonly && !onHold && <PageCreate kind={create} />}
             </div>
@@ -588,7 +592,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
       </nav>}
 
       {/* ── Crear (celular) y formularios de alta compartidos ── */}
-      {showFab && <QuickCreateFab kind={fabCreate(pathname, tab)} />}
+      {showFab && <QuickCreateFab kind={fabKind} />}
       <QuickCreateHost />
 
       {/* ── Correo: ventanas de redactar que siguen abiertas en todas las secciones ── */}
@@ -682,6 +686,7 @@ function AppFrameSkeleton() {
   const page     = active ?? pageAt(FULL_MENU, pathname, tab)
   // Hoy y Oportunidades comparten dirección: mientras no se sepa cuál es, el título va en gris
   const create   = ownCreate(pathname, tab)
+  const tools    = create ? [CREATE_WIDTH[create]] : TOOLS_WIDTH[pathname] ?? []
   const unsure   = !search && menuPages(entries).filter(p => p.path === page?.path).length > 1
   return (
     <div className={`app ${fill ? 'app--fill' : ''}`}>
@@ -712,8 +717,8 @@ function AppFrameSkeleton() {
         <div className="sheet">
           <div className={headClass(pathname)}>
             <h1>{unsure ? <SkText w={130} /> : page?.label ?? APP_NAME}</h1>
-            {create && <div className="page-count"><SkText w={96} inline /></div>}
-            <div className="page-tools" aria-hidden="true">{create && <Sk w={CREATE_WIDTH[create]} h={36} r={6} />}</div>
+            {tools.length > 0 && <div className="page-count"><SkText w={96} inline /></div>}
+            <div className="page-tools" aria-hidden="true">{tools.map(w => <Sk key={w} w={w} h={36} r={6} />)}</div>
           </div>
           <div className="content"><RouteSkeleton pathname={pathname} tab={tab} /></div>
         </div>

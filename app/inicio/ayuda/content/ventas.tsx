@@ -134,7 +134,7 @@ export const VENTAS: Record<string, DocContent> = {
         body: (
           <>
             <p>Al marcarla <b>aceptada</b> registras la venta con el monto de la cotización. Al marcarla <b>rechazada</b> puedes registrar al cliente como No interesado para que pase a Perdidas en Oportunidades.</p>
-            <p>En la lista de Cotizaciones ves cuánto cotizaste y cuánto te aceptaron en el mes.</p>
+            <p>En <Where>Cotizaciones</Where> cada estado tiene su pestaña con cuántas hay: Borradores, Enviadas, Aceptadas, Rechazadas y Vencidas. Búscalas por cliente o folio, elige las fechas y, junto al título, ves cuánto cotizaste y cuánto te aceptaron en el mes. Los administradores ven las de todo el equipo o las de una persona, y las descargan en Excel con <Btn>Exportar</Btn>.</p>
           </>
         ),
       },
@@ -157,7 +157,7 @@ export const VENTAS: Record<string, DocContent> = {
         id: 'catalogo', title: 'Tu catálogo',
         body: (
           <>
-            <p>En <Where>Productos</Where> ves cada producto con su existencia, categoría, marca y precios. Búscalo por nombre, SKU o código de barras.</p>
+            <p>En <Where>Productos</Where> ves cada producto con su SKU, su existencia y sus precios. Arriba están tus categorías con más productos; con los filtros eliges cualquier otra, o una marca. Búscalo por nombre, SKU o código de barras.</p>
             <p>Cada producto tiene su ficha con sus precios. Los administradores ven además el costo, el margen y la ganancia.</p>
           </>
         ),
@@ -180,7 +180,7 @@ export const VENTAS: Record<string, DocContent> = {
       },
       {
         id: 'admin', title: 'Agregar, editar y descargar',
-        body: <p>Los administradores agregan productos con <Btn>Agregar</Btn> › <Btn>Producto</Btn>, los editan desde su ficha y descargan el catálogo en Excel. <PlanTag>Cubeta</PlanTag> sin límite de productos.</p>,
+        body: <p>Los administradores agregan productos con <Btn>Nuevo producto</Btn>, los editan desde su ficha y descargan el catálogo en Excel con <Btn>Exportar</Btn>. Para borrar varios, márcalos en la lista. <PlanTag>Cubeta</PlanTag> sin límite de productos.</p>,
       },
     ],
   },

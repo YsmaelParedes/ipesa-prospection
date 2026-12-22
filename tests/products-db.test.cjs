@@ -166,6 +166,10 @@ test('buscar: cada palabra en cualquier dato, sin acentos, con filtros, orden y 
   assert.ok(facets.categories.includes('VINILICAS'))
   assert.ok(facets.units.includes('Galón'))
   assert.ok(facets.brands.includes('BROTIMEX'))
+  // Las vistas por categoría: cada una con las mismas que encuentra el filtro
+  assert.deepEqual(Object.keys(facets.category_counts).sort(), [...facets.categories].sort())
+  for (const [category, n] of Object.entries(facets.category_counts)) assert.equal(n, (await search('', { category })).total, category)
+  assert.deepEqual((await one(`select public.product_facets($1) as f`, [OTHER])).f, { categories: [], brands: [], units: [], category_counts: {} })
 })
 
 test('cotizaciones: la lista elegida debe ser de la tienda y al borrarla queda vacía', async () => {

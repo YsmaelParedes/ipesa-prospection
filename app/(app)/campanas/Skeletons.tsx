@@ -3,25 +3,39 @@
  * resultados, con las mismas clases que las pantallas reales.
  */
 import { Loading, Sk, SkText, skRows, skWidth } from '@/components/Skeleton'
+import { BarSkeleton, ViewTabsSkeleton } from '@/components/list/parts'
+import { CAMPAIGN_VIEWS } from '@/lib/campaignGroups'
+import { CampaignHead } from './CampaignTable'
+import l from '@/components/list/list.module.css'
 import s from './campanas.module.css'
 
-export function HomeListSkeleton({ rows = 5 }: { rows?: number }) {
+export function CampaignTableSkeleton({ rows = 6 }: { rows?: number }) {
   return (
-    <Loading label="Cargando campañas…" className={s.list}>
-      <div className={s.lh} aria-hidden="true"><span>Campaña</span><span>Enviadas</span><span>Leídas</span><span>Respondieron</span><span /></div>
-      {skRows(rows, i => (
-        <div key={i} className={s.lr}>
-          <span style={{ minWidth: 0 }}>
-            <b><SkText w={skWidth(i, 0.5)} /></b>
-            <small><SkText w={skWidth(i + 3, 0.35)} /></small>
-            <small className={s.ms}><SkText w={120} /></small>
-          </span>
-          <span className={s.num}><SkText w={28} /></span>
-          <span className={s.num}><SkText w={28} /></span>
-          <span className={`${s.num} ${s.r}`}><SkText w={24} /></span>
-          <span />
-        </div>
-      ))}
+    <Loading label="Cargando campañas…">
+      <table className={`${l.t} ${l.two}`}>
+        <CampaignHead />
+        <tbody>
+          {skRows(rows, i => (
+            <tr key={i}>
+              <td className={`${l.cMain} ${l.skMain}`}>
+                <div className={l.who}>
+                  <Sk w={32} h={32} r={6} className={l.ico} />
+                  <div className={l.whoText} style={{ flex: 1 }}>
+                    <span className={l.name}><SkText w={skWidth(i, 0.9)} style={{ maxWidth: 220 }} /></span>
+                    <span className={l.sub}><SkText w={skWidth(i + 3, 0.7)} style={{ maxWidth: 160 }} /></span>
+                  </div>
+                </div>
+              </td>
+              <td className={l.cMeta}><SkText w={56} /></td>
+              <td className={`${l.right} ${l.cSide}`}><SkText w={30} inline /></td>
+              <td className={l.right}><SkText w={30} inline /></td>
+              <td className={l.right}><SkText w={30} inline /></td>
+              <td className={l.right}><SkText w={24} inline /></td>
+              <td className={l.cTag}><Sk w={74} h={22} r={4} style={{ display: 'inline-block' }} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Loading>
   )
 }
@@ -30,12 +44,14 @@ export function HomeListSkeleton({ rows = 5 }: { rows?: number }) {
 export function CampaignsPageSkeleton() {
   return (
     <>
-      <div className={`own-head ${s.head}`}>
-        <h2>Campañas</h2>
-        <Sk w={150} h={36} r={8} style={{ marginLeft: 'auto' }} />
-      </div>
-      <p className={s.quota}><SkText w={230} /></p>
-      <HomeListSkeleton />
+      <div className={l.head}><h2>Campañas</h2><div className={l.headTools}><Sk w={157} h={40} r={6} /></div></div>
+      <p className={l.headNote}><SkText w={200} inline /></p>
+      <section className={l.card}>
+        <ViewTabsSkeleton labels={CAMPAIGN_VIEWS.map(v => v.label)} />
+        <BarSkeleton placeholder="Buscar campaña" filters={[]} />
+        <CampaignTableSkeleton />
+        <div className={l.foot}><SkText w={190} inline /></div>
+      </section>
     </>
   )
 }

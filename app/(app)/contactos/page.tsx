@@ -39,7 +39,7 @@ import { ContactsPageSkeleton, ContactsTableSkeleton } from '@/components/skelet
 import { previousPath } from '@/lib/navTrail'
 import { ContactPage, DELETE_NOTE, type OpenWith } from './ContactPage'
 import { ContactsTable } from './ContactsTable'
-import s from './contactos.module.css'
+import s from '@/components/list/list.module.css'
 import { ArrowUpDown, X, Plus, Upload, Download, Check, Trash2, Search, Send, TriangleAlert, UserRound } from 'lucide-react'
 
 /* ── Iconos (Lucide + logo de WhatsApp) ── */

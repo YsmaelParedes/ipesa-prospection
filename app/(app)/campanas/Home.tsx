@@ -1,19 +1,26 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { AlertTriangle, ChevronRight, Clock, Plus, X } from 'lucide-react'
+import { AlertTriangle, Clock, Plus, X } from 'lucide-react'
 import { SiWhatsapp } from '@icons-pack/react-simple-icons'
 import { apiFetch } from '@/lib/apiClient'
 import { useCachedQuery } from '@/lib/useCachedQuery'
 import { LoadFailed } from '@/components/LoadFailed'
+import { PageCount } from '@/components/PageCount'
+import { SkText } from '@/components/Skeleton'
+import { PageTools } from '@/components/list/PageTools'
+import { ListFoot, ListSearch, OrderPicker, ViewTabs } from '@/components/list/parts'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useWhatsAppCampaignQuota } from '@/components/WhatsAppCampaignQuota'
 import type { CampaignSummary } from '@/lib/campaignKinds'
 import type { CampaignPending } from '@/lib/campaignPending'
 import { templateTitle } from '@/lib/campaignWizard'
-import { bundleCampaigns, bundleLabel, type CampaignBundle } from '@/lib/campaignGroups'
+import { CAMPAIGN_ORDERS, CAMPAIGN_VIEWS, bundleCampaigns, leftToSend, sortBundles, type CampaignBundle, type CampaignView } from '@/lib/campaignGroups'
 import type { WizardStart } from './Wizard'
-import { HomeListSkeleton } from './Skeletons'
+import { CampaignTable } from './CampaignTable'
+import { onDay } from './when'
+import { CampaignTableSkeleton } from './Skeletons'
+import l from '@/components/list/list.module.css'
 import s from './campanas.module.css'
 
 type Status = {
@@ -22,37 +29,17 @@ type Status = {
 }
 
 const fmt = (n: number) => n.toLocaleString('es-MX')
-const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
-
-/** «Hoy», «Ayer» o «18 nov» (con la hora si `time`). */
-export function campaignWhen(iso: string, time = false): string {
-  const d = new Date(iso)
-  const now = new Date()
-  const day = dayKey(d) === dayKey(now) ? 'Hoy'
-    : dayKey(d) === dayKey(new Date(now.getTime() - 86_400_000)) ? 'Ayer'
-      : d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) }).replace('.', '')
-  return time ? `${day}, ${d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}` : day
-}
-
-/** «hoy», «ayer» o «el 18 nov» (para frases: «… llegaste al límite»). */
-export function onDay(iso: string): string {
-  const w = campaignWhen(iso)
-  return w === 'Hoy' || w === 'Ayer' ? w.toLowerCase() : `el ${w}`
-}
-
-/** «a partir de las 3:20 p. m.» (hoy) o «a partir del 26 nov, 11:20 a. m.». */
-export function fromTime(ms: number): string {
-  const d = new Date(ms)
-  const time = d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
-  if (dayKey(d) === dayKey(new Date())) return `a partir de las ${time}`
-  return `a partir del ${d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '')}, ${time}`
-}
+const plain = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 /**
- * Inicio de Campañas: el botón para empezar, cuántas personas caben hoy, lo
- * que quedó pendiente y las campañas enviadas (al tocar una, sus resultados).
+ * Inicio de Campañas: las enviadas en los últimos 90 días (al tocar una, sus
+ * resultados), lo que quedó pendiente y, junto al título, cuántas personas
+ * caben hoy.
  */
-export function CampaignHome({ onStart, onOpen }: { onStart: (start: WizardStart) => void; onOpen: (bundle: CampaignBundle) => void }) {
+export function CampaignHome({ onStart, hrefOf, onOpen }: { onStart: (start: WizardStart) => void; hrefOf: (bundle: CampaignBundle) => string; onOpen: (bundle: CampaignBundle) => void }) {
+  const [view, setView] = useState<CampaignView>('todas')
+  const [q, setQ] = useState('')
+  const [order, setOrder] = useState('recientes')
   const history = useCachedQuery<{ campaigns: CampaignSummary[] }>('/api/whatsapp/campaigns/history?days=90')
   const pendingQ = useCachedQuery<{ pending: CampaignPending[] }>('/api/whatsapp/campaigns/pending')
   const status = useCachedQuery<Status>('/api/whatsapp/status').data
@@ -118,7 +105,7 @@ export function CampaignHome({ onStart, onOpen }: { onStart: (start: WizardStart
             <b>{n === 1 ? 'Falta 1 persona' : `Faltan ${fmt(n)} personas`} por recibir «{templateTitle(p.template)}»</b>
             <span>{[p.label, `quedaron pendientes ${onDay(p.createdAt)}`].filter(Boolean).join(' · ').replace(/^./, c => c.toUpperCase())}.</span>
           </div>
-          <button type="button" className={`btn btn-primary ${s.press}`} onClick={() => onStart({ kind: 'pending', pending: p })}>{n === 1 ? 'Enviar a 1' : `Enviar a los ${fmt(n)}`}</button>
+          <button type="button" className={`btn btn-ghost ${s.press}`} onClick={() => onStart({ kind: 'pending', pending: p })}>{n === 1 ? 'Enviar a 1' : `Enviar a los ${fmt(n)}`}</button>
           <button type="button" className={s.x} aria-label="Descartar lo pendiente" title="Descartar" onClick={() => { setDiscardError(''); setDiscard(p) }}><X aria-hidden="true" /></button>
         </div>
       )
@@ -141,55 +128,63 @@ export function CampaignHome({ onStart, onOpen }: { onStart: (start: WizardStart
 
   const loading = history.loading
   const empty = !loading && !history.error && !campaigns.length && !pending.length
+  const left = (c: CampaignBundle) => leftToSend(c, pending)
+  const inView = (c: CampaignBundle, v: CampaignView) => v === 'todas' || (v === 'pendientes') === left(c) > 0
+  const term = plain(q.trim())
+  const shown = sortBundles(campaigns.filter(c => inView(c, view) && (!term || plain([templateTitle(c.template), ...c.labels].join(' ')).includes(term))), order)
+  // Junto al título: cuántas personas caben hoy (Meta pone el límite)
+  const quotaText = !canStart || empty ? '' : !quota ? null
+    : quota.remaining === null ? '' : `Hoy puedes escribirle a ${quota.remaining === 1 ? '1 persona' : `${fmt(quota.remaining)} personas`}`
 
-  return (
-    <>
-      <div className={`own-head ${s.head}`}>
-        <h2>Campañas</h2>
-        {!empty && newButton}
-      </div>
-
-      {banner}
-      {quota && quota.remaining !== null && canStart && !empty && (
-        <p className={s.quota}>Hoy puedes escribirle a {quota.remaining === 1 ? '1 persona' : `${fmt(quota.remaining)} personas`}.</p>
-      )}
-
-      {loading ? (
-        <HomeListSkeleton />
-      ) : history.error && !history.data ? (
-        <LoadFailed message={history.error.message || 'No se pudieron cargar tus campañas'} onRetry={history.reload} />
-      ) : empty ? (
+  if (empty) {
+    return (
+      <>
+        <div className={l.head}><h2>Campañas</h2></div>
+        {banner}
         <div className={s.zero}>
           <span className={s.wi}><SiWhatsapp aria-hidden="true" /></span>
           <h3>Un mismo mensaje para muchos clientes</h3>
           <p>Elige a quién, elige la plantilla y envía. Nada sale hasta que lo confirmes.</p>
           {newButton}
         </div>
-      ) : (
-        <>
-          <div className={s.list}>
-            <div className={s.lh} aria-hidden="true"><span>Campaña</span><span>Enviadas</span><span>Leídas</span><span>Respondieron</span><span /></div>
-            {campaigns.map(c => {
-              const sent = c.total - c.failed
-              return (
-                <button key={c.key} type="button" className={s.lr} onClick={() => onOpen(c)}>
-                  <span style={{ minWidth: 0 }}>
-                    <b>{templateTitle(c.template)}</b>
-                    <small>{[bundleLabel(c.labels), campaignWhen(c.startedAt)].filter(Boolean).join(' · ')}</small>
-                    <small className={s.ms}>{fmt(c.replied)} de {fmt(sent)} respondieron</small>
-                  </span>
-                  <span className={s.num} aria-label={`${fmt(sent)} enviadas`}>{fmt(sent)}</span>
-                  <span className={s.num} aria-label={`${fmt(c.seen)} leídas`}>{fmt(c.seen)}</span>
-                  <span className={`${s.num} ${s.r}`} aria-label={`${fmt(c.replied)} respondieron`}>{fmt(c.replied)}</span>
-                  <ChevronRight aria-hidden="true" />
-                </button>
-              )
-            })}
+      </>
+    )
+  }
+
+  return (
+    <>
+      <PageCount>{quotaText ?? <SkText w={200} inline />}</PageCount>
+      <PageTools>{newButton}</PageTools>
+      <div className={l.head}>
+        <h2>Campañas</h2>
+        <div className={l.headTools}>{newButton}</div>
+      </div>
+      {quotaText !== '' && <p className={l.headNote}>{quotaText ?? <SkText w={200} inline />}</p>}
+
+      <section className={l.card} aria-label="Lista de campañas">
+        <ViewTabs value={view} onChange={setView} views={CAMPAIGN_VIEWS.map(v => ({
+          ...v, count: history.data && !pendingQ.loading ? campaigns.filter(c => inView(c, v.key)).length : history.error ? null : undefined,
+        }))} />
+        <div className={l.bar}>
+          <ListSearch value={q} onChange={setQ} placeholder="Buscar campaña" />
+          <OrderPicker value={order} onChange={setOrder} options={CAMPAIGN_ORDERS} />
+        </div>
+        {banner && <div className={l.notices}>{banner}</div>}
+
+        {loading ? (
+          <CampaignTableSkeleton />
+        ) : !history.data ? (
+          <LoadFailed message={history.error?.message || 'No se pudieron cargar tus campañas'} onRetry={history.reload} />
+        ) : !shown.length ? (
+          <div className="empty-state">
+            {term ? <>Ninguna campaña coincide. <button type="button" className="link-btn" onClick={() => setQ('')}>Quitar la búsqueda</button></>
+              : view === 'pendientes' ? 'No le falta nadie a ninguna campaña.' : 'Aún no hay campañas en los últimos 90 días.'}
           </div>
-          {!campaigns.length && <p className={s.more}>Aún no hay campañas en los últimos 90 días.</p>}
-          {campaigns.length > 0 && <p className={s.more}>Campañas de los últimos 90 días.</p>}
-        </>
-      )}
+        ) : (
+          <CampaignTable list={shown} left={left} hrefOf={hrefOf} onOpen={onOpen} />
+        )}
+        {shown.length > 0 && <ListFoot shown={shown.length} total={campaigns.length} note="Últimos 90 días" />}
+      </section>
 
       <ConfirmDialog open={!!discard} title="¿Descartar lo pendiente?" confirmLabel="Descartar" busyLabel="Descartando…" busy={discarding}
         error={discardError} onConfirm={() => void doDiscard()} onCancel={() => setDiscard(null)}>

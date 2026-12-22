@@ -129,7 +129,7 @@ export const CLIENTES: Record<string, DocContent> = {
         id: 'agenda', title: 'La Agenda',
         body: (
           <>
-            <p>En <Where>Agenda</Where> ves todo lo que te toca: lo vencido, lo de hoy, lo de mañana, lo de esta semana y lo que sigue.</p>
+            <p>En <Where>Agenda</Where> ves todo lo que te toca. En <b>Pendientes</b> está completo, en orden: lo vencido, lo de hoy, lo de mañana, lo de esta semana y lo que sigue. También puedes ver solo <b>Vencidos</b>, <b>Hoy</b>, <b>Próximos</b> o <b>Completados</b>.</p>
             <ul>
               <li>Tus <b>recordatorios</b>: llamadas, visitas o tareas que programaste.</li>
               <li>Los <b>seguimientos</b> del Sistema Comercial: cada cliente aparece el día que te toca volver.</li>
@@ -143,7 +143,7 @@ export const CLIENTES: Record<string, DocContent> = {
         id: 'recordatorio', title: 'Programa un recordatorio',
         body: (
           <>
-            <p>En la computadora, escríbelo arriba de tu <Where>Agenda</Where>, elige cuándo y toca <Btn>Agregar</Btn>. Si es para un cliente, elígelo en <Btn>Cliente</Btn> y queda ligado a él.</p>
+            <p>En la computadora, escríbelo arriba de tu <Where>Agenda</Where>, elige cuándo y toca <Btn>Agregar</Btn>. Si es para un cliente, elígelo en <Btn>Contacto</Btn> y queda ligado a él.</p>
             <p>Desde cualquier pantalla, con <Btn>Agregar</Btn> › <Btn>Recordatorio</Btn>: ahí también puedes ponerle prioridad.</p>
           </>
         ),

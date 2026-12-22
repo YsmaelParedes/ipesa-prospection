@@ -91,6 +91,18 @@ export function agendaGroups(items: AgendaItem[], today: string): AgendaGroup[] 
   return heads.map(h => ({ ...h, items: sorted.filter(i => groupOf(i, today) === h.id) })).filter(g => g.items.length > 0)
 }
 
+/** Las vistas de la Agenda: lo pendiente, completo o por cuándo toca, y lo que ya se hizo. */
+export type AgendaView = 'pendientes' | 'vencidos' | 'hoy' | 'proximos' | 'completados'
+export const AGENDA_VIEWS: { key: AgendaView; label: string }[] = [
+  { key: 'pendientes', label: 'Pendientes' }, { key: 'vencidos', label: 'Vencidos' }, { key: 'hoy', label: 'Hoy' },
+  { key: 'proximos', label: 'Próximos' }, { key: 'completados', label: 'Completados' },
+]
+/** Si un pendiente va en esa vista. */
+export function inAgendaView(item: Pick<AgendaItem, 'day' | 'late'>, view: AgendaView, today: string): boolean {
+  const g = groupOf(item, today)
+  return view === 'vencidos' ? g === 'late' : view === 'hoy' ? g === 'today' : view === 'proximos' ? g !== 'late' && g !== 'today' : true
+}
+
 /** Cuándo toca, junto al renglón. Con `sameDay` (un día elegido en el calendario) basta la hora. */
 export function itemWhen(item: Pick<AgendaItem, 'day' | 'time' | 'late'>, today: string, sameDay = false): string {
   const gap = gapDays(item.day, today)

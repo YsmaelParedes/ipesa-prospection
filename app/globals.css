@@ -284,10 +284,12 @@ html[data-ventana='correo'] { --side: 0px; }
 .page-head { display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 14px 22px 8px; }
 .page-head h1 { margin: 0; font-family: var(--font-display); font-size: 23px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; white-space: nowrap; }
 /* El total de la pantalla (components/PageCount.tsx) */
-.page-count { padding-top: 5px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.page-count { min-width: 0; padding-top: 5px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .page-count b { font-weight: 700; color: var(--brand-strong); }
-.page-tools { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-.page-slot:empty { display: none; }
+.page-tools { flex-shrink: 0; margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.page-slot { display: flex; align-items: center; gap: 10px; }
+.page-slot .btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+.page-count:empty, .page-slot:empty { display: none; }
 
 .side-head, .side-me, .in-rail { display: none; }
 

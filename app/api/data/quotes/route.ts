@@ -1,22 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDb, getTestUserIds, getUserNameMap, requireStore } from '@/lib/storeContext'
-import { getVisibleContact, zonedDayStart } from '@/lib/commercialServer'
+import { getDb, getUserNameMap, requireStore } from '@/lib/storeContext'
+import { getVisibleContact } from '@/lib/commercialServer'
 import { randomToken } from '@/lib/crypto'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
-import { addDaysIso } from '@/lib/quotes'
+import { addDaysIso, type QuoteDisplayStatus } from '@/lib/quotes'
+import { fetchPaged } from '@/lib/paged'
+import { resolveRange } from '@/lib/reports'
+import { QUOTES_PAGE, QUOTE_ORDERS, QUOTE_PERIODS, QUOTE_STATUSES, type QuoteOrder, type QuotePeriod } from '@/lib/quoteList'
 import {
-  QUOTE_COLUMNS, clientFromContact, getQuoteSettings, parseQuoteInput, priceListBelongs, quoteToClient, storeToday, totalsFor,
+  QUOTE_COLUMNS, clientFromContact, getQuoteSettings, ofQuoteStatus, parseQuoteInput, priceListBelongs, quoteToClient, storeToday, totalsFor,
   type QuoteRow,
 } from '@/lib/quotesServer'
 
-const LIST_LIMIT = 300
-const FILTERS = ['draft', 'sent', 'accepted', 'rejected', 'expired'] as const
+const CONTACT_LIMIT = 300
+const EXPORT_LIMIT = 20_000
 
 /**
- * GET /api/data/quotes[?status=&user=&q=&contact=]
- * Las cotizaciones visibles (vendedor: las suyas; administrador: todas o las
- * de una persona), las más recientes primero, y las cifras del mes:
- * cotizado y aceptado (por fecha de envío) y porcentaje de aceptación.
+ * GET /api/data/quotes[?status=&user=&q=&period=&order=&page=]
+ * Una página de las cotizaciones visibles (vendedor: las suyas; administrador:
+ * todas o las de una persona) y cuántas coinciden. Los totales por estado y las
+ * cifras del mes van aparte, en /api/data/quotes/summary.
+ *  · ?contact= todas las de un cliente (su ficha), sin páginas.
+ *  · ?all=1 todas las que coinciden, para Exportar (administrador).
  */
 export async function GET(req: NextRequest) {
   const ctx = await requireStore()
@@ -24,58 +29,51 @@ export async function GET(req: NextRequest) {
 
   const sp = req.nextUrl.searchParams
   const status = sp.get('status')
-  if (status && !(FILTERS as readonly string[]).includes(status)) return jsonError('Estado inválido')
+  if (status && !(QUOTE_STATUSES as string[]).includes(status)) return jsonError('Estado inválido')
   const user = sp.get('user')
   if (user && !isUUID(user)) return jsonError('Persona inválida')
   const contact = sp.get('contact')
   if (contact && !isUUID(contact)) return jsonError('Cliente inválido')
+  const period = sp.get('period')
+  if (period && !(QUOTE_PERIODS as string[]).includes(period)) return jsonError('Fecha inválida')
+  const order = (sp.get('order') ?? 'recientes') as QuoteOrder
+  if (!QUOTE_ORDERS.some(o => o.value === order)) return jsonError('Orden inválido')
+  const page = Number(sp.get('page') ?? 0)
+  if (!Number.isInteger(page) || page < 0 || page > 10_000) return jsonError('Página inválida')
+  const everything = sp.get('all') === '1'
+  if (everything && !ctx.isAdmin) return jsonError('Solo un administrador puede exportar las cotizaciones', 403)
   const q = (sp.get('q') ?? '').trim().slice(0, 80)
   const only = ctx.isAdmin ? user : ctx.uid
   const today = storeToday(ctx)
-  const tz = ctx.store.timezone || 'America/Mexico_City'
-  const monthStart = zonedDayStart(`${today.slice(0, 7)}-01`, tz).toISOString()
+  const range = period ? resolveRange({ period: period as QuotePeriod, from: '', to: '' }, today) : null
 
   try {
-    const db = getDb()
-    let list = db.from('quotes').select(QUOTE_COLUMNS).eq('store_id', ctx.storeId)
-    if (only) list = list.eq('created_by', only)
-    if (contact) list = list.eq('contact_id', contact)
-    if (status === 'expired') list = list.eq('status', 'sent').lt('valid_until', today)
-    else if (status === 'sent') list = list.eq('status', 'sent').gte('valid_until', today)
-    else if (status) list = list.eq('status', status)
-    const folio = /^#?\s*(\d{1,9})$/.exec(q)
-    if (folio) list = list.eq('folio', Number(folio[1]))
-    else if (q) list = list.ilike('client_name', `%${q.replace(/[\\%_]/g, c => `\\${c}`)}%`)
-
-    let month = db.from('quotes').select('status, total, created_by').eq('store_id', ctx.storeId).gte('sent_at', monthStart)
-    if (only) month = month.eq('created_by', only)
-
-    const [{ data, error }, monthRes, names, testers] = await Promise.all([
-      list.order('created_at', { ascending: false }).limit(LIST_LIMIT),
-      contact ? Promise.resolve({ data: [], error: null }) : month,
-      getUserNameMap(ctx.storeId).catch(() => new Map<string, string>()),
-      ctx.isAdmin && !user ? getTestUserIds(ctx.storeId) : Promise.resolve(new Set<string>()),
-    ])
-    if (error) throw error
-    if (monthRes.error) throw monthRes.error
-
-    // Las cuentas de prueba no cuentan en las cifras del equipo
-    const sent = ((monthRes.data ?? []) as { status: string; total: number | string; created_by: string | null }[])
-      .filter(r => !r.created_by || !testers.has(r.created_by))
-    const accepted = sent.filter(r => r.status === 'accepted')
-    const stats = {
-      quoted: sent.reduce((s, r) => s + Number(r.total), 0),
-      accepted: accepted.reduce((s, r) => s + Number(r.total), 0),
-      sentCount: sent.length,
-      acceptedCount: accepted.length,
+    const list = () => {
+      let r = getDb().from('quotes').select(QUOTE_COLUMNS, { count: 'exact' }).eq('store_id', ctx.storeId)
+      if (only) r = r.eq('created_by', only)
+      if (contact) r = r.eq('contact_id', contact)
+      if (range) r = r.gte('issued_on', range.from).lte('issued_on', range.to)
+      if (status) r = ofQuoteStatus(r, status as QuoteDisplayStatus, today)
+      const folio = /^#?\s*(\d{1,9})$/.exec(q)
+      if (folio) r = r.eq('folio', Number(folio[1]))
+      else if (q) r = r.ilike('client_name', `%${q.replace(/[\\%_]/g, c => `\\${c}`)}%`)
+      if (order === 'total') r = r.order('total', { ascending: false })
+      if (order === 'vence') r = r.order('valid_until', { ascending: true })
+      return r.order('created_at', { ascending: order === 'antiguas' }).order('id', { ascending: true })
     }
-    const rows = (data ?? []) as unknown as QuoteRow[]
-    return NextResponse.json({
-      quotes: rows.map(r => quoteToClient(r, names, today)),
-      truncated: rows.length === LIST_LIMIT,
-      stats,
-      today,
-    })
+    const names = getUserNameMap(ctx.storeId).catch(() => new Map<string, string>())
+    const client = async (rows: unknown) => {
+      const by = await names
+      return ((rows ?? []) as QuoteRow[]).map(r => quoteToClient(r, by, today))
+    }
+    if (everything) {
+      const quotes = await client(await fetchPaged((from, to) => list().range(from, to), EXPORT_LIMIT))
+      return NextResponse.json({ quotes, total: quotes.length, today })
+    }
+    const from = contact ? 0 : page * QUOTES_PAGE
+    const { data, error, count } = await list().range(from, from + (contact ? CONTACT_LIMIT : QUOTES_PAGE) - 1)
+    if (error) throw error
+    return NextResponse.json({ quotes: await client(data), total: count ?? 0, today })
   } catch (error) {
     return serverError('GET /api/data/quotes', error, 'Error al obtener las cotizaciones')
   }

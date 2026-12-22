@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CircleHelp, Columns3, Download, EllipsisVertical, List, Search, X } from 'lucide-react'
+import { CircleHelp, Columns3, Download, List, Search, X } from 'lucide-react'
 import { apiFetch, cachedQueryData } from '@/lib/apiClient'
 import { useDataReady, useQueryEffect } from '@/lib/useCachedQuery'
 import { useDataChanged } from '@/lib/crmEvents'
@@ -16,16 +16,15 @@ import {
 import { FilterDropdown } from '@/components/CrmUI'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageCount } from '@/components/PageCount'
+import { MoreMenu } from '@/components/list/PageTools'
 import { Select } from '@/components/Select'
 import { Sk, SkText } from '@/components/Skeleton'
-import { PopMenu } from '@/components/mail/PopMenu'
-import menu from '@/components/mail/menu.module.css'
 import type { Opened } from './HoyView'
 import { StageCards, StageColumn, emptyText } from './OppBoard'
 import { OppTable } from './OppTable'
 import { OportunidadesSkeleton, OppTableSkeleton } from './Skeletons'
 import { money, useWide } from './ui'
-import l from '../contactos/contactos.module.css'
+import l from '@/components/list/list.module.css'
 import o from './oportunidades.module.css'
 
 type Mode = 'tablero' | 'lista'
@@ -121,7 +120,10 @@ export function OportunidadesView({ uid, readonly, menuSlot, onOpen, onGuide }: 
     try { await downloadOpportunitiesWorkbook(!wide ? byStage[stage] : board ? list : rows, data.today) } catch { setExportError(true) } finally { setExporting(false) }
   }
 
-  const moreMenu = menuSlot && createPortal(<MoreMenu onGuide={onGuide} onExport={data?.reports && list.length > 0 && !pending ? download : undefined} busy={exporting} />, menuSlot)
+  const moreMenu = menuSlot && createPortal(<MoreMenu actions={[
+    !!data?.reports && list.length > 0 && !pending && { label: 'Descargar Excel', icon: Download, onSelect: download, disabled: exporting },
+    { label: '¿Cómo funciona?', icon: CircleHelp, onSelect: onGuide },
+  ]} />, menuSlot)
   if (!data) return <>{moreMenu}{error ? <LoadFailed message={error} onRetry={() => { setError(''); load() }} /> : <OportunidadesSkeleton mode={mode} />}</>
 
   // Junto al título: lo abierto de quien se está viendo, sin los filtros
@@ -143,7 +145,7 @@ export function OportunidadesView({ uid, readonly, menuSlot, onOpen, onGuide }: 
       )}
       {/* Solo cambia lo ganado y lo perdido: no sale donde no se ven */}
       {(wide ? (only ? only !== 'cotizacion' : board) : stage === 'ganada' || stage === 'perdida') && (
-        <Select className={o.period} value={period} onChange={v => pickPeriod(v as OppPeriod)} options={periodOptions} aria-label="Ganadas y perdidas de" title="Ganadas y perdidas de" />
+        <Select className={l.pick} value={period} onChange={v => pickPeriod(v as OppPeriod)} options={periodOptions} aria-label="Ganadas y perdidas de" title="Ganadas y perdidas de" />
       )}
       {filtered && <button type="button" className={l.clear} onClick={() => setFilters(NO_FILTERS)}>Limpiar</button>}
     </>
@@ -238,18 +240,4 @@ function footText(rows: readonly Opportunity[], only: Stage | null, period: stri
   if (only === 'ganada' || only === 'perdida') return [`${n} ${only}${rows.length === 1 ? '' : 's'}`, `${period} ${money(amountOf(rows))}`].join(' · ')
   const total = amountOf(rows)
   return [`${n} ${rows.length === 1 ? 'oportunidad' : 'oportunidades'}`, ...(total ? [`Cotizado ${money(total)}`, `Esperado ${money(expectedOf(rows))}`] : [])].join(' · ')
-}
-
-/** El menú ⋮ junto al título: bajar a Excel lo que se ve y repetir el recorrido. */
-export function MoreMenu({ onExport, busy, onGuide }: { onExport?: () => void; busy: boolean; onGuide: () => void }) {
-  const [open, setOpen] = useState(false)
-  const close = useCallback(() => setOpen(false), [])
-  return (
-    <PopMenu open={open} onClose={close} label="Más opciones" right width={214} button={
-      <button type="button" className={o.kebab} aria-haspopup="menu" aria-expanded={open} aria-label="Más opciones" title="Más opciones" onClick={() => setOpen(v => !v)}><EllipsisVertical size={18} aria-hidden="true" /></button>
-    }>
-      {onExport && <button type="button" role="menuitem" className={menu.item} disabled={busy} onClick={() => { close(); onExport() }}><Download size={16} aria-hidden="true" />Descargar Excel</button>}
-      <button type="button" role="menuitem" className={menu.item} onClick={() => { close(); onGuide() }}><CircleHelp size={16} aria-hidden="true" />¿Cómo funciona?</button>
-    </PopMenu>
-  )
 }

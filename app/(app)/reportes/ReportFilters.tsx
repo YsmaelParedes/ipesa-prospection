@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { MapPin, SlidersHorizontal, Tag, Trash2, TrendingUp, User, X } from 'lucide-react'
 import { Select } from '@/components/Select'
 import {
@@ -27,6 +27,10 @@ type Props = {
   groups?: { options: GroupBy[]; current: GroupBy }
   /** Columnas por día, semana o mes: lo que cabe en el periodo y lo que se ve. */
   buckets?: { options: Bucket[]; current: Bucket }
+  /** Lo que se ve al principio de la barra (Equipo hoy: el día). */
+  lead?: ReactNode
+  /** Los botones del reporte, al final: Exportar, Editar metas. */
+  tools?: ReactNode
 }
 
 const ALL_ZONES = 'Todas las zonas'
@@ -39,7 +43,8 @@ const panelCount = (f: ReportFilters, p: Pick<Props, 'noSellers' | 'noPeriod'>) 
 /**
  * Barra de filtros de Reportes, como la de Pulpos: a la vista solo lo que más
  * se cambia (por día, semana o mes · el periodo · agrupado por) y «Filtrar»,
- * que abre el panel con lo demás (vendedor, zona, segmento y comparar). Debajo,
+ * que abre el panel con lo demás (vendedor, zona, segmento y comparar), junto a
+ * los botones del reporte. Debajo,
  * lo que está puesto, para quitarlo con un toque.
  */
 export function ReportFilters(props: Props) {
@@ -60,6 +65,7 @@ export function ReportFilters(props: Props) {
   return (
     <div className={s.filterArea}>
       <div className={s.toolbar}>
+        {props.lead}
         {buckets && buckets.options.length > 1 && (
           <Select value={buckets.current} onChange={v => onChange({ ...f, bucket: v as Bucket })} aria-label="Columnas" className={`${s.sel} ${s.press}`}
             options={buckets.options.map(b => ({ value: b, label: BUCKET_LABELS[b] }))} />
@@ -73,6 +79,7 @@ export function ReportFilters(props: Props) {
         <button type="button" className={`${s.fb} ${n ? s.fbSet : ''} ${s.press}`} onClick={() => setPanel(true)} aria-haspopup="dialog">
           <SlidersHorizontal aria-hidden="true" />Filtrar{n > 0 && <span className={s.count}>{n}</span>}
         </button>
+        {props.tools}
       </div>
       {chips.length > 0 && (
         <div className={s.chips} aria-label="Filtros puestos">

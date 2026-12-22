@@ -153,6 +153,7 @@ export const WHATSAPP: Record<string, DocContent> = {
         id: 'resultados', title: 'Resultados',
         body: (
           <>
+            <p>En <Where>Campañas</Where> ves a cuántas personas llegó cada una, cuántas la leyeron y cuántas respondieron, de los últimos 90 días. En <b>Con pendientes</b> están las que tienen gente por recibirla.</p>
             <p>Abre una campaña para ver cuántas se enviaron, cuántas se leyeron y quién respondió, con lo que te dijo. Cada persona aparece en Respondieron, Leyeron, Sin leer o No llegó.</p>
             <ul>
               <li>Si mandas la misma plantilla el mismo día a varios grupos, se ve como una sola campaña; al abrirla ves todos juntos o cada grupo por separado.</li>
@@ -171,7 +172,7 @@ export const WHATSAPP: Record<string, DocContent> = {
     sections: [
       {
         id: 'que-es', title: 'Qué es una plantilla',
-        body: <p>Es un mensaje que WhatsApp revisa y aprueba antes de que lo mandes a clientes que no te han escrito en las últimas 24 horas. Se usan en las campañas y para escribirle primero a alguien desde Conversaciones. Las manejan los administradores, en <Where>WhatsApp › Plantillas</Where>. <PlanTag /></p>,
+        body: <p>Es un mensaje que WhatsApp revisa y aprueba antes de que lo mandes a clientes que no te han escrito en las últimas 24 horas. Se usan en las campañas y para escribirle primero a alguien desde Conversaciones. Las manejan los administradores, en <Where>Marketing › Plantillas</Where>. <PlanTag /></p>,
       },
       {
         id: 'crear', title: 'Crea una plantilla',
@@ -198,6 +199,7 @@ export const WHATSAPP: Record<string, DocContent> = {
               ['Rechazada:', 'te dice por qué y la corriges ahí mismo.'],
               ['Pausada:', 'WhatsApp la detuvo. No se puede editar: duplícala y manda la copia a revisión.'],
             ]} />
+            <p>En <Where>Plantillas</Where> cada estado tiene su pestaña, y junto a cada plantilla ves cuántas veces se envió, se leyó y se respondió en tus campañas de los últimos 90 días.</p>
           </>
         ),
       },

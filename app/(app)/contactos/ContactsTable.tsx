@@ -11,7 +11,7 @@ import { statusInfo } from '@/lib/commercial'
 import { nextStepWhen } from '@/lib/contactList'
 import { phoneKind } from '@/lib/lineType'
 import { normalizePhone, waMeLink } from '@/lib/phone'
-import s from './contactos.module.css'
+import s from '@/components/list/list.module.css'
 
 const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ')
 

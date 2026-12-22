@@ -43,6 +43,22 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.8.0',
+    date: '22 de diciembre, 2026',
+    title: 'Todas las listas con el mismo orden',
+    items: [
+      'Cotizaciones, Productos y la Agenda ahora se ven como Contactos: pestañas con cuántos hay en cada una, buscador, filtros y tus botones siempre en el mismo lugar.',
+      'Cotizaciones tiene una pestaña por estado (Borradores, Enviadas, Aceptadas, Rechazadas y Vencidas). Filtra por fecha, ordena por total o por las que vencen primero, y ve en la lista cuándo la abrió tu cliente.',
+      'Productos muestra arriba tus categorías con más productos, y en cada renglón su SKU, sus existencias y sus precios.',
+      'La Agenda separa Pendientes, Vencidos, Hoy, Próximos y Completados. Para agregar algo, escríbelo arriba, elige cuándo y listo.',
+      { text: 'Campañas es una tabla con cuántas personas la recibieron, la leyeron y respondieron. En «Con pendientes» están las que tienen gente por recibirla.', module: 'campaigns' },
+      { text: 'Plantillas tiene una pestaña por estado y te dice cuántas veces se envió, se leyó y se respondió cada una en los últimos 90 días.', module: 'campaigns' },
+      { text: 'Reportes se abre por tema: Sistema Comercial, Cotizaciones, WhatsApp, Clientes y Productos. Las gráficas se ven desde ahí y, en Sistema Comercial, puedes ver un solo vendedor, zona o segmento.', module: 'cubeta' },
+      'En Cotizaciones, los administradores tienen Exportar: baja en Excel justo las que están viendo.',
+      'En el celular, el botón rojo ya no tapa Exportar al final de las listas.',
+    ],
+  },
+  {
     version: '2.7.1',
     date: '21 de diciembre, 2026',
     title: 'Los totales y botones de abajo, siempre a la vista',

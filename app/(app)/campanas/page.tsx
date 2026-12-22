@@ -51,8 +51,8 @@ function Campanas() {
     )
   }
 
+  const hrefOf = (b: CampaignBundle) => (b.ids.length === 1 ? `/campanas?c=${encodeURIComponent(b.ids[0])}` : `/campanas?g=${encodeURIComponent(b.key)}`)
   const open = (id: string) => router.push(`/campanas?c=${encodeURIComponent(id)}`, { scroll: true })
-  const openBundle = (b: CampaignBundle) => (b.ids.length === 1 ? open(b.ids[0]) : router.push(`/campanas?g=${encodeURIComponent(b.key)}`, { scroll: true }))
   const home = () => router.push('/campanas', { scroll: true })
 
   // Mientras está abierto, el asistente cubre la pantalla (lo de abajo no se recarga con cada lote)
@@ -72,5 +72,5 @@ function Campanas() {
     )
   }
 
-  return <CampaignHome onStart={setWizard} onOpen={openBundle} />
+  return <CampaignHome onStart={setWizard} hrefOf={hrefOf} onOpen={b => router.push(hrefOf(b), { scroll: true })} />
 }

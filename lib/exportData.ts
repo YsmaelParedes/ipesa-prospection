@@ -7,6 +7,7 @@
  *    (o Mi avance), por vendedor, por día, zona y segmento, con cada cotización
  *    y cada venta del periodo.
  *  · downloadOpportunitiesWorkbook: lo que se está viendo en Oportunidades.
+ *  · downloadQuotesWorkbook: las cotizaciones de la vista y los filtros elegidos.
  *  · downloadCampaignWorkbook / downloadCampaignsWorkbook: resultados de una
  *    campaña o de todas las del periodo (WhatsApp → Resultados).
  */
@@ -251,29 +252,42 @@ export async function downloadStoreWorkbook(slug: string, onStep?: (label: strin
       'Hecho el':      dateTime(r.completado_at),
       'Responsable':   r.user_name || '',
     })) },
-    { name: 'Cotizaciones', rows: quotes.map(q => ({
-      'Folio':        q.folio ?? 'Subida',
-      'Fecha':        q.issued_on || '',
-      'Válida hasta': q.valid_until || '',
-      'Cliente':      q.client_name || '',
-      'Teléfono':     sheetPhone(q.client_phone),
-      'Correo':       q.client_email || '',
-      'Productos':    q.file_name ? `Archivo subido: ${q.file_name}` : ((q.items ?? []) as QuoteItem[]).filter(isFilled)
-        .map(i => [fmtQty(i.quantity), i.unit, i.description, `a ${fmtMoney(i.price)}`].filter(Boolean).join(' ')).join(' | '),
-      'Subtotal':     amount(q.subtotal),
-      'Descuento':    amount(q.discount),
-      'IVA':          amount(q.tax),
-      'Total':        amount(q.total),
-      'Estado':       STATUS_INFO[displayStatus(q.status as QuoteStatus, q.valid_until, today)]?.label ?? q.status,
-      'Enviada':      dateTime(q.sent_at),
-      'Vista por el cliente': dateTime(q.viewed_at),
-      'Hizo':         q.user_name || '',
-      'Condiciones':  q.notes || '',
-    })) },
+    { name: 'Cotizaciones', rows: quoteSheetRows(quotes, today) },
     { name: 'Productos', rows: productRows(products.map(p => productFromRow(p as ProductRow, true)), priceListsOf(lists), { withCost: true }) },
     { name: 'Catálogos', rows: catalogs.map(c => ({ 'Tipo': c.type === 'segment' ? 'Segmento' : 'Canal', 'Valor': c.label })) },
   ])
   return { contacts: contacts.length, activities: activities.length, reminders: reminders.length, quotes: quotes.length, products: products.length }
+}
+
+const quoteSheetRows = (quotes: Row[], today: string): Row[] => quotes.map(q => ({
+  'Folio':        q.folio ?? 'Subida',
+  'Fecha':        q.issued_on || '',
+  'Válida hasta': q.valid_until || '',
+  'Cliente':      q.client_name || '',
+  'Teléfono':     sheetPhone(q.client_phone),
+  'Correo':       q.client_email || '',
+  'Productos':    q.file_name ? `Archivo subido: ${q.file_name}` : ((q.items ?? []) as QuoteItem[]).filter(isFilled)
+    .map(i => [fmtQty(i.quantity), i.unit, i.description, `a ${fmtMoney(i.price)}`].filter(Boolean).join(' ')).join(' | '),
+  'Subtotal':     amount(q.subtotal),
+  'Descuento':    amount(q.discount),
+  'IVA':          amount(q.tax),
+  'Total':        amount(q.total),
+  'Estado':       STATUS_INFO[displayStatus(q.status as QuoteStatus, q.valid_until, today)]?.label ?? q.status,
+  'Enviada':      dateTime(q.sent_at),
+  'Vista por el cliente': dateTime(q.viewed_at),
+  'Hizo':         q.user_name || '',
+  'Condiciones':  q.notes || '',
+}))
+
+/** Cotizaciones → Exportar: todas las que coinciden con la vista y los filtros (`query`), no solo las que ya se ven. */
+export async function downloadQuotesWorkbook(query: string) {
+  const r = await fetch(`/api/data/quotes?all=1${query ? `&${query}` : ''}`, { cache: 'no-store' })
+  const d: { quotes?: Row[]; today?: string; error?: string } = await r.json().catch(() => ({}))
+  if (!r.ok || !d.quotes || !d.today) throw new Error(d.error || 'No se pudieron exportar las cotizaciones')
+  await writeWorkbook(`cotizaciones-${d.today}.xlsx`, [
+    { name: 'Cotizaciones', rows: quoteSheetRows(d.quotes.map(q => ({ ...q, file_name: q.file?.name, user_name: q.seller_name })), d.today) },
+  ])
+  return d.quotes.length
 }
 
 /** La principal primero, como en la app. */
