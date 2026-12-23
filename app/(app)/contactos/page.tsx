@@ -428,7 +428,7 @@ function ContactosContent() {
               : <>Aún no tienes contactos.{!readonly && <> {canManage && <><button className="link-btn" onClick={() => setShowImport(true)}>Importa tu Excel</button> o </>}<button className="link-btn" onClick={() => openQuickCreate({ kind: 'contact' })}>{canManage ? 'crea el primero' : 'Crea el primero'}</button>.</>}</>}
           </div>
         ) : (
-          <ContactsTable contacts={contacts} today={today} manage={canManage} waModule={waModule} owner={salesTeam}
+          <ContactsTable contacts={contacts} today={today} manage={canManage} owner={salesTeam}
             checked={checkedIds} allChecked={allFilteredChecked} onToggleAll={toggleAll} onToggle={toggleCheck} onOpen={openContact} />
         )}
         {(tools || contacts.length > 0) && (

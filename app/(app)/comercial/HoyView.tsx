@@ -27,7 +27,7 @@ const TONE = { late: s.late, soon: s.soon, fresh: s.fresh, later: s.later }
  * siempre visible; en celular se abre al picar Llamar o WhatsApp. Al guardar
  * se queda en el mismo cliente: el siguiente se elige a mano.
  */
-export function HoyView({ data, wide, sub, zone, segment, query, readonly, waModule, storeName, loadingMore, onSub, onZone, onSegment, onQuery, onClear, onMore, onSaved, opened, onOpen }: {
+export function HoyView({ data, wide, sub, zone, segment, query, readonly, storeName, loadingMore, onSub, onZone, onSegment, onQuery, onClear, onMore, onSaved, opened, onOpen }: {
   data: TodayData
   wide: boolean
   sub: Sub
@@ -35,7 +35,6 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, waMod
   segment: string
   query: string
   readonly: boolean
-  waModule: boolean
   /** Va en el asunto de los correos. */
   storeName?: string
   loadingMore: boolean
@@ -261,7 +260,7 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, waMod
           </div>
           {selected && (
             <ContactPanel key={`${selected.id}-${selected.kind ?? ''}`} contactId={selected.id} initial={selectedContact} from="hoy"
-              variant="pane" readonly={readonly} waModule={waModule} storeName={storeName}
+              variant="pane" readonly={readonly} storeName={storeName}
               kind={selected.kind} result={selected.result} amount={selected.amount}
               nextName={next ? bizName(next) : undefined} onNext={next ? () => onOpen({ id: next.id }) : undefined} onRegistered={markDone}
               onSaved={(c, what) => { onSaved(c, what); onOpen({ id: c.id }) }} />
@@ -306,7 +305,7 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, waMod
                     {!readonly && (
                       <div className={s.actions}>
                         {phone && <a href={`tel:${phone}`} className={`${s.act} ${s.actCall} ${s.press}`} onClick={() => onOpen({ id: c.id, kind: 'llamada' })}><Ico.phone /> Llamar</a>}
-                        {waModule && phone.length === 10 && c.line_type !== 'fijo' && (
+                        {phone.length === 10 && c.line_type !== 'fijo' && (
                           <a href={waMeLink(phone)} target="_blank" rel="noopener noreferrer" className={`${s.act} ${s.actWa} ${s.press}`} onClick={() => onOpen({ id: c.id, kind: 'whatsapp' })}><Ico.chat /> WhatsApp</a>
                         )}
                         <EmailButton email={c.email} store={storeName} client={bizName(c)}
@@ -325,7 +324,7 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, waMod
       </div>
       {opened && (
         <ContactPanel key={`${opened.id}-${opened.kind ?? ''}`} contactId={opened.id} initial={all.find(c => c.id === opened.id)} from="hoy"
-          variant="overlay" readonly={readonly} waModule={waModule} storeName={storeName} kind={opened.kind} result={opened.result} amount={opened.amount}
+          variant="overlay" readonly={readonly} storeName={storeName} kind={opened.kind} result={opened.result} amount={opened.amount}
           onSaved={(c, what) => { onSaved(c, what); onOpen(null) }} onClose={() => onOpen(null)} />
       )}
     </>

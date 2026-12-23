@@ -47,13 +47,12 @@ function PhoneText({ contact: c }: { contact: any }) {
   )
 }
 
-export function ContactsTable({ contacts, today, manage, waModule, owner, checked, allChecked, onToggleAll, onToggle, onOpen }: {
+export function ContactsTable({ contacts, today, manage, owner, checked, allChecked, onToggleAll, onToggle, onOpen }: {
   contacts: any[]
   /** Día de la tienda (AAAA-MM-DD): para decir si el siguiente paso ya se venció. */
   today: string
   /** Administradores: casillas para elegir varios. */
   manage: boolean
-  waModule: boolean
   /** La tienda reparte a sus clientes: se ve quién lleva a cada uno. */
   owner: boolean
   checked: Set<string>
@@ -112,7 +111,7 @@ export function ContactsTable({ contacts, today, manage, waModule, owner, checke
                 {phone && (
                   <div className={cx(s.acts, some && s.off)}>
                     <a href={`tel:${phone}`} className={cx(s.act, s.press)} title="Llamar" aria-label={`Llamar a ${c.name}`} onClick={e => e.stopPropagation()}><Phone aria-hidden="true" /></a>
-                    {waModule && c.line_type === 'whatsapp' && (
+                    {c.line_type === 'whatsapp' && (
                       <a href={waMeLink(phone)} target="_blank" rel="noopener noreferrer" className={cx(s.act, s.wa, s.press)} title="WhatsApp" aria-label={`Escribir por WhatsApp a ${c.name}`}
                         onClick={e => e.stopPropagation()}><WhatsAppIcon size={16} aria-hidden="true" /></a>
                     )}

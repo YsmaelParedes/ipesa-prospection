@@ -43,6 +43,14 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.9.2',
+    date: '23 de diciembre, 2026',
+    title: 'El botón de WhatsApp, siempre a la mano',
+    items: [
+      'En la ficha del cliente, en Contactos y en Hoy, el botón de WhatsApp abre el chat en tu app de WhatsApp aunque tu tienda no tenga WhatsApp conectado en Matices.',
+    ],
+  },
+  {
     version: '2.9.1',
     date: '23 de diciembre, 2026',
     title: 'Avisos que se leen bien en el celular',

@@ -26,12 +26,11 @@ export const avatarColors = (status: string) => AVATAR[status] ?? ['var(--paper-
  * encima ("overlay"). La ficha completa está en Contactos (ContactPage).
  * Cualquiera del equipo registra; quien registra se queda con el contacto.
  */
-export function ContactPanel({ contactId, initial, variant, readonly, waModule, storeName, from, kind, result, amount, nextName, onNext, onRegistered, onSaved, onClose }: {
+export function ContactPanel({ contactId, initial, variant, readonly, storeName, from, kind, result, amount, nextName, onNext, onRegistered, onSaved, onClose }: {
   contactId: string
   initial?: ListContact
   variant: 'pane' | 'overlay'
   readonly: boolean
-  waModule: boolean
   /** Va en el asunto de los correos. */
   storeName?: string
   /** «Ver en Contactos»: de qué pantalla sale, para que su «‹» regrese a ella. */
@@ -90,7 +89,8 @@ export function ContactPanel({ contactId, initial, variant, readonly, waModule, 
     </>
   )
 
-  /* Solo contactan: marcar, abrir el chat o el correo. Registrar va aparte, abajo */
+  /* Solo contactan: marcar, abrir la app de WhatsApp (no pide tenerlo conectado en Matices) o el correo.
+     Registrar va aparte, abajo */
   const contactActs = (
     <div className={s.headActs} role="group" aria-label="Contactar">
       {phone && (
@@ -98,7 +98,7 @@ export function ContactPanel({ contactId, initial, variant, readonly, waModule, 
           <Ico.phone /> Llamar<span className={s.actNum}>{fmtPhone(contact.phone)}</span>
         </a>
       )}
-      {waModule && phone.length === 10 && contact.line_type !== 'fijo' && (
+      {phone.length === 10 && contact.line_type !== 'fijo' && (
         <a href={waMeLink(phone)} target="_blank" rel="noopener noreferrer" className={`${s.act} ${s.actWa} ${s.press}`} onClick={() => w.pickKind('whatsapp')}><Ico.chat /> WhatsApp</a>
       )}
       <EmailButton email={contact.email} store={storeName} client={bizName(contact)}

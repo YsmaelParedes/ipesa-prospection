@@ -45,7 +45,6 @@ function ComercialContent() {
   const deepId = params.get('id')
   const session = useSession()
   const readonly = session?.store?.access === 'readonly'
-  const waModule = !!session?.store?.modules.whatsapp
   const wide = useWide()
 
   const [data, setData] = useState<TodayData | null>(() => cachedQueryData<TodayData>(PATH) ?? null)
@@ -242,7 +241,7 @@ function ComercialContent() {
       ) : loading || !data || moved ? (
         <HoySkeleton />
       ) : (
-        <HoyView data={data} wide={wide} sub={sub} zone={zone} segment={segment} query={query} readonly={readonly} waModule={waModule} storeName={session?.store?.name} loadingMore={loadingMore}
+        <HoyView data={data} wide={wide} sub={sub} zone={zone} segment={segment} query={query} readonly={readonly} storeName={session?.store?.name} loadingMore={loadingMore}
           onSub={setSub} onZone={setZone} onSegment={setSegment} onQuery={setQuery} onClear={() => { setZone(''); setSegment(''); setQuery('') }}
           onMore={loadMore} onSaved={onSaved} opened={opened} onOpen={setOpened} />
       )}

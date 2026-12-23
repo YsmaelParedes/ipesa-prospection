@@ -151,7 +151,9 @@ export function ContactPage({ contactId, initial, open, backLabel, readonly, can
   }
 
   const phone = normalizePhone(c.phone)
-  const canChat = waModule && phone.length === 10 && c.line_type !== 'fijo'
+  // El botón abre la app de WhatsApp de quien atiende: no pide tenerlo conectado en Matices. La conversación, sí
+  const canWrite = phone.length === 10 && c.line_type !== 'fijo'
+  const canChat = waModule && canWrite
   const person = personName(c)
   const owner = session?.store?.salesTeam ? (!c.owner_id ? 'Sin asignar' : w.mine ? 'Tuyo' : c.owner_name ? `De ${c.owner_name}` : null) : null
   const remind = () => openQuickCreate({ kind: 'reminder', defaults: { contact_id: c.id, lead_name: bizName(c) } })
@@ -186,7 +188,7 @@ export function ContactPage({ contactId, initial, open, backLabel, readonly, can
               </div>
               <div className={s.acts} role="group" aria-label="Contactar y agregar">
                 {phone && <a href={`tel:${phone}`} onClick={() => w.pickKind('llamada')}><span><Phone aria-hidden="true" /></span>Llamar</a>}
-                {canChat && <a href={waMeLink(phone)} target="_blank" rel="noopener noreferrer" className={s.wa} onClick={() => w.pickKind('whatsapp')}><span><WhatsAppIcon size={18} /></span>WhatsApp</a>}
+                {canWrite && <a href={waMeLink(phone)} target="_blank" rel="noopener noreferrer" className={s.wa} onClick={() => w.pickKind('whatsapp')}><span><WhatsAppIcon size={18} /></span>WhatsApp</a>}
                 <MailAction contact={c} store={session?.store?.name} onOpen={() => w.pickKind('correo')} />
                 {!readonly && <>
                   <button type="button" onClick={w.startQuote}><span><FileText aria-hidden="true" /></span>Cotizar</button>
