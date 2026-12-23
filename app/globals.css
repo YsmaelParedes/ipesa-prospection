@@ -991,11 +991,14 @@ html[data-ventana='correo'] {
 .progress-fill { height: 100%; background: var(--success-fill); border-radius: 999px; transition: width 0.3s; }
 
 .toast-fixed {
-  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  /* Centrado con márgenes: con left: 50% solo le quedaba media pantalla y en celular salía angosto */
+  position: fixed; bottom: 24px; left: 0; right: 0; margin-inline: auto;
+  width: fit-content; max-width: min(560px, calc(100vw - 28px));
   background: var(--inv); color: var(--on-inv); padding: 11px 18px; border-radius: 8px;
-  font-size: 13px; font-weight: 600; box-shadow: var(--shadow-lg); z-index: 100;
-  display: flex; align-items: center; gap: 8px; animation: fade 0.18s ease;
+  font-size: 13px; line-height: 1.4; font-weight: 600; text-wrap: balance; box-shadow: var(--shadow-lg); z-index: 100;
+  display: flex; align-items: center; gap: 10px; animation: fade 0.18s ease;
 }
+.toast-fixed > svg { flex: none; width: 16px; height: 16px; }
 
 /* ============================================================
    FÓRMULAS
@@ -1982,12 +1985,12 @@ body[data-wa-thread="1"] .plan-banner.push { display: none; }
 .notif-push-hint:hover { color: var(--ink); }
 
 /* ── Aviso flotante con acción ── */
-.toast-check { display: inline-flex; }
-.toast-check svg { width: 15px; height: 15px; color: var(--success-fill); }
-.toast-action { margin-left: 4px; padding: 3px 10px; border-radius: 4px; background: var(--on-inv-tint); color: var(--on-inv); font-weight: 700; font-size: 12.5px; }
+.toast-check { flex: none; display: inline-flex; }
+.toast-check svg { width: 16px; height: 16px; color: var(--success-fill); }
+.toast-action { flex: none; margin-left: 4px; padding: 3px 10px; border-radius: 4px; background: var(--on-inv-tint); color: var(--on-inv); font-weight: 700; font-size: 12.5px; }
 .toast-action:hover { background: color-mix(in srgb, var(--on-inv) 28%, transparent); }
 @media (max-width: 960px) {
-  .toast-fixed { bottom: calc(96px + env(safe-area-inset-bottom)); max-width: calc(100vw - 28px); }
+  .toast-fixed { bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
 
 /* ============================================================

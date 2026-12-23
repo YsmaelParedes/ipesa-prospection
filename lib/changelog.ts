@@ -43,6 +43,14 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.9.1',
+    date: '23 de diciembre, 2026',
+    title: 'Avisos que se leen bien en el celular',
+    items: [
+      'Al guardar algo en el celular, el aviso de abajo ya usa el ancho de la pantalla y su palomita se ve completa. Antes salía angosto y en muchos renglones.',
+    ],
+  },
+  {
     version: '2.9.0',
     date: '22 de diciembre, 2026',
     title: 'Tus Excel, listos para usarse',

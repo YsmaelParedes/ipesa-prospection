@@ -499,7 +499,7 @@ function ContactosContent() {
 
 
       {toast && (
-        <div className="toast-fixed">
+        <div className="toast-fixed" role="status">
           <Ico.check />
           {toast}
         </div>

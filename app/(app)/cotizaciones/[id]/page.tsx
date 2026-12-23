@@ -572,7 +572,7 @@ export default function QuoteEditorPage() {
           onSaved={c => { setDialog(null); change(d => ({ ...d, contact_id: c.id })); notifyDataChanged('contact'); showToast('Cliente guardado en Contactos') }} />
       )}
 
-      {toast && <div className="toast-fixed"><Check size={14} strokeWidth={2.4} style={{ color: 'var(--warning-fill)' }} />{toast}</div>}
+      {toast && <div className="toast-fixed" role="status"><Check size={14} strokeWidth={2.4} style={{ color: 'var(--warning-fill)' }} />{toast}</div>}
     </>
   )
 }

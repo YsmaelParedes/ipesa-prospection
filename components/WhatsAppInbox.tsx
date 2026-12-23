@@ -308,7 +308,7 @@ export default function WhatsAppInbox({ isAdmin }: { isAdmin: boolean }) {
         />
       )}
 
-      {toast && <div className="toast-fixed"><WaIcon.check /> {toast}</div>}
+      {toast && <div className="toast-fixed" role="status"><WaIcon.check /> {toast}</div>}
     </div>
   )
 }

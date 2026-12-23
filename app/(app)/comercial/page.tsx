@@ -247,7 +247,7 @@ function ComercialContent() {
           onMore={loadMore} onSaved={onSaved} opened={opened} onOpen={setOpened} />
       )}
 
-      {toast && <div className="toast-fixed"><Ico.check /> {toast}</div>}
+      {toast && <div className="toast-fixed" role="status"><Ico.check /> {toast}</div>}
     </>
   )
 }
