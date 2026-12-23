@@ -43,6 +43,14 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.9.3',
+    date: '23 de diciembre, 2026',
+    title: 'Botones con más espacio en la ficha',
+    items: [
+      'En la ficha del cliente, en computadora, los botones Llamar, WhatsApp, Correo, Cotizar y Recordar ya no se ven amontonados.',
+    ],
+  },
+  {
     version: '2.9.2',
     date: '23 de diciembre, 2026',
     title: 'El botón de WhatsApp, siempre a la mano',

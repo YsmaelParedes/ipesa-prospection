@@ -3,7 +3,7 @@
 
 /* Solo las columnas: las ventanas y la barra de abajo van fuera, para medir contra la pantalla */
 .frame { container: ficha / inline-size; }
-.ficha { display: grid; grid-template-columns: 288px minmax(0, 1fr) 296px; gap: 12px; align-items: start; }
+.ficha { display: grid; grid-template-columns: 312px minmax(0, 1fr) 296px; gap: 12px; align-items: start; }
 .left, .center, .right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-sm); min-width: 0; }
 .card h3 { margin: 0; font-family: var(--font-display); font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
@@ -23,8 +23,10 @@
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 .chip { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 4px; background: var(--paper-2); font-size: 11.5px; font-weight: 700; color: var(--ink-3); }
 .chipWarn { background: var(--danger-soft); color: var(--danger); }
-.acts { display: flex; justify-content: space-evenly; padding: 0 6px 14px; }
-.acts > * { display: flex; padding: 0; line-height: 1.35; flex-direction: column; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: var(--ink-3); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+/* Con Correo son cinco: de orilla a orilla de la tarjeta, para que sus nombres no se junten.
+   Hay enlaces y botones: text-rendering los deja a la misma altura */
+.acts { display: flex; justify-content: space-between; padding: 0 14px 14px; }
+.acts > * { display: flex; padding: 0; line-height: 1.35; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--ink-3); text-decoration: none; text-rendering: inherit; -webkit-tap-highlight-color: transparent; }
 .acts > * > span { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--ink-2); }
 .acts > * > span svg { width: 17px; height: 17px; }
 .acts .wa > span { color: var(--wa-ink); }
@@ -162,10 +164,10 @@
   /* Con «Primeros pasos» abajo a la derecha, lo último de la columna queda arriba de su botón */
   :global(html[data-first-steps='min']) .right { padding-bottom: 88px; }
 }
-@container ficha (max-width: 1130px) { .ficha { grid-template-columns: 268px minmax(0, 1fr) 272px; } }
+@container ficha (max-width: 1130px) { .ficha { grid-template-columns: 304px minmax(0, 1fr) 268px; } }
 @container ficha (max-width: 960px) {
   /* Dos columnas: lo ligado queda debajo de los datos */
-  .ficha { grid-template-columns: 268px minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .ficha { grid-template-columns: 296px minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .center { grid-column: 2; grid-row: 1 / span 2; }
   .right { grid-column: 1; grid-row: 2; }
   .left, .right { position: static; max-height: none; padding-bottom: 0; overflow: visible; }
@@ -186,7 +188,8 @@
   .actions > * { display: none; }
   .actions > :last-child { display: block; }
   .who { padding: 8px 16px 14px; }
-  .acts { padding: 0 8px 14px; }
+  .acts { justify-content: space-evenly; padding: 0 8px 14px; }
+  .acts > * { font-size: 11.5px; font-weight: 700; }
   .phoneTabs.phoneTabs { display: flex; position: sticky; top: calc(52px + env(safe-area-inset-top)); z-index: 5; margin: -12px 0 0; padding: 0 6px; background: var(--card); border-color: var(--line); }
   .seg { display: none; }
 
