@@ -1,5 +1,9 @@
 @AGENTS.md
 
+# Versiones y Novedades
+
+Solo un cambio grande para el usuario cuenta como versión nueva: una función nueva, una pantalla que cambia o algo que ahora se hace de otra forma. Los cambios pequeños (arreglos, espacios, colores, textos, ajustes) se publican sin subir el número (`lib/changelog.ts`, `package.json`) y sin nota en Novedades. Cómo se numera: al inicio de `lib/changelog.ts`.
+
 <!-- BEGIN AWS Agent Toolkit rules -->
 # AWS Guidance for the new AWS experience
 

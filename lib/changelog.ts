@@ -14,10 +14,15 @@
  * solo trae ese plan (Reportes, equipo, metas por vendedor, invitaciones).
  * changelogFor() lo oculta a las tiendas que no lo tienen.
  *
- * Versionado semántico MAYOR.MENOR.CORRECCIÓN:
+ * Cuándo hay versión nueva: solo con un cambio grande para el usuario (una
+ * función nueva, una pantalla que cambia o algo que ahora se hace de otra
+ * forma). Los cambios pequeños (arreglos, espacios, colores, textos, ajustes)
+ * se publican sin subir el número y sin nota en Novedades.
+ *
+ * El número es MAYOR.MENOR.0:
  *  · MAYOR: al llegar a la .100 se pasa a la siguiente (1.100 → 2.0), o antes si el dueño lo pide.
- *  · MENOR: funciones nuevas o cambios visibles.
- *  · CORRECCIÓN: arreglos y ajustes pequeños.
+ *  · MENOR: cada versión nueva.
+ *  · El tercero ya no se usa: era el de los cambios pequeños (hasta la 2.9.2).
  * Mantener package.json con el mismo número.
  */
 import type { StoreModule } from './stores'
@@ -42,14 +47,6 @@ export type ChangelogEntry = {
 export type VisibleEntry = { version: string; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangelogEntry[] = [
-  {
-    version: '2.9.3',
-    date: '23 de diciembre, 2026',
-    title: 'Botones con más espacio en la ficha',
-    items: [
-      'En la ficha del cliente, en computadora, los botones Llamar, WhatsApp, Correo, Cotizar y Recordar ya no se ven amontonados.',
-    ],
-  },
   {
     version: '2.9.2',
     date: '23 de diciembre, 2026',
