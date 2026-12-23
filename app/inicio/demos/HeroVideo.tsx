@@ -8,6 +8,7 @@ import { Pause, Play } from 'lucide-react'
  * Video del hero: un recorrido corto de Matices con datos de ejemplo, sin
  * sonido y en bucle. Se puede pausar; si la persona pidió menos movimiento
  * (prefers-reduced-motion) no arranca solo y se ve la portada fija.
+ * Se graba con scripts/hero-video/record.mjs.
  */
 export function HeroVideo() {
   const ref = useRef<HTMLVideoElement>(null)
@@ -31,9 +32,10 @@ export function HeroVideo() {
     <div className={s.video}>
       <video
         ref={ref} muted loop playsInline preload="metadata" poster="/video/matices-demo.jpg"
-        aria-label="Video: un día con Matices. El resumen de pendientes en el celular, la meta del día, la búsqueda de un cliente en Contactos, una venta ganada y el avance del equipo."
+        aria-label="Video: un día con Matices. El resumen de pendientes en el celular, la lista de a quién llamar, una llamada registrada en tres toques, un WhatsApp contestado, una venta ganada y el avance del equipo."
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
       >
+        <source src="/video/matices-demo-movil.mp4" type="video/mp4" media="(max-width: 640px)" />
         <source src="/video/matices-demo.mp4" type="video/mp4" />
         <source src="/video/matices-demo.webm" type="video/webm" />
       </video>

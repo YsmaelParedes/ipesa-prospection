@@ -2,232 +2,366 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=960, initial-scale=1">
 <title>Escenario del video del hero</title>
-<!-- Solo para grabar el video del hero (scripts/hero-video/record.py). No forma parte de la app. -->
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+<!--
+  Solo para grabar el video del hero (scripts/hero-video/record.mjs). No forma parte de la app.
+
+  Las pantallas son las tomas de la app de verdad que deja capture.mjs. Aquí se mueve la cámara,
+  el puntero y los textos. Todo depende de seek(segundos): ningún cuadro usa el reloj, así que
+  cada uno sale igual siempre y se pueden grabar en paralelo. El último cuadro empata con el primero.
+-->
+<link rel="stylesheet" href="fonts.css">
 <style>
-:root{
-  --brand:#E50A26;--brand-strong:#C2071E;--brand-soft:#FFE9EC;--spectrum:linear-gradient(90deg,#E2E415 0%,#A2CF6B 16%,#4EC39C 33%,#00BBD9 50%,#E51585 75%,#FD0B2B 100%);
-  --success:#1E7A3C;--success-fill:#2FA855;--success-soft:#E5F6E9;--warning:#8A5F00;--warning-soft:#FFF4D4;--info:#006E87;--info-soft:#DFF6FB;
-  --ink:#131313;--ink-2:#2D2D2C;--muted:#6B6B6A;--bg:#F4F4F5;--paper:#F7F7F8;--paper-2:#EFEFF1;--line:rgba(19,19,19,.08);
-  --display:"Outfit",system-ui,sans-serif;--body:"Manrope",system-ui,sans-serif;
-}
-*{box-sizing:border-box}
-html,body{margin:0;width:960px;height:640px;overflow:hidden;background:#fff;font-family:var(--body);color:var(--ink);-webkit-font-smoothing:antialiased}
-.stage{position:relative;width:960px;height:640px;overflow:hidden;background:
-  radial-gradient(600px 380px at 85% 10%,rgba(0,187,217,.14),transparent 60%),
-  radial-gradient(520px 360px at 5% 95%,rgba(229,21,133,.10),transparent 60%),#FBFBFC}
-.bar{position:absolute;top:0;left:0;right:0;height:5px;background:var(--spectrum);z-index:5}
-.scene{position:absolute;inset:0;display:grid;grid-template-columns:330px 1fr;align-items:center;gap:30px;padding:0 48px;opacity:0;transition:opacity .6s ease}
-.scene.on{opacity:1}
-.cap{font-family:var(--display);font-weight:800;font-size:40px;line-height:1.05;letter-spacing:-.03em}
-.cap small{display:block;margin-bottom:12px;font-family:var(--body);font-size:15px;font-weight:800;letter-spacing:.02em;color:var(--brand)}
-.cap .spec{background:linear-gradient(90deg,#FD0B2B,#E51585 45%,#00A9C7);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{margin-top:14px;font-family:var(--body);font-size:16px;line-height:1.5;letter-spacing:0;color:var(--muted);font-weight:600}
-.rise{opacity:0;transform:translateY(16px);transition:opacity .5s ease,transform .6s cubic-bezier(.2,0,0,1)}
-.on .rise{opacity:1;transform:none}
-.on .d1{transition-delay:.15s}.on .d2{transition-delay:.3s}.on .d3{transition-delay:.45s}
-.win{background:#fff;border-radius:18px;box-shadow:0 0 0 1px var(--line),0 30px 60px -28px rgba(19,19,19,.35),0 10px 22px -12px rgba(19,19,19,.14);overflow:hidden}
-.winTop{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:var(--muted)}
-.winTop i{width:9px;height:9px;border-radius:50%;background:var(--paper-2)}
-.logo{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:800;color:var(--ink)}
-.mark{width:24px;height:24px;flex-shrink:0}
-.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;flex-shrink:0}
-.tag{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap}
-.track{height:10px;border-radius:999px;background:var(--paper-2);overflow:hidden}
-.track b{display:block;height:100%;width:0;border-radius:999px;background:var(--success-fill);transition:width 1.4s cubic-bezier(.2,0,0,1)}
+:root{--brand:#E50A26;--ink:#131313;--muted:#6B6B6A;--success:#2FA855;--spectrum:linear-gradient(90deg,#E2E415 0%,#A2CF6B 16%,#4EC39C 33%,#00BBD9 50%,#E51585 75%,#FD0B2B 100%);
+  --display:"Outfit",system-ui,sans-serif;--body:"Manrope",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html,body{width:960px;height:640px;overflow:hidden;background:#F7F7F8;font-family:var(--body);color:var(--ink);-webkit-font-smoothing:antialiased}
+.stage{position:relative;width:960px;height:640px;overflow:hidden;background:#F7F7F8}
+.abs{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.progress{position:absolute;inset:0 0 auto;height:5px;z-index:9;background:var(--spectrum)}
 
-/* 1 · celular */
-.phone{justify-self:center;width:270px;height:540px;border-radius:44px;background:#0d0d0f;padding:10px;box-shadow:0 30px 60px -24px rgba(0,0,0,.5)}
-.screen{position:relative;height:100%;border-radius:35px;overflow:hidden;background:linear-gradient(160deg,#2b1f4a,#0f3a52 55%,#7a1238)}
-.clock{position:absolute;top:70px;left:0;right:0;text-align:center;color:#fff}
-.clock b{display:block;font-family:var(--display);font-size:70px;font-weight:600;letter-spacing:-2px}
-.clock span{font-size:14px;font-weight:600;opacity:.85}
-.notif{position:absolute;left:12px;right:12px;top:230px;padding:12px;border-radius:18px;background:rgba(255,255,255,.88);backdrop-filter:blur(8px);transform:translateY(-30px);opacity:0;transition:transform .6s cubic-bezier(.2,0,0,1),opacity .4s}
-.notif.show{transform:none;opacity:1}
-.notif .h{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:5px}
-.notif strong{display:block;font-size:13.5px}
-.notif p{margin:3px 0 0;font-size:12.5px;line-height:1.4;color:var(--ink-2)}
+/* Las cuatro franjas de la marca (public/brand-mark.svg): detrás de las pantallas y, al final, el logo */
+.strip{position:absolute;left:0;top:0;transform-origin:0 0}
 
-/* 2 · inicio */
-.dash{padding:18px}
-.hello{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px}
-.hello small{display:block;font-size:12.5px;color:var(--muted);font-weight:700}
-.hello strong{font-family:var(--display);font-size:24px}
-.ringWrap{display:flex;gap:18px;align-items:center;padding:14px;border-radius:14px;background:var(--paper);margin-bottom:14px}
-.ring{width:96px;height:96px;flex-shrink:0}
-.ring circle{fill:none;stroke-width:10}
-.ring .fg{stroke:var(--success-fill);stroke-linecap:round;stroke-dasharray:251;stroke-dashoffset:251;transition:stroke-dashoffset 1.6s cubic-bezier(.2,0,0,1);transform:rotate(-90deg);transform-origin:50% 50%}
-.ringTxt b{display:block;font-family:var(--display);font-size:30px}
-.ringTxt > span{font-size:13px;color:var(--muted);font-weight:700}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.kpi{padding:12px;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
-.kpi small{display:block;font-size:11.5px;font-weight:700;color:var(--muted)}
-.kpi b{display:block;font-family:var(--display);font-size:24px;margin-top:4px;font-variant-numeric:tabular-nums}
+/* Textos */
+.cap{position:absolute;left:46px;top:0;width:330px;height:640px;display:flex;flex-direction:column;justify-content:center;z-index:4}
+.cap .k{font-size:17px;font-weight:800;color:var(--brand);margin-bottom:12px;font-variant-numeric:tabular-nums}
+.cap .t{font-family:var(--display);font-weight:800;font-size:43px;line-height:1.04;letter-spacing:-.03em;white-space:nowrap}
+.cap .t div{padding-bottom:.06em}
+.cap .g{display:inline-block;padding-right:.05em;background:linear-gradient(90deg,#FD0B2B,#E51585 48%,#008FB0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cap .s{margin-top:14px;width:276px;font-size:18px;line-height:1.42;font-weight:600;color:#565655;text-wrap:balance}
+.taps{display:flex;gap:10px;margin-top:20px;height:40px}
+.taps i{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 18px var(--display);color:#9A9A99;background:#fff;box-shadow:inset 0 0 0 2px #DCDCDE}
+.taps i b{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:#fff}
 
-/* 3 · contactos */
-.ct{padding:16px;height:430px}
-.srch{display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:12px;box-shadow:0 0 0 1px rgba(19,19,19,.16);font-size:14.5px;font-weight:700;transition:box-shadow .3s}
-.srch.focus{box-shadow:0 0 0 2px var(--brand),0 0 0 5px rgba(229,10,38,.14)}
-.srch svg{width:17px;height:17px;color:var(--muted);flex-shrink:0}
-.srch .ph{color:var(--muted);font-weight:600}
-.caret{width:2px;height:17px;background:var(--brand);opacity:0}
-.srch.focus .caret{opacity:1}
-.cnt{margin-left:auto;font-size:12px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
-.chips{display:flex;gap:6px;margin:12px 0}
-.chip{padding:6px 11px;border-radius:999px;font-size:12px;font-weight:800;background:var(--paper-2);color:var(--ink-2);transition:background-color .3s,color .3s}
-.chip.on{background:var(--ink);color:#fff}
-.cRow{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:7px;border-radius:12px;box-shadow:0 0 0 1px var(--line);font-size:13.5px;font-weight:700;max-height:62px;overflow:hidden;transition:opacity .35s,max-height .45s cubic-bezier(.2,0,0,1),padding .45s cubic-bezier(.2,0,0,1),margin .45s cubic-bezier(.2,0,0,1),background-color .4s,box-shadow .4s}
-.cRow small{display:block;font-size:11.5px;color:var(--muted);font-weight:600}
-.cRow .tags{margin-left:auto;display:flex;gap:5px}
-.cRow.gone{opacity:0;max-height:0;padding-top:0;padding-bottom:0;margin-bottom:0;box-shadow:none}
-.cRow.pick{background:var(--brand-soft);box-shadow:0 0 0 2px var(--brand)}
-.nextTag{opacity:0;transform:scale(.6);transition:opacity .3s,transform .4s cubic-bezier(.2,0,0,1)}
-.pick .nextTag{opacity:1;transform:none}
+/* Ventana de computadora */
+.win{position:absolute;left:0;top:0;width:578px;height:537px;border-radius:18px;overflow:hidden;background:#fff}
+.winWrap{position:absolute;left:0;top:0;width:578px;height:537px;border-radius:18px;box-shadow:0 0 0 1px rgba(19,19,19,.08),0 40px 70px -30px rgba(19,19,19,.45),0 14px 28px -14px rgba(19,19,19,.22)}
+.win img,.screen img{position:absolute;left:0;top:0;transform-origin:0 0;display:block;max-width:none}
+/* Celular */
+.phone{position:absolute;left:0;top:0;width:356px;height:740px;border-radius:56px;background:#0B0B0D;box-shadow:inset 0 0 0 2px #3A3A40,0 40px 70px -28px rgba(19,19,19,.55),0 14px 28px -14px rgba(19,19,19,.3)}
+.screen{position:absolute;left:13px;top:13px;width:330px;height:714px;border-radius:44px;overflow:hidden;background:#F4F4F5}
+.lock{position:absolute;inset:0;background:radial-gradient(120% 60% at 10% 0%,#3B2A78 0%,transparent 60%),radial-gradient(120% 70% at 100% 45%,#0A6C86 0%,transparent 62%),radial-gradient(130% 60% at 20% 105%,#C0125F 0%,transparent 60%),#141A3C}
+.lock .date{position:absolute;top:72px;left:0;right:0;text-align:center;color:#fff;font-size:17px;font-weight:700;opacity:.92}
+.lock .hour{position:absolute;top:86px;left:0;right:0;text-align:center;color:#fff;font:700 92px/1.1 var(--display);letter-spacing:-.03em}
+.bar{position:absolute;inset:0 0 auto;height:40px;padding:12px 30px 0;display:flex;justify-content:space-between;background:#fff;font:700 14.5px/1 var(--display);z-index:5}
+.bar svg{height:12px}
+.island{position:absolute;left:50%;top:11px;width:92px;height:26px;margin-left:-46px;border-radius:20px;background:#000;z-index:6}
+.notif{position:absolute;left:11px;right:11px;top:236px;padding:14px 15px 15px;border-radius:24px;background:rgba(250,250,252,.95);display:grid;grid-template-columns:42px 1fr;gap:12px;box-shadow:0 18px 34px -18px rgba(0,0,0,.6);transform-origin:50% 50%}
+.notif .ico{width:42px;height:42px;border-radius:11px;background:#fff;box-shadow:0 0 0 1px rgba(19,19,19,.08);display:grid;place-items:center}
+.notif .ico svg{width:32px;height:32px}
+.notif .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15.5px;font-weight:800}
+.notif .h small{font-size:12px;font-weight:600;color:#7A7A7C}
+.notif p{margin-top:3px;font-size:13.6px;line-height:1.42;font-weight:600;color:#2D2D2C;white-space:nowrap}
 
-/* 4 · oportunidades */
-.opp{padding:16px}
-.oppTop{display:flex;gap:10px;margin-bottom:14px}
-.stat{flex:1;padding:12px;border-radius:12px;background:var(--paper)}
-.stat small{display:block;font-size:11.5px;font-weight:700;color:var(--muted)}
-.stat b{display:block;font-family:var(--display);font-size:24px;margin-top:3px;font-variant-numeric:tabular-nums}
-.stat.won b{color:var(--success)}
-.oRow{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;box-shadow:0 0 0 1px var(--line);margin-bottom:8px;font-size:13.5px;font-weight:700;transition:background-color .4s,box-shadow .4s}
-.oRow small{display:block;font-size:11.5px;color:var(--muted);font-weight:600}
-.oRow .amt{margin-left:auto;font-variant-numeric:tabular-nums}
-.oRow.win{background:var(--success-soft);box-shadow:0 0 0 2px var(--success-fill)}
-.wonTag{opacity:0;transform:scale(.6);transition:opacity .3s,transform .4s cubic-bezier(.2,0,0,1)}
-.win .wonTag{opacity:1;transform:none}
+.ring{position:absolute;left:0;top:0;border-radius:12px;pointer-events:none}
+.ripple{position:absolute;left:0;top:0;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;z-index:7}
+.cursor{position:absolute;left:0;top:0;width:34px;height:34px;z-index:8;filter:drop-shadow(0 3px 5px rgba(0,0,0,.35))}
+.finger{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;z-index:8;background:rgba(19,19,19,.26);box-shadow:inset 0 0 0 2.5px rgba(255,255,255,.95),0 6px 14px -4px rgba(0,0,0,.45)}
+.dot{position:absolute;left:0;top:0;border-radius:99px;z-index:7}
 
-/* 5 · equipo + cierre */
-.team{padding:18px}
-.member{margin-bottom:16px}
-.member .who{display:flex;justify-content:space-between;font-size:13.5px;font-weight:800;margin-bottom:7px}
-.end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#fff;opacity:0;transition:opacity .6s}
-.end.on{opacity:1}
-.end .big{display:flex;align-items:center;gap:14px;font-family:var(--display);font-weight:800;font-size:56px;letter-spacing:-1.5px}
-.end .big .mark{width:64px;height:64px}
-.end p{margin:0;font-family:var(--display);font-size:28px;font-weight:700}
-.end .cta{margin-top:6px;padding:13px 24px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;font-size:17px;box-shadow:0 12px 26px -12px rgba(229,10,38,.9)}
+.end{position:absolute;inset:0;z-index:6}
+.word{position:absolute;left:0;top:0;font:800 92px/1 var(--display);letter-spacing:-.035em;white-space:nowrap}
+.tag{position:absolute;left:0;right:0;top:356px;text-align:center;font:700 31px/1.2 var(--display);letter-spacing:-.01em;color:#2D2D2C}
+.cta{position:absolute;left:0;right:0;top:410px;text-align:center;color:var(--brand);font-weight:800;font-size:23px;white-space:nowrap}
 </style>
 </head>
 <body>
-  <!-- La marca de Matices, la misma de public/brand-mark.svg -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="brandMark" viewBox="0 0 64 64">
-    <rect x="6" y="10" width="40" height="12" rx="6" fill="#E2E415"/><rect x="14" y="21" width="44" height="12" rx="6" fill="#00BBD9"/>
-    <rect x="4" y="32" width="46" height="12" rx="6" fill="#E51585"/><rect x="16" y="43" width="42" height="12" rx="6" fill="#FD0B2B"/>
-  </symbol></svg>
-<div class="stage">
-  <div class="bar"></div>
-
-  <!-- 1 -->
-  <section class="scene" id="s1">
-    <div class="cap rise"><small>8:00 a. m.</small>Te llega <span class="spec">tu día</span><div class="sub">El resumen de tus pendientes, aunque la app esté cerrada.</div></div>
-    <div class="phone rise d1"><div class="screen">
-      <div class="clock"><b>8:00</b><span>martes 27 de octubre</span></div>
-      <div class="notif" id="notif">
-        <div class="h"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#brandMark"/></svg>MATICES · ahora</div>
-        <strong>📋 Hoy tienes 6 pendientes</strong>
-        <p>9:00 Llamar a Ferretería Arce<br>11:30 Cotizar a Hotel Sol<br>y 4 más · 1 vencido</p>
-      </div>
-    </div></div>
-  </section>
-
-  <!-- 2 -->
-  <section class="scene" id="s2">
-    <div class="cap rise">Abres y <span class="spec">ya sabes qué sigue</span><div class="sub">Tu meta del día y cómo va tu tienda, en una sola pantalla.</div></div>
-    <div class="win rise d1">
-      <div class="winTop"><i></i><i></i><i></i><span class="logo" style="margin-left:8px"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#brandMark"/></svg>Matices</span></div>
-      <div class="dash">
-        <div class="hello"><div><small>Buenos días</small><strong>Valeria</strong></div><span class="tag" style="background:var(--warning-soft);color:var(--warning)">6 para hoy</span></div>
-        <div class="ringWrap">
-          <svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke="#EFEFF1"/><circle class="fg" id="ring" cx="50" cy="50" r="40"/></svg>
-          <div class="ringTxt"><b><span id="callsN">0</span> / 30</b><span>llamadas de tu meta de hoy</span></div>
-        </div>
-        <div class="kpis">
-          <div class="kpi"><small>Contactados</small><b id="k1">0</b></div>
-          <div class="kpi"><small>Cotizaciones</small><b id="k2">0</b></div>
-          <div class="kpi"><small>Cotizado</small><b id="k3">$0</b></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 3 -->
-  <section class="scene" id="s3">
-    <div class="cap rise">Encuentras a <span class="spec">cualquier cliente</span><div class="sub">Búscalo sin acentos y ve si tiene WhatsApp, es fijo o hay que visitarlo.</div></div>
-    <div class="win rise d1"><div class="ct">
-      <div class="srch" id="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span id="q" class="ph">Buscar por nombre o teléfono</span><i class="caret"></i><span class="cnt" id="cnt">1,248 contactos</span></div>
-      <div class="chips"><span class="chip on" id="fAll">Todos</span><span class="chip" id="fWa">Con WhatsApp</span><span class="chip">Fijo</span><span class="chip">Para visita</span></div>
-      <div class="cRow" id="c1"><span class="av" style="background:#DFF6FB;color:#006E87">JP</span><span>José Pérez<small>Zona Sur · Pintor</small></span><span class="tags"><span class="tag nextTag" style="background:var(--brand);color:#fff">Llamar hoy</span><span class="tag" style="background:var(--success-soft);color:var(--success)">WhatsApp</span></span></div>
-      <div class="cRow" id="c2"><span class="av" style="background:#FFE9EC;color:#C2071E">FA</span><span>Ferretería Arce<small>Centro · Ferretería</small></span><span class="tags"><span class="tag" style="background:var(--paper-2);color:var(--ink-2)">Fijo</span></span></div>
-      <div class="cRow" id="c3"><span class="av" style="background:#FFF4D4;color:#8A5F00">JR</span><span>Josefina Ruiz<small>Zona Norte · Hogar</small></span><span class="tags"><span class="tag" style="background:var(--paper-2);color:var(--ink-2)">Fijo</span></span></div>
-      <div class="cRow" id="c4"><span class="av" style="background:#E5F6E9;color:#1E7A3C">CA</span><span>Constructora Ávila<small>Zona Sur · Constructora</small></span><span class="tags"><span class="tag" style="background:var(--success-soft);color:var(--success)">WhatsApp</span></span></div>
-      <div class="cRow" id="c5"><span class="av" style="background:#EDE9FE;color:#6D28D9">TM</span><span>Taller Morales<small>Periférico · Herrero</small></span><span class="tags"><span class="tag" style="background:var(--warning-soft);color:var(--warning)">Para visita</span></span></div>
-    </div></div>
-  </section>
-
-  <!-- 4 -->
-  <section class="scene" id="s4">
-    <div class="cap rise">Cierras <span class="spec">la venta</span><div class="sub">Cada cotización con su monto, hasta que se gana.</div></div>
-    <div class="win rise d1"><div class="opp">
-      <div class="oppTop"><div class="stat"><small>Cotizado abierto</small><b id="open">$89,705</b></div><div class="stat won"><small>Vendido este mes</small><b id="sold">$42,300</b></div></div>
-      <div class="oRow" id="o1"><span class="av" style="background:#FFE9EC;color:#C2071E">FA</span><span>Ferretería Arce<small>Vinílica 19 L × 12 · hace 3 días</small></span><span class="tag wonTag" style="background:var(--success-fill);color:#fff;margin-left:10px">✓ Ganada</span><span class="amt">$17,005</span></div>
-      <div class="oRow"><span class="av" style="background:#E5F6E9;color:#1E7A3C">CA</span><span>Constructora Ávila<small>Esmalte y sellador · hace 5 días</small></span><span class="amt">$54,000</span></div>
-      <div class="oRow"><span class="av" style="background:#DFF6FB;color:#006E87">HS</span><span>Hotel Sol<small>Mantenimiento anual · ayer</small></span><span class="amt">$18,700</span></div>
-    </div></div>
-  </section>
-
-  <!-- 5 -->
-  <section class="scene" id="s5">
-    <div class="cap rise">Y ves cómo va <span class="spec">tu equipo</span><div class="sub">Cumplimiento del mes de cada vendedor.</div></div>
-    <div class="win rise d1"><div class="team">
-      <div class="member"><div class="who"><span>Valeria</span><span id="p1">0 %</span></div><div class="track"><b id="b1"></b></div></div>
-      <div class="member"><div class="who"><span>Karen</span><span id="p2">0 %</span></div><div class="track"><b id="b2"></b></div></div>
-      <div class="member"><div class="who"><span>Luis</span><span id="p3">0 %</span></div><div class="track"><b id="b3"></b></div></div>
-      <div class="member" style="margin-bottom:0"><div class="who"><span>Equipo</span><span id="p4">0 %</span></div><div class="track"><b id="b4" style="background:var(--brand)"></b></div></div>
-    </div></div>
-  </section>
-
-  <div class="end" id="end">
-    <div class="big"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#brandMark"/></svg>Matices</div>
-    <p>El CRM para tiendas de pintura</p>
-    <span class="cta">Empieza gratis</span>
-  </div>
-</div>
-
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="mw-f" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur id="mw" stdDeviation="0 0"/></filter>
+  <filter id="mp-f" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur id="mp" stdDeviation="0 0"/></filter>
+</svg>
+<div class="stage" id="stage"></div>
+<script src="shots.js"></script>
 <script>
-const $ = id => document.getElementById(id)
-const show = id => $(id).classList.add('on'), hide = id => $(id).classList.remove('on')
-const fmt = n => '$' + Math.round(n).toLocaleString('es-MX')
-function count(el, from, to, ms, f = n => Math.round(n)) {
-  const t0 = performance.now()
-  const step = now => { const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3); el.textContent = f(from + (to - from) * e); if (p < 1) requestAnimationFrame(step) }
-  requestAnimationFrame(step)
+/* ── Movimiento ── */
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x))
+const lerp = (a, b, p) => a + (b - a) * p
+/** De 0 a 1 entre dos momentos. */
+const span = (t, from, to) => clamp((t - from) / (to - from))
+const out = p => 1 - Math.pow(1 - p, 4)                                             // llega y se asienta
+const into = p => p * p * p                                                          // arranca
+const both = p => (p < .5 ? 16 * p ** 5 : 1 - Math.pow(-2 * p + 2, 5) / 2)            // cámara: arranca y frena suave
+const pop = p => { const c = 1.9; return p <= 0 ? 0 : 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2) } // se pasa tantito
+/** Valor de una lista [segundo, …valores]; entre dos momentos se mueve con `ease`. */
+function track(keys, t, ease = both) {
+  if (t <= keys[0][0]) return keys[0].slice(1)
+  for (let i = 1; i < keys.length; i++) if (t < keys[i][0]) {
+    const p = ease((t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]))
+    return keys[i].slice(1).map((v, j) => lerp(keys[i - 1][j + 1], v, p))
+  }
+  return keys.at(-1).slice(1)
 }
-const at = (ms, fn) => setTimeout(fn, ms)
 
-// Línea de tiempo (~24 s). window.__done avisa al grabador que terminó.
-window.play = () => {
-  show('s1'); at(900, () => $('notif').classList.add('show'))
-  at(4300, () => { hide('s1'); show('s2') })
-  at(5000, () => { $('ring').style.strokeDashoffset = 251 * (1 - 18 / 30); count($('callsN'), 0, 18, 1600); count($('k1'), 0, 11, 1600); count($('k2'), 0, 4, 1600); count($('k3'), 0, 38450, 1700, fmt) })
-  at(8800, () => { hide('s2'); show('s3') })
-  at(9300, () => $('srch').classList.add('focus'))
-  ;['j', 'jo', 'jos', 'jose'].forEach((q, i) => at(9700 + i * 170, () => { $('q').textContent = q; $('q').classList.remove('ph') }))
-  at(10500, () => { ['c2', 'c4', 'c5'].forEach(id => $(id).classList.add('gone')); $('cnt').textContent = '2 contactos' })
-  at(11500, () => { $('fAll').classList.remove('on'); $('fWa').classList.add('on'); $('c3').classList.add('gone'); $('cnt').textContent = '1 contacto' })
-  at(12500, () => { $('srch').classList.remove('focus'); $('c1').classList.add('pick') })
-  at(14000, () => { hide('s3'); show('s4') })
-  at(15200, () => { $('o1').classList.add('win'); count($('sold'), 42300, 59305, 1300, fmt); count($('open'), 89705, 72700, 1300, fmt) })
-  at(18200, () => { hide('s4'); show('s5') })
-  at(18800, () => {
-    [[1, 86], [2, 64], [3, 47], [4, 66]].forEach(([i, v]) => { $('b' + i).style.width = v + '%'; count($('p' + i), 0, v, 1400, n => Math.round(n) + ' %') })
-  })
-  at(21800, () => show('end'))
-  at(24600, () => { window.__done = true })
+/* ── Piezas ── */
+const stage = document.getElementById('stage')
+const el = (cls, html = '', parent = stage) => { const n = document.createElement('div'); n.className = cls; n.innerHTML = html; parent.append(n); return n }
+const put = (n, { x = 0, y = 0, s = 1, r = 0, o = 1 }) => { n.style.transform = `translate(${x}px,${y}px) scale(${s})${r ? ` rotate(${r}deg)` : ''}`; n.style.opacity = o; n.style.visibility = o <= 0.001 ? 'hidden' : 'visible' }
+const MARK = [[6, 10, 40, '#E2E415'], [14, 21, 44, '#00BBD9'], [4, 32, 46, '#E51585'], [16, 43, 42, '#FD0B2B']]
+const markSvg = `<svg viewBox="0 0 64 64">${MARK.map(([x, y, w, c]) => `<rect x="${x}" y="${y}" width="${w}" height="12" rx="6" fill="${c}"/>`).join('')}</svg>`
+const SHOTS = window.SHOTS
+const center = ([x, y, w, h]) => [x + w / 2, y + h / 2]
+const rect = (shot, name) => SHOTS[shot].rects[name]
+
+const strips = MARK.map(([, , , c]) => { const n = el('strip'); n.style.background = c; return n })
+
+const winWrap = el('winWrap'), win = el('win', '', winWrap), WIN = { x: 354, y: 52, w: 578, h: 537 }
+const phone = el('phone'), screen = el('screen', '', phone), PH = { x: 465, inner: 13, z: 330 / 390, bar: 40 }
+const lock = el('lock', `<div class="date">martes 15 de diciembre</div><div class="hour">8:00</div>`, screen)
+// El texto es el que manda Matices (agendaPayload en lib/reminderPush.ts)
+const notif = el('notif', `<span class="ico">${markSvg}</span><div><div class="h">Hoy tienes 5 pendientes<small>ahora</small></div><p>11:30 Reunión con Hotel Sol<br>13:00 Escribir a Taller Morales<br>Confirmar la cotización: Ferretería…<br>y 2 más · 1 vencido</p></div>`, lock)
+const images = new Map()
+function img(name, parent) {
+  const n = document.createElement('img'), { size } = SHOTS[name]
+  n.src = `${name}.png`; n.width = size[0]; n.height = size[1]
+  n.style.visibility = 'hidden'
+  parent.append(n); images.set(name, n)
+  return n
 }
+const DESK = ['inicio', 'inicio-hover', 'chat', ...Object.keys(SHOTS).filter(k => k.startsWith('chat-tecla')), 'chat-enviado', 'chat-acepta', 'tablero', 'tablero-hover', 'venta', 'tablero-ganada', 'equipo']
+const HAND = ['ficha', 'ficha-lista', 'registro', 'registro-elegido']   // la hoja de registrar va encima
+DESK.forEach(n => img(n, win)); HAND.forEach(n => img(n, screen))
+const bar = el('bar', `9:03<svg viewBox="0 0 48 12" fill="#131313"><rect y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13.5" width="3" height="12" rx="1"/><rect x="22.6" y=".6" width="21.8" height="10.8" rx="3.4" fill="none" stroke="#131313" stroke-opacity=".45" stroke-width="1.2"/><rect x="24.6" y="2.6" width="14" height="6.8" rx="1.8"/><path d="M45.8 4v4c.9-.3 1.5-1.1 1.5-2s-.6-1.7-1.5-2z" fill-opacity=".5"/></svg>`, screen)
+el('island', '', screen)
+const ring = el('ring', '', win), ringPhone = el('ring', '', screen)
+const ripple = el('ripple')
+const cursor = el('cursor', `<svg viewBox="0 0 24 24" width="34" height="34"><path d="M4.6 2.3v17.2l4.5-4.2 2.7 6.3 3.1-1.3-2.7-6.2 6.2-.3z" fill="#131313" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`)
+const finger = el('finger')
+const dots = Array.from({ length: 22 }, (_, i) => { const n = el('dot'); n.style.background = ['#E2E415', '#00BBD9', '#E51585', '#FD0B2B', '#2FA855'][i % 5]; return n })
+const progress = el('progress')
+const end = el('end', `<div class="word">Matices</div><div class="tag">El CRM para tiendas de pintura</div><div class="cta">Empieza gratis en matices.app</div>`)
+const [word, tag, cta] = end.children
+
+/* ── Guion (segundos) ── */
+const T = { inicio: 2.3, llamada: 7.0, chat: 12.7, venta: 18.5, equipo: 24.2, fin: 27.7, vuelta: 30.6, total: 32 }
+window.DURATION = T.total
+
+const captions = [
+  { from: 0, to: T.inicio, k: '8:00 a. m.', t: ['Te llega', '<span class="g">tu día</span>'], s: 'El resumen de tus pendientes, aunque la app esté cerrada.' },
+  { from: T.inicio, to: T.llamada, k: '8:05 a. m.', t: ['Abres y sabes', '<span class="g">a quién llamar</span>'], s: 'Tus números del mes y tu lista de hoy, en una sola pantalla.' },
+  { from: T.llamada, to: T.chat, k: '9:03 a. m.', t: ['Registras', 'la llamada', '<span class="g">en 3 toques</span>'], s: 'Matices te dice cuándo volver a contactarlo.', taps: true },
+  { from: T.chat, to: T.venta, k: '11:20 a. m.', t: ['Contestas su', 'WhatsApp', '<span class="g">ahí mismo</span>'], s: 'Todo tu equipo atiende el número de la tienda.' },
+  { from: T.venta, to: T.equipo, k: '11:30 a. m.', t: ['Marcas la', '<span class="g">venta ganada</span>'], s: 'La cotización pasa sola a Ganadas, con su monto.' },
+  { from: T.equipo, to: T.fin, k: '6:00 p. m.', t: ['Y ves cómo', '<span class="g">va tu equipo</span>'], s: 'Cada vendedor contra su meta de hoy.' },
+].map(c => {
+  const n = el('cap', `<div class="k">${c.k}</div><div class="t">${c.t.map(x => `<div>${x}</div>`).join('')}</div><div class="s">${c.s}</div>${c.taps ? '<div class="taps">' + [1, 2, 3].map(i => `<i>${i}<b>${i}</b></i>`).join('') + '</div>' : ''}`)
+  return { ...c, n, parts: [n.querySelector('.k'), ...n.querySelectorAll('.t > div'), n.querySelector('.s'), ...n.querySelectorAll('.taps')], dots: [...n.querySelectorAll('.taps b')] }
+})
+const TAP = [T.llamada + 1.25, T.llamada + 2.75, T.llamada + 4.05]   // Registrar actividad · Contactado · Guardar
+
+/* De una escena a otra todo sube, como en una sola tira: lo que sale y lo que entra van pegados */
+const TURN = [.36, .52], LIFT = 760
+const turn = (t, b) => both(span(t, b - TURN[0], b + TURN[1]))
+/** Cuánto está corrido algo que se ve entre `from` y `to` (0 = en su lugar). */
+const lift = (t, from, to) => (from === null ? 0 : (1 - turn(t, from)) * LIFT) - turn(t, to) * LIFT
+const onScreen = (t, from, to) => (from === null || t > from - TURN[0]) && t < to + TURN[1]
+/** Barrido vertical según qué tan rápido va, para que el movimiento se vea continuo. */
+const smear = (n, id, y, before) => {
+  const v = Math.abs(y - before) * .13
+  document.getElementById(id).setAttribute('stdDeviation', `0 ${v.toFixed(2)}`)
+  n.style.filter = v > .4 ? `url(#${id}-f)` : 'none'
+}
+
+/* Cámara de la ventana: [segundo, x, y del centro (en px de la app), qué tan cerca] */
+const fit = name => WIN.w / SHOTS[name].size[0]
+const whole = name => [SHOTS[name].size[0] / 2, SHOTS[name].size[1] / 2, fit(name)]
+const near = ([x, y], z, dx = 0, dy = 0) => [x + dx, y + dy, z]
+
+const call = center(rect('inicio', 'call')), day = rect('inicio', 'day')
+const TECLAS = Object.keys(SHOTS).filter(k => k.startsWith('chat-tecla')).length
+const typeFrom = T.chat + 1.75, typeTo = typeFrom + 1.35, sent = typeTo + .32, yes = sent + .95
+const input = center(rect('chat', 'input')), send = center(rect('chat', 'send')), said = rect('chat', 'said'), theirs = rect('chat-acepta', 'theirs')
+const card = rect('tablero', 'card'), winBtn = center(rect('tablero-hover', 'win')), won = rect('tablero-ganada', 'card'), save = center(rect('venta', 'save')), form = rect('venta', 'form')
+const hover = T.venta + 1.75, press = T.venta + 2.3, saved = T.venta + 3.45, back = saved + .18
+const people = rect('equipo', 'people'), kpis = rect('equipo', 'kpis')
+
+const cameras = {
+  inicio: [[T.inicio + .75, ...whole('inicio')], [T.inicio + 2.15, day[0] + day[2] / 2, day[1] + 165, 1.74], [T.llamada + .3, day[0] + day[2] / 2, day[1] + 172, 1.8]],
+  chat: [[T.chat + .6, ...whole('chat')], [T.chat + 1.75, 848, 830, 1.2], [T.venta + .3, 850, 838, 1.225]],
+  tablero: [[T.venta + .35, ...whole('tablero')], [T.venta + 1.5, 666, 430, 1.26], [press + .1, 666, 430, 1.26]],
+  venta: [[press, form[0] + form[2] / 2, form[1] + form[3] / 2 - 4, .9], [back, form[0] + form[2] / 2, form[1] + form[3] / 2 + 4, .915]],
+  ganada: [[back, 700, 445, 1.2], [back + 1.0, 700, 440, 1.24], [T.equipo - .15, 700, 440, 1.24], [T.equipo + .3, ...whole('tablero-ganada')]],
+  equipo: [[T.equipo + .55, ...whole('equipo')], [T.equipo + 1.85, people[0] + people[2] / 2 + 4, people[1] + people[3] / 2 - 58, 1.06], [T.fin + .4, people[0] + people[2] / 2 + 4, people[1] + people[3] / 2 - 54, 1.09]],
+}
+/** Qué toma se ve en la ventana: [desde, toma, cámara, cuánto tarda en aparecer]. */
+const windowShots = [
+  [T.inicio, 'inicio', 'inicio', 0], [T.chat, 'chat', 'chat', 0], [sent, 'chat-enviado', 'chat', .16], [yes, 'chat-acepta', 'chat', .16],
+  [T.venta, 'tablero', 'tablero', .18], [press + .12, 'venta', 'venta', .22], [back, 'tablero-ganada', 'ganada', .24], [T.equipo + .12, 'equipo', 'equipo', .18],
+]
+/** El puntero, en px de la pantalla que se ve: [segundo, x, y]. */
+const pointer = [
+  { cam: 'inicio', from: T.inicio + 1.5, to: T.llamada + .1, keys: [[T.inicio + 1.7, call[0] - 90, call[1] + 230], [T.inicio + 3.1, call[0] + 4, call[1] + 6]], click: T.inicio + 3.9 },
+  { cam: 'chat', from: T.chat + 1.2, to: T.venta, keys: [[T.chat + 1.0, input[0] + 120, input[1] - 190], [T.chat + 1.7, input[0] - 40, input[1] + 8], [typeTo - .35, input[0] - 40, input[1] + 8], [sent - .1, send[0] + 3, send[1] + 5]], click: sent - .04 },
+  { cam: 'tablero', from: T.venta + .7, to: press + .16, keys: [[T.venta + .8, winBtn[0] + 230, winBtn[1] + 240], [hover, winBtn[0] + 50, winBtn[1] - 40], [press - .12, winBtn[0] + 5, winBtn[1] + 6]], click: press },
+  { cam: 'venta', from: press + .16, to: back, keys: [[press + .3, save[0] - 150, save[1] - 190], [saved - .22, save[0] + 4, save[1] + 8]], click: saved },
+]
+
+function camera(name, t) {
+  let shot = name === 'ganada' ? 'tablero-ganada' : name
+  const [w, h] = SHOTS[shot].size
+  let [x, y, z] = track(cameras[name], t)
+  // La pantalla siempre llena la ventana
+  z = Math.max(z, WIN.w / w, WIN.h / h)
+  x = clamp(x, WIN.w / 2 / z, w - WIN.w / 2 / z); y = clamp(y, WIN.h / 2 / z, h - WIN.h / 2 / z)
+  return { x: WIN.w / 2 - x * z, y: WIN.h / 2 - y * z, z }
+}
+const show = (name, cam, o = 1) => {
+  const n = images.get(name), [ox, oy] = SHOTS[name].at ?? [0, 0]
+  n.style.visibility = o > .001 ? 'visible' : 'hidden'; n.style.opacity = o
+  n.style.transform = `translate(${cam.x + ox * cam.z}px,${cam.y + oy * cam.z}px) scale(${cam.z})`
+}
+function outline(n, [x, y, w, h], cam, o, color, pad = 0) {
+  n.style.visibility = o > .001 ? 'visible' : 'hidden'; n.style.opacity = o
+  n.style.width = `${(w + pad * 2) * cam.z}px`; n.style.height = `${(h + pad * 2) * cam.z}px`
+  n.style.transform = `translate(${cam.x + (x - pad) * cam.z}px,${cam.y + (y - pad) * cam.z}px)`
+  n.style.boxShadow = `0 0 0 3px ${color}, 0 0 0 9px ${color}2E`
+}
+
+window.seek = t => {
+  t = ((t % T.total) + T.total) % T.total
+  for (const n of images.values()) n.style.visibility = 'hidden'
+
+  /* ── Textos ── */
+  captions.forEach((c, i) => {
+    // El primero ya está puesto al empezar y vuelve a entrar al final (así el video da la vuelta sin corte)
+    const again = i === 0 && t > T.vuelta - .5
+    const from = again ? T.vuelta + .38 : c.from + .1, live = again || (t < c.to + .1 && (i === 0 || t >= c.from))
+    c.n.style.visibility = live ? 'visible' : 'hidden'
+    if (!live) return
+    const leave = again ? 0 : into(span(t, c.to - .3, c.to + .02))
+    c.parts.forEach((p, j) => {
+      const e = i === 0 && !again ? 1 : out(span(t, from + j * .07, from + j * .07 + .7))
+      p.style.transform = `translateY(${(1 - e) * 26 - leave * 18}px)`; p.style.opacity = Math.min(e, 1 - leave)
+    })
+    c.dots.forEach((d, j) => { const e = span(t, TAP[j], TAP[j] + .35); d.style.transform = `scale(${Math.max(0, pop(e))})`; d.style.opacity = e > 0 ? 1 : 0 })
+  })
+
+  /* ── Ventana ── */
+  const inWin = [[T.inicio, T.llamada], [T.chat, T.fin]].find(([a, b]) => onScreen(t, a, b))
+  const wy = inWin ? lift(t, ...inWin) : 0, wIn = !!inWin
+  winWrap.style.visibility = win.style.visibility = wIn ? 'visible' : 'hidden'
+  let cam = null
+  if (wIn) {
+    winWrap.style.transform = `translate(${WIN.x}px,${WIN.y + wy}px)`
+    smear(winWrap, 'mw', wy, lift(t - 1 / 60, ...inWin))
+    const live = windowShots.filter(s => t >= s[0] - (s[3] ? 0 : TURN[0]))
+    live.slice(-2).forEach(([from, name, c, fade], i, l) => {
+      const last = i === l.length - 1
+      const p = fade ? span(t, from, from + fade) : 1
+      if (last || span(t, l[1][0], l[1][0] + l[1][3]) < 1) show(name, camera(c, t), last ? p : 1)
+      if (last) cam = { ...camera(c, t), name, c }
+    })
+    if (cam.name === 'inicio' && t > T.inicio + 2.95) show('inicio-hover', cam)
+    if (cam.name === 'chat') { const k = Math.floor(span(t, typeFrom, typeTo) * TECLAS + 1e-6); if (k) show(`chat-tecla-${k}`, cam) }
+    if (cam.name === 'tablero' && t > hover - .12) show('tablero-hover', cam, span(t, hover - .12, hover + .04))
+  }
+  // Avisa dónde ver: la fila de hoy, el sí del cliente y la venta en Ganadas
+  const cue = (from, to) => Math.min(out(span(t, from, from + .35)), 1 - span(t, to - .3, to))
+  ring.style.visibility = 'hidden'
+  if (cam?.name === 'inicio') outline(ring, rect('inicio', 'row'), cam, cue(T.inicio + 1.95, T.inicio + 3.7), '#E50A26', 5)
+  if (cam?.name === 'tablero-ganada') outline(ring, won, cam, cue(back + .3, T.equipo - .05), '#2FA855', 1)
+
+  /* ── Celular ── */
+  const second = onScreen(t, T.llamada, T.chat), again = t > T.vuelta - TURN[0], first = again || onScreen(t, null, T.inicio)
+  const trip = second ? [T.llamada, T.chat] : again ? [T.vuelta, T.total + 9] : [null, T.inicio]
+  const slide = first || second ? lift(t, ...trip) : 0
+  if (first || second) smear(phone, 'mp', slide, lift(t - 1 / 60, ...trip))
+  phone.style.visibility = screen.style.visibility = first || second ? 'visible' : 'hidden'
+  lock.style.visibility = first ? 'visible' : 'hidden'
+  const pcam = { x: 0, y: PH.bar, z: PH.z }
+  bar.style.visibility = second ? 'visible' : 'hidden'
+  let py = 52
+  if (first) {
+    put(phone, { x: PH.x, y: 52 + slide })
+    // El aviso cae al final de la vuelta; al empezar ya está ahí
+    const drop = again ? span(t, T.vuelta + .62, T.vuelta + 1.2) : 1, tap = Math.sin(Math.PI * span(t, 1.62, 1.95))
+    const n = Math.max(0, pop(drop))
+    notif.style.transform = `translateY(${(1 - n) * -70}px) scale(${lerp(.9, 1, n) * (1 - tap * .045)})`; notif.style.opacity = clamp(drop * 3)
+    notif.style.visibility = drop > 0 ? 'visible' : 'hidden'
+  } else notif.style.visibility = 'hidden'
+  ringPhone.style.visibility = 'hidden'
+  if (second) {
+    ;[py] = track([[TAP[0] + .1, -124], [TAP[0] + .85, 40], [TAP[2] + .1, 40], [TAP[2] + .75, 46]], t)
+    put(phone, { x: PH.x, y: py + slide })
+    show('ficha', pcam)
+    // La hoja de registrar sube desde abajo y, al guardar, baja y deja ver la ficha al día
+    const sheet = 1 - out(span(t, TAP[0] + .06, TAP[0] + .55)) + into(span(t, TAP[2] + .16, TAP[2] + .5))
+    const scam = { ...pcam, y: PH.bar + sheet * 680 }
+    if (sheet < 1) { show('registro', scam); if (t > TAP[1]) show('registro-elegido', scam, span(t, TAP[1] + .03, TAP[1] + .17)) }
+    if (t > TAP[2]) show('ficha-lista', pcam)
+    if (t > TAP[2] + .4) outline(ringPhone, rect('ficha-lista', 'next'), pcam, cue(TAP[2] + .5, T.chat + .2), '#2FA855', 1)
+  }
+
+  /* ── Puntero y dedo ── */
+  let hit = null
+  const ptr = pointer.find(p => t >= p.from && t < p.to)
+  cursor.style.visibility = 'hidden'
+  if (ptr && cam) {
+    const [x, y] = track(ptr.keys, t), c = camera(ptr.cam, t), sx = WIN.x + c.x + x * c.z, sy = WIN.y + wy + c.y + y * c.z
+    const fresh = ptr === pointer[3] ? 1 : span(t, ptr.from, ptr.from + .25), down = Math.sin(Math.PI * span(t, ptr.click - .09, ptr.click + .13))
+    // Al teclear, el puntero se quita, como en cualquier computadora
+    const typing = ptr.cam === 'chat' ? 1 - Math.min(span(t, typeFrom, typeFrom + .12), 1 - span(t, typeTo - .3, typeTo - .1)) : 1
+    const gone = ptr.cam === 'chat' ? 1 - span(t, sent + .25, sent + .5) : 1
+    put(cursor, { x: sx - 6, y: sy - 3, s: 1 - down * .16, o: fresh * typing * gone })
+    hit = [sx, sy, ptr.click, '#E50A26']
+  }
+  finger.style.visibility = 'hidden'
+  const spot = ([x, y]) => [PH.x + PH.inner + x * PH.z, y * PH.z + PH.inner + PH.bar]
+  const reg = spot(center(rect('ficha', 'register'))), res = spot(center(rect('registro', 'result'))), keep = spot(center(rect('registro-elegido', 'save')))
+  if (t > .95 && t < 2.2) {
+    const [x, y] = track([[.95, 800, 640], [1.6, 640, 372]], t), down = Math.sin(Math.PI * span(t, 1.6, 1.95))
+    put(finger, { x, y, s: 1 - down * .2, o: Math.min(span(t, .95, 1.2), 1 - span(t, 1.95, 2.15)) }); hit = [640, 372, 1.72, '#FFFFFF']
+  }
+  if (second && t < T.chat - .3) {
+    const [x, y] = track([[TAP[0] - .75, reg[0] + 190, reg[1] + 60], [TAP[0] - .08, ...reg], [TAP[0] + .5, ...reg], [TAP[1] - .1, ...res], [TAP[1] + .3, ...res], [TAP[2] - .1, ...keep]], t)
+    const down = Math.max(...TAP.map(a => Math.sin(Math.PI * span(t, a - .1, a + .16))))
+    put(finger, { x, y: y + py, s: 1 - down * .2, o: Math.min(span(t, TAP[0] - .75, TAP[0] - .5), 1 - span(t, TAP[2] + .2, TAP[2] + .45)) })
+    const i = TAP.findLastIndex(a => t >= a); if (i >= 0) hit = [[reg, res, keep][i][0], [reg, res, keep][i][1] + py, TAP[i], '#E50A26']
+  }
+  ripple.style.visibility = 'hidden'
+  if (hit) {
+    const p = span(t, hit[2], hit[2] + .5)
+    if (p > 0 && p < 1) { put(ripple, { x: hit[0], y: hit[1], s: lerp(.35, 1.7, out(p)), o: 1 - p }); ripple.style.boxShadow = `inset 0 0 0 4px ${hit[3]}` }
+  }
+
+  /* ── Pintura alrededor de la venta ── */
+  dots.forEach((n, i) => {
+    const p = span(t, back + .3, back + 1.35), a = i / dots.length * Math.PI * 2 + (i % 3) * .3
+    if (!cam || cam.name !== 'tablero-ganada' || p <= 0 || p >= 1) { n.style.visibility = 'hidden'; return }
+    const e = out(p), [cx, cy] = center(won), far = 46 + (i * 37 % 58), size = 7 + i % 4 * 2.5
+    n.style.width = `${size * (i % 2 ? 2.1 : 1)}px`; n.style.height = `${size}px`
+    put(n, { x: WIN.x + cam.x + cx * cam.z + Math.cos(a) * (won[2] / 2 * cam.z * lerp(.75, 1, e) + far * e), y: WIN.y + cam.y + cy * cam.z + Math.sin(a) * (won[3] / 2 * cam.z * lerp(.75, 1, e) + far * e) + p * p * 26, r: a * 57 + e * 120, s: 1 - into(p) * .8, o: 1 - into(p) })
+  })
+
+  /* ── Las franjas: detrás de cada pantalla y, al final, el logo ── */
+  const close = both(span(t, T.fin + .02, T.fin + .95)), open = both(span(t, T.vuelta - .15, T.vuelta + .75)), end01 = close * (1 - open)
+  // Cada escena las acomoda distinto; al dar la vuelta quedan como al principio
+  const poses = [[-14, 30, -16, 6], [-36, 22, -14, 28], [4, 2, -6, 32], [-34, 28, -12, 20], [-26, 20, -16, 30], [-36, 30, -10, 22], [-14, 30, -16, 6]]
+  const steps = [0, T.inicio, T.llamada, T.chat, T.venta, T.equipo, T.vuelta], at = steps.findLastIndex(s => t >= s)
+  const move = both(span(t, steps[at], steps[at] + 1.1))
+  const K = 10.8, cx = 648, cy = 320, k = 1.62, lx = 268, ly = 270     // detrás · logo
+  MARK.forEach(([x, y, w], i) => {
+    const shift = lerp(poses[Math.max(0, at - 1)][i], poses[at][i], at ? move : 1)
+    const lag = clamp(end01 * 1.25 - i * .06)
+    const s = lerp(K, k, end01)
+    const X = lerp(cx + (x - 32) * K + shift, lx + (x - 32) * k, lag), Y = lerp(cy + (y - 32.5) * K, ly + (y - 32.5) * k, end01)
+    const n = strips[i], W = lerp(w * K, w * k, lag)
+    n.style.width = `${W}px`; n.style.height = `${12 * s}px`; n.style.borderRadius = `${6 * s}px`; n.style.transform = `translate(${X}px,${Y}px)`
+  })
+
+  /* ── Cierre ── */
+  const bye = into(span(t, T.vuelta - .3, T.vuelta))
+  end.style.visibility = t > T.fin && t < T.vuelta + .05 ? 'visible' : 'hidden'
+  const w1 = out(span(t, T.fin + .72, T.fin + 1.35)), w2 = out(span(t, T.fin + 1.0, T.fin + 1.6)), w3 = out(span(t, T.fin + 1.15, T.fin + 1.75))
+  word.style.transform = `translate(${lerp(300, 338, w1)}px,224px)`; word.style.opacity = Math.min(w1, 1 - bye)
+  tag.style.transform = `translateY(${(1 - w2) * 20}px)`; tag.style.opacity = Math.min(w2, 1 - bye)
+  cta.style.transform = `translateY(${(1 - w3) * 20}px)`; cta.style.opacity = Math.min(w3, 1 - bye)
+
+  /* ── Avance del día: se llena y, al dar la vuelta, sale por la derecha ── */
+  const full = clamp(t / T.fin) * 100, exit = both(span(t, T.vuelta, T.total)) * 100
+  progress.style.clipPath = `inset(0 ${100 - full}% 0 ${exit}%)`
+}
+window.ready = Promise.all([document.fonts.load('800 40px Outfit'), document.fonts.load('700 40px Outfit'), document.fonts.load('600 16px Manrope'), document.fonts.load('800 16px Manrope'), ...[...images.values()].map(n => n.decode())]).then(() => seek(0))
 </script>
 </body>
 </html>
