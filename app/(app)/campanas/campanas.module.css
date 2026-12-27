@@ -20,7 +20,7 @@
 .note .lk { display: inline; min-height: 0; font-size: inherit; }
 
 /* ── Inicio ── */
-.banner { display: flex; gap: 14px; align-items: center; padding: 14px 18px; border-radius: var(--radius); background: var(--card); box-shadow: 0 0 0 1px rgba(19, 19, 19, .07); }
+.banner { display: flex; gap: 14px; align-items: center; padding: 14px 18px; border-radius: var(--radius); background: var(--card); box-shadow: 0 0 0 1px var(--line); }
 .banner + .zero { padding-top: 48px; }
 .banner > svg { width: 20px; height: 20px; flex-shrink: 0; }
 .banner .g { flex: 1; min-width: 0; }

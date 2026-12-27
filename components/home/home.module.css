@@ -124,7 +124,7 @@
 .act.whole::after { content: ''; position: absolute; inset: 0; }
 .more { display: flex; align-items: center; min-height: 44px; border-top: 1px solid var(--line); font-size: 12.5px; font-weight: 700; color: var(--brand-strong); }
 .clear { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 180px; margin-top: 14px; padding: 18px 8px; border-top: 1px solid var(--line); text-align: center; font-size: 13px; color: var(--muted); }
-.clear svg { width: 22px; height: 22px; color: var(--brand); }
+.clear svg { width: 22px; height: 22px; color: var(--brand-ink); }
 .clear strong { font-size: 14px; color: var(--ink); }
 .clear p { margin: 0; max-width: 30ch; text-wrap: balance; }
 .failed { margin: 12px 0 0; padding: 9px 11px; border-radius: 6px; background: var(--danger-soft); color: var(--danger-ink); font-size: 12.5px; font-weight: 600; }

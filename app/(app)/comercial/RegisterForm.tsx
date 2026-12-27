@@ -34,7 +34,7 @@ const RESULT_LOOK: Record<ResultChoice, { icon: LucideIcon; bg: string; ink: str
   venta:             { icon: CircleDollarSign, bg: 'var(--success-soft)', ink: 'var(--success)',     hint: 'Pasa a Cliente' },
   no_interesado:     { icon: Hand,             bg: 'var(--paper-2)',      ink: 'var(--muted)',       hint: 'Vuelve en 90 días' },
   numero_equivocado: { icon: TriangleAlert,    bg: 'var(--danger-soft)',  ink: 'var(--danger)',      hint: 'Sale para corregirlo' },
-  enviado:           { icon: Send,             bg: '#E0F4F8',             ink: '#00708A',            hint: 'Ves si respondió en 3 días' },
+  enviado:           { icon: Send,             bg: 'var(--c-cyan-soft)',  ink: 'var(--c-cyan-ink)',   hint: 'Ves si respondió en 3 días' },
   respondio:         { icon: MessageCircle,    bg: 'var(--c-teal-soft)',  ink: 'var(--c-teal-ink)',  hint: 'Pasa a Contactado' },
   correo_incorrecto: { icon: MailX,            bg: 'var(--danger-soft)',  ink: 'var(--danger)',      hint: 'Corrige el correo' },
 }

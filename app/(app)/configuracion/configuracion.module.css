@@ -24,7 +24,7 @@
 .navText { flex: 1; min-width: 0; }
 .navTag { padding: 1px 7px; border-radius: 4px; background: var(--paper-2); font-size: 10.5px; font-weight: 800; color: var(--muted); }
 .navActive, .navActive:hover { background: var(--card); color: var(--ink); font-weight: 800; box-shadow: var(--shadow-sm), 0 0 0 1px var(--line); }
-.navActive .navIcon { color: var(--brand); }
+.navActive .navIcon { color: var(--sel-icon); }
 
 .content { display: flex; flex-direction: column; gap: 16px; min-width: 0; max-width: 860px; animation: enter .25s ease; }
 @media (prefers-reduced-motion: reduce) { .content { animation: none; } }
@@ -81,8 +81,9 @@
 .error { margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--danger); }
 .empty { margin: 12px 0; padding: 18px 14px; border-radius: 8px; background: var(--paper); text-align: center; font-size: 13px; color: var(--muted); }
 
-/* ── Logo ── */
+/* ── Logo: la vista previa va siempre sobre claro, también en modo oscuro ── */
 .logoPreview {
+  --paper: #F7F7F8; --ink: #131313; color: var(--ink);
   width: 180px; height: 80px; flex-shrink: 0; display: grid; place-items: center; padding: 12px; border-radius: 8px; border: 1px solid var(--line);
   background: conic-gradient(var(--paper) 25%, #fff 0 50%, var(--paper) 0 75%, #fff 0) 0 0 / 16px 16px;
 }
@@ -103,7 +104,7 @@
 @media (hover: hover) { .catTab:hover { color: var(--ink); } }
 .catTabOn, .catTabOn:hover { color: var(--ink); border-bottom-color: var(--brand); }
 .catCount { min-width: 22px; padding: 1px 7px; border-radius: 4px; background: var(--paper-2); font-size: 11.5px; font-weight: 800; color: var(--muted); text-align: center; }
-.catTabOn .catCount { background: var(--brand-soft); color: var(--brand-strong); }
+.catTabOn .catCount { background: var(--sel); color: var(--sel-ink); }
 .catHint { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
 .catAdd { display: flex; gap: 8px; margin-bottom: 16px; max-width: 480px; }
 .catAdd :global(.btn) { flex-shrink: 0; }

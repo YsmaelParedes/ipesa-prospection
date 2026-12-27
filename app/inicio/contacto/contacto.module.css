@@ -39,7 +39,7 @@
 .foot small { font-size: 13px; line-height: 1.45; color: var(--muted); }
 .primary, .back { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; padding: 11px 18px; border-radius: 12px; font: inherit; font-size: 14.5px; font-weight: 800; white-space: nowrap; cursor: pointer; transition: background .15s, border-color .15s; }
 .primary { border: 1px solid transparent; background: var(--brand); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 10px 24px -12px rgba(229, 10, 38, .9); }
-.primary:hover { background: var(--brand-strong); }
+.primary:hover { background: var(--brand-hover); }
 .primary:disabled { opacity: .6; cursor: default; }
 .back { border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); }
 .back:hover { background: var(--paper); }
@@ -78,7 +78,7 @@
 .elseCard { display: flex; align-items: flex-start; gap: 12px; padding: 18px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); transition: background .14s, border-color .14s; }
 .elseCard strong { display: block; font-size: 15px; font-weight: 800; color: var(--ink); }
 .elseCard small { display: block; margin-top: 3px; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
-.elseIcon { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; color: var(--brand); }
+.elseIcon { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; color: var(--brand-ink); }
 .elseArrow { width: 16px; height: 16px; flex-shrink: 0; margin: 3px 0 0 auto; color: var(--muted); transition: transform .15s; }
 @media (hover: hover) {
   .elseCard:hover { background: var(--paper); border-color: var(--line-strong); }

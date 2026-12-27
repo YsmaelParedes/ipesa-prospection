@@ -9,7 +9,7 @@
 .win {
   pointer-events: auto; width: 540px; max-height: calc(100vh - 80px); display: flex; flex-direction: column;
   background: var(--card); border-radius: 12px 12px 0 0;
-  box-shadow: 0 10px 44px -6px rgba(19, 19, 19, 0.38), 0 0 0 1px var(--line);
+  box-shadow: 0 10px 44px -6px rgba(19, 19, 19, 0.38), 0 0 0 1px var(--edge-line);
 }
 .winMin { width: 260px; }
 .head {
@@ -26,7 +26,7 @@
 .scrim { position: fixed; inset: 0; z-index: 70; background: var(--scrim); display: grid; place-items: center; padding: 32px; }
 .big {
   width: min(1000px, 100%); height: min(760px, 100%); display: flex; flex-direction: column;
-  background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-lg);
+  background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: var(--edge), var(--shadow-lg);
 }
 .big .head { border-radius: 0; cursor: default; }
 

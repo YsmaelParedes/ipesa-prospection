@@ -18,7 +18,7 @@
 @media (max-width: 640px) { .headTools .lb { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .headTools .press:has(.lb) { padding-inline: 12px; } }
 
 /* ── Avisos ── */
-.banner { display: flex; gap: 12px; align-items: flex-start; padding: 13px 16px; border-radius: var(--radius); margin-bottom: 16px; background: var(--card); box-shadow: 0 0 0 1px rgba(19, 19, 19, .07); font-size: 13.5px; line-height: 1.45; }
+.banner { display: flex; gap: 12px; align-items: flex-start; padding: 13px 16px; border-radius: var(--radius); margin-bottom: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--line); font-size: 13.5px; line-height: 1.45; }
 .banner.flat { margin: 0; }
 .banner > svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
 .banner b { display: block; font-size: 14px; margin-bottom: 2px; }
@@ -95,7 +95,7 @@
 
 .vars { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .var { display: grid; grid-template-columns: 170px minmax(0, 1fr) 32px; gap: 10px; align-items: center; }
-.var code { font-family: var(--font-mono); font-size: 12.5px; padding: 4px 8px; border-radius: 6px; background: #FFF0B3; color: #5A4300; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.var code { font-family: var(--font-mono); font-size: 12.5px; padding: 4px 8px; border-radius: 6px; background: var(--mark); color: var(--mark-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .var code.nm { background: var(--c-blue-soft); color: var(--c-blue-ink); }
 .var input { width: 100%; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); font: inherit; font-size: 14px; outline: none; }
 .var input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-ring); }

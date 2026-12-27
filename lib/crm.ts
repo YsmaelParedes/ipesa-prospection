@@ -12,14 +12,14 @@ export const REMINDER_TYPE_INFO: Record<ReminderType, { label: string; color: st
   task:     { label: 'Tarea',    color: 'var(--c-purple-ink)',  bg: 'var(--c-purple-soft)' },
   call:     { label: 'Llamada',  color: 'var(--c-cyan-ink)',    bg: 'var(--c-cyan-soft)' },
   email:    { label: 'Correo',   color: 'var(--c-magenta-ink)', bg: 'var(--c-magenta-soft)' },
-  whatsapp: { label: 'WhatsApp', color: '#128C4A',              bg: '#E3F7EA' },
+  whatsapp: { label: 'WhatsApp', color: 'var(--wa-ink)',        bg: 'var(--wa-soft)' },
   meeting:  { label: 'Reunión',  color: 'var(--warning)',       bg: 'var(--warning-soft)' },
 }
 export const remTypeInfo = (key?: string | null) => REMINDER_TYPE_INFO[key as ReminderType] ?? REMINDER_TYPE_INFO.task
 
 export const PRIORITY_INFO: Record<ReminderPriority, { label: string; color: string; bg: string }> = {
   low:    { label: 'Baja',  color: 'var(--muted)',  bg: 'var(--paper)' },
-  medium: { label: 'Media', color: 'var(--brand)',  bg: 'var(--brand-soft)' },
+  medium: { label: 'Media', color: 'var(--brand-ink)', bg: 'var(--brand-soft)' },
   high:   { label: 'Alta',  color: 'var(--danger)', bg: 'var(--danger-soft)' },
 }
 

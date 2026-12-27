@@ -401,7 +401,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
           {!onHold && <div className="bell-wrap" ref={bellRef}>
             <button className="btn-icon" title="Recordatorios" aria-label={`Recordatorios${dueCount ? `: ${dueCount} para hoy` : ''}`} aria-expanded={bellOpen}
               onClick={() => { setBellOpen(o => !o); setNow(new Date()) }}>
-              <Icon.bell aria-hidden="true" style={dueCount > 0 ? { color: 'var(--brand)' } : undefined} />
+              <Icon.bell aria-hidden="true" style={dueCount > 0 ? { color: 'var(--brand-ink)' } : undefined} />
               {dueCount > 0 && <span className="bell-badge">{dueCount > 9 ? '9+' : dueCount}</span>}
             </button>
 
@@ -432,7 +432,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
                         <div className="notif-info">
                           <div className="notif-lead">{reminderTitle(r)}</div>
                           {subject && <div className="notif-nota">{subject}</div>}
-                          <div className="notif-time" style={{ color: overdue ? 'var(--brand)' : undefined }}>{fmtDue(r.fecha_recordatorio, now)}</div>
+                          <div className="notif-time" style={{ color: overdue ? 'var(--brand-ink)' : undefined }}>{fmtDue(r.fecha_recordatorio, now)}</div>
                         </div>
                         {!readonly && <button className="notif-done with-icon" onClick={() => completeReminder(r.id)}><Icon.check style={{ width: 12, height: 12 }} strokeWidth={3} /> Listo</button>}
                       </div>
@@ -625,7 +625,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
         <div className="modal" onClick={closeWhatsNew}>
           <div className="modal-card" style={{ maxWidth: 460 }} onClick={e => e.stopPropagation()}>
             <div className="modal-head">
-              <h3 className="with-icon" style={{ gap: 8 }}><Icon.sparkles style={{ width: 18, height: 18, color: 'var(--brand)' }} /> Novedades</h3>
+              <h3 className="with-icon" style={{ gap: 8 }}><Icon.sparkles style={{ width: 18, height: 18, color: 'var(--brand-ink)' }} /> Novedades</h3>
               <button className="modal-close btn-icon" onClick={closeWhatsNew} aria-label="Cerrar"><Icon.close style={{ width: 16, height: 16 }} /></button>
             </div>
             <div className="modal-body">
