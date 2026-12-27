@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DependencyList, type EffectCallback } from 'react'
 import { apiFetch, collectQueryReads, keyPath, matchesResource, queryCache, queryKey, subscribeQueryStatus } from './apiClient'
 import { useSession } from './profile'
+import { QueryError } from './queryCache'
 
 /** Existing data effects subscribe only to the reads they actually perform. */
 export function useQueryEffect(effect: EffectCallback, deps: DependencyList) {
@@ -64,7 +65,17 @@ export function useDataReady(loading: boolean, section: string) {
   }, [loading, section])
 }
 
-export function useCachedQuery<T>(path: string | null) {
+type Payload = { body: string }
+
+/**
+ * keep: once data has arrived it stays in `data` until the new one replaces it (someone saved, the
+ * window came back, a reload failed), so nothing that depends on it unmounts and loses what the user
+ * typed or picked. `data` is only undefined on the first load, on another `path`, or without access.
+ * As text it names what is being looked at, and then it also outlives a change of `path`.
+ *
+ * edit: shows a change that was just saved, until the server answers with it.
+ */
+export function useCachedQuery<T>(path: string | null, { keep = false }: { keep?: boolean | string } = {}) {
   const session = useSession()
   const [, render] = useState(0)
   const key = path && session ? queryKey(path) : null
@@ -82,12 +93,31 @@ export function useCachedQuery<T>(path: string | null) {
     })
     return () => { stop(); status() }
   }, [key, path])
-  const snapshot = key ? queryCache.peek<{ body: string }>(key) : undefined
-  const body = snapshot?.data?.body
-  const data = useMemo(() => body === undefined ? undefined : JSON.parse(body) as T, [body])
+  const snapshot = key ? queryCache.peek<Payload>(key) : undefined
+  const fresh = snapshot?.data
+
+  const view = typeof keep === 'string' ? keep : path
+  const [held, setHeld] = useState<{ view: string | null; payload: Payload }>()
+  const denied = snapshot?.error instanceof QueryError && (snapshot.error.status === 401 || snapshot.error.status === 403)
+  if (denied ? held : keep && fresh && (held?.payload !== fresh || held.view !== view)) {
+    setHeld(denied || !fresh ? undefined : { view, payload: fresh })
+  }
+  const payload = fresh ?? (keep && !denied && held?.view === view ? held.payload : undefined)
+  const body = payload?.body
+  const arrived = useMemo(() => body === undefined ? undefined : JSON.parse(body) as T, [body])
+
+  const [edited, setEdited] = useState<{ over: Payload; data: T }>()
+  const data = edited && edited.over === payload ? edited.data : arrived
+  const shown = useRef({ payload, arrived })
+  shown.current = { payload, arrived }
+  const edit = useCallback((change: (data: T) => T) => {
+    const { payload: over, arrived: data } = shown.current
+    if (over && data !== undefined) setEdited(e => ({ over, data: change(e?.over === over ? e.data : data) }))
+  }, [])
+
   // Invalidated active queries reload, while inactive entries wait for their next consumer.
   useEffect(() => {
     if (path && key && !snapshot?.data && !snapshot?.fetching && !snapshot?.error) void apiFetch(path).catch(() => {})
   }, [path, key, snapshot?.data, snapshot?.fetching, snapshot?.error])
-  return { data, error: snapshot?.error, loading: !data && !snapshot?.error, updating: snapshot?.fetching ?? false, reload }
+  return { data, error: snapshot?.error, loading: !data && !snapshot?.error, updating: snapshot?.fetching ?? false, reload, edit }
 }

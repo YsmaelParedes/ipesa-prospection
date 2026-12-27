@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getDb, getStoreMembers, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 import { CONTACT_COLUMNS, duplicateContactMessage, linkWhatsAppMessages, parseContact } from '@/lib/contacts'
-import { byList, fetchPaged } from '@/lib/paged'
+import { byList, fetchPaged, listLimit } from '@/lib/paged'
 import { parsePlanLimitError, planLimitMessage, planLimitResponse, remainingSlots } from '@/lib/planLimits'
 import { planOf } from '@/lib/stores'
 import { normalizePhone } from '@/lib/phone'
@@ -17,7 +17,6 @@ import { NO_FOLLOWUP, NO_OWNER, type ContactOrder } from '@/lib/contactList'
 const MAX_BULK = 500
 
 const PAGE = 50
-const MAX_PAGE = 200
 /** Columnas para buscar o elegir un contacto (buscador, recordatorios, campañas, bandeja). */
 const LITE_COLUMNS = 'id, name, phone, email, company, segment, acquisition_channel, zone, wa_opt_out, line_type, commercial_status'
 /** Opciones por filtro como máximo (Zona con 50 zonas elegidas ya es «todas»). */
@@ -45,7 +44,7 @@ const NO_FOLLOWUP_MATCH = 'and(last_activity_at.not.is.null,next_action_at.is.nu
 
 /**
  * GET /api/data/contacts — la base de la tienda, de a poco:
- *  · Lista (Contactos): ?offset=&limit= (50 por página) con filtros ?q=, ?segment=,
+ *  · Lista (Contactos): los primeros 50, o los de ?limit=, con filtros ?q=, ?segment=,
  *    ?channel=, ?zone=, ?status= (avance, o sin_seguimiento), ?line=whatsapp|fijo|sin_verificar|sin_telefono,
  *    ?owner= (me, none o el id de alguien); los seis se pueden repetir para elegir varias
  *    opciones. ?no_answer=1: los que no contestan. ?order=seguimiento|nombre (sin él, los
@@ -115,7 +114,8 @@ async function GETImpl(req: NextRequest) {
       return NextResponse.json({ contacts: lite ? contacts : await withOwnerNames(ctx.storeId, contacts as unknown as Record<string, unknown>[]), total: contacts.length })
     }
 
-    const limit = Math.max(1, Math.min(Number(sp.get('limit')) || PAGE, MAX_PAGE))
+    const limit = listLimit(sp, PAGE)
+    // ?offset= lo piden las pestañas abiertas desde antes de que ?limit= trajera todo
     const offset = Math.max(0, Math.min(Number(sp.get('offset')) || 0, 1_000_000))
     const order = sp.get('order') as ContactOrder | null
     const sorted = <Q,>(query: Q): Q => {

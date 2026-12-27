@@ -90,7 +90,6 @@ export function ContactPage({ contactId, initial, open, backLabel, readonly, can
   const w = useClientWork({
     contactId, initial, readonly, result: open.result, amount: open.amount,
     onSaved: (c: CommercialContact, what = 'guardado') => {
-      w.patch(c)
       onChanged(c, c.next_action_at && c.commercial_status !== 'depurar'
         ? `${bizName(c)}: ${what} · vuelve ${whenPhrase(c.next_action_at, w.today)}, también en tu Agenda`
         : `${bizName(c)}: ${what}`)
@@ -216,7 +215,7 @@ export function ContactPage({ contactId, initial, open, backLabel, readonly, can
               <button type="button" aria-pressed={tab === 'actividades'} onClick={() => setTab('actividades')}>Actividades</button>
             </div>
 
-            <FollowUp w={w} readonly={readonly} onFixed={u => { w.patch(u); onChanged(u, `${bizName(u)}: teléfono corregido`); notifyDataChanged('contact'); w.load() }} />
+            <FollowUp w={w} readonly={readonly} onFixed={u => { w.patch(u); onChanged(u, `${bizName(u)}: teléfono corregido`); notifyDataChanged('contact') }} />
 
             {!readonly && desk && (
               <section className={cx(s.card, s.register, s.inResumen)} ref={formRef} aria-label="Registrar actividad">

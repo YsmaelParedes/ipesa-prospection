@@ -13,7 +13,7 @@ const day = (iso: string) => SHORT.format(new Date(`${iso.slice(0, 10)}T12:00:00
 
 /** Las cotizaciones de un contacto (las que puede ver quien usa la app). */
 export function useClientQuotes(contactId: string) {
-  const { data } = useCachedQuery<{ quotes: ClientQuote[] }>(`/api/data/quotes?contact=${contactId}`)
+  const { data } = useCachedQuery<{ quotes: ClientQuote[] }>(`/api/data/quotes?contact=${contactId}`, { keep: true })
   return data?.quotes
 }
 

@@ -74,3 +74,10 @@ export async function fewAtATime<A, B>(items: readonly A[], work: (item: A) => P
   }))
   return out
 }
+
+/** Lo más que se ve de una lista sin filtrarla ni buscar. */
+export const LIST_MAX = 500
+
+/** ?limit= de una lista: su página o, si ya se veían más, todos los que se veían (lib/usePagedList). */
+export const listLimit = (params: URLSearchParams, page: number) =>
+  Math.max(1, Math.min(Math.trunc(Number(params.get('limit'))) || page, LIST_MAX))

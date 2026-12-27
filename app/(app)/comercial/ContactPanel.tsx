@@ -26,7 +26,7 @@ export const avatarColors = (status: string) => AVATAR[status] ?? ['var(--paper-
  * encima ("overlay"). La ficha completa está en Contactos (ContactPage).
  * Cualquiera del equipo registra; quien registra se queda con el contacto.
  */
-export function ContactPanel({ contactId, initial, variant, readonly, storeName, from, kind, result, amount, nextName, onNext, onRegistered, onSaved, onClose }: {
+export function ContactPanel({ contactId, initial, variant, readonly, storeName, from, kind, result, amount, nextName, onNext, onWork, onRegistered, onSaved, onClose }: {
   contactId: string
   initial?: ListContact
   variant: 'pane' | 'overlay'
@@ -42,6 +42,8 @@ export function ContactPanel({ contactId, initial, variant, readonly, storeName,
   /** Siguiente cliente de la lista: al registrar una actividad se pasa a él (Hoy en computadora). */
   nextName?: string
   onNext?: () => void
+  /** Se empezó a trabajar con él (escribir, Llamar, WhatsApp, elegir algo…): hay que dejarlo abierto. */
+  onWork?: () => void
   /** Se registró una actividad (no otros cambios, como la fecha). */
   onRegistered?: (c: CommercialContact) => void
   /** Cambió el contacto; what dice qué pasó si no fue registrar una actividad (para el aviso). */
@@ -137,7 +139,7 @@ export function ContactPanel({ contactId, initial, variant, readonly, storeName,
         </div>
       )}
       {contact.commercial_status === 'depurar' && !readonly && (
-        <FixPhone contact={contact} onFixed={c => { onSaved(c); w.load() }} />
+        <FixPhone contact={contact} onFixed={c => { w.patch(c); onSaved(c) }} />
       )}
       {error && <p className={s.error} role="alert">{error}</p>}
     </>
@@ -235,6 +237,6 @@ export function ContactPanel({ contactId, initial, variant, readonly, storeName,
   )
 
   return variant === 'pane'
-    ? <aside className={`${s.elev} ${s.pane}`} aria-label={`Cliente ${bizName(contact)}`}>{content}</aside>
+    ? <aside className={`${s.elev} ${s.pane}`} aria-label={`Cliente ${bizName(contact)}`} onClick={onWork} onInput={onWork}>{content}</aside>
     : <Overlay onClose={onClose} label={`Cliente ${bizName(contact)}`}>{content}</Overlay>
 }

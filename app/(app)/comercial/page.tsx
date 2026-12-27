@@ -4,10 +4,10 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { todayPart } from '@/lib/todayList'
-import { apiFetch, cachedQueryData } from '@/lib/apiClient'
-import { useDataReady, useQueryEffect } from '@/lib/useCachedQuery'
+import { useDataReady } from '@/lib/useCachedQuery'
+import { useGrowingQuery } from '@/lib/usePagedList'
 import { useSession } from '@/lib/profile'
-import { notifyDataChanged, useDataChanged } from '@/lib/crmEvents'
+import { notifyDataChanged } from '@/lib/crmEvents'
 import type { CommercialContact } from '@/lib/commercial'
 import { HoyView, type Opened, type Sub } from './HoyView'
 import { OportunidadesView } from './OportunidadesView'
@@ -20,7 +20,7 @@ import s from './comercial.module.css'
 import { HoySkeleton } from './Skeletons'
 
 const PATH = '/api/data/commercial'
-/** Prospectos nuevos por página y lo más que se pide de una vez (igual que el servidor). */
+/** Prospectos por página y lo más que se pide de una vez (igual que el servidor). */
 const FRESH_PAGE = 30
 const MAX_FRESH = 300
 type Tab = 'hoy' | 'oportunidades'
@@ -41,17 +41,14 @@ export default function ComercialPage() {
 
 function ComercialContent() {
   const router = useRouter()
-  const params = useSearchParams()
-  const deepId = params.get('id')
+  const url = useSearchParams()
+  const deepId = url.get('id')
   const session = useSession()
   const readonly = session?.store?.access === 'readonly'
   const wide = useWide()
 
-  const [data, setData] = useState<TodayData | null>(() => cachedQueryData<TodayData>(PATH) ?? null)
-  const [loading, setLoading] = useState(() => !cachedQueryData(PATH))
-  useDataReady(loading, 'comercial')
   // La pantalla (Hoy u Oportunidades) vive en la dirección: la cambian el menú y, en el celular, las pestañas
-  const wanted = params.get('tab')
+  const wanted = url.get('tab')
   const urlTab: Tab = wanted === 'oportunidades' ? wanted : 'hoy'
   const [tab, setTabState] = useState<Tab>(urlTab)
   const [seenTab, setSeenTab] = useState(urlTab)
@@ -72,7 +69,6 @@ function ComercialContent() {
   const [segment, setSegment] = useState('')
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
-  const [loadingMore, setLoadingMore] = useState(false)
   const [opened, setOpened] = useState<Opened | null>(null)
   const [toast, setToast] = useState('')
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -89,59 +85,21 @@ function ComercialContent() {
     return () => clearTimeout(t)
   }, [query])
 
-  // limit / vlimit: cuántos nuevos y "para visita" traer desde el principio (el servidor topa en 300)
-  const url = useCallback((limit = 0, vlimit = 0) => {
-    const qs = new URLSearchParams()
-    if (zone) qs.set('zone', zone)
-    if (segment) qs.set('segment', segment)
-    if (search) qs.set('q', search)
-    if (limit > FRESH_PAGE) qs.set('limit', String(Math.min(limit, MAX_FRESH)))
-    if (vlimit > FRESH_PAGE) qs.set('vlimit', String(Math.min(vlimit, MAX_FRESH)))
-    const str = qs.toString()
-    return str ? `${PATH}?${str}` : PATH
-  }, [zone, segment, search])
-
-  // Cuántos se ven: al refrescar (por un guardado) se conservan los ya cargados
-  const shown = useRef({ fresh: 0, visit: 0 })
-  shown.current = { fresh: data?.fresh.length ?? 0, visit: data?.visit?.length ?? 0 }
-  const [loadError, setLoadError] = useState('')
-  const load = useCallback(async (keep = false) => {
-    try {
-      const r = await apiFetch(keep ? url(shown.current.fresh, shown.current.visit) : url())
-      const d = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(d.error || 'No se pudo cargar tu lista de hoy')
-      setData(d); setLoadError('')
-    } catch (e) {
-      // Sin datos se dice que falló (antes se quedaba cargando para siempre)
-      if ((e as Error)?.name !== 'AbortError') setLoadError(e instanceof Error && e.message ? e.message : 'No se pudo cargar tu lista de hoy')
-    } finally { setLoading(false) }
-  }, [url])
-  useQueryEffect(() => { load() }, [load])
-  useDataChanged(['contact', 'commercial'], () => load(true))
-
-  async function loadMore(which: 'fresh' | 'visit') {
-    if (!data) return
-    setLoadingMore(true)
-    try {
-      // Se vuelve a pedir desde el principio: si alguien ya tomó prospectos de la lista, no se salta ninguno
-      const r = await apiFetch(which === 'fresh'
-        ? url(data.fresh.length + FRESH_PAGE, data.visit.length)
-        : url(data.fresh.length, data.visit.length + FRESH_PAGE))
-      if (r.ok) {
-        const more: TodayData = await r.json()
-        setData(d => d ? (which === 'fresh'
-          ? { ...d, fresh: more.fresh, freshTotal: more.freshTotal }
-          : { ...d, visit: more.visit, visitTotal: more.visitTotal }) : d)
-      }
-    } finally { setLoadingMore(false) }
-  }
+  // Dos listas en una consulta: ?limit= son los nuevos y ?vlimit= los de «Para visita». Al cambiar
+  // la zona, el segmento o la búsqueda se sigue viendo lo anterior mientras llega lo nuevo
+  const params = new URLSearchParams()
+  if (zone) params.set('zone', zone)
+  if (segment) params.set('segment', segment)
+  if (search) params.set('q', search)
+  const list = useGrowingQuery<TodayData>(params.size ? `${PATH}?${params}` : PATH, { page: FRESH_PAGE, max: MAX_FRESH, keep: 'hoy' })
+  const { data, loading, edit } = list
+  useDataReady(loading, 'comercial')
 
   const today = data?.today
   // Al guardar: sale de la lista si ya no toca hoy; luego se recargan avance y lista
   // what: qué pasó (por omisión, se registró una actividad)
   const onSaved = useCallback((c: CommercialContact, what = 'guardado') => {
-    setData(d => {
-      if (!d) return d
+    edit(d => {
       // Se queda en la parte de Hoy que le toca ahora (lib/todayList), o sale
       const part = todayPart(c, d.uid, d.today)
       const stays = part === 'pend'
@@ -159,7 +117,7 @@ function ComercialContent() {
       ? `${bizName(c)}: ${what} · vuelve ${whenPhrase(c.next_action_at, today)}, también en tu Agenda`
       : `${bizName(c)}: ${what}`)
     notifyDataChanged('commercial')
-  }, [showToast, today])
+  }, [edit, showToast, today])
 
   // Un cliente de Oportunidades se abre en su ficha; «‹» y Atrás regresan aquí
   const openClient = useCallback((o: Opened) => router.push(clientHref(o, 'oportunidades')), [router])
@@ -236,14 +194,14 @@ function ComercialContent() {
       {/* Oportunidades pide lo suyo: no espera a la lista de Hoy */}
       {tab === 'oportunidades' && !moved ? (
         <OportunidadesView uid={session?.user?.id ?? ''} readonly={readonly} menuSlot={withTitle ? slot : tabsSlot} onOpen={openClient} onGuide={startTour} />
-      ) : !data && loadError && !loading ? (
-        <LoadFailed message={loadError} onRetry={() => { setLoading(true); load() }} />
+      ) : !data && !loading ? (
+        <LoadFailed message={list.error?.message || 'No se pudo cargar tu lista de hoy'} onRetry={list.reload} />
       ) : loading || !data || moved ? (
         <HoySkeleton />
       ) : (
-        <HoyView data={data} wide={wide} sub={sub} zone={zone} segment={segment} query={query} readonly={readonly} storeName={session?.store?.name} loadingMore={loadingMore}
+        <HoyView data={data} wide={wide} sub={sub} zone={zone} segment={segment} query={query} readonly={readonly} storeName={session?.store?.name} loadingMore={list.growing} moreFailed={list.growFailed}
           onSub={setSub} onZone={setZone} onSegment={setSegment} onQuery={setQuery} onClear={() => { setZone(''); setSegment(''); setQuery('') }}
-          onMore={loadMore} onSaved={onSaved} opened={opened} onOpen={setOpened} />
+          onMore={which => list.grow(which === 'visit' ? 'vlimit' : 'limit')} onSaved={onSaved} opened={opened} onOpen={setOpened} />
       )}
 
       {toast && <div className="toast-fixed" role="status"><Ico.check /> {toast}</div>}

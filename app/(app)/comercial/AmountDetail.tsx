@@ -1,9 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { apiFetch } from '@/lib/apiClient'
-import { useQueryEffect } from '@/lib/useCachedQuery'
-import { useDataChanged } from '@/lib/crmEvents'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { QueryError } from '@/lib/queryCache'
+import { useCachedQuery } from '@/lib/useCachedQuery'
 import { Ico, initials, useWide } from './ui'
 import s from './comercial.module.css'
 import { AmountRowsSkeleton } from './Skeletons'
@@ -50,9 +49,9 @@ export function AmountDetail({ kind, query, title, behind, onClose, onOpen }: {
   onOpen: (contactId: string) => void
 }) {
   const sheet = !useWide(761)
-  const [data, setData] = useState<Detail | null>(null)
-  const [error, setError] = useState('')
-  const [who, setWho] = useState('')
+  const path = `/api/data/commercial/summary/detail?${query ? `${query}&` : ''}kind=${kind}`
+  const { data, error } = useCachedQuery<Detail>(path, { keep: true })
+  const [picked, setWho] = useState('')
   const [outcome, setOutcome] = useState<Status | ''>('')
   const [by, setBy] = useState<'amount' | 'date'>('amount')
   const [shown, setShown] = useState(false)
@@ -60,18 +59,9 @@ export function AmountDetail({ kind, query, title, behind, onClose, onOpen }: {
   const boxRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
 
-  const load = useCallback(async () => {
-    try {
-      const r = await apiFetch(`/api/data/commercial/summary/detail?${query ? `${query}&` : ''}kind=${kind}`)
-      const d = await r.json()
-      if (!r.ok) throw new Error(d.error)
-      setData(d); setError('')
-    } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'No se pudo cargar el detalle')
-    }
-  }, [query, kind])
-  useQueryEffect(() => { setData(null); setWho(''); setOutcome(''); setMinH(undefined); load() }, [load])
-  useDataChanged(['commercial'], load)
+  // Otro periodo o filtro (o Vendido en lugar de Cotizado): se elige de nuevo. Si solo se actualiza, lo elegido se queda
+  const [showing, setShowing] = useState(path)
+  if (showing !== path) { setShowing(path); setWho(''); setOutcome(''); setMinH(undefined) }
 
   // Al filtrar, la hoja no se encoge: si bajara, los botones se moverían bajo
   // el dedo y el siguiente toque caería en el fondo (que la cierra)
@@ -106,6 +96,8 @@ export function AmountDetail({ kind, query, title, behind, onClose, onOpen }: {
     for (const i of data?.items ?? []) seen.set(i.user_id ?? '', i.seller)
     return [...seen].sort((a, b) => a[1].localeCompare(b[1], 'es'))
   }, [data])
+  // Si al actualizarse ya no tiene nada en el periodo, se ven todos (su botón ya no está para quitarlo)
+  const who = sellers.some(([id]) => id === picked) ? picked : ''
   const ofSeller = useMemo(() => (data?.items ?? []).filter(i => !who || (i.user_id ?? '') === who), [data, who])
   // Cotizado: cuánto se vendió, sigue abierto o no se vendió (del vendedor elegido)
   const ended = useMemo(() => {
@@ -162,10 +154,9 @@ export function AmountDetail({ kind, query, title, behind, onClose, onOpen }: {
     </div>
   )
 
-  const body = error ? (
-    <div className={s.emptyList} role="alert">{error}</div>
-  ) : !data ? (
-    <AmountRowsSkeleton />
+  const body = !data ? (
+    error ? <div className={s.emptyList} role="alert">{error instanceof QueryError && error.message ? error.message : 'No se pudo cargar el detalle'}</div>
+      : <AmountRowsSkeleton />
   ) : list.length === 0 ? (
     <div className={s.emptyList}>{outcome ? NONE[outcome] : quoted ? 'No hubo cotizaciones en este periodo.' : 'No hubo ventas en este periodo.'}</div>
   ) : (

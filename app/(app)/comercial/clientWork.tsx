@@ -4,7 +4,8 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { PencilLine, Trash2 } from 'lucide-react'
 import { apiFetch } from '@/lib/apiClient'
 import { useSession } from '@/lib/profile'
-import { useQueryEffect } from '@/lib/useCachedQuery'
+import { QueryError } from '@/lib/queryCache'
+import { useCachedQuery } from '@/lib/useCachedQuery'
 import { notifyDataChanged } from '@/lib/crmEvents'
 import type { CommercialEvent } from '@/lib/commercialChanges'
 import { mayEditFollowup } from '@/lib/followup'
@@ -26,6 +27,7 @@ export type Activity = {
 /** El cliente como lo manda GET /api/data/commercial/contacts/[id]. */
 export type ClientDetail = ListContact & { wa_opt_out?: boolean | null }
 type Detail = { contact: ClientDetail; today: string }
+const NO_EVENTS: CommercialEvent[] = []
 
 /** «Llamada · Contactado». */
 export const activityLabel = (a: Pick<Activity, 'kind' | 'result'>) => `${KIND_LABELS[a.kind] ?? a.kind}${a.result ? ` · ${resultLabel(a.result)}` : ''}`
@@ -34,7 +36,10 @@ export const activityLabel = (a: Pick<Activity, 'kind' | 'result'>) => `${KIND_L
  * El trabajo con un cliente: sus datos, su historial, registrar una actividad,
  * cambiar o cerrar su seguimiento y corregir lo registrado. Lo usan la ficha
  * del cliente (Contactos) y la de la lista de Hoy (ContactPanel): cada una solo
- * acomoda las piezas.
+ * acomoda las piezas y le pone key con el id (otro cliente empieza de cero).
+ *
+ * Mientras está abierta, sus datos se actualizan solos sin quitar nada de lo que
+ * se está escribiendo. Guardar algo vuelve a pedirlos (lib/queryPolicy).
  */
 export function useClientWork({ contactId, initial, readonly, kind, result, amount, nextName, onNext, onSaved, onRegistered, onShowForm }: {
   contactId: string
@@ -58,9 +63,12 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
   const session = useSession()
   const isAdmin = !!session?.isAdmin
   const uid = session?.user.id
-  const [detail, setDetail] = useState<Detail | null>(null)
-  const [history, setHistory] = useState<Activity[] | null>(null)
-  const [events, setEvents] = useState<CommercialEvent[]>([])
+  const detailPath = `/api/data/commercial/contacts/${contactId}`
+  const client = useCachedQuery<Detail>(detailPath, { keep: true })
+  const work = useCachedQuery<{ activities?: Activity[]; events?: CommercialEvent[] }>(`/api/data/commercial/activities?contact_id=${contactId}`, { keep: true })
+  const detail = client.data
+  const history = useMemo(() => work.data ? work.data.activities ?? [] : null, [work.data])
+  const events = work.data?.events ?? NO_EVENTS
   const [error, setError] = useState('')
   // Tipo del registro. Los botones para contactar (Llamar, WhatsApp, Correo) lo dejan elegido, sin registrar nada
   const [formKind, setFormKind] = useState<Kind>(kind ?? 'llamada')
@@ -78,29 +86,23 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
   const [busy, setBusy] = useState(false)
   const [dlgError, setDlgError] = useState('')
 
-  const contact = detail?.contact ?? initial ?? null
+  // El renglón puede salir de la lista antes de que lleguen los datos: se sigue con el que había al abrir
+  const [first, setFirst] = useState(initial)
+  const contact = detail?.contact ?? initial ?? first ?? null
   const today = detail?.today ?? todayISO(session?.store?.timezone)
   const quotes = useClientQuotes(contactId)
 
-  const load = useCallback(async (): Promise<Detail | null> => {
-    try {
-      const [d, h] = await Promise.all([
-        apiFetch(`/api/data/commercial/contacts/${contactId}`).then(r => r.ok ? r.json() : Promise.reject(r)),
-        apiFetch(`/api/data/commercial/activities?contact_id=${contactId}`).then(r => r.ok ? r.json() : { activities: [] }),
-      ])
-      setDetail(d); setHistory(h.activities ?? []); setEvents(h.events ?? []); setError('')
-      return d
-    } catch {
-      setError('No se pudo abrir este contacto')
-      return null
-    }
-  }, [contactId])
-  useQueryEffect(() => { setDetail(null); setHistory(null); setError(''); load() }, [load])
+  // Sin sus datos no se puede trabajar; si ya se veían y solo falló actualizarlos, se quedan (lo avisa QueryBoundary)
+  const failed = (!detail && client.error) || (!work.data && work.error) ? 'No se pudo abrir este contacto'
+    : client.error instanceof QueryError && client.error.status === 404 ? 'Este contacto ya no está en tu tienda.' : ''
 
-  /** Refleja ya un cambio en la ficha (sin esperar a recargarla). */
+  /** Refleja ya un cambio en la ficha (sin esperar a que llegue del servidor). */
+  const { edit } = client
   const patch = useCallback((changes: Partial<ClientDetail>) => {
-    setDetail(prev => prev ? { ...prev, contact: { ...prev.contact, ...changes } } : prev)
-  }, [])
+    edit(d => ({ ...d, contact: { ...d.contact, ...changes } }))
+    setFirst(c => c && { ...c, ...changes })
+  }, [edit])
+  const saved = (c: CommercialContact, what?: string) => { patch(c); setError(''); onSaved(c, what) }
 
   // Cotización sin resultado: la misma regla que Oportunidades y Desempeño (lib/openQuote)
   const quote = contact ? openQuoteOf(contact.commercial_status, history ?? []) : null
@@ -129,10 +131,7 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
       })
       const d = await r.json().catch(() => ({}))
       if (!r.ok || !d.contact) { setError(d.error || 'No se pudo cerrar el seguimiento'); return }
-      // La ficha de computadora se queda abierta: se refleja ya el cierre y luego se recarga
-      patch(d.contact)
-      onSaved(d.contact, 'seguimiento cerrado')
-      load()
+      saved(d.contact, 'seguimiento cerrado')
     } catch {
       setError('Sin conexión. Intenta de nuevo.')
     } finally {
@@ -159,7 +158,6 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
       if (!r.ok) { setDlgError(d.error || 'No se pudo corregir el monto'); return }
       setFixing(null)
       notifyDataChanged('commercial')
-      load()
     } catch {
       setDlgError('Sin conexión. Intenta de nuevo.')
     } finally {
@@ -176,8 +174,7 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
       if (!r.ok || !d.contact) { setDlgError(d.error || 'No se pudo borrar la actividad'); return }
       setRemoving(null)
       notifyDataChanged('commercial')
-      onSaved(d.contact, 'actividad borrada')
-      load()
+      saved(d.contact, 'actividad borrada')
     } catch {
       setDlgError('Sin conexión. Intenta de nuevo.')
     } finally {
@@ -190,11 +187,10 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
       history={history?.map(a => ({ ...a, sent: quoteOf.has(a.id) }))}
       initialResult={form.result} initialAmount={form.amount} nextName={onNext ? nextName : undefined}
       onSaved={(c, what) => {
-        onSaved(c, what); onRegistered?.(c)
+        saved(c, what); onRegistered?.(c)
         if (onNext) { onNext(); return }
         // Se queda en este cliente: el registro empieza en blanco
         setForm(f => ({ n: f.n + 1 }))
-        load()
       }} />
   )
 
@@ -202,10 +198,13 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
     <>
       {quoteOpen && (
         <QuoteStartDialog client={{ id: contact.id, name: bizName(contact) }} onClose={() => setQuoteOpen(false)}
-          onUploaded={async () => { const d = await load(); if (d?.contact) onSaved(d.contact, 'cotización subida') }} />
+          onUploaded={async () => {
+            const d: Detail | null = await apiFetch(detailPath).then(r => r.json()).catch(() => null)
+            if (d?.contact) saved(d.contact, 'cotización subida')
+          }} />
       )}
       <FollowupDateDialog open={dateOpen} contact={{ id: contact.id, name: bizName(contact), next_action: contact.next_action, next_action_at: contact.next_action_at }}
-        today={today} onClose={() => setDateOpen(false)} onSaved={c => { onSaved(c, 'fecha cambiada'); load() }} />
+        today={today} onClose={() => setDateOpen(false)} onSaved={c => saved(c, 'fecha cambiada')} />
       <ConfirmDialog open={closeAsk} tone="warn" title="¿Cómo terminó la cotización?" confirmLabel="Continuar"
         onConfirm={chooseClose} onCancel={() => setCloseAsk(false)}
         field={
@@ -238,7 +237,7 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
   )
 
   return {
-    contact, today, isAdmin, error, load, patch,
+    contact, today, isAdmin, error: error || failed, patch,
     history, events, latestId, quotes, quoteOf,
     /** La cotización sin resultado (y su monto) según el historial. */
     quote, openQuote,

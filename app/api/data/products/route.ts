@@ -2,18 +2,20 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getDb, requireStore } from '@/lib/storeContext'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 import { parsePlanLimitError, planLimitResponse } from '@/lib/planLimits'
-import { byList } from '@/lib/paged'
+import { byList, fewAtATime, listLimit } from '@/lib/paged'
 import { PRODUCT_ORDERS, PRODUCT_PAGE } from '@/lib/products'
 import {
   PRODUCT_COLUMNS, PRODUCT_WRITE, getPriceLists, parseProductInput, productToClient, type ProductRow,
 } from '@/lib/productsServer'
 
 const ORDERS = PRODUCT_ORDERS.map(o => o.value) as string[]
+/** Lo más que search_products devuelve de una vez. */
+const SEARCH_MAX = 100
 
 /**
- * GET /api/data/products[?q=&category=&brand=&order=&page=]
- * Una página de productos (50) con el total y las listas de precios. Cada
- * palabra de la búsqueda tiene que aparecer en el nombre, SKU, código, marca,
+ * GET /api/data/products[?q=&category=&brand=&order=&limit=]
+ * Los primeros productos (50, o los de ?limit=) con el total y las listas de precios.
+ * Cada palabra de la búsqueda tiene que aparecer en el nombre, SKU, código, marca,
  * categoría o unidad. Todo el equipo; el costo solo a los administradores.
  */
 export async function GET(req: NextRequest) {
@@ -22,27 +24,34 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams
   const order = sp.get('order') ?? 'name'
   if (!ORDERS.includes(order)) return jsonError('Orden inválido')
+  // ?page= lo piden las pestañas abiertas desde antes de ?limit=
   const page = Number(sp.get('page') ?? 0)
   if (!Number.isInteger(page) || page < 0 || page > 10_000) return jsonError('Página inválida')
 
   try {
-    const [search, lists] = await Promise.all([
-      getDb().rpc('search_products', {
+    const limit = listLimit(sp, PRODUCT_PAGE)
+    const search = async (from: number) => {
+      const { data, error } = await getDb().rpc('search_products', {
         p_store: ctx.storeId,
         p_query: (sp.get('q') ?? '').trim().slice(0, 120),
         p_category: (sp.get('category') ?? '').slice(0, 100) || null,
         p_brand: (sp.get('brand') ?? '').slice(0, 100) || null,
         p_order: order,
-        p_limit: PRODUCT_PAGE,
-        p_offset: page * PRODUCT_PAGE,
-      }),
+        p_limit: Math.min(limit - from, SEARCH_MAX),
+        p_offset: page * PRODUCT_PAGE + from,
+      })
+      if (error) throw error
+      return data as { total: number; rows: ProductRow[] | null }
+    }
+    const [parts, lists] = await Promise.all([
+      fewAtATime(Array.from({ length: Math.ceil(limit / SEARCH_MAX) }, (_, i) => i * SEARCH_MAX), search),
       getPriceLists(ctx.storeId),
     ])
-    if (search.error) throw search.error
-    const result = search.data as { total: number; rows: ProductRow[] }
+    // Si alguien agrega uno entre una parte y otra, un producto puede venir en las dos
+    const rows = new Map(parts.flatMap(p => p.rows ?? []).map(r => [r.id, r]))
     return NextResponse.json({
-      products: (result.rows ?? []).map(r => productToClient(r, ctx.isAdmin)),
-      total: Number(result.total) || 0,
+      products: [...rows.values()].map(r => productToClient(r, ctx.isAdmin)),
+      total: Number(parts[0].total) || 0,
       page,
       pageSize: PRODUCT_PAGE,
       lists,

@@ -27,7 +27,7 @@ const TONE = { late: s.late, soon: s.soon, fresh: s.fresh, later: s.later }
  * siempre visible; en celular se abre al picar Llamar o WhatsApp. Al guardar
  * se queda en el mismo cliente: el siguiente se elige a mano.
  */
-export function HoyView({ data, wide, sub, zone, segment, query, readonly, storeName, loadingMore, onSub, onZone, onSegment, onQuery, onClear, onMore, onSaved, opened, onOpen }: {
+export function HoyView({ data, wide, sub, zone, segment, query, readonly, storeName, loadingMore, moreFailed, onSub, onZone, onSegment, onQuery, onClear, onMore, onSaved, opened, onOpen }: {
   data: TodayData
   wide: boolean
   sub: Sub
@@ -38,6 +38,7 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, store
   /** Va en el asunto de los correos. */
   storeName?: string
   loadingMore: boolean
+  moreFailed: boolean
   onSub: (s: Sub) => void
   onZone: (z: string) => void
   onSegment: (s: string) => void
@@ -84,7 +85,8 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, store
     setMarked(m => [...m.filter(x => x.snap.id !== c.id), { snap, group: g.key, label: resultLabel(c.last_result) || 'Registrado' }])
   }
 
-  // En computadora siempre hay alguien abierto: el elegido o el primero de la lista
+  // En computadora siempre hay alguien abierto: el elegido o el primero de la lista. Al empezar a trabajar
+  // con el primero queda elegido (onWork): si la lista cambia, no se va a otro cliente a media nota o llamada
   const selected = opened ?? (wide && firstOpen ? { id: firstOpen.id } : null)
   const selectedContact = selected ? all.find(c => c.id === selected.id) : undefined
   const callsPct = goals.calls ? Math.min(100, Math.round(counts.calls / goals.calls * 100)) : 0
@@ -140,7 +142,7 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, store
     <p className={s.loadMore}>Elige una zona o un segmento, o busca, para ver otros.</p>
   ) : (
     <button className={`${s.loadMore} ${s.press}`} onClick={() => onMore(which)} disabled={loadingMore}>
-      {loadingMore ? 'Cargando…' : `Ver más (${(total - shown).toLocaleString('es-MX')} más)`}
+      {loadingMore ? 'Cargando…' : moreFailed ? 'Reintentar' : `Ver más (${(total - shown).toLocaleString('es-MX')} más)`}
     </button>
   ))
   const moreButton = searching ? null
@@ -263,6 +265,7 @@ export function HoyView({ data, wide, sub, zone, segment, query, readonly, store
               variant="pane" readonly={readonly} storeName={storeName}
               kind={selected.kind} result={selected.result} amount={selected.amount}
               nextName={next ? bizName(next) : undefined} onNext={next ? () => onOpen({ id: next.id }) : undefined} onRegistered={markDone}
+              onWork={() => { if (!opened) onOpen({ id: selected.id }) }}
               onSaved={(c, what) => { onSaved(c, what); onOpen({ id: c.id }) }} />
           )}
         </div>

@@ -4,7 +4,7 @@ import { getVisibleContact } from '@/lib/commercialServer'
 import { randomToken } from '@/lib/crypto'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 import { addDaysIso, type QuoteDisplayStatus } from '@/lib/quotes'
-import { fetchPaged } from '@/lib/paged'
+import { fetchPaged, listLimit } from '@/lib/paged'
 import { resolveRange } from '@/lib/reports'
 import { QUOTES_PAGE, QUOTE_ORDERS, QUOTE_PERIODS, QUOTE_STATUSES, type QuoteOrder, type QuotePeriod } from '@/lib/quoteList'
 import {
@@ -16,10 +16,10 @@ const CONTACT_LIMIT = 300
 const EXPORT_LIMIT = 20_000
 
 /**
- * GET /api/data/quotes[?status=&user=&q=&period=&order=&page=]
- * Una página de las cotizaciones visibles (vendedor: las suyas; administrador:
- * todas o las de una persona) y cuántas coinciden. Los totales por estado y las
- * cifras del mes van aparte, en /api/data/quotes/summary.
+ * GET /api/data/quotes[?status=&user=&q=&period=&order=&limit=]
+ * Las primeras cotizaciones visibles (vendedor: las suyas; administrador: todas
+ * o las de una persona), 50 o las de ?limit=, y cuántas coinciden. Los totales
+ * por estado y las cifras del mes van aparte, en /api/data/quotes/summary.
  *  · ?contact= todas las de un cliente (su ficha), sin páginas.
  *  · ?all=1 todas las que coinciden, para Exportar (administrador).
  */
@@ -38,6 +38,7 @@ export async function GET(req: NextRequest) {
   if (period && !(QUOTE_PERIODS as string[]).includes(period)) return jsonError('Fecha inválida')
   const order = (sp.get('order') ?? 'recientes') as QuoteOrder
   if (!QUOTE_ORDERS.some(o => o.value === order)) return jsonError('Orden inválido')
+  // ?page= lo piden las pestañas abiertas desde antes de ?limit=
   const page = Number(sp.get('page') ?? 0)
   if (!Number.isInteger(page) || page < 0 || page > 10_000) return jsonError('Página inválida')
   const everything = sp.get('all') === '1'
@@ -71,7 +72,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ quotes, total: quotes.length, today })
     }
     const from = contact ? 0 : page * QUOTES_PAGE
-    const { data, error, count } = await list().range(from, from + (contact ? CONTACT_LIMIT : QUOTES_PAGE) - 1)
+    const { data, error, count } = await list().range(from, from + (contact ? CONTACT_LIMIT : listLimit(sp, QUOTES_PAGE)) - 1)
     if (error) throw error
     return NextResponse.json({ quotes: await client(data), total: count ?? 0, today })
   } catch (error) {

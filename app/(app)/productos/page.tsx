@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation'
 import { Check, Download, Package, Tag, Trash2, Upload, X } from 'lucide-react'
 import { apiFetch } from '@/lib/apiClient'
 import { useSession } from '@/lib/profile'
-import { notifyDataChanged, useDataChanged } from '@/lib/crmEvents'
+import { notifyDataChanged } from '@/lib/crmEvents'
 import { useCachedQuery } from '@/lib/useCachedQuery'
-import { usePagedList } from '@/lib/usePagedList'
+import { stillListed, usePagedList } from '@/lib/usePagedList'
 import { PRODUCT_ORDERS, mainListOf, productViews, shownLists, type PriceList, type Product, type ProductFacets } from '@/lib/products'
 import { downloadProductsWorkbook } from '@/lib/exportData'
 import { LoadFailed } from '@/components/LoadFailed'
@@ -65,11 +65,15 @@ export default function ProductosPage() {
   if (brand) params.set('brand', brand)
   if (order !== 'name') params.set('order', order)
   const list = usePagedList<Product, ListData>(`/api/data/products${params.size ? `?${params}` : ''}`, d => d.products)
-  const { data: facets, reload: reloadFacets } = useCachedQuery<ProductFacets>('/api/data/products/facets')
-  const { data: listsData, error: listsError, reload: reloadLists } = useCachedQuery<ListsData>('/api/data/products/lists')
-  useDataChanged(['product'], () => { list.reload(); reloadFacets(); reloadLists() })
+  // Al guardar algo se actualizan solos (lib/queryPolicy), sin quitar los filtros ni las categorías mientras llegan
+  const { data: facets } = useCachedQuery<ProductFacets>('/api/data/products/facets', { keep: true })
+  const { data: listsData, error: listsError } = useCachedQuery<ListsData>('/api/data/products/lists', { keep: true })
 
   const { data, rows } = list
+  // «Borrar 5» siempre son 5 que se ven: el que ya no está en la lista se suelta
+  const listed = stillListed(selected, rows)
+  if (listed !== selected) setSelected(listed)
+  if (dialog === 'delete' && !listed.size && !busy) setDialog(null)
   const filtered = !!(query || category || brand)
   const total = listsData?.total
 
@@ -91,6 +95,7 @@ export default function ProductosPage() {
       })
       const d = await r.json().catch(() => ({}))
       if (!r.ok) { setActionError(d.error || 'No se pudieron borrar'); return }
+      list.edit(shown => ({ ...shown, products: shown.products.filter(p => !selected.has(p.id)), total: shown.total - (d.deleted ?? 0) }))
       setDialog(null); setSelected(new Set())
       notifyDataChanged('product')
       showToast(d.deleted === 1 ? 'Producto borrado' : `${fmtCount(d.deleted ?? 0)} productos borrados`)
@@ -184,7 +189,7 @@ export default function ProductosPage() {
             onToggle={toggle} onToggleAll={toggleAll} onOpen={id => router.push(`/productos/${id}`)} />
         )}
         {data && rows.length > 0 && (
-          <ListFoot shown={rows.length} total={data.total} more={list.more} busy={list.loadingMore} failed={list.moreFailed} onMore={list.loadMore}>
+          <ListFoot shown={rows.length} total={data.total} more={list.more} full={list.full} busy={list.loadingMore} failed={list.moreFailed} onMore={list.loadMore}>
             {session?.isAdmin && (
               <>
                 {canEdit && <button type="button" className="btn btn-ghost" onClick={() => setDialog('import')}><Upload size={14} aria-hidden="true" /> Importar</button>}

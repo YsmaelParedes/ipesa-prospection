@@ -80,7 +80,8 @@ export function DesempenoView({ tabs, filters, onFilters, compact, isAdmin }: {
   const session = useSession()
   const [toast, showToast] = useToast()
   const query = filtersQuery(filters)
-  const { data, error } = useCachedQuery<PerfData>(`/api/data/commercial/summary${query ? `?${query}` : ''}`)
+  // keep: el detalle y la ficha que se abren aquí no se cierran cada vez que se actualizan los números
+  const { data, error } = useCachedQuery<PerfData>(`/api/data/commercial/summary${query ? `?${query}` : ''}`, { keep: true })
   const detail = SHOWN[params.get('ver') ?? ''] ?? null
   const wantedClient = params.get('cliente') ?? ''
   const client = detail && UUID.test(wantedClient) ? wantedClient : null

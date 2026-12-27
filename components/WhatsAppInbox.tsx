@@ -1,6 +1,8 @@
 'use client'
 
 import { useQueryEffect } from '@/lib/useCachedQuery'
+import { usePagedList } from '@/lib/usePagedList'
+import { LIST_FULL } from '@/components/list/parts'
 
 
 import { apiFetch, invalidateQueries } from '@/lib/apiClient'
@@ -86,10 +88,6 @@ export default function WhatsAppInbox({ isAdmin }: { isAdmin: boolean }) {
   const searchParams = useSearchParams()
   const urlPhone     = waChatPhone(searchParams.get('phone') || '')
 
-  const [conversations, setConversations] = useState<Conversation[]>([])
-  const [loadingList, setLoadingList]     = useState(true)
-  const [listError, setListError]         = useState('')
-  const [hasMore, setHasMore]             = useState(false)
   const [filter, setFilter]               = useState<Filter>('all')
   const [search, setSearch]               = useState('')
   const [debounced, setDebounced]         = useState('')
@@ -102,7 +100,6 @@ export default function WhatsAppInbox({ isAdmin }: { isAdmin: boolean }) {
   const [newConvOpen, setNewConvOpen]     = useState(false)
   const [toast, setToast]                 = useState('')
 
-  const listRequest = useRef(0)
   const threadRequest = useRef(0)
   const selectedRef = useRef<string | null>(null)
   // 10 dígitos (México) o, de otro país, con su lada completa (lib/phone waChatPhone)
@@ -121,32 +118,13 @@ export default function WhatsAppInbox({ isAdmin }: { isAdmin: boolean }) {
     return () => clearTimeout(t)
   }, [search])
 
-  const loadConversations = useCallback(async (opts: { append?: boolean } = {}) => {
-    const request = ++listRequest.current
-    try {
-      const params = new URLSearchParams({ filter })
-      if (debounced) params.set('q', debounced)
-      if (opts.append && conversations.length) params.set('before', conversations[conversations.length - 1].lastAt)
-      const r = await apiFetch(`/api/whatsapp/conversations?${params}`)
-      const d = await r.json()
-      if (!r.ok) throw new Error(d.error)
-      if (request !== listRequest.current) return
-      setConversations(prev => opts.append ? [...prev, ...d.conversations] : d.conversations)
-      setHasMore(!!d.hasMore)
-      setListError('')
-    } catch (e: any) {
-      if (request !== listRequest.current) return
-      setListError(e?.message || 'No se pudieron cargar las conversaciones')
-    } finally {
-      if (request === listRequest.current) setLoadingList(false)
-    }
-  }, [filter, debounced, conversations])
-
-  // Recarga completa al cambiar filtro/búsqueda (no depende de `conversations`)
-  const loadRef = useRef(loadConversations)
-  loadRef.current = loadConversations
-  useQueryEffect(() => { loadRef.current() }, [filter, debounced])
-  // The shared query scheduler polls the visible inbox every 15 seconds.
+  // Se actualiza sola cada 15 segundos (lib/queryPolicy) y al guardar o enviar algo. Con otro
+  // filtro o búsqueda se sigue viendo lo anterior mientras llega lo nuevo
+  const params = new URLSearchParams({ filter })
+  if (debounced) params.set('q', debounced)
+  const list = usePagedList<Conversation, { conversations: Conversation[]; hasMore: boolean }>(
+    `/api/whatsapp/conversations?${params}`, d => d.conversations, { page: 100, keep: 'chats' })
+  const { rows: conversations, edit: editList } = list
 
   /* ── Hilo seleccionado ── */
   const loadThread = useCallback(async (phone: string, { silent = false } = {}) => {
@@ -165,7 +143,7 @@ export default function WhatsAppInbox({ isAdmin }: { isAdmin: boolean }) {
         return { phone, messages: d.messages, contact: d.contact, commercial: d.commercial ?? null, profileName: d.profileName, lastInboundAt: d.lastInboundAt, noWhatsApp: d.noWhatsApp ?? null }
       })
       if (d.markedRead > 0) {
-        setConversations(prev => prev.map(c => c.phone === phone ? { ...c, unread: 0 } : c))
+        editList(d => ({ ...d, conversations: d.conversations.map(c => c.phone === phone ? { ...c, unread: 0 } : c) }))
         notifyUnreadChanged()
       }
     } catch {
@@ -222,10 +200,10 @@ export default function WhatsAppInbox({ isAdmin }: { isAdmin: boolean }) {
         </div>
 
         <div className="wa-list">
-          {loadingList ? (
+          {list.loading ? (
             <ConversationListSkeleton />
-          ) : listError ? (
-            <div className="wa-empty small"><WaIcon.alert size={22} /><div>{listError}</div><button className="btn btn-ghost" onClick={() => loadConversations()}>Reintentar</button></div>
+          ) : !list.data ? (
+            <div className="wa-empty small"><WaIcon.alert size={22} /><div>{list.error?.message || 'No se pudieron cargar las conversaciones'}</div><button className="btn btn-ghost" onClick={list.reload}>Reintentar</button></div>
           ) : conversations.length === 0 ? (
             <div className="wa-empty small">
               <WaIcon.chat size={30} />
@@ -236,9 +214,10 @@ export default function WhatsAppInbox({ isAdmin }: { isAdmin: boolean }) {
               {conversations.map(c => (
                 <ConversationRow key={c.phone} c={c} active={c.phone === selected} onClick={() => openConversation(c.phone)} />
               ))}
-              {hasMore && (
-                <button className="wa-load-more" onClick={() => loadConversations({ append: true })}>Cargar más conversaciones</button>
+              {list.more && (
+                <button className="wa-load-more" onClick={list.loadMore} disabled={list.loadingMore}>{list.loadingMore ? 'Cargando…' : list.moreFailed ? 'Reintentar' : 'Cargar más conversaciones'}</button>
               )}
+              {list.full && <p className="wa-list-full">{LIST_FULL}</p>}
             </>
           )}
         </div>
@@ -264,10 +243,7 @@ export default function WhatsAppInbox({ isAdmin }: { isAdmin: boolean }) {
             onTogglePanel={() => setPanelOpen(o => !o)}
             panelOpen={panelOpen}
             onOpenTemplate={(force) => setTemplateMode(force ? 'force' : 'normal')}
-            onMessageSent={(m) => {
-              setThread(prev => prev && prev.phone === selected ? { ...prev, messages: mergeMessages(prev.messages, [m]) } : prev)
-              loadRef.current()
-            }}
+            onMessageSent={(m) => setThread(prev => prev && prev.phone === selected ? { ...prev, messages: mergeMessages(prev.messages, [m]) } : prev)}
             setThread={setThread}
           />
         )}
@@ -284,7 +260,7 @@ export default function WhatsAppInbox({ isAdmin }: { isAdmin: boolean }) {
               thread={thread?.phone === selected ? thread : null}
               convo={selectedConvo}
               onClose={() => setPanelOpen(false)}
-              onChanged={() => { loadThread(selected, { silent: true }); loadRef.current() }}
+              onChanged={() => loadThread(selected, { silent: true })}
               toast={showToast}
             />
           </aside>
@@ -297,7 +273,7 @@ export default function WhatsAppInbox({ isAdmin }: { isAdmin: boolean }) {
           name={thread?.contact?.name || selectedConvo?.profileName || ''}
           force={templateMode === 'force'}
           onClose={() => setTemplateMode(null)}
-          onSent={() => { setTemplateMode(null); showToast('Plantilla enviada'); loadThread(selected, { silent: true }); loadRef.current() }}
+          onSent={() => { setTemplateMode(null); showToast('Plantilla enviada'); loadThread(selected, { silent: true }) }}
         />
       )}
 

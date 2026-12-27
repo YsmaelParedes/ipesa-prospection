@@ -74,10 +74,13 @@ export function BarSkeleton({ placeholder, filters }: { placeholder: string; fil
   )
 }
 
+/** Hay más, pero la lista ya no crece (lib/usePagedList). */
+export const LIST_FULL = 'Elige un filtro o busca para ver otros'
+
 /** «Mostrando 50 de 326 · Ver más» y, a la derecha, lo que se hace con toda la lista. */
-export function ListFoot({ shown, total, more, busy, failed, onMore, note, children }: {
+export function ListFoot({ shown, total, more, full, busy, failed, onMore, note, children }: {
   shown: number; total: number
-  more?: boolean; busy?: boolean; failed?: boolean; onMore?: () => void
+  more?: boolean; full?: boolean; busy?: boolean; failed?: boolean; onMore?: () => void
   note?: ReactNode; children?: ReactNode
 }) {
   return (
@@ -85,7 +88,7 @@ export function ListFoot({ shown, total, more, busy, failed, onMore, note, child
       <span aria-live="polite">
         Mostrando {count(shown)} de {count(total)}
         {more && <button type="button" className={s.more} onClick={onMore} disabled={busy}>{busy ? 'Cargando…' : failed ? 'Reintentar' : 'Ver más'}</button>}
-        {note && <span className={s.footNote}> · {note}</span>}
+        {(full || note) && <span className={s.footNote}> · {full ? LIST_FULL : note}</span>}
       </span>
       {children && <div className={s.tools}>{children}</div>}
     </div>

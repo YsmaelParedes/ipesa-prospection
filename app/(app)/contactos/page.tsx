@@ -1,13 +1,14 @@
 'use client'
 
 import { PlanLimitHint } from '@/components/PlanLimitHint'
-import { useDataReady, useQueryEffect } from '@/lib/useCachedQuery'
+import { useDataReady } from '@/lib/useCachedQuery'
+import { stillListed, usePagedList } from '@/lib/usePagedList'
 
 
 import { cachedQueryData, apiFetch, batchQueryChanges } from '@/lib/apiClient'
 
 
-import { Suspense, useEffect, useState, useCallback, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useState, useMemo, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { FilterDropdown } from '@/components/CrmUI'
 import { Select, toOptions } from '@/components/Select'
@@ -18,7 +19,7 @@ import {
   CONTACT_ORDERS, CONTACT_VIEWS, NO_OWNER, STAGE_OPTIONS, contactParams, contactView, stageCount, stageLabel, viewCount,
   type ContactFacets, type ContactOrder, type ContactView,
 } from '@/lib/contactList'
-import { notifyDataChanged, openQuickCreate, useDataChanged } from '@/lib/crmEvents'
+import { notifyDataChanged, openQuickCreate } from '@/lib/crmEvents'
 import {
   CONTACT_IMPORT_FIELDS, CONTACT_IMPORT_REQUIRED, buildContactImport, contactSheetSummary, guessContactMapping,
   type ContactImport, type ContactMapping,
@@ -40,6 +41,7 @@ import { ContactsPageSkeleton, ContactsTableSkeleton } from '@/components/skelet
 import { previousPath } from '@/lib/navTrail'
 import { ContactPage, DELETE_NOTE, type OpenWith } from './ContactPage'
 import { ContactsTable } from './ContactsTable'
+import { LIST_FULL } from '@/components/list/parts'
 import s from '@/components/list/list.module.css'
 import { ArrowUpDown, X, Plus, Upload, Download, Check, Trash2, Search, Send, TriangleAlert, UserRound } from 'lucide-react'
 
@@ -57,11 +59,12 @@ const Ico = {
   send:     () => <Send size={14} />,
 }
 
-/** Contactos por página y lo más que se vuelve a pedir de una vez al refrescar. */
+/** Contactos por página. */
 const PAGE = 50
-const MAX_PAGE = 200
 const fmtN = (n: number) => n.toLocaleString('es-MX')
 type Member = { user_id: string; name: string }
+type ListData = { contacts: any[]; total: number; facets: ContactFacets; team: Member[] }
+const NO_TEAM: Member[] = []
 
 /** De qué pantalla se abrió la ficha (?from=): a dónde regresa «‹». */
 const FROM: Record<string, { label: string; href: string }> = {
@@ -117,16 +120,17 @@ function ContactosContent() {
     [view, segF, zoneF, statusF, lineF, ownerF, canalF, query])
   // Lo mismo más el orden (el de siempre, los más recientes, va sin decirlo)
   const listParams = useMemo<[string, string][]>(() => order === 'recientes' ? filterParams : [...filterParams, ['order', order]], [filterParams, order])
-  const firstPageUrl = `/api/data/contacts?${new URLSearchParams([...listParams, ['limit', String(PAGE)], ['facets', '1']])}`
+  const listUrl = `/api/data/contacts?${new URLSearchParams([...listParams, ['limit', String(PAGE)], ['facets', '1']])}`
 
-  const cached = cachedQueryData(firstPageUrl)
-  const [contacts, setContacts]       = useState<any[]>(() => cached?.contacts ?? [])
-  const [total, setTotal]             = useState<number>(() => cached?.total ?? 0)
-  const [facets, setFacets]           = useState<ContactFacets | null>(() => cached?.facets ?? null)
-  const [team, setTeam]               = useState<Member[]>(() => cached?.team ?? [])
-  const [loading, setLoading]         = useState(() => !cached)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [loadError, setLoadError]     = useState('')
+  // Si se llegó directo a una ficha (Agenda, Oportunidades, buscador), la lista se pide al volver a ella
+  const [listOn, setListOn] = useState(!deepId)
+  if (!deepId && !listOn) setListOn(true)
+  // Al cambiar de filtro se sigue viendo lo anterior (también los filtros y sus conteos) mientras llega lo nuevo
+  const list = usePagedList<any, ListData>(listOn ? listUrl : null, d => d.contacts, { page: PAGE, keep: 'contactos' })
+  const { rows: contacts, loading } = list
+  const total  = list.data?.total ?? 0
+  const facets = list.data?.facets ?? null
+  const team   = list.data?.team ?? NO_TEAM
   useDataReady(loading, 'contactos')
   // El contacto abierto (su ficha) sale de la dirección: ?id=…
   const [closingId, setClosingId]     = useState<string | null>(null)
@@ -140,50 +144,10 @@ function ContactosContent() {
   /* Selección múltiple */
   const [checkedIds, setCheckedIds]         = useState<Set<string>>(new Set())
   const [confirmBulkDel, setConfirmBulkDel] = useState(false)
-  const [bulkDeleting, setBulkDeleting]     = useState(false)
-  const lastCheckedIdx                      = useRef<number | null>(null)
+  const [deleting, setDeleting]             = useState(0)   // cuántos se están borrando
+  const lastChecked                         = useRef<string | null>(null)
 
   const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 3600) }
-
-  /**
-   * reset: primera página con los filtros actuales · more: la siguiente página ·
-   * refresh: vuelve a pedir lo que ya se ve (tras crear, editar o borrar).
-   */
-  const shownRef = useRef(contacts.length)
-  shownRef.current = contacts.length
-  const requestRef = useRef(0)
-  const load = useCallback(async (mode: 'reset' | 'more' | 'refresh') => {
-    const id = ++requestRef.current
-    const offset = mode === 'more' ? shownRef.current : 0
-    const limit = mode === 'refresh' ? Math.min(Math.max(PAGE, shownRef.current), MAX_PAGE) : PAGE
-    const url = mode === 'reset' ? firstPageUrl
-      : `/api/data/contacts?${new URLSearchParams([...listParams, ['limit', String(limit)], offset ? ['offset', String(offset)] : ['facets', '1']])}`
-    if (mode === 'more') setLoadingMore(true)
-    try {
-      const r = await apiFetch(url)
-      const d = await r.json().catch(() => ({}))
-      if (id !== requestRef.current) return
-      // Una respuesta con error no es «no hay contactos»: se dice que falló
-      if (!r.ok) throw new Error(d.error || 'No se pudieron cargar los contactos')
-      setLoadError('')
-      const list: any[] = d.contacts || []
-      setContacts(prev => (mode === 'more' ? [...prev, ...list.filter(c => !prev.some(p => p.id === c.id))] : list))
-      setTotal(d.total ?? 0)
-      if (d.facets) { setFacets(d.facets); setTeam(d.team ?? []) }
-    } catch (e) {
-      if (id === requestRef.current && (e as Error)?.name !== 'AbortError') {
-        setLoadError(e instanceof Error && e.message ? e.message : 'No se pudieron cargar los contactos')
-      }
-    } finally {
-      if (id === requestRef.current) { setLoading(false); setLoadingMore(false) }
-    }
-  }, [firstPageUrl, listParams])
-
-  // Si se llegó directo a una ficha (Agenda, Oportunidades, buscador), la lista se pide al volver a ella
-  const [listOn, setListOn] = useState(!deepId)
-  if (!deepId && !listOn) setListOn(true)
-  useQueryEffect(() => { if (listOn) load('reset') }, [load, listOn])
-  useDataChanged(['contact', 'commercial'], () => { if (listOn) load('refresh') })
 
   /* ?q= desde el buscador global */
   useEffect(() => { if (urlQuery !== null) setSearch(urlQuery) }, [urlQuery])
@@ -249,19 +213,22 @@ function ContactosContent() {
   const today = todayISO(session?.store?.timezone)
 
   /* ── Selección múltiple ── */
+  // «Eliminar 5» siempre son 5 que se ven: el que ya no está en la lista se suelta
+  const listed = stillListed(checkedIds, contacts)
+  if (listed !== checkedIds) setCheckedIds(listed)
+  if (confirmBulkDel && !listed.size && !deleting) setConfirmBulkDel(false)
   const someChecked        = checkedIds.size > 0
   const allFilteredChecked = contacts.length > 0 && contacts.every(c => checkedIds.has(c.id))
 
   const clearSelection = () => {
     setCheckedIds(new Set())
-    lastCheckedIdx.current = null
+    lastChecked.current = null
     setConfirmBulkDel(false)
   }
-  // Otra búsqueda o filtro: lo elegido antes ya no se ve, así que se suelta
-  // (si no, «Eliminar 5» podría borrar contactos que no están en pantalla)
+  // Otra búsqueda o filtro empieza sin selección
   useEffect(() => {
     setCheckedIds(new Set())
-    lastCheckedIdx.current = null
+    lastChecked.current = null
     setConfirmBulkDel(false)
   }, [filterParams])
 
@@ -272,13 +239,15 @@ function ContactosContent() {
       else                     contacts.forEach(c => next.add(c.id))
       return next
     })
-    lastCheckedIdx.current = null
+    lastChecked.current = null
   }
 
   const toggleCheck = (id: string, idx: number, shiftKey: boolean) => {
-    if (shiftKey && lastCheckedIdx.current !== null) {
-      const from = Math.min(lastCheckedIdx.current, idx)
-      const to   = Math.max(lastCheckedIdx.current, idx)
+    // Por id y no por su lugar: la lista pudo cambiar entre un clic y el otro
+    const anchor = contacts.findIndex(c => c.id === lastChecked.current)
+    if (shiftKey && anchor >= 0) {
+      const from = Math.min(anchor, idx)
+      const to   = Math.max(anchor, idx)
       setCheckedIds(prev => {
         const next = new Set(prev)
         contacts.slice(from, to + 1).forEach(c => next.add(c.id))
@@ -291,30 +260,28 @@ function ContactosContent() {
         else              next.add(id)
         return next
       })
-      lastCheckedIdx.current = idx
+      lastChecked.current = id
     }
   }
 
   const handleBulkDelete = async () => {
-    setBulkDeleting(true)
-    const ids = [...checkedIds]
-    const deleted = new Set<string>()
-    // Un request por cada 500
-    for (let i = 0; i < ids.length; i += 500) {
-      const chunk = ids.slice(i, i + 500)
-      const r = await apiFetch('/api/data/contacts', {
-        method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: chunk }),
-      }).catch(() => null)
-      if (r?.ok) chunk.forEach(id => deleted.add(id))
+    // Como máximo son los que se ven (LIST_MAX), que es también lo que el servidor borra de una vez
+    const ids = checkedIds, n = ids.size
+    setDeleting(n)
+    const r = await apiFetch('/api/data/contacts', {
+      method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [...ids] }),
+    }).catch(() => null)
+    setDeleting(0)
+    if (!r?.ok) {
+      // Pudo borrar una parte: se vuelve a pedir la lista, y quedan elegidos los que faltan
+      setConfirmBulkDel(false); showToast('No se pudieron eliminar. Intenta de nuevo.')
+      void list.reload()
+      return
     }
-    setContacts(prev => prev.filter(c => !deleted.has(c.id)))
+    list.edit(d => ({ ...d, contacts: d.contacts.filter(c => !ids.has(c.id)), total: d.total - n }))
     clearSelection()
-    setBulkDeleting(false)
-    if (deleted.size) notifyDataChanged('contact')
-    const n = deleted.size
-    showToast(n === ids.length
-      ? `${n} contacto${n !== 1 ? 's' : ''} eliminado${n !== 1 ? 's' : ''}`
-      : `Se eliminaron ${n} de ${ids.length}. Intenta de nuevo con el resto.`)
+    notifyDataChanged('contact')
+    showToast(`${n} contacto${n !== 1 ? 's' : ''} eliminado${n !== 1 ? 's' : ''}`)
   }
 
   const countText = !facets ? (loading ? null : '')   // '' = no se pudo cargar: no se dice «0 contactos»
@@ -416,8 +383,8 @@ function ContactosContent() {
 
         {loading ? (
           <ContactsTableSkeleton selectable={canManage} owner={salesTeam} />
-        ) : loadError && contacts.length === 0 ? (
-          <LoadFailed message={loadError} onRetry={() => { setLoading(true); load('reset') }} />
+        ) : !list.data ? (
+          <LoadFailed message={list.error?.message || 'No se pudieron cargar los contactos'} onRetry={list.reload} />
         ) : contacts.length === 0 ? (
           <div className="empty-state">
             {filtersOn
@@ -436,17 +403,18 @@ function ContactosContent() {
             {loading ? <SkText w={150} inline /> : contacts.length > 0 && (
               <span>
                 Mostrando {fmtN(contacts.length)} de {fmtN(total)}
-                {contacts.length < total && (
-                  <button type="button" className={s.more} onClick={() => load('more')} disabled={loadingMore}>{loadingMore ? 'Cargando…' : 'Ver más'}</button>
+                {list.more && (
+                  <button type="button" className={s.more} onClick={list.loadMore} disabled={list.loadingMore}>{list.loadingMore ? 'Cargando…' : list.moreFailed ? 'Reintentar' : 'Ver más'}</button>
                 )}
+                {list.full && <span className={s.footNote}> · {LIST_FULL}</span>}
               </span>
             )}
             {tools}
           </div>
         )}
       </section>
-      <ConfirmDialog open={confirmBulkDel} busy={bulkDeleting}
-        title={checkedIds.size === 1 ? '¿Eliminar 1 contacto?' : `¿Eliminar ${fmtN(checkedIds.size)} contactos?`}
+      <ConfirmDialog open={confirmBulkDel} busy={!!deleting}
+        title={(deleting || checkedIds.size) === 1 ? '¿Eliminar 1 contacto?' : `¿Eliminar ${fmtN(deleting || checkedIds.size)} contactos?`}
         confirmLabel="Eliminar" busyLabel="Eliminando…"
         onConfirm={handleBulkDelete} onCancel={() => setConfirmBulkDel(false)}>
         {DELETE_NOTE}
@@ -457,7 +425,7 @@ function ContactosContent() {
         <ContactPage
           key={contactId}
           contactId={contactId}
-          initial={contacts.find(c => c.id === contactId)}
+          initial={(listOn ? contacts : cachedQueryData<ListData>(listUrl)?.contacts ?? []).find(c => c.id === contactId)}
           open={openWith(searchParams)}
           backLabel={from?.label ?? 'Contactos'}
           readonly={readonly}
@@ -465,12 +433,12 @@ function ContactosContent() {
           waModule={waModule}
           onClose={closeDetail}
           onChanged={(updated, message) => {
-            setContacts(prev => prev.map(c => c.id === updated.id ? { ...c, ...updated } : c))
+            list.edit(d => ({ ...d, contacts: d.contacts.map(c => c.id === updated.id ? { ...c, ...updated } : c) }))
             showToast(message)
           }}
           onDeleted={id => {
             closeDetail()
-            setContacts(prev => prev.filter(c => c.id !== id))
+            list.edit(d => ({ ...d, contacts: d.contacts.filter(c => c.id !== id), total: d.total - 1 }))
             notifyDataChanged('contact')
             showToast('Contacto eliminado')
           }}

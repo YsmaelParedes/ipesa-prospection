@@ -53,7 +53,7 @@ export default function CotizacionesPage() {
   if (query) params.set('q', query)
   if (order !== 'recientes') params.set('order', order)
   const list = usePagedList<Quote, ListData>(`/api/data/quotes${params.size ? `?${params}` : ''}`, d => d.quotes)
-  const { data: summary, error: summaryError } = useCachedQuery<QuotesSummary>(`/api/data/quotes/summary${seller ? `?user=${seller}` : ''}`)
+  const { data: summary, error: summaryError } = useCachedQuery<QuotesSummary>(`/api/data/quotes/summary${seller ? `?user=${seller}` : ''}`, { keep: true })
   // Ver las de una persona es del equipo de ventas: en Litro trabaja una sola
   const team = isAdmin && !!session?.store?.salesTeam
   const { data: members } = useCachedQuery<{ members: Member[] }>(team ? '/api/store/members' : null)
@@ -128,7 +128,7 @@ export default function CotizacionesPage() {
         )}
         {exportError && <p className={l.failed} role="alert">{exportError}</p>}
         {!!list.rows.length && data && (
-          <ListFoot shown={list.rows.length} total={data.total} more={list.more} busy={list.loadingMore} failed={list.moreFailed} onMore={list.loadMore}>
+          <ListFoot shown={list.rows.length} total={data.total} more={list.more} full={list.full} busy={list.loadingMore} failed={list.moreFailed} onMore={list.loadMore}>
             {isAdmin && <button type="button" className="btn btn-ghost" onClick={download} disabled={exporting}><Download size={14} aria-hidden="true" /> {exporting ? 'Preparando…' : 'Exportar'}</button>}
           </ListFoot>
         )}

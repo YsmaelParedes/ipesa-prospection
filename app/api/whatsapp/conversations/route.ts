@@ -7,11 +7,12 @@ import type { ConversationSummary } from '@/lib/whatsappThreadTypes'
 import { isWindowOpen } from '@/lib/whatsappSafety'
 import { serverError } from '@/lib/validation'
 import { searchWords } from '@/lib/contactSearch'
+import { listLimit } from '@/lib/paged'
 
 const PAGE = 100
 
 /**
- * GET /api/whatsapp/conversations?filter=all|unread|unknown&q=texto&before=ISO
+ * GET /api/whatsapp/conversations?filter=all|unread|unknown&q=texto&limit=100
  * Una fila por número de la tienda (vista whatsapp_threads), con el contacto del
  * CRM vinculado, no leídos, estado de la ventana de 24 h y si Meta reportó que
  * el número no tiene WhatsApp.
@@ -24,6 +25,8 @@ async function GETImpl(req: NextRequest) {
 
   const filter = req.nextUrl.searchParams.get('filter') ?? 'all'
   const q      = (req.nextUrl.searchParams.get('q') ?? '').trim().slice(0, 60)
+  const limit  = listLimit(req.nextUrl.searchParams, PAGE)
+  // Lo piden las pestañas abiertas desde antes de ?limit=
   const before = req.nextUrl.searchParams.get('before')
   // Solo números (3 o más): busca en el teléfono; si no, palabra por palabra
   const digits = q.replace(/\D/g, '')
@@ -37,7 +40,7 @@ async function GETImpl(req: NextRequest) {
       p_words: byPhone ? [] : searchWords(q),
       p_digits: byPhone ? digits : null,
       p_before: before && !Number.isNaN(Date.parse(before)) ? before : null,
-      p_limit: PAGE + 1,
+      p_limit: limit + 1,
     })
     if (error) throw error
     const rows = (data ?? []) as Record<string, any>[]
@@ -69,8 +72,8 @@ async function GETImpl(req: NextRequest) {
       }
     })
 
-    const hasMore = conversations.length > PAGE
-    const page = conversations.slice(0, PAGE)
+    const hasMore = conversations.length > limit
+    const page = conversations.slice(0, limit)
     // Solo puede ser "sin WhatsApp" si lo último fue un envío nuestro que no se entregó
     const noWhatsApp = await noWhatsAppAmong(ctx.storeId,
       page.filter(c => c.lastDirection === 'outbound' && c.lastStatus !== 'delivered' && c.lastStatus !== 'read').map(c => c.phone))
