@@ -1,42 +1,29 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
-import { fmtMoney, monthlyEquivalent, monthsSaved, formatPlanPrice, type PlanInterval, type PriceResponse, type PriceTable } from '@/lib/billing'
+import { fmtMoney, monthlyEquivalent, monthsSaved, formatPlanPrice, type PlanInterval, type PriceTable } from '@/lib/billing'
 import { PLAN_COMPARE, PLAN_COPY } from '@/lib/planFeatures'
 import { PAID_PLAN, PLANS, PUBLIC_PLANS, TRIAL_DAYS } from '@/lib/stores'
 import { EVENTS, trackAttrs } from '@/lib/analytics'
 import { Ic } from './_ui'
-import { NAV } from './links'
+import { usePrices } from './usePrices'
 import { PlanIcon } from '@/components/PlanIcon'
 import s from './inicio.module.css'
 
-/** Funciones del menú «Producto» por nombre: el ícono y el color de cada una. */
-const MENU_ITEMS = new Map(NAV.flatMap(e => ('groups' in e ? e.groups.flatMap(g => g.items) : [])).map(i => [i.label, i]))
-
-/** El ícono de una función, con el color que tiene en el menú. */
-function FeatureIcon({ name }: { name: string }) {
-  const item = MENU_ITEMS.get(name)
-  return <span className={`${s.megaIcon} ${item?.tone ?? s.tBrand}`} aria-hidden="true">{item ? <item.icon /> : <Ic.check />}</span>
+/** El ícono y el color de cada función, por su nombre en lib/planFeatures.ts. */
+const FEATURE_ICONS: Record<string, { icon: typeof Ic.grid; tone: string }> = {
+  'Sistema Comercial': { icon: Ic.grid, tone: s.tBrand },
+  Cotizaciones: { icon: Ic.quote, tone: s.tMagenta },
+  Oportunidades: { icon: Ic.leads, tone: s.tCyan },
+  Contactos: { icon: Ic.contacts, tone: s.tCyan },
+  'Agenda y avisos': { icon: Ic.bell, tone: s.tTeal },
+  WhatsApp: { icon: Ic.chat, tone: s.tWa },
 }
 
-/**
- * Precios de Cubeta, mensual y anual (null = aún no carga). La página
- * los trae de Stripe al generarse (`initial`, así Google los ve en el HTML);
- * si no pudo, se piden aquí al abrirla.
- */
-function usePrices(initial: PriceTable | null): PriceTable | null {
-  const [table, setTable] = useState<PriceTable | null>(initial)
-  useEffect(() => {
-    if (initial) return
-    let alive = true
-    fetch('/api/billing/prices')
-      .then(r => r.json())
-      .then((d: Partial<PriceResponse>) => { if (alive) setTable({ monthly: d.monthly ?? {}, annual: d.annual ?? {} }) })
-      .catch(() => { if (alive) setTable({ monthly: {}, annual: {} }) })
-    return () => { alive = false }
-  }, [initial])
-  return table
+function FeatureIcon({ name }: { name: string }) {
+  const { icon: Icon, tone } = FEATURE_ICONS[name] ?? { icon: Ic.check, tone: s.tBrand }
+  return <span className={`${s.megaIcon} ${tone}`} aria-hidden="true"><Icon /></span>
 }
 
 /**
@@ -137,7 +124,7 @@ export function PricingCards({ initial = null }: { initial?: PriceTable | null }
 /** Tabla comparativa de los dos planes. */
 export function PricingCompare() {
   return (
-    <div className={s.compareWrap}>
+    <div className={s.compareWrap} tabIndex={0} role="region" aria-label="Comparación de planes">
       <table className={s.compare}>
         <caption className={s.srOnly}>Comparación de planes</caption>
         <thead>

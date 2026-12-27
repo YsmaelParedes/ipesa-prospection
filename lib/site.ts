@@ -27,16 +27,14 @@ export const PUBLIC_PAGES: { path: string; priority: number; changeFrequency: 'w
   { path: '/inicio/sistema-comercial', priority: 0.9, changeFrequency: 'monthly' },
   { path: '/inicio/cotizaciones', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/inicio/contactos', priority: 0.8, changeFrequency: 'monthly' },
-  { path: '/inicio/para-tu-tienda', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/inicio/para-tu-tienda/tiendas-de-pintura', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/inicio/para-tu-tienda/ferreterias', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/inicio/para-tu-tienda/distribuidores', priority: 0.8, changeFrequency: 'monthly' },
-  { path: '/inicio/funciones', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/inicio/precios', priority: 0.9, changeFrequency: 'monthly' },
   { path: '/inicio/whatsapp', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/inicio/campanas', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/inicio/correo', priority: 0.7, changeFrequency: 'monthly' },
-  { path: '/inicio/como-empezar', priority: 0.7, changeFrequency: 'monthly' },
+  { path: '/inicio/equipo-y-permisos', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/inicio/contacto', priority: 0.6, changeFrequency: 'yearly' },
   // Centro de ayuda: la portada y cada página (lib/helpDocs.ts)
   ...HELP_DOCS.map(d => ({ path: helpHref(d.slug), priority: d.slug ? 0.5 : 0.7, changeFrequency: 'monthly' as const })),
@@ -158,19 +156,22 @@ export function organizationJsonLd(prices: PublicPrices | null = null) {
       publisher: { '@id': `${SITE_URL}/#organization` },
     },
     softwareAppJsonLd(prices),
-    {
-      // Video del hero: así Google puede mostrarlo en resultados de video
-      '@context': 'https://schema.org',
-      '@type': 'VideoObject',
-      name: `Así se usa ${APP_NAME}`,
-      description: 'Un día con Matices: el resumen de pendientes en el celular, la lista de a quién llamar, una llamada registrada en tres toques, un WhatsApp contestado, una venta ganada y el avance del equipo.',
-      thumbnailUrl: `${SITE_URL}/video/matices-demo.jpg`,
-      contentUrl: `${SITE_URL}/video/matices-demo.mp4`,
-      uploadDate: '2026-12-23',
-      duration: 'PT32S',
-      inLanguage: 'es-MX',
-    },
   ]
+}
+
+/** El video «Un día con Matices» (Google lo muestra en resultados de video): va donde el video está a la vista, en la portada de Ayuda. */
+export function videoJsonLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    name: `Así se usa ${APP_NAME}`,
+    description: 'Un día con Matices: el resumen de pendientes en el celular, la lista de a quién llamar, una llamada registrada en tres toques, un WhatsApp contestado, una venta ganada y el avance del equipo.',
+    thumbnailUrl: `${SITE_URL}/video/matices-demo.jpg`,
+    contentUrl: `${SITE_URL}/video/matices-demo.mp4`,
+    uploadDate: '2026-12-23',
+    duration: 'PT32S',
+    inLanguage: 'es-MX',
+  }
 }
 
 /** FAQPage: solo con preguntas que están a la vista en la misma página. */

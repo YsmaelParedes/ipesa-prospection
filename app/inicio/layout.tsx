@@ -20,6 +20,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           <div className={s.footBrand}>
             <BrandLogo className={s.footLogo} />
             <span>{APP_TAGLINE}.</span>
+            <a href={`mailto:${EMAILS.hola}`}>{EMAILS.hola}</a>
           </div>
           {FOOTER_GROUPS.map(g => (
             <nav key={g.title} className={s.footCol} aria-label={g.title}>
@@ -27,17 +28,6 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
               {g.links.map(l => <Link key={l.href} href={l.href}>{l.label}</Link>)}
             </nav>
           ))}
-          <nav className={s.footCol} aria-label="Contacto">
-            <strong>Contacto</strong>
-            <Link href="/inicio/contacto">Escríbenos</Link>
-            <a href={`mailto:${EMAILS.hola}`}>{EMAILS.hola}</a>
-            <a href={`mailto:${EMAILS.soporte}`}>{EMAILS.soporte}</a>
-          </nav>
-          <nav className={s.footCol} aria-label="Legal">
-            <strong>Legal</strong>
-            <Link href="/terminos">Términos</Link>
-            <Link href="/privacidad">Aviso de privacidad</Link>
-          </nav>
         </div>
         <div className={`${s.wrap} ${s.footBottom}`}>
           <small>© {new Date().getFullYear()} {APP_NAME}</small>

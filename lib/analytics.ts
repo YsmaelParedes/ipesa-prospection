@@ -28,7 +28,7 @@ export const UMAMI_SCRIPT_PATH = '/m.js'
 
 /** Nombres de los eventos tal como se ven en Umami (máx. 50 caracteres). */
 export const EVENTS = {
-  /** Clic en «Crear cuenta gratis» · donde: hero, menu, banda-final, precios-litro… */
+  /** Clic en «Crear cuenta gratis» · donde: hero, menu, un-dia, banda-final, plan-litro… */
   signupClick: 'Crear cuenta',
   /** Primera vez que alguien usa una demo en la página · demo */
   demoUsed: 'Demo usada',

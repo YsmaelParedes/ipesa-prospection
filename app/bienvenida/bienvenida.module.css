@@ -34,7 +34,7 @@
 .stepperWrap { max-width: 1180px; margin: 10px auto 0; padding: 0 28px; }
 .stepper {
   list-style: none; margin: 0; padding: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
-  background: var(--site-header); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  background: var(--site-header); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-sm);
 }
 .step { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; min-width: 0; transition: background .2s; }

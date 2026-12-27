@@ -6,6 +6,7 @@ import type { MenuPageId } from '@/lib/menu'
 import { AppFrame } from './AppFrame'
 import { CallDemo } from './CallDemo'
 import { CampaignDemo } from './CampaignDemo'
+import { ChatDemo } from './ChatDemo'
 import { ContactsDemo } from './ContactsDemo'
 import { MailDemo } from './MailDemo'
 import { QuoteDemo } from './QuoteDemo'
@@ -13,10 +14,10 @@ import { TeamDemo } from './TeamDemo'
 import { demoUsed } from './shared'
 import { MAIL_STATUS } from '../correo/availability'
 import s from './demos.module.css'
-import { ChartColumn, FileText, Mail, Megaphone, Phone, Users } from 'lucide-react'
+import { ChartColumn, FileText, Mail, Megaphone, MessageCircle, Phone, Users } from 'lucide-react'
 
-/** Las demos del sitio. En la portada van en pestañas; cada página de producto muestra la suya. */
-export type DemoKey = 'call' | 'quote' | 'contacts' | 'team' | 'campaign' | 'mail'
+/** Las demos del sitio. En «Para tu tienda» van en pestañas; cada página de producto muestra la suya. */
+export type DemoKey = 'call' | 'quote' | 'contacts' | 'team' | 'campaign' | 'mail' | 'chat'
 
 const DEMOS: Record<DemoKey, {
   tab: string; icon: React.ReactNode; title: string; text: string; steps: string[]; tryIt: string; href: string; more: string
@@ -51,7 +52,7 @@ const DEMOS: Record<DemoKey, {
     tab: 'Equipo y metas', icon: <ChartColumn aria-hidden="true" />,
     title: 'Equipo y metas', text: 'El administrador ve a cada vendedor contra su meta del día.',
     steps: ['Registra una venta de un vendedor.', 'Cambia la meta diaria.', 'Mira cómo se mueven las barras.'],
-    tryIt: 'Pruébalo: baja la meta a 20 y ve quién la cumple.', href: '/inicio/sistema-comercial#equipo', more: 'Conoce Equipo',
+    tryIt: 'Pruébalo: baja la meta a 20 y ve quién la cumple.', href: '/inicio/equipo-y-permisos', more: 'Conoce Equipo y permisos',
     Demo: TeamDemo, at: 'reportes', screen: 'Equipo hoy',
   },
   campaign: {
@@ -68,8 +69,15 @@ const DEMOS: Record<DemoKey, {
     tryIt: 'Pruébalo: responde el correo de Constructora Ávila y cambia a Outlook.', href: '/inicio/correo', more: 'Conoce Correo',
     Demo: MailDemo, at: 'correo', screen: 'Correo', wide: true, names: true,
   },
+  chat: {
+    tab: 'WhatsApp', icon: <MessageCircle aria-hidden="true" />,
+    title: 'WhatsApp', text: 'Los chats de tu tienda, con cada cliente a la vista mientras contestas.',
+    steps: ['Abre un chat.', 'Contesta o usa una respuesta rápida.', 'Manda la cotización ahí mismo.'],
+    tryIt: 'Pruébalo: contéstale a Karen y mándale su cotización.', href: '/inicio/whatsapp', more: 'Conoce WhatsApp',
+    Demo: ChatDemo, at: 'conversaciones', screen: 'WhatsApp', wide: true, names: true,
+  },
 }
-const ORDER: DemoKey[] = ['call', 'quote', 'contacts', 'team', 'campaign', 'mail']
+const ORDER: DemoKey[] = ['call', 'quote', 'chat', 'contacts', 'team', 'campaign', 'mail']
 
 function Side({ k, link }: { k: DemoKey; link: boolean }) {
   const d = DEMOS[k]
@@ -95,7 +103,7 @@ function WideNote({ k, link }: { k: DemoKey; link: boolean }) {
   )
 }
 
-/** Portada: las demos en pestañas (flechas para cambiar de pestaña). `bare`: sin la explicación de al lado. */
+/** Las demos en pestañas (flechas para cambiar de pestaña). `bare`: sin la explicación de al lado. */
 export function DemoTabs({ bare = false }: { bare?: boolean }) {
   const [active, setActive] = useState<DemoKey>('call')
   const refs = useRef<Partial<Record<DemoKey, HTMLButtonElement | null>>>({})

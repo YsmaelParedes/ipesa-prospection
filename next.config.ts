@@ -81,6 +81,11 @@ const nextConfig: NextConfig = {
       { source: '/inicio/agente-ia', destination: '/inicio/whatsapp', permanent: true },
       // Las preguntas frecuentes ahora viven en el Centro de ayuda
       { source: '/inicio/preguntas', destination: '/inicio/ayuda/preguntas-frecuentes', permanent: true },
+      // Funciones se unió con la portada. Va a /inicio y no a "/": con sesión, "/" es el CRM
+      { source: '/inicio/funciones', destination: '/inicio', permanent: true },
+      { source: '/inicio/como-empezar', destination: '/inicio/ayuda/inicio-rapido', permanent: true },
+      // El menú lleva directo a cada giro; el índice ya no existe
+      { source: '/inicio/para-tu-tienda', destination: '/inicio/para-tu-tienda/tiendas-de-pintura', permanent: true },
     ]
   },
 

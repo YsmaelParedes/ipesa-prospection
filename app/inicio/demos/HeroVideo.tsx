@@ -5,7 +5,7 @@ import s from './demos.module.css'
 import { Pause, Play } from 'lucide-react'
 
 /**
- * Video del hero: un recorrido corto de Matices con datos de ejemplo, sin
+ * Video «Un día con Matices» (portada de Ayuda): un recorrido corto de Matices con datos de ejemplo, sin
  * sonido y en bucle. Se puede pausar; si la persona pidió menos movimiento
  * (prefers-reduced-motion) no arranca solo y se ve la portada fija.
  * Se graba con scripts/hero-video/record.mjs.

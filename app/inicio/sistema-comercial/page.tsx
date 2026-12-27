@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { breadcrumbJsonLd, pageMeta } from '@/lib/site'
 import { JsonLd } from '@/components/JsonLd'
 import { APP_NAME } from '@/lib/brand'
-import { Bullets, CtaBand, PageHero } from '../_ui'
+import { Bullets, CtaBand, MoreLink, PageHero } from '../_ui'
 import { SingleDemo } from '../demos/DemoTabs'
 import s from '../inicio.module.css'
 
@@ -101,6 +101,7 @@ export default function SistemaComercialPage() {
             <p className={s.sub}>Llamadas, contactos efectivos, cotizaciones, seguimientos y ventas del día y del mes. Tú pones la meta de cada quien. Pruébalo:</p>
           </div>
           <div className={s.demoWrap}><SingleDemo k="team" /></div>
+          <div className={s.centerLink}><MoreLink href="/inicio/equipo-y-permisos">Conoce Equipo y permisos</MoreLink></div>
         </div>
       </section>
 

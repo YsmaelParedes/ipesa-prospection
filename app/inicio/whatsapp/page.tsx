@@ -4,9 +4,9 @@ import { JsonLd } from '@/components/JsonLd'
 import Link from 'next/link'
 import { APP_NAME } from '@/lib/brand'
 import { EVENTS, trackAttrs } from '@/lib/analytics'
-import { CtaBand, Ic, MoreLink, PageHero } from '../_ui'
+import { CtaBand, Ic, MoreLink, PageHero, SectionHead } from '../_ui'
+import { SingleDemo } from '../demos/DemoTabs'
 import s from '../inicio.module.css'
-import { CheckCheck } from 'lucide-react'
 
 export const metadata: Metadata = pageMeta({
   title: `WhatsApp en tu CRM · ${APP_NAME}`,
@@ -35,47 +35,30 @@ export default function WhatsAppPage() {
         </div>
       </PageHero>
 
-      <section className={s.section}>
-        <div className={`${s.wrap} ${s.split}`}>
-          <div className={s.waMock} aria-hidden="true">
-            <div className={s.waList}>
-              <div className={s.waListHead}><Ic.chat />Conversaciones</div>
-              {[
-                ['KL', 'Karen López', '¿Tienen vinílica blanca en cubeta?', '10:24', 2, true],
-                ['CR', 'Constructora Ríos', 'Gracias, paso hoy por la cotización', '9:58', 0, false],
-                ['AS', 'Arq. Andrea Solís', '¿Me pueden igualar este color?', 'Ayer', 1, false],
-              ].map(([ini, name, msg, time, unread, on]) => (
-                <div key={name as string} className={`${s.waConv} ${on ? s.waConvOn : ''}`}>
-                  <span className={`${s.av} ${s.avBrand}`}>{ini}</span>
-                  <span className={s.rowName}>{name}<small>{msg}</small></span>
-                  <span className={s.waMeta}><small>{time}</small>{(unread as number) > 0 && <b>{unread}</b>}</span>
-                </div>
-              ))}
-            </div>
-            <div className={s.waChat}>
-              <div className={s.waChatHead}><strong>Karen López</strong><span className={s.waLinked}><Ic.link />Cotización · $4,850</span></div>
-              <p className={s.msgIn}>Hola, ¿tienen vinílica blanca en cubeta?</p>
-              <p className={s.msgOut}>¡Hola Karen! Sí, tenemos de 19 L. Te mando tu cotización.<span className={s.ticks}><CheckCheck size={14} aria-hidden="true" /></span></p>
-              <p className={s.msgIn}>Perfecto, muchas gracias.</p>
-            </div>
-          </div>
-          <div>
-            <h2 className={s.h2}>Lo que te da</h2>
-            <div className={s.pointList}>
-              {POINTS.map(p => (
-                <div key={p.title} className={s.point}>
-                  <span className={`${s.featureIcon} ${p.tone}`}><p.icon /></span>
-                  <div><h3>{p.title}</h3><p>{p.text}</p></div>
-                </div>
-              ))}
-            </div>
-            <MoreLink href="/inicio/campanas">Conoce Campañas</MoreLink>
-          </div>
+      <section className={`${s.section} ${s.sectionAlt}`}>
+        <div className={s.wrap}>
+          <SectionHead title="Contesta un chat aquí mismo" sub="La bandeja de tu tienda con clientes de ejemplo. Escribe, manda la cotización y mira cómo cambia su ficha." />
+          <div className={s.demoWrap}><SingleDemo k="chat" /></div>
         </div>
-        <p className={s.finePrint}>
-          Incluido en el plan Cubeta. WhatsApp Business Platform es de Meta y está sujeto a sus políticas;
-          responderle a tus clientes no cuesta, y Meta puede cobrar por los mensajes que envías tú primero según sus tarifas vigentes.
-        </p>
+      </section>
+
+      <section className={s.section}>
+        <div className={s.wrap}>
+          <SectionHead title="Lo que te da" />
+          <div className={s.pointGrid}>
+            {POINTS.map(p => (
+              <div key={p.title} className={s.point}>
+                <span className={`${s.featureIcon} ${p.tone}`}><p.icon /></span>
+                <div><h3>{p.title}</h3><p>{p.text}</p></div>
+              </div>
+            ))}
+          </div>
+          <div className={s.centerLink}><MoreLink href="/inicio/campanas">Conoce Campañas</MoreLink></div>
+          <p className={s.finePrint}>
+            Incluido en el plan Cubeta. WhatsApp Business Platform es de Meta y está sujeto a sus políticas;
+            responderle a tus clientes no cuesta, y Meta puede cobrar por los mensajes que envías tú primero según sus tarifas vigentes.
+          </p>
+        </div>
       </section>
 
       <CtaBand />

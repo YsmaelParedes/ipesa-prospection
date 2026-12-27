@@ -1,5 +1,5 @@
 /**
- * Graba el video del hero de la portada (public/video/matices-demo.{mp4,webm,jpg} y
+ * Graba el video «Un día con Matices» de la portada de Ayuda (public/video/matices-demo.{mp4,webm,jpg} y
  * matices-demo-movil.mp4, más chico para celulares).
  *
  *   node scripts/hero-video/record.mjs [carpeta temporal] [--mismas-tomas]

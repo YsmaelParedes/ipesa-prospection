@@ -48,6 +48,16 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.10.0',
+    date: '27 de diciembre, 2026',
+    title: 'El sitio de Matices, nuevo',
+    items: [
+      'La portada del sitio ahora es un día completo en una tienda: llamas a un cliente, le cotizas, te compra por WhatsApp y ves esa misma venta en tu equipo. Se puede probar sin crear cuenta.',
+      'También puedes calcular cuánto cotizas y se queda sin seguimiento, ver qué puede hacer un vendedor con tu base y saber cuánto sale Cubeta por persona.',
+      'El menú del sitio quedó en cuatro opciones. Hay una página nueva, Equipo y permisos, y en la de WhatsApp ya puedes contestar un chat de ejemplo.',
+    ],
+  },
+  {
     version: '2.9.2',
     date: '23 de diciembre, 2026',
     title: 'El botón de WhatsApp, siempre a la mano',

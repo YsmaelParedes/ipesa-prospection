@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
-import { breadcrumbJsonLd, pageMeta } from '@/lib/site'
+import { breadcrumbJsonLd, pageMeta, videoJsonLd } from '@/lib/site'
 import { JsonLd } from '@/components/JsonLd'
 import { APP_NAME } from '@/lib/brand'
 import { HELP_BASE } from '@/lib/helpDocs'
+import { HeroVideo } from '../demos/HeroVideo'
 import { DocArticle } from './DocArticle'
 import { DocCards, DocLink, PlanTag, Terms, type DocContent } from './_parts'
 
@@ -26,6 +27,10 @@ const CONTENT: DocContent = {
           <p>Funciona en el navegador de tu computadora o tu celular, sin instalar nada. Cada tienda tiene su propia información y solo la ve su equipo.</p>
         </>
       ),
+    },
+    {
+      id: 'video', title: 'Un día con Matices, en 32 segundos',
+      body: <HeroVideo />,
     },
     {
       id: 'ideas', title: 'Las grandes ideas',
@@ -64,7 +69,7 @@ const CONTENT: DocContent = {
 export default function AyudaPage() {
   return (
     <>
-      <JsonLd data={breadcrumbJsonLd('Centro de ayuda', HELP_BASE)} />
+      <JsonLd data={[breadcrumbJsonLd('Centro de ayuda', HELP_BASE), videoJsonLd()]} />
       <DocArticle slug="" content={CONTENT} />
     </>
   )

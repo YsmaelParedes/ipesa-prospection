@@ -68,7 +68,7 @@
 .side p { margin: 0 0 14px; color: var(--muted); font-size: 15px; line-height: 1.6; text-wrap: pretty; }
 .side ol { margin: 0; padding-left: 20px; color: var(--ink-2); font-size: 15px; line-height: 1.8; }
 .try { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--brand-softer); color: var(--brand-strong); font-size: 14px; font-weight: 700; line-height: 1.5; }
-.sideLink { display: inline-flex; margin-top: 14px; font-weight: 700; color: var(--brand); text-decoration: none; font-size: 14.5px; }
+.sideLink { display: inline-flex; margin-top: 14px; font-weight: 700; color: var(--brand-strong); text-decoration: none; font-size: 14.5px; }
 
 /* ── Piezas de la app ── */
 .press { -webkit-tap-highlight-color: transparent; }

@@ -46,8 +46,8 @@ El ID del sitio (`84f8fcbb-…`) está en `lib/analytics.ts`. No es secreto: va 
 
 | Evento | Cuándo | Datos |
 |---|---|---|
-| `Crear cuenta` | Clic en «Crear cuenta gratis» | `donde`: hero, menu, banda-final, whatsapp, plan-litro, plan-cubeta |
-| `Demo usada` | Primera vez que alguien toca una demo | `demo`: registrar-llamada, cotizaciones, contactos, equipo, campanas, correo |
+| `Crear cuenta` | Clic en «Crear cuenta gratis» | `donde`: hero, menu, un-dia (al final del día de la portada), banda-final, whatsapp, plan-litro, plan-cubeta |
+| `Demo usada` | Primera vez que alguien toca una demo | `demo`: un-dia, un-dia-completo (llegó al paso 4), permisos, calculadora, agenda, chat, registrar-llamada, cotizaciones, contactos, equipo, campanas, correo |
 | `Cuenta creada` | El registro funcionó | — |
 | `Pago iniciado` | Clic en pagar Cubeta (Configuración → Plan o el aviso de un candado) | `plan`, `periodo` (mensual, anual), `desde` (plan, aviso-equipo, aviso-whatsapp…) |
 | `Candado visto` | Alguien en Litro ve una función de Cubeta (una vez por pantalla) | `funcion`: equipo, whatsapp, actividad, acumulado, contactos |
@@ -99,7 +99,7 @@ Usa siempre minúsculas y los mismos nombres. Umami los agrupa en el reporte *UT
 - Datos estructurados: Organization, WebSite, VideoObject, BreadcrumbList y FAQPage.
 
 **Esta etapa.**
-- **Precios en el HTML.** Portada, Precios y Cómo empezar se generan con los precios de Stripe y se renuevan cada hora (ISR). Antes Google veía «…».
+- **Precios en el HTML.** Portada y Precios se generan con los precios de Stripe y se renuevan cada hora (ISR). Antes Google veía «…».
 - **Ficha del producto.** El SoftwareApplication anuncia los 3 planes con su precio mensual en MXN, impuestos incluidos. Va en la portada y en Precios.
 - **Organization.** Lleva correo y punto de contacto de soporte (México, español).
 - **Página de Precios.**

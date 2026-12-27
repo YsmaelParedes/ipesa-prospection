@@ -6,6 +6,16 @@ export const PRIMEROS_PASOS: Record<string, DocContent> = {
     lead: 'Crea tu cuenta, deja lista tu tienda y empieza a trabajar el mismo día. Toma unos diez minutos.',
     sections: [
       {
+        id: 'requisitos', title: 'Qué necesitas',
+        body: (
+          <Terms items={[
+            ['Una computadora o tableta.', 'Funciona en cualquier navegador actual: no hay nada que instalar.'],
+            ['Tu celular.', 'Agrega Matices a la pantalla de inicio para usarla como app y recibir avisos.'],
+            ['Tu lista de clientes, si la tienes.', 'De Excel la importas en un paso. Si no, empiezas desde cero.'],
+          ]} />
+        ),
+      },
+      {
         id: 'cuenta', title: '1. Crea tu cuenta',
         body: (
           <>

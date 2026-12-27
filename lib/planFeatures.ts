@@ -10,9 +10,9 @@ const fmt = (n: number) => n.toLocaleString('es-MX')
 export type PublicPlanId = typeof PUBLIC_PLANS[number]
 
 /**
- * Función principal de un plan. `name` es el mismo que en el menú «Producto»
- * del sitio (app/inicio/links.ts): de ahí salen su ícono y su color en las
- * tarjetas. `text` es una línea de qué es.
+ * Función principal de un plan. Por `name` salen su ícono y su color en las
+ * tarjetas del sitio (FEATURE_ICONS en app/inicio/Pricing.tsx). `text` es una
+ * línea de qué es.
  */
 export type MainFeature = { name: string; text: string }
 

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { pageMeta, SITE_URL, absoluteUrl } from '@/lib/site'
+import { breadcrumbJsonLd, pageMeta } from '@/lib/site'
 import { JsonLd } from '@/components/JsonLd'
 import { APP_NAME } from '@/lib/brand'
 import { CtaBand, Ic, MoreLink, PageHero } from '../../_ui'
@@ -30,15 +30,7 @@ export default async function GiroPage({ params }: Props) {
   const path = `/inicio/para-tu-tienda/${g.slug}`
   return (
     <>
-      <JsonLd data={{
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: APP_NAME, item: SITE_URL },
-          { '@type': 'ListItem', position: 2, name: 'Para tu tienda', item: absoluteUrl('/inicio/para-tu-tienda') },
-          { '@type': 'ListItem', position: 3, name: g.name, item: absoluteUrl(path) },
-        ],
-      }} />
+      <JsonLd data={breadcrumbJsonLd(g.name, path)} />
       <PageHero title={<>{g.h1[0]} <span className={s.spectrumText}>{g.h1[1]}</span></>} lead={g.lead} />
 
       <section className={s.section}>
