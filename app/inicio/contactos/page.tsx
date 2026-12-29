@@ -2,13 +2,13 @@ import type { Metadata } from 'next'
 import { breadcrumbJsonLd, pageMeta } from '@/lib/site'
 import { JsonLd } from '@/components/JsonLd'
 import { APP_NAME } from '@/lib/brand'
-import { Bullets, CtaBand, Ic, PageHero } from '../_ui'
+import { Bullets, CtaBand, Ic, MoreLink, PageHero } from '../_ui'
 import { SingleDemo } from '../demos/DemoTabs'
 import s from '../inicio.module.css'
 
 export const metadata: Metadata = pageMeta({
-  title: `Contactos y base de clientes para tu tienda · ${APP_NAME}`,
-  description: 'Tu base de clientes por zonas, con WhatsApp o fijo, con lo que sigue con cada uno. Importa tu Excel, busca sin acentos y llama o escribe desde la lista.',
+  title: `Base de datos de clientes para tu tienda · ${APP_NAME}`,
+  description: 'Pasa tu Excel a una base de datos de clientes que sí se usa: por zonas, con su historial y a quién llamar hoy. Gratis hasta 200 clientes.',
   path: '/inicio/contactos',
 })
 
@@ -64,6 +64,7 @@ export default function ContactosPage() {
               'Los vendedores no pueden copiar ni imprimir la información',
               'Cada contacto con su historial de llamadas y cotizaciones',
             ]} />
+            <MoreLink href="/inicio/guias/base-de-datos-de-clientes-excel">Plantilla gratis: base de clientes en Excel</MoreLink>
           </div>
           <div className={s.mock} aria-hidden="true">
             <div className={s.mockSearch}><Ic.search />Buscar nombre o teléfono…</div>

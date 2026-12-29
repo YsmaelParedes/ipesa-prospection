@@ -193,6 +193,11 @@
 .ctaInner { position: relative; display: flex; flex-direction: column; align-items: center; }
 .ctaInner .sub { margin-bottom: 32px; color: var(--ink-3); }
 .ctaInner .heroCtas { justify-content: center; }
+/* WhatsApp de ventas (banda final y pie) */
+.waLink { display: inline-flex; align-items: center; gap: 8px; }
+.waLink svg { width: 17px; height: 17px; flex-shrink: 0; color: var(--wa-ink); }
+.ctaWa { margin-top: 24px; padding: 6px 0; font-size: 15px; font-weight: 700; color: var(--ink); }
+.ctaWa:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Pie */
 .footer { padding: 36px 0 44px; border-top: 1px solid var(--line); background: var(--site-bg); }
@@ -266,6 +271,8 @@
 /* Después de una lista, con aire (no pegado a la última viñeta) */
 .bullets + .moreLink { margin-top: 24px; }
 .centerLink { margin-top: 40px; text-align: center; }
+.centerLink + .centerLink { margin-top: 14px; }
+.faqNarrow { max-width: 760px; margin: 40px auto 0; }
 a.feature { display: block; color: inherit; }
 a.feature:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--brand-ring); }
 

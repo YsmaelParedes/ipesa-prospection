@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { breadcrumbJsonLd, pageMeta } from '@/lib/site'
+import { breadcrumbJsonLd, faqJsonLd, pageMeta } from '@/lib/site'
 import { JsonLd } from '@/components/JsonLd'
 import { APP_NAME } from '@/lib/brand'
-import { CtaBand, Ic, MoreLink, PageHero } from '../../_ui'
+import { CtaBand, Ic, MoreLink, PageHero, SectionHead } from '../../_ui'
 import { DemoTabs } from '../../demos/DemoTabs'
 import { GIROS, giroBySlug } from '../giros'
 import s from '../../inicio.module.css'
+import a from '../../ayuda/ayuda.module.css'
 
 /** Una página por giro (tiendas de pintura, ferreterías, distribuidores). */
 export function generateStaticParams() {
@@ -30,7 +31,7 @@ export default async function GiroPage({ params }: Props) {
   const path = `/inicio/para-tu-tienda/${g.slug}`
   return (
     <>
-      <JsonLd data={breadcrumbJsonLd(g.name, path)} />
+      <JsonLd data={[breadcrumbJsonLd(g.name, path), faqJsonLd(g.faq)]} />
       <PageHero title={<>{g.h1[0]} <span className={s.spectrumText}>{g.h1[1]}</span></>} lead={g.lead} />
 
       <section className={s.section}>
@@ -59,6 +60,15 @@ export default async function GiroPage({ params }: Props) {
           </div>
           <div className={s.demoWrap}><DemoTabs /></div>
           <div className={s.centerLink}><MoreLink href="/inicio/precios">Ver precios</MoreLink></div>
+        </div>
+      </section>
+
+      <section className={s.section}>
+        <div className={s.wrap}>
+          <SectionHead title="Lo que nos preguntan" />
+          <div className={`${a.faq} ${s.faqNarrow}`}>
+            {g.faq.map(f => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}
+          </div>
         </div>
       </section>
 

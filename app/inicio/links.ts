@@ -44,6 +44,7 @@ export const FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
       { href: '/inicio/ayuda', label: 'Centro de ayuda' },
       { href: '/inicio/ayuda/inicio-rapido', label: 'Cómo empezar' },
       { href: '/inicio/ayuda/preguntas-frecuentes', label: 'Preguntas frecuentes' },
+      { href: '/inicio/guias', label: 'Guías y plantillas' },
       { href: '/inicio/contacto', label: 'Escríbenos' },
     ],
   },

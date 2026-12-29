@@ -38,12 +38,15 @@ function loadScript(): Promise<void> {
 
 export type TurnstileHandle = { reset: () => void }
 
-export const Turnstile = forwardRef<TurnstileHandle, { action: TurnstileAction; onToken: (token: string) => void }>(
-  function Turnstile({ action, onToken }, ref) {
+/** `onInteractive`: Cloudflare pide marcar la casilla (true) o ya no (false). */
+export const Turnstile = forwardRef<TurnstileHandle, { action: TurnstileAction; onToken: (token: string) => void; onInteractive?: (needed: boolean) => void }>(
+  function Turnstile({ action, onToken, onInteractive }, ref) {
     const box = useRef<HTMLDivElement>(null)
     const widget = useRef<string | null>(null)
     const cb = useRef(onToken)
     cb.current = onToken
+    const interactive = useRef(onInteractive)
+    interactive.current = onInteractive
     const [failed, setFailed] = useState(false)
 
     useImperativeHandle(ref, () => ({
@@ -64,6 +67,8 @@ export const Turnstile = forwardRef<TurnstileHandle, { action: TurnstileAction; 
           language: 'es',
           appearance: 'interaction-only',
           callback: (t: string) => { setFailed(false); cb.current(t) },
+          'before-interactive-callback': () => interactive.current?.(true),
+          'after-interactive-callback': () => interactive.current?.(false),
           'expired-callback': () => cb.current(''),
           'error-callback': () => { cb.current(''); setFailed(true) },
         })

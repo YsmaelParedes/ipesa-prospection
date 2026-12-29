@@ -1,0 +1,32 @@
+/* Guías: la portada con tarjetas y lo propio de cada artículo. El texto del artículo usa los estilos del Centro de ayuda (ayuda.module.css). */
+
+/* ── Portada ── */
+.list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.card { display: flex; flex-direction: column; gap: 10px; padding: 26px 24px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); transition: border-color .14s, background .14s; }
+.card h2 { margin: 0; font-family: var(--font-display); font-size: 21px; line-height: 1.22; letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
+.card p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--muted); text-wrap: pretty; }
+.cardLink { display: inline-flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 8px; font-size: 14.5px; font-weight: 700; color: var(--brand-strong); }
+.cardLink svg { width: 16px; height: 16px; }
+.card:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--brand-ring); }
+@media (hover: hover) { .card:hover { border-color: var(--control-border); background: var(--paper); } }
+
+/* ── Artículo ── */
+.grid { display: grid; grid-template-columns: minmax(0, 740px) 196px; justify-content: center; gap: 72px; align-items: start; padding-top: 56px; padding-bottom: 104px; }
+.date { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
+.download { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 24px; }
+.download span { font-size: 14px; color: var(--muted); }
+.downloadIcon { width: 18px; height: 18px; }
+
+.cta { margin-top: 48px; padding: 28px; border-radius: 12px; border: 1px solid var(--line); background: var(--site-alt); }
+.cta h2, .more h2 { margin: 0 0 10px; font-family: var(--font-display); font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; color: var(--ink); }
+.cta p { margin: 0 0 20px; font-size: 16px; line-height: 1.65; color: var(--ink-2); text-wrap: pretty; }
+.ctaLinks { display: flex; flex-wrap: wrap; gap: 10px; }
+.more { margin-top: 48px; }
+
+@media (max-width: 1180px) { .grid { grid-template-columns: minmax(0, 740px); } }
+@media (max-width: 980px) { .list { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) { .grid { padding-top: 32px; padding-bottom: 72px; } }
+@media (max-width: 560px) {
+  .cta { padding: 22px 18px; }
+  .download .downloadIcon { flex-shrink: 0; }
+}

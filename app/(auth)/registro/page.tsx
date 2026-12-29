@@ -33,6 +33,8 @@ export default function RegisterPage() {
   const [error, setError]       = useState('')
   const [sentTo, setSentTo]     = useState('')
   const [captcha, setCaptcha]   = useState('')
+  // Cloudflare pide marcar su casilla: el botón lo dice en vez de quedarse en «Verificando…»
+  const [askBox, setAskBox]     = useState(false)
   const turnstile = useRef<TurnstileHandle>(null)
 
   const submit = async (e: React.FormEvent) => {
@@ -91,8 +93,8 @@ export default function RegisterPage() {
           <input type="checkbox" checked={accept} onChange={e => setAccept(e.target.checked)} />
           <span>Acepto los <Link href="/terminos" target="_blank" className="auth-link">términos de uso</Link> y el <Link href="/privacidad" target="_blank" className="auth-link">aviso de privacidad</Link>.</span>
         </label>
-        <Turnstile ref={turnstile} action="register" onToken={setCaptcha} />
-        <SubmitButton loading={loading} disabled={!!TURNSTILE_SITE_KEY && !captcha}>{TURNSTILE_SITE_KEY && !captcha ? 'Verificando…' : 'Crear cuenta gratis'}</SubmitButton>
+        <Turnstile ref={turnstile} action="register" onToken={setCaptcha} onInteractive={setAskBox} />
+        <SubmitButton loading={loading} disabled={!!TURNSTILE_SITE_KEY && !captcha}>{!TURNSTILE_SITE_KEY || captcha ? 'Crear cuenta gratis' : askBox ? 'Marca la casilla de arriba' : 'Verificando…'}</SubmitButton>
       </form>
       <p className="auth-alt">¿Ya tienes cuenta? <Link href="/login" className="auth-link strong">Inicia sesión</Link></p>
       <p className="auth-fine">¿Te invitaron a una tienda? Regístrate con el correo al que te invitaron y después abre el enlace de tu invitación para unirte.</p>

@@ -12,7 +12,7 @@ import s from '../inicio.module.css'
 export const metadata: Metadata = pageMeta({
   title: `Precios del CRM para tiendas de pintura · ${APP_NAME}`,
   // Hasta 160 caracteres: Google corta las descripciones más largas
-  description: `Prueba Cubeta ${TRIAL_DAYS} días gratis, sin tarjeta. Litro gratis para trabajar solo y Cubeta para tu tienda con su equipo y su WhatsApp. Pago mensual o anual, con factura.`,
+  description: `Prueba Cubeta ${TRIAL_DAYS} días gratis, sin tarjeta. Litro es gratis para trabajar solo; Cubeta, para tu tienda con su equipo y su WhatsApp. En pesos, con factura.`,
   path: '/inicio/precios',
 })
 

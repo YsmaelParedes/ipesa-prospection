@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { organizationJsonLd, pageMeta } from '@/lib/site'
 import { JsonLd } from '@/components/JsonLd'
-import { APP_NAME, APP_TAGLINE } from '@/lib/brand'
+import { APP_NAME } from '@/lib/brand'
 import { TRIAL_DAYS } from '@/lib/planCatalog'
 import { EVENTS, trackAttrs } from '@/lib/analytics'
 import { getPublicPriceTable } from '@/lib/publicPrices'
@@ -15,9 +15,10 @@ import { RolesDemo } from './home/RolesDemo'
 import { ToolTiles } from './home/ToolTiles'
 import s from './inicio.module.css'
 import h from './home/home.module.css'
+import { SalesWhatsApp } from './_ui'
 
 export const metadata: Metadata = pageMeta({
-  title: `${APP_NAME} · ${APP_TAGLINE}`,
+  title: `${APP_NAME} · CRM y sistema de ventas para tiendas de pintura`,
   description: 'El CRM para tiendas de pintura: a quién llamar hoy, cotizaciones con seguimiento, metas por vendedor y tu base de clientes por zonas. Empieza gratis.',
   // /inicio es la misma página que la portada "/": Google guarda solo "/"
   path: '/',
@@ -96,6 +97,7 @@ export default async function LandingPage() {
           </ol>
           <Link href="/registro" className={h.endCta} {...trackAttrs(EVENTS.signupClick, { donde: 'banda-final' })}>Crear cuenta gratis<ArrowRight aria-hidden="true" /></Link>
           <p className={h.endNote}>Sin tarjeta. Incluye {TRIAL_DAYS} días de Cubeta y después eliges.</p>
+          <SalesWhatsApp donde="banda-final" className={s.ctaWa}>¿Tienes dudas? Escríbenos por WhatsApp</SalesWhatsApp>
         </div>
       </section>
     </div>

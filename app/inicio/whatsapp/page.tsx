@@ -9,8 +9,8 @@ import { SingleDemo } from '../demos/DemoTabs'
 import s from '../inicio.module.css'
 
 export const metadata: Metadata = pageMeta({
-  title: `WhatsApp en tu CRM · ${APP_NAME}`,
-  description: 'Atiende el WhatsApp de tu tienda desde Matices, con todo tu equipo en la misma bandeja y cada chat ligado a su cliente. Lo conectas tú, en unos clics.',
+  title: `WhatsApp Business para varios usuarios · ${APP_NAME}`,
+  description: 'Varios usuarios en el mismo WhatsApp de tu tienda: una bandeja para tu equipo y cada chat ligado a su cliente. Lo conectas tú, en unos clics.',
   path: '/inicio/whatsapp',
 })
 
@@ -27,7 +27,7 @@ export default function WhatsAppPage() {
       <JsonLd data={breadcrumbJsonLd('WhatsApp', '/inicio/whatsapp')} />
       <PageHero
         title={<><span className={s.waText}>WhatsApp</span> en tu CRM, <span className={s.spectrumText}>con todo tu equipo</span></>}
-        lead="Atiende el WhatsApp de tu tienda desde Matices: una sola bandeja para tu equipo, con cada chat ligado a su cliente, su historial y sus cotizaciones."
+        lead="Varios usuarios en el mismo número de tu tienda: una sola bandeja para tu equipo, con cada chat ligado a su cliente, su historial y sus cotizaciones."
       >
         <div className={s.heroCtas}>
           <Link href="/registro" className={`${s.btn} ${s.btnPrimary} ${s.btnLg}`} {...trackAttrs(EVENTS.signupClick, { donde: 'whatsapp' })}>Crear cuenta gratis <Ic.arrow className={s.btnArrow} /></Link>
@@ -54,6 +54,7 @@ export default function WhatsAppPage() {
             ))}
           </div>
           <div className={s.centerLink}><MoreLink href="/inicio/campanas">Conoce Campañas</MoreLink></div>
+          <div className={s.centerLink}><MoreLink href="/inicio/guias/whatsapp-business-varios-usuarios">Guía: WhatsApp Business con varios usuarios</MoreLink></div>
           <p className={s.finePrint}>
             Incluido en el plan Cubeta. WhatsApp Business Platform es de Meta y está sujeto a sus políticas;
             responderle a tus clientes no cuesta, y Meta puede cobrar por los mensajes que envías tú primero según sus tarifas vigentes.

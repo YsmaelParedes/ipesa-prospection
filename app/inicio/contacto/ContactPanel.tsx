@@ -4,8 +4,8 @@ import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Check, ChevronLeft, Copy, MailCheck, MessageCircle, Send } from 'lucide-react'
 import { CONTACT_MAX, CONTACT_MIN_MESSAGE, CONTACT_TOPICS, type ContactTopicId } from '@/lib/contactTopics'
-import { EMAILS, type EmailKind } from '@/lib/legal'
-import { EVENTS, track } from '@/lib/analytics'
+import { EMAILS, salesWhatsAppLabel, type EmailKind } from '@/lib/legal'
+import { EVENTS, track, trackAttrs } from '@/lib/analytics'
 import { Turnstile, type TurnstileHandle } from '@/components/Turnstile'
 import c from './contacto.module.css'
 
@@ -192,7 +192,7 @@ export function ContactPanel({ whatsapp }: { whatsapp: string | null }) {
           ))}
           {whatsapp && (
             <li>
-              <span><small>WhatsApp</small><a href={whatsapp} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a></span>
+              <span><small>WhatsApp</small><a href={whatsapp} target="_blank" rel="noopener noreferrer" {...trackAttrs(EVENTS.salesWhatsApp, { donde: 'contacto' })}>{salesWhatsAppLabel ?? 'Escríbenos por WhatsApp'}</a></span>
               <MessageCircle aria-hidden="true" className={c.waIcon} />
             </li>
           )}

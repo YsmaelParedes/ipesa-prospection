@@ -46,8 +46,10 @@ El ID del sitio (`84f8fcbb-…`) está en `lib/analytics.ts`. No es secreto: va 
 
 | Evento | Cuándo | Datos |
 |---|---|---|
-| `Crear cuenta` | Clic en «Crear cuenta gratis» | `donde`: hero, menu, un-dia (al final del día de la portada), banda-final, whatsapp, plan-litro, plan-cubeta |
+| `Crear cuenta` | Clic en «Crear cuenta gratis» | `donde`: hero, menu, un-dia (al final del día de la portada), banda-final, whatsapp, plan-litro, plan-cubeta, guia-<slug> |
 | `Demo usada` | Primera vez que alguien toca una demo | `demo`: un-dia, un-dia-completo (llegó al paso 4), permisos, calculadora, agenda, chat, registrar-llamada, cotizaciones, contactos, equipo, campanas, correo |
+| `WhatsApp de ventas` | Clic en el WhatsApp de ventas | `donde`: banda-final, pie, contacto |
+| `Plantilla descargada` | Clic en descargar el Excel de una guía | `guia`: el slug |
 | `Cuenta creada` | El registro funcionó | — |
 | `Pago iniciado` | Clic en pagar Cubeta (Configuración → Plan o el aviso de un candado) | `plan`, `periodo` (mensual, anual), `desde` (plan, aviso-equipo, aviso-whatsapp…) |
 | `Candado visto` | Alguien en Litro ve una función de Cubeta (una vez por pantalla) | `funcion`: equipo, whatsapp, actividad, acumulado, contactos |
@@ -108,29 +110,55 @@ Usa siempre minúsculas y los mismos nombres. Umami los agrupa en el reporte *UT
 - **IndexNow.** El archivo de llave está en `public/` y `npm run seo:indexnow` avisa a Bing de los cambios. Córrelo después de publicar cambios en el sitio público.
 - **Umami.** Mide de dónde llegan las visitas, qué páginas convierten y la velocidad real.
 
-### Siguiente: contenido (la palanca más grande)
+**Diciembre de 2026: guías y títulos por búsqueda.**
+- **Guías** en `/inicio/guias`, con plantillas de Excel gratis. Ver abajo cómo agregar una.
+- **Títulos con las palabras que la gente busca.** Google no sugiere nada para «CRM para tiendas de pintura». Sí para «programa para hacer cotizaciones», «base de datos de clientes», «WhatsApp Business para varios usuarios» y «enviar promociones por WhatsApp». Cada página del sitio va por una de ellas.
+- **Páginas por giro** (`para-tu-tienda/giros.ts`) con preguntas visibles y FAQPage. Aclaran que Matices no es punto de venta.
+- **Sitemap con fechas reales.** `lastModified` solo sale en las páginas con `updated` en `PUBLIC_PAGES` (`lib/site.ts`). Antes todas llevaban la fecha de la versión y Google deja de creer en fechas así.
+- **`sameAs`** con el Instagram y el Facebook de la marca (`PROFILES` en `lib/site.ts`).
+- **WhatsApp de ventas** en la banda final, el pie y Contacto. El número está en `lib/legal.ts`; `NEXT_PUBLIC_CONTACT_WHATSAPP` lo cambia.
+- **Registro.** El botón dice «Marca la casilla de arriba» cuando Cloudflare la pide. Antes se quedaba en «Verificando…».
 
-Las búsquedas de cola larga las ganan páginas útiles, no la portada.
+## Guías
 
-**Sección «Guías» en `/inicio/guias`.** Empieza con 3 o 4 artículos para dueños de tiendas, por ejemplo:
-- «Cómo dar seguimiento a cotizaciones en una tienda de pintura»
-- «Excel vs CRM para controlar clientes de tu tienda»
-- «Metas diarias para vendedores de mostrador»
-- «Cómo organizar tu cartera de clientes por zonas»
+| Pieza | Archivo |
+|---|---|
+| Lista, títulos, fechas y plantilla de cada guía | `lib/guides.ts` |
+| Texto de cada guía | `app/inicio/guias/content/` |
+| Plantillas de Excel | `public/inicio/descargas/`, generadas con `scripts/guide-templates.py` |
+| Pruebas | `tests/guides.test.cjs` (dentro de `npm run test:cache`) |
 
-**Comparativas.** Por ejemplo «Matices vs Excel» y «Matices vs libreta».
+**Para agregar una guía:** regístrala en `lib/guides.ts`, escribe su contenido y agrégalo a `content/index.tsx`. Entra sola al índice y al sitemap. Cambia `updated` solo cuando cambie el texto.
 
-**Antes de escribir:** revisa en Search Console → Rendimiento qué consultas ya traen impresiones y elige temas cercanos.
+**Las plantillas van en `/inicio/descargas/`** y no en la raíz: `proxy.ts` pide sesión para todo lo que no esté bajo un prefijo público.
 
-### Siguiente: medición
+**Antes de escribir:** revisa en Search Console → Rendimiento qué consultas ya traen impresiones, y en Google qué sugiere al escribir el tema.
 
-- **Search Console.**
-  - Confirmar que `sitemap.xml` esté enviado y sin errores.
-  - Revisar cada mes: consultas, páginas con impresiones y poca tasa de clics (ajustar título y descripción), y errores de indexación.
+**Temas siguientes:** metas para vendedores de mostrador, organizar la cartera por zonas y comparativas («Matices vs Excel», «Matices vs libreta»).
+
+## Punto de partida (28 de diciembre de 2026)
+
+| Medida | Valor |
+|---|---|
+| Search Console, 25 oct a 27 dic | 7 clics, 214 impresiones, posición media 10.7; solo búsquedas de «matices» |
+| Páginas indexadas | 23 de 45; 17 descubiertas y sin visitar, entre ellas Precios, Cotizaciones, Correo, Ferreterías y Registro |
+| Enlaces desde otros sitios | 0 |
+| Umami, 16 nov a 28 dic | 150 visitantes (85 de México), 80% de rebote |
+| Embudo | 7 clics en «Crear cuenta», 0 cuentas creadas |
+
+## Después de publicar cambios en el sitio
+
+1. Abre las plantillas en producción: `/inicio/descargas/*.xlsx` debe responder 200 sin sesión.
+2. Corre `npm run seo:indexnow` (avisa a Bing).
+3. En Search Console, reenvía el sitemap y pide la indexación de las páginas nuevas o sin visitar.
+
+## Siguiente: medición
+
+- **Search Console, cada mes.** Consultas, páginas con impresiones y poca tasa de clics (ajustar título y descripción), y errores de indexación.
 - **Bing Webmaster Tools.** Importar el sitio desde Search Console, en un clic.
-- **Umami.** Revisar cada mes el embudo, las fuentes con UTM y la velocidad (LCP < 2.5 s, INP < 200 ms, CLS < 0.1).
+- **Umami, cada mes.** El embudo, las fuentes con UTM y la velocidad (LCP < 2.5 s, INP < 200 ms, CLS < 0.1).
 
-### Siguiente: autoridad
+## Siguiente: autoridad
 
-- **Perfiles de la marca.** Facebook, Instagram, LinkedIn y Google Business Profile si aplica. Agregarlos a `sameAs` en `organizationJsonLd` (`lib/site.ts`).
+- **Perfiles de la marca.** LinkedIn y Google Business Profile si aplica. Agregarlos a `PROFILES` en `lib/site.ts`.
 - **Directorios de software para negocios en México** y menciones de distribuidores o tiendas clientes que enlacen al sitio.

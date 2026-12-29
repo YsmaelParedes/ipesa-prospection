@@ -1,9 +1,10 @@
 import Link from 'next/link'
-import { EMAILS } from '@/lib/legal'
+import { EMAILS, salesWhatsAppLabel } from '@/lib/legal'
 import { BrandLogo } from '@/components/Brand'
 import { APP_NAME, APP_TAGLINE } from '@/lib/brand'
 import { SiteNav } from './SiteNav'
 import { FOOTER_GROUPS } from './links'
+import { SalesWhatsApp } from './_ui'
 import s from './inicio.module.css'
 
 /* Sitio de presentación (público): menú y pie compartidos por todas sus páginas. */
@@ -21,6 +22,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             <BrandLogo className={s.footLogo} />
             <span>{APP_TAGLINE}.</span>
             <a href={`mailto:${EMAILS.hola}`}>{EMAILS.hola}</a>
+            <SalesWhatsApp donde="pie">{salesWhatsAppLabel ?? 'WhatsApp'}</SalesWhatsApp>
           </div>
           {FOOTER_GROUPS.map(g => (
             <nav key={g.title} className={s.footCol} aria-label={g.title}>

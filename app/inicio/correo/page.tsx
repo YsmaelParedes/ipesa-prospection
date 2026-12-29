@@ -10,7 +10,8 @@ import s from '../inicio.module.css'
 
 export const metadata: Metadata = pageMeta({
   title: `Correo en tu CRM: Gmail y Outlook · ${APP_NAME}`,
-  description: `Conecta tu Gmail u Outlook y atiende tu correo junto a tus clientes: responde, cotiza y agenda desde el mismo correo. ${MAIL_STATUS}.`,
+  // Hasta 160 caracteres: Google corta las descripciones más largas
+  description: `Atiende tu Gmail u Outlook junto a tus clientes: responde, cotiza y agenda desde el mismo correo. ${MAIL_STATUS}.`,
   path: '/inicio/correo',
 })
 

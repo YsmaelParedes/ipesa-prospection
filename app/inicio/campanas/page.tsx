@@ -9,8 +9,8 @@ import { QuotaMock, ResultsMock, TemplatesMock } from './mocks'
 import s from '../inicio.module.css'
 
 export const metadata: Metadata = pageMeta({
-  title: `Campañas de WhatsApp para tu tienda · ${APP_NAME}`,
-  description: 'Manda promociones por WhatsApp a tus grupos de clientes en 3 pasos, crea tus plantillas sin salir de Matices y ve quién leyó y quién respondió. Incluido en el plan Cubeta.',
+  title: `Enviar promociones por WhatsApp a tus clientes · ${APP_NAME}`,
+  description: 'Manda promociones por WhatsApp a tus grupos de clientes en 3 pasos, con el nombre de cada uno y plantillas aprobadas. Ve quién leyó y quién respondió.',
   path: '/inicio/campanas',
 })
 

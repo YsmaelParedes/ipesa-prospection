@@ -46,6 +46,10 @@ export const EVENTS = {
   lockClick: 'Candado clic',
   /** Mandó el formulario de /inicio/contacto · tema (ventas, soporte, whatsapp…) */
   contactSent: 'Contacto enviado',
+  /** Clic en el WhatsApp de ventas · donde: banda-final, pie, contacto */
+  salesWhatsApp: 'WhatsApp de ventas',
+  /** Descargó la plantilla de una guía (/inicio/guias) · guia */
+  templateDownloaded: 'Plantilla descargada',
 } as const
 
 export type EventName = typeof EVENTS[keyof typeof EVENTS]

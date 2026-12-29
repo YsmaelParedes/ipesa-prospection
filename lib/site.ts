@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { APP_NAME, APP_TAGLINE } from './brand'
 import type { PublicPrices } from './billing'
 import { EMAILS } from './legal'
+import { GUIDES, GUIDES_BASE, guideHref } from './guides'
 import { HELP_DOCS, helpHref } from './helpDocs'
 import { MAIL_OPEN_TO_ALL } from './mailAccess'
 import { PAID_PLAN, PLANS } from './stores'
@@ -21,8 +22,16 @@ export const IS_REAL_SITE = SITE_URL === REAL_SITE
 export const SITE_DESCRIPTION =
   'El CRM para tiendas de pintura: a quién llamar hoy, cotizaciones con seguimiento, metas por vendedor y tu base de clientes por zonas. Empieza gratis.'
 
-/** Páginas que sí deben aparecer en Google. "/" es la portada (/inicio es la misma página, sin duplicarla). */
-export const PUBLIC_PAGES: { path: string; priority: number; changeFrequency: 'weekly' | 'monthly' | 'yearly' }[] = [
+/** Perfiles oficiales de la marca: le dicen a Google que son del mismo Matices (hay otros negocios con ese nombre). */
+export const PROFILES = ['https://www.instagram.com/matices.app/', 'https://www.facebook.com/profile.php?id=61596895567427']
+
+/**
+ * Páginas que sí deben aparecer en Google. "/" es la portada (/inicio es la misma página, sin duplicarla).
+ * `updated` (AAAA-MM-DD) es la fecha del último cambio de su texto. Solo lo
+ * llevan las que la tienen al día: Google deja de creer en las fechas del
+ * sitemap si cambian todas juntas sin que cambie la página.
+ */
+export const PUBLIC_PAGES: { path: string; priority: number; changeFrequency: 'weekly' | 'monthly' | 'yearly'; updated?: string }[] = [
   { path: '/', priority: 1, changeFrequency: 'weekly' },
   { path: '/inicio/sistema-comercial', priority: 0.9, changeFrequency: 'monthly' },
   { path: '/inicio/cotizaciones', priority: 0.8, changeFrequency: 'monthly' },
@@ -36,6 +45,9 @@ export const PUBLIC_PAGES: { path: string; priority: number; changeFrequency: 'w
   { path: '/inicio/correo', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/inicio/equipo-y-permisos', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/inicio/contacto', priority: 0.6, changeFrequency: 'yearly' },
+  // Guías (lib/guides.ts): la portada lleva la fecha de la más reciente
+  { path: GUIDES_BASE, priority: 0.7, changeFrequency: 'weekly', updated: GUIDES.map(g => g.updated).sort().at(-1) },
+  ...GUIDES.map(g => ({ path: guideHref(g.slug), priority: 0.8, changeFrequency: 'monthly' as const, updated: g.updated })),
   // Centro de ayuda: la portada y cada página (lib/helpDocs.ts)
   ...HELP_DOCS.map(d => ({ path: helpHref(d.slug), priority: d.slug ? 0.5 : 0.7, changeFrequency: 'monthly' as const })),
   { path: '/registro', priority: 0.6, changeFrequency: 'yearly' },
@@ -140,6 +152,7 @@ export function organizationJsonLd(prices: PublicPrices | null = null) {
       description: SITE_DESCRIPTION,
       email: EMAILS.hola,
       areaServed: 'MX',
+      sameAs: PROFILES,
       contactPoint: {
         '@type': 'ContactPoint', contactType: 'customer support', email: EMAILS.soporte,
         areaServed: 'MX', availableLanguage: 'es',
@@ -171,6 +184,20 @@ export function videoJsonLd() {
     uploadDate: '2026-12-23',
     duration: 'PT32S',
     inLanguage: 'es-MX',
+  }
+}
+
+/** Un artículo de Guías, con sus fechas (las mismas que se ven en la página y en el sitemap). */
+export function articleJsonLd({ headline, description, path, published, updated }: { headline: string; description: string; path: string; published: string; updated: string }) {
+  const publisher = { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: APP_NAME, url: SITE_URL }
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline, description, inLanguage: 'es-MX',
+    datePublished: published, dateModified: updated,
+    mainEntityOfPage: absoluteUrl(path),
+    image: `${SITE_URL}${OG_IMAGE.url}`,
+    author: publisher, publisher,
   }
 }
 

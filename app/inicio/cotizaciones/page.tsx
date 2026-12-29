@@ -9,8 +9,8 @@ import { QuoteListMock, QuoteWhatsAppMock } from './mocks'
 import s from '../inicio.module.css'
 
 export const metadata: Metadata = pageMeta({
-  title: `Cotizaciones en PDF por WhatsApp y correo · ${APP_NAME}`,
-  description: 'Arma cotizaciones con tus productos y precios, con tu logo, descuento e IVA. Mándalas en PDF por WhatsApp o correo y dales seguimiento hasta la venta.',
+  title: `Programa para hacer cotizaciones gratis en PDF · ${APP_NAME}`,
+  description: 'Haz cotizaciones con tu logo, tus precios, descuento e IVA. Mándalas en PDF por WhatsApp o correo y dales seguimiento hasta la venta. Empieza gratis.',
   path: '/inicio/cotizaciones',
 })
 
@@ -93,6 +93,7 @@ export default function CotizacionesPage() {
               'Todas las cotizaciones de un cliente, en su ficha',
             ]} />
             <MoreLink href="/inicio/sistema-comercial#oportunidades">Conoce Oportunidades</MoreLink>
+            <p><MoreLink href="/inicio/guias/seguimiento-de-cotizaciones">Formato gratis: seguimiento de cotizaciones en Excel</MoreLink></p>
           </div>
           <QuoteListMock />
         </div>

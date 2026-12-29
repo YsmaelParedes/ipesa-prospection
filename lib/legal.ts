@@ -5,6 +5,7 @@ import { APP_NAME } from './brand'
  * una invitación. Se configuran con variables de entorno
  * (NEXT_PUBLIC_LEGAL_NAME, NEXT_PUBLIC_LEGAL_ADDRESS, NEXT_PUBLIC_CONTACT_EMAIL,
  * NEXT_PUBLIC_CONTACT_WHATSAPP) para no fijar datos de la empresa en el código.
+ * El WhatsApp de ventas sí trae uno por omisión: es público, como los correos.
  * Ambos textos deben revisarse con un abogado antes de vender el servicio.
  */
 /**
@@ -30,10 +31,13 @@ export const LEGAL = {
   address: process.env.NEXT_PUBLIC_LEGAL_ADDRESS || null,
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || EMAILS.hola,
   /** Solo dígitos; 10 dígitos se toman como número de México (52) */
-  whatsapp: (process.env.NEXT_PUBLIC_CONTACT_WHATSAPP || '').replace(/\D/g, '') || null,
+  whatsapp: (process.env.NEXT_PUBLIC_CONTACT_WHATSAPP || '2225209001').replace(/\D/g, '') || null,
   jurisdiction: 'Puebla, Puebla',
   updatedAt: '16 de noviembre de 2026',
 }
+
+/** El WhatsApp de ventas para leerlo: «222 520 9001». null si no hay o no es de México. */
+export const salesWhatsAppLabel = LEGAL.whatsapp?.length === 10 ? LEGAL.whatsapp.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3') : null
 
 /**
  * Enlaces para escribirnos por WhatsApp o correo (dudas, sucursales adicionales, factura).
