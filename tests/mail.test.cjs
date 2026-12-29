@@ -240,3 +240,38 @@ test('el color de una etiqueta es estable y de la paleta', () => {
   assert.deepEqual(labelTone('Clientes'), labelTone('Clientes'))
   assert.ok(LABEL_COLORS.some(c => c === labelTone('Proveedores')))
 })
+
+// ─── Avisos de correo nuevo ──────────────────────────────────────────────────
+
+test('Outlook: un correo sin leer se avisa una sola vez, aunque Microsoft no mande las fracciones de segundo', async () => {
+  // Como Microsoft Graph: filtra con la hora completa, pero la devuelve cortada al segundo
+  const inbox = [{ id: 'epic', at: '2026-12-29T19:30:15.480Z' }]
+  const http = {
+    ...require('../lib/mail/http.ts'),
+    providerJson: async (_account, url) => {
+      const [, op, since] = /receivedDateTime (g[te]) (\S+)/.exec(new URL(url).searchParams.get('$filter'))
+      const at = m => Date.parse(m.at)
+      return {
+        value: inbox.filter(m => op === 'gt' ? at(m) > Date.parse(since) : at(m) >= Date.parse(since)).sort((a, b) => at(b) - at(a))
+          .map(m => ({ id: m.id, subject: m.id, from: { emailAddress: { address: 'a@b.mx' } }, receivedDateTime: `${m.at.slice(0, 19)}Z` })),
+      }
+    },
+  }
+  const real = require.resolve('../lib/mail/http.ts'), saved = require.cache[real].exports
+  delete require.cache[require.resolve('../lib/mail/outlook.ts')]
+  require.cache[real].exports = http
+  try {
+    const { OutlookClient } = require('../lib/mail/outlook.ts')
+    const client = new OutlookClient({ tabs: '', email: ME, name: '' })
+    let cursor = '2026-12-29T19:00:00.250Z'
+    const check = async () => { const r = await client.newMail(cursor); cursor = r.cursor; return r.items.map(m => m.id) }
+    assert.deepEqual(await check(), ['epic'])   // a las 2
+    assert.deepEqual(await check(), [])         // a las 3
+    assert.deepEqual(await check(), [])         // a las 4: la hora guardada no se recorre sola
+    inbox.push({ id: 'otro', at: '2026-12-29T19:30:16.010Z' })
+    assert.deepEqual(await check(), ['otro'])
+  } finally {
+    require.cache[real].exports = saved
+    delete require.cache[require.resolve('../lib/mail/outlook.ts')]
+  }
+})

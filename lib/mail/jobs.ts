@@ -126,7 +126,11 @@ export async function runMailJobs(now = new Date()): Promise<Result> {
     try {
       const news = await clientFor(row).newMail(row.notify_cursor)
       result.checked++
-      if (news.cursor !== row.notify_cursor) await db.from('mail_accounts').update({ notify_cursor: news.cursor }).eq('user_id', uid)
+      if (news.cursor !== row.notify_cursor) {
+        // Sin guardar hasta dónde se revisó no se avisa: se repetiría en cada revisión
+        const { error } = await db.from('mail_accounts').update({ notify_cursor: news.cursor }).eq('user_id', uid)
+        if (error) throw error
+      }
       for (const item of news.items) {
         await sendPushToSubscriptions(subs, {
           title: clip(item.from.name || item.from.email || 'Correo nuevo', 70),
@@ -138,7 +142,7 @@ export async function runMailJobs(now = new Date()): Promise<Result> {
         result.notified++
       }
     } catch (error) {
-      if (!(error instanceof MailApiError)) console.error('[mail/jobs] correo nuevo', error instanceof Error ? error.message : error)
+      if (!(error instanceof MailApiError)) console.error('[mail/jobs] correo nuevo', (error as { message?: string })?.message ?? error)
     }
   }
 

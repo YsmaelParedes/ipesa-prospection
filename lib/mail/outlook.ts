@@ -488,9 +488,12 @@ export class OutlookClient implements MailClient {
   async newMail(cursor: string | null): Promise<NewMail> {
     const since = cursor && !Number.isNaN(Date.parse(cursor)) ? new Date(cursor) : null
     if (!since) return { cursor: new Date().toISOString(), items: [] }
+    // Microsoft filtra con fracciones de segundo pero devuelve la hora sin ellas: «después de las
+    // 14:30:15» incluye otra vez al de las 14:30:15.48. Se busca desde el segundo siguiente
+    const from = new Date((Math.floor(since.getTime() / 1000) + 1) * 1000)
     const focused = this.tabsOn ? " and inferenceClassification eq 'focused'" : ''
     const params = new URLSearchParams({
-      $filter: `receivedDateTime gt ${since.toISOString()} and isRead eq false${focused}`,
+      $filter: `receivedDateTime ge ${from.toISOString()} and isRead eq false${focused}`,
       $orderby: 'receivedDateTime desc', $top: '5', $select: 'id,from,subject,receivedDateTime',
     })
     const r = await this.get<{ value?: GMessage[] }>(`/mailFolders/inbox/messages?${params}`)
