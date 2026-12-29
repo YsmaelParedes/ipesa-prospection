@@ -78,7 +78,7 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
   const [dateOpen, setDateOpen] = useState(false)
   const [quoteOpen, setQuoteOpen] = useState(false)
   const [closeAsk, setCloseAsk] = useState(false)
-  const [closeChoice, setCloseChoice] = useState<'venta' | 'perdida' | 'abierta'>('venta')
+  const [closeChoice, setCloseChoice] = useState<'venta' | 'cotizacion_perdida' | 'no_interesado'>('venta')
   // Correcciones del administrador: monto de una actividad o borrar la última
   const [fixing, setFixing] = useState<Activity | null>(null)
   const [fixValue, setFixValue] = useState('')
@@ -104,8 +104,13 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
   }, [edit])
   const saved = (c: CommercialContact, what?: string) => { patch(c); setError(''); onSaved(c, what) }
 
+  const status = contact?.commercial_status
   // Cotización sin resultado: la misma regla que Oportunidades y Desempeño (lib/openQuote)
-  const quote = contact ? openQuoteOf(contact.commercial_status, history ?? []) : null
+  const quote = useMemo(() => {
+    if (!status) return null
+    const rejected = new Set((quotes ?? []).filter(q => q.display_status === 'rejected').map(q => q.activity_id))
+    return openQuoteOf(status, (history ?? []).map(a => ({ ...a, rejected: rejected.has(a.id) })))
+  }, [status, history, quotes])
   const openQuote = !!quote?.open
   const mine = !!uid && contact?.owner_id === uid
   // Cerrar el seguimiento o cambiarle la fecha: la misma regla que revisa el servidor
@@ -121,9 +126,8 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
   }
 
   const askHow = () => { setCloseChoice('venta'); setCloseAsk(true) }
+  /** Solo quita la fecha. Si tiene una cotización abierta, la ficha ofrece decir cómo terminó (sin obligar). */
   async function closeFollowUp() {
-    // Una cotización abierta no se cierra sin decir cómo terminó (si no, sigue «Abierta» en Oportunidades y en Desempeño)
-    if (openQuote) { askHow(); return }
     setClosing(true); setError('')
     try {
       const r = await apiFetch('/api/data/commercial/close-followup', {
@@ -141,8 +145,7 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
 
   function chooseClose() {
     setCloseAsk(false)
-    if (closeChoice === 'abierta') { setDateOpen(true); return }
-    openForm(closeChoice === 'venta' ? 'venta' : 'no_interesado', closeChoice === 'venta' ? quote?.amount : undefined)
+    openForm(closeChoice, closeChoice === 'venta' ? quote?.amount : undefined)
   }
 
   async function fixAmount() {
@@ -184,7 +187,7 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
 
   const registerForm: ReactNode = contact && !readonly && (
     <RegisterForm key={`${contact.id}-${form.n}`} contact={contact} today={today} kind={formKind} onKind={setFormKind}
-      history={history?.map(a => ({ ...a, sent: quoteOf.has(a.id) }))}
+      history={history?.map(a => ({ ...a, sent: quoteOf.has(a.id) }))} quotes={quotes} openQuote={openQuote}
       initialResult={form.result} initialAmount={form.amount} nextName={onNext ? nextName : undefined}
       onSaved={(c, what) => {
         saved(c, what); onRegistered?.(c)
@@ -209,14 +212,14 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
         onConfirm={chooseClose} onCancel={() => setCloseAsk(false)}
         field={
           <div className={s.closePick} role="radiogroup" aria-label="Cómo terminó">
-            {([['venta', 'Se vendió', 'Registra la venta'], ['perdida', 'No se vendió', 'Queda como no interesado'], ['abierta', 'Sigue abierta', 'Cambia la fecha del seguimiento']] as const).map(([k, label, sub]) => (
+            {([['venta', 'Se vendió', 'Registras la venta'], ['cotizacion_perdida', 'No se vendió, pero sigue interesado', 'Se cierra la cotización y el cliente sigue contigo'], ['no_interesado', 'Ya no le interesa', 'Pasa a No interesado y sale de tu lista']] as const).map(([k, label, sub]) => (
               <button key={k} type="button" role="radio" aria-checked={closeChoice === k} onClick={() => setCloseChoice(k)}>
                 <b>{label}</b><small>{sub}</small>
               </button>
             ))}
           </div>
         }>
-        <p>{bizName(contact)} tiene una cotización{quote?.amount ? ` de ${money(quote.amount)}` : ''} sin resultado. Para cerrarla, di cómo terminó.</p>
+        <p>{bizName(contact)} tiene una cotización{quote?.amount ? ` de ${money(quote.amount)}` : ''} sin resultado.</p>
       </ConfirmDialog>
       <ConfirmDialog open={!!fixing} tone="warn" icon={PencilLine} title="Corregir el monto"
         confirmLabel="Corregir" busyLabel="Guardando…" busy={busy} error={dlgError} focusField
@@ -231,7 +234,7 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
       <ConfirmDialog open={!!removing} tone="danger" icon={Trash2} title="¿Borrar esta actividad?"
         confirmLabel="Borrar" busyLabel="Borrando…" busy={busy} error={dlgError}
         onConfirm={removeActivity} onCancel={() => { if (!busy) setRemoving(null) }}>
-        {removing && <p>«{activityLabel(removing)}» del {fmtDay(localDay(removing.created_at))}. {bizName(contact)} vuelve a como estaba antes de registrarla. Queda anotado en el historial.</p>}
+        {removing && <p>«{activityLabel(removing)}» del {fmtDay(localDay(removing.created_at))}. {bizName(contact)} y sus cotizaciones vuelven a como estaban antes de registrarla. Queda anotado en el historial.</p>}
       </ConfirmDialog>
     </>
   )

@@ -87,6 +87,7 @@ test('repetir el historial da lo mismo que registrar uno por uno', async () => {
     { kind: 'llamada', result: 'contactado', nextAt: '2026-12-01' },
     { kind: 'whatsapp', result: 'cotizacion', nextAt: '2026-11-23' },
     { kind: 'llamada', result: 'no_contesta', nextAt: '2026-11-22' },
+    { kind: 'llamada', result: 'cotizacion_perdida' },
   ]
   for (const reg of steps) {
     await register(id, reg)
@@ -121,7 +122,7 @@ async function draftQuote(contact) {
   return id
 }
 const sendQuote = quote => one(`select * from public.send_quote($1, $2, $3, 'whatsapp', 'whatsapp', $4)`, [STORE, ANA, quote, TODAY])
-const decideQuote = (quote, status) => one(`select * from public.decide_quote($1, $2, $3, $4, true, 'whatsapp', $5)`, [STORE, ANA, quote, status, TODAY])
+const decideQuote = (quote, status, lost = 'no_interesado') => one(`select * from public.decide_quote($1, $2, $3, $4, true, 'whatsapp', $5, $6)`, [STORE, ANA, quote, status, TODAY, lost])
 
 test('enviar una cotización deja al cliente igual que el paso (Cliente sigue Cliente)', async () => {
   for (const avance of AVANCES) {
@@ -133,14 +134,14 @@ test('enviar una cotización deja al cliente igual que el paso (Cliente sigue Cl
 })
 
 test('aceptar o rechazar una cotización deja al cliente igual que el paso', async () => {
-  for (const [decision, result] of [['accepted', 'venta'], ['rejected', 'no_interesado']]) {
+  for (const [decision, result] of [['accepted', 'venta'], ['rejected', 'no_interesado'], ['rejected', 'cotizacion_perdida']]) {
     for (const avance of AVANCES) {
       const id = await newContact(avance)
       const quote = await draftQuote(id)
       await sendQuote(quote)
       const want = await expected(id, 'whatsapp', result)
-      await decideQuote(quote, decision)
-      assert.deepEqual(await current(id), want, `${avance} + ${decision}`)
+      await decideQuote(quote, decision, result === 'venta' ? undefined : result)
+      assert.deepEqual(await current(id), want, `${avance} + ${decision}/${result}`)
     }
   }
 })

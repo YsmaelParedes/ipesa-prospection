@@ -51,14 +51,18 @@ export type ActivityKind = typeof ACTIVITY_KINDS[number]
 export const KIND_LABELS: Record<ActivityKind, string> = { llamada: 'Llamada', whatsapp: 'WhatsApp', visita: 'Visita', correo: 'Correo', nota: 'Nota' }
 
 export const RESULTS = [
-  'no_contesta', 'contactado', 'interes', 'cotizacion', 'venta', 'reprogramar', 'no_interesado', 'numero_equivocado',
+  'no_contesta', 'contactado', 'interes', 'cotizacion', 'venta', 'cotizacion_perdida', 'reprogramar', 'no_interesado', 'numero_equivocado',
   'enviado', 'respondio', 'correo_incorrecto',
 ] as const
 export type CallResult = typeof RESULTS[number]
-/** Los 6 resultados que se eligen al registrar ("interes" y "reprogramar" quedan solo en el historial). */
-export const RESULT_CHOICES = ['no_contesta', 'contactado', 'cotizacion', 'venta', 'no_interesado', 'numero_equivocado'] as const
+/**
+ * Los resultados que se eligen al registrar ("interes" y "reprogramar" quedan solo
+ * en el historial). «Cotización perdida» solo se ofrece a quien tiene una abierta:
+ * se perdió esa cotización, no el cliente.
+ */
+export const RESULT_CHOICES = ['no_contesta', 'contactado', 'cotizacion', 'venta', 'cotizacion_perdida', 'no_interesado', 'numero_equivocado'] as const
 /** Los de un correo: la app no sabe si se envió ni si contestaron, lo dice el vendedor. */
-export const EMAIL_RESULT_CHOICES = ['enviado', 'respondio', 'cotizacion', 'venta', 'no_interesado', 'correo_incorrecto'] as const
+export const EMAIL_RESULT_CHOICES = ['enviado', 'respondio', 'cotizacion', 'venta', 'cotizacion_perdida', 'no_interesado', 'correo_incorrecto'] as const
 export type ResultChoice = typeof RESULT_CHOICES[number] | typeof EMAIL_RESULT_CHOICES[number]
 /** Los resultados que se pueden elegir según el tipo de actividad. */
 export const resultChoicesFor = (kind: string): readonly ResultChoice[] => kind === 'correo' ? EMAIL_RESULT_CHOICES : RESULT_CHOICES
@@ -71,6 +75,8 @@ type Rule = {
   status: CommercialStatus | null
   action: string | null
   pickDate?: true
+  /** Puede quedar sin fecha para volver (la que se sugiere es solo eso). */
+  noDate?: true
   askQuote?: true
   askSale?: true
 }
@@ -80,8 +86,10 @@ export const RESULT_RULES: Record<CallResult, Rule> = {
   interes:           { label: 'Interés',            days: 3,    status: 'contactado',    action: 'Dar seguimiento' },
   cotizacion:        { label: 'Cotización enviada', days: 2,    status: 'cotizacion',    action: 'Confirmar la cotización', askQuote: true },
   venta:             { label: 'Venta',              days: 30,   status: 'cliente',       action: 'Ofrecer recompra', askSale: true },
+  // Se perdió la cotización, no el cliente: sigue contigo (de Cotización regresa a Contactado)
+  cotizacion_perdida: { label: 'Cotización perdida', days: 3,   status: 'contactado',    action: 'Dar seguimiento', noDate: true },
   reprogramar:       { label: 'Reprogramar',        days: null, status: null,            action: 'Llamar', pickDate: true },
-  no_interesado:     { label: 'No interesado',      days: 90,   status: 'no_interesado', action: 'Volver a ofrecer' },
+  no_interesado:     { label: 'No interesado',      days: 90,   status: 'no_interesado', action: 'Volver a ofrecer', noDate: true },
   numero_equivocado: { label: 'Número incorrecto',  days: null, status: 'depurar',       action: null },
   enviado:           { label: 'Enviado',            days: 3,    status: null,            action: 'Ver si respondió el correo' },
   respondio:         { label: 'Respondió',          days: 3,    status: 'contactado',    action: 'Dar seguimiento' },

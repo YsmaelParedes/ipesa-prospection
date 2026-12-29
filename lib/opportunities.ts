@@ -5,7 +5,8 @@
  *  · Contactados: ya se habló con ellos y todavía no se les cotiza.
  *  · Cotización enviada: su cotización sigue abierta (lib/openQuote).
  *  · Ganadas: cada venta registrada en el periodo; suman lo mismo que «Vendido» en Reportes.
- *  · Perdidas: cotizaciones que terminaron en No interesado o Número incorrecto en el periodo.
+ *  · Perdidas: cotizaciones que terminaron en Cotización perdida (el cliente sigue en
+ *    su camino), No interesado o Número incorrecto en el periodo.
  *
  * Quién va en cada etapa lo decide lib/opportunitiesServer.ts.
  */

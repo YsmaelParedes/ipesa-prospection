@@ -1,7 +1,7 @@
 require('./register-typescript.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { openQuoteOf, quoteOutcome, quoteAmountOf, isQuote, isSale, lastSaleAt, repeatedQuote } = require('../lib/openQuote.ts')
+const { openQuoteOf, unsoldQuoteOf, quoteOutcome, quoteAmountOf, isQuote, isSale, lastSaleAt, repeatedQuote } = require('../lib/openQuote.ts')
 const followup = require('../lib/followup.ts')
 
 const act = (result, created_at, quote_amount = null, sale_amount = null) => ({ result, created_at, quote_amount, sale_amount })
@@ -43,12 +43,33 @@ test('perdido no tiene cotización abierta; el orden del historial no importa', 
   assert.equal(openQuoteOf('nuevo', []).open, false)
 })
 
+test('«Cotización perdida» la cierra y el cliente sigue; si se le cotiza otra vez, se abre la nueva', () => {
+  const history = [act('cotizacion', '2026-12-01T10:00:00Z', 10739.74), act('cotizacion_perdida', '2026-12-03T10:00:00Z')]
+  assert.equal(openQuoteOf('contactado', history).open, false)
+  assert.equal(openQuoteOf('cliente', history).open, false)
+  assert.equal(unsoldQuoteOf(history).created_at, '2026-12-01T10:00:00Z', 'no la compró')
+  const again = [...history, act('cotizacion', '2026-12-05T10:00:00Z', 2100.18)]
+  assert.deepEqual(openQuoteOf('cotizacion', again), { open: true, amount: 2100.18, quotedAt: '2026-12-05T10:00:00Z' })
+})
+
+test('de varias cotizaciones, la rechazada no cuenta mientras quede otra', () => {
+  const big = act('cotizacion', '2026-12-05T10:00:00Z', 10739.74), small = act('cotizacion', '2026-12-01T10:00:00Z', 2100.18)
+  assert.equal(openQuoteOf('cotizacion', [big, small]).amount, 10739.74)
+  assert.equal(openQuoteOf('cotizacion', [{ ...big, rejected: true }, small]).amount, 2100.18)
+  assert.equal(openQuoteOf('cotizacion', [{ ...big, rejected: true }, { ...small, rejected: true }]).amount, 10739.74, 'todas rechazadas: la última')
+})
+
 test('cómo terminó una cotización (Reportes)', () => {
-  assert.equal(quoteOutcome('2026-12-01T10:00:00Z', 'cliente', '2026-12-01T10:00:00Z'), 'ganada', 'una venta el mismo instante la gana')
-  assert.equal(quoteOutcome('2026-12-01T10:00:00Z', 'cliente', '2026-11-30T10:00:00Z'), 'abierta', 'una venta anterior no la gana')
-  assert.equal(quoteOutcome('2026-12-01T10:00:00Z', 'no_interesado', null), 'perdida')
-  assert.equal(quoteOutcome('2026-12-01T10:00:00Z', 'depurar', '2026-12-02T10:00:00Z'), 'ganada')
-  assert.equal(quoteOutcome('2026-12-01T10:00:00Z', undefined, null), 'abierta', 'contacto borrado')
+  const won = at => ({ at, won: true }), lost = at => ({ at, won: false })
+  assert.equal(quoteOutcome('2026-12-01T10:00:00Z', 'cliente', [won('2026-12-01T10:00:00Z')]), 'ganada', 'una venta el mismo instante la gana')
+  assert.equal(quoteOutcome('2026-12-01T10:00:00Z', 'cliente', [won('2026-11-30T10:00:00Z')]), 'abierta', 'una venta anterior no la gana')
+  assert.equal(quoteOutcome('2026-12-01T10:00:00Z', 'no_interesado', []), 'perdida')
+  assert.equal(quoteOutcome('2026-12-01T10:00:00Z', 'depurar', [won('2026-12-02T10:00:00Z')]), 'ganada')
+  assert.equal(quoteOutcome('2026-12-01T10:00:00Z', undefined, []), 'abierta', 'contacto borrado')
+  // Cuenta lo primero que la cerró, venga en el orden que venga
+  assert.equal(quoteOutcome('2026-12-01T10:00:00Z', 'cliente', [won('2026-12-09T10:00:00Z'), lost('2026-12-03T10:00:00Z')]), 'perdida', 'se perdió y después compró otra')
+  assert.equal(quoteOutcome('2026-12-05T10:00:00Z', 'cliente', [won('2026-12-09T10:00:00Z'), lost('2026-12-03T10:00:00Z')]), 'ganada')
+  assert.equal(quoteOutcome('2026-12-01T10:00:00Z', 'contactado', [lost('2026-12-03T10:00:00Z')]), 'perdida')
 })
 
 test('la cotización repetida vive aquí y Comercial la sigue usando igual', () => {

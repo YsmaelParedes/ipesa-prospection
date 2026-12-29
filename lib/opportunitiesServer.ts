@@ -6,7 +6,7 @@ import { getDb, getTestUserIds, getUserNameMap, type StoreContext } from './stor
 import { byList, fetchPaged } from './paged'
 import { LOST_STATUSES, daysSince } from './commercial'
 import { liveContactIds } from './commercialServer'
-import { lostQuoteOf, openQuoteOf } from './openQuote'
+import { isQuoteLoss, lostQuoteOf, openQuoteOf, unsoldQuoteOf } from './openQuote'
 import { openQuoteContactIds, quoteEventsOf } from './openQuoteServer'
 import { resolveRange } from './reports'
 import type { StoreDays } from './storeActivity'
@@ -21,11 +21,11 @@ type Sale = {
   id: string; contact_id: string | null; contact_name: string | null; user_id: string | null
   sale_amount: number | string | null; note: string | null; created_at: string
 }
-type Loss = { contact_id: string; created_at: string; note: string | null }
+type Loss = { contact_id: string; result: string; created_at: string; note: string | null }
 
 /** Contactados que se traen como máximo (los de seguimiento más próximo). */
 const MAX_CONTACTED = 5000
-const LOSS_RESULTS = ['no_interesado', 'numero_equivocado']
+const LOSS_RESULTS = ['cotizacion_perdida', 'no_interesado', 'numero_equivocado']
 
 /** Al enviar, aceptar o rechazar una cotización hecha en Matices, su actividad se anota sola con su folio (send_quote y decide_quote). */
 const QUOTE_NOTE = /^Cotización (?:#(\d+)|subida)(?: aceptada| rechazada)?$/
@@ -45,12 +45,9 @@ export async function loadOpportunities(
   const range = resolveRange({ period, from: '', to: '' }, days.today)!
   const { from: since, to: until } = days.days(range.from, range.end)
 
-  const contactsOf = (ids: readonly string[], filter: 'any' | 'lost' = 'any') => byList<Contact>(ids, part => fetchPaged<Contact>((from, to) => {
+  const contactsOf = (ids: readonly string[], of: string | null = null) => byList<Contact>(ids, part => fetchPaged<Contact>((from, to) => {
     let q = db.from('contacts').select(CONTACT).eq('store_id', ctx.storeId).in('id', part)
-    if (filter === 'lost') {
-      q = q.in('commercial_status', [...LOST_STATUSES])
-      if (owner) q = q.eq('owner_id', owner)
-    }
+    if (of) q = q.eq('owner_id', of)
     return q.order('id', { ascending: true }).range(from, to)
   }, 5000))
 
@@ -73,22 +70,25 @@ export async function loadOpportunities(
     return { sales, contacts: new Map((await contactsOf(liveContactIds(sales))).map(c => [c.id, c])) }
   }
   const lost = async () => {
-    // A quién se dio por perdido en el periodo; de ellos, solo quienes tenían una cotización sin comprar
-    const recent = await fetchPaged<{ contact_id: string | null }>((from, to) =>
-      db.from('commercial_activities').select('contact_id').eq('store_id', ctx.storeId).not('contact_id', 'is', null)
+    // Qué se perdió en el periodo: el cliente, o solo su cotización (él sigue en su camino). De ellos, quienes no la compraron
+    const recent = await fetchPaged<{ contact_id: string | null; result: string }>((from, to) =>
+      db.from('commercial_activities').select('contact_id, result').eq('store_id', ctx.storeId).not('contact_id', 'is', null)
         .in('result', LOSS_RESULTS).gte('created_at', since).lt('created_at', until)
         .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to), 200000)
-    const contacts = await contactsOf(liveContactIds(recent), 'lost')
+    const quoteLost = new Set(recent.filter(isQuoteLoss).map(r => r.contact_id))
+    const contacts = (await contactsOf(liveContactIds(recent), owner)).filter(c => LOST_STATUSES.has(c.commercial_status) || quoteLost.has(c.id))
     const events = await quoteEventsOf(ctx, contacts.map(c => c.id), { notes: true })
-    const candidates = contacts.filter(c => openQuoteOf(null, events.get(c.id) ?? []).open)
+    const candidates = contacts.filter(c => unsoldQuoteOf(events.get(c.id) ?? []))
     const losses = await byList<Loss>(candidates.map(c => c.id), part => fetchPaged<Loss>((from, to) =>
-      db.from('commercial_activities').select('contact_id, created_at, note').eq('store_id', ctx.storeId).in('contact_id', part)
+      db.from('commercial_activities').select('contact_id, result, created_at, note').eq('store_id', ctx.storeId).in('contact_id', part)
         .in('result', LOSS_RESULTS).order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to), 200000))
     const lossesOf = new Map<string, Loss[]>()
     for (const l of losses) lossesOf.set(l.contact_id, [...(lossesOf.get(l.contact_id) ?? []), l])
     return candidates.flatMap(contact => {
       const history = events.get(contact.id) ?? []
-      const quote = lostQuoteOf(history, lossesOf.get(contact.id) ?? [])
+      // Quien dijo que no y volvió tiene otra vez su cotización abierta: a él solo se la cierra «Cotización perdida»
+      const losses = (lossesOf.get(contact.id) ?? []).filter(l => LOST_STATUSES.has(contact.commercial_status) || isQuoteLoss(l))
+      const quote = lostQuoteOf(history, losses)
       // Los instantes se comparan como fechas: la base los escribe con otro formato que el rango
       const at = quote ? Date.parse(quote.lostAt) : NaN
       return quote && at >= Date.parse(since) && at < Date.parse(until) ? [{ contact, quote, events: history }] : []
@@ -133,7 +133,8 @@ export async function loadOpportunities(
       }
     }),
     ...gone.map(({ contact, quote, events }) => ({
-      ...base('perdida', contact), amount: quote.amount, folio: folioOf(noteAt(events, quote.quotedAt)), note: ownNote(quote.note),
+      // El cliente puede estar también en Contactados: cada renglón lleva su llave
+      ...base('perdida', contact), key: `${contact.id}-perdida`, amount: quote.amount, folio: folioOf(noteAt(events, quote.quotedAt)), note: ownNote(quote.note),
       quoted_on: days.dayOf(quote.quotedAt), closed_on: days.dayOf(quote.lostAt),
     })),
   ]

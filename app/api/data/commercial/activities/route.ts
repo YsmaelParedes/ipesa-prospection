@@ -105,13 +105,21 @@ const ACTIVITY_SCHEMA: Schema = {
   sale_amount:    { type: 'number', min: 0, max: 1_000_000_000, nullable: true, label: 'Monto vendido' },
   // La fecha que eligió el vendedor; el avance y la próxima acción los decide el paso del seguimiento
   next_action_at: { type: 'date', nullable: true, label: 'Fecha de la próxima acción' },
+  // Con cuál de sus cotizaciones se quedó (solo en una venta)
+  won_quote:      { type: 'uuid', nullable: true, label: 'Cotización' },
 }
+/** Los resultados que cierran las cotizaciones del cliente. */
+const CLOSES_QUOTES: ReadonlySet<unknown> = new Set(['venta', 'cotizacion_perdida', 'no_interesado'])
 
 /**
  * POST /api/data/commercial/activities — registra una llamada, WhatsApp,
  * visita, correo o nota y actualiza el contacto en la misma transacción. Quien
  * registra una llamada, WhatsApp o visita se queda con el contacto. A qué
  * avance llega y su próxima acción salen de lib/followup.ts, no del navegador.
+ *
+ * Al vender o perder también cierra sus cotizaciones enviadas, todo junto:
+ * `won_quote` queda aceptada y `lost_quotes` rechazadas. Un vendedor solo cierra
+ * las suyas (las que ve). Borrar la actividad las vuelve a abrir.
  */
 export async function POST(req: NextRequest) {
   const ctx = await requireStore({ write: true })
@@ -134,6 +142,12 @@ export async function POST(req: NextRequest) {
   if (!checked.ok) return jsonError(checked.error)
   const { step } = checked
 
+  const wonQuote = d.won_quote as string | null | undefined
+  const lostQuotes: unknown[] = Array.isArray(body.lost_quotes) ? body.lost_quotes : []
+  if (lostQuotes.length > 300 || !lostQuotes.every(isUUID)) return jsonError('Cotizaciones inválidas')
+  const closing = !!wonQuote || lostQuotes.length > 0
+  if (closing && (!CLOSES_QUOTES.has(d.result) || (wonQuote && d.result !== 'venta'))) return jsonError('Ese resultado no cierra cotizaciones')
+
   // «Cotización enviada» con su PDF o foto: el archivo se revisa antes de registrar nada
   const rawFile = body.quote_file && typeof body.quote_file === 'object' ? body.quote_file as { path?: unknown; name?: unknown } : null
   let quoteFile: QuoteFile | null = null
@@ -144,13 +158,16 @@ export async function POST(req: NextRequest) {
     quoteFile = checked.file
   }
 
-  const { data: activity, error } = await db.rpc('log_commercial_activity', {
+  const entry = {
     p_store: ctx.storeId, p_actor: ctx.uid, p_contact: d.contact_id,
     p_kind: d.kind, p_result: d.kind === 'nota' ? null : d.result, p_note: d.note ?? null,
     p_quote: d.quote_amount ?? null, p_sale: d.sale_amount ?? null,
     p_next_action: step.nextAction, p_next_at: step.nextAt,
     p_status: step.status, p_claim: true,
-  })
+  }
+  const { data: activity, error } = closing
+    ? await db.rpc('log_activity_closing_quotes', { ...entry, p_won: wonQuote ?? null, p_lost: lostQuotes, p_creator: ctx.isAdmin ? null : ctx.uid })
+    : await db.rpc('log_commercial_activity', entry)
   if (error) {
     if (quoteFile) await removeQuoteFile(quoteFile.path)
     const known = rpcUserError(error)

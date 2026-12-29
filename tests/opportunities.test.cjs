@@ -44,8 +44,8 @@ const activity = (contact_id, result, created_at, x = {}) => ({
   store_id: 's', id: `a${++n}`, contact_id, contact_name: null, user_id: 'ana', kind: 'llamada', result, note: null, quote_amount: null, sale_amount: null, created_at, ...x,
 })
 
-async function load({ contacts, activities, owner = null, uid = 'jefe', period = 'month', tests = [] }) {
-  const db = fakeDb({ contacts, commercial_activities: activities })
+async function load({ contacts, activities, quotes = [], owner = null, uid = 'jefe', period = 'month', tests = [] }) {
+  const db = fakeDb({ contacts, commercial_activities: activities, quotes })
   const storeContext = {
     getDb: () => db, getTestUserIds: async () => new Set(tests),
     getUserNameMap: async () => new Map([['ana', 'Ana'], ['luis', 'Luis'], ['prueba', 'Prueba']]),
@@ -95,6 +95,35 @@ test('cada cliente va en su etapa', async () => {
   assert.deepEqual([at('ganada', 'compro').owner_name, at('ganada', 'compro').folio, at('ganada', 'compro').note, at('ganada', 'compro').closed_on], ['Luis', 1042, null, '2026-12-18'])
   assert.deepEqual([at('perdida', 'perdido').amount, at('perdida', 'perdido').folio, at('perdida', 'perdido').note, at('perdida', 'perdido').closed_on], [6300, 1043, 'Compró en otro lado', '2026-12-14'])
   assert.equal(new Set(list.map(o => o.key)).size, list.length, 'ninguna llave se repite')
+})
+
+test('se perdió la cotización, no el cliente: sigue en Contactados y sale en Perdidas', async () => {
+  const contacts = [contact('teo', 'contactado'), contact('fiel', 'cliente'), contact('otra', 'cotizacion'), contact('compro', 'cliente')]
+  const lost = (id, at, x) => activity(id, 'cotizacion_perdida', at, x)
+  const activities = [
+    activity('teo', 'cotizacion', '2026-12-01T18:00:00+00:00', { quote_amount: 10739.74, note: 'Cotización #14' }), lost('teo', '2026-12-03T18:00:00+00:00', { note: 'Se le hizo caro' }),
+    activity('fiel', 'cotizacion', '2026-12-01T18:00:00+00:00', { quote_amount: 80 }), lost('fiel', '2026-12-03T18:00:00+00:00'),
+    // Se le volvió a cotizar: la nueva está abierta y la anterior ya no sale en Perdidas
+    activity('otra', 'cotizacion', '2026-12-01T18:00:00+00:00', { quote_amount: 900 }), lost('otra', '2026-12-03T18:00:00+00:00'),
+    activity('otra', 'cotizacion', '2026-12-05T18:00:00+00:00', { quote_amount: 300 }),
+    // Y si al final compró, es ganada
+    activity('compro', 'cotizacion', '2026-12-01T18:00:00+00:00', { quote_amount: 900 }), lost('compro', '2026-12-03T18:00:00+00:00'),
+    activity('compro', 'cotizacion', '2026-12-05T18:00:00+00:00', { quote_amount: 300 }), activity('compro', 'venta', '2026-12-06T18:00:00+00:00', { sale_amount: 300 }),
+  ]
+  const list = await load({ contacts, activities })
+  assert.deepEqual(brief(list).sort(), ['contactado:teo', 'cotizacion:otra', 'ganada:compro', 'perdida:fiel', 'perdida:teo'])
+  const teo = list.find(o => o.stage === 'perdida' && o.name === 'Cliente teo')
+  assert.deepEqual([teo.amount, teo.folio, teo.note, teo.closed_on], [10739.74, 14, 'Se le hizo caro', '2026-12-03'])
+  assert.equal(list.find(o => o.stage === 'cotizacion').amount, 300)
+  assert.equal(new Set(list.map(o => o.key)).size, list.length, 'ninguna llave se repite')
+})
+
+test('una cotización rechazada no es el monto de la oportunidad si le queda otra', async () => {
+  const small = activity('teo', 'cotizacion', '2026-12-01T18:00:00+00:00', { quote_amount: 2100.18 })
+  const big = activity('teo', 'cotizacion', '2026-12-05T18:00:00+00:00', { quote_amount: 10739.74 })
+  const quotes = [{ store_id: 's', id: 'q1', contact_id: 'teo', activity_id: big.id, status: 'rejected' }, { store_id: 's', id: 'q2', contact_id: 'teo', activity_id: small.id, status: 'sent' }]
+  const [o] = await load({ contacts: [contact('teo', 'cotizacion')], activities: [small, big], quotes })
+  assert.deepEqual([o.stage, o.amount], ['cotizacion', 2100.18])
 })
 
 test('el periodo es el de la tienda y solo cambia ganadas y perdidas', async () => {

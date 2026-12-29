@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
-  Banknote, CalendarClock, FileText, Mail, MapPin, MessageCircle, Phone, PhoneMissed, PhoneOff, Plus, Search, StickyNote, ThumbsDown, X, type LucideIcon,
+  Banknote, CalendarClock, FileText, FileX, Mail, MapPin, MessageCircle, Phone, PhoneMissed, PhoneOff, Plus, Search, StickyNote, ThumbsDown, X, type LucideIcon,
 } from 'lucide-react'
 import { KIND_LABELS, resultLabel, type ActivityKind } from '@/lib/commercial'
 import type { CommercialEvent } from '@/lib/commercialChanges'
@@ -29,14 +29,14 @@ export function timelineOf(history: Activity[] | null, events: CommercialEvent[]
 
 /** Un solo color por lo que pasó; si solo fue un contacto, el de su tipo. */
 const RESULT_LOOK: Record<string, [LucideIcon, string]> = {
-  no_contesta: [PhoneMissed, 'x'], cotizacion: [FileText, 'q'], venta: [Banknote, 'k'], no_interesado: [ThumbsDown, 'x'],
+  no_contesta: [PhoneMissed, 'x'], cotizacion: [FileText, 'q'], venta: [Banknote, 'k'], cotizacion_perdida: [FileX, 'x'], no_interesado: [ThumbsDown, 'x'],
   numero_equivocado: [PhoneOff, 'd'], correo_incorrecto: [Mail, 'd'],
 }
 const KIND_LOOK: Record<ActivityKind, [LucideIcon, string]> = {
   llamada: [Phone, 'c'], whatsapp: [MessageCircle, 'w'], visita: [MapPin, 'n'], correo: [Mail, 'n'], nota: [StickyNote, 'x'],
 }
 /** Cómo se llama lo que pasó: «Cotización enviada», «Venta» o «Llamada · Contactado». */
-const titleOf = (a: Activity) => (a.result === 'cotizacion' || a.result === 'venta' ? resultLabel(a.result) : activityLabel(a))
+const titleOf = (a: Activity) => (a.result === 'cotizacion' || a.result === 'venta' || a.result === 'cotizacion_perdida' ? resultLabel(a.result) : activityLabel(a))
 
 const two = (n: number) => String(n).padStart(2, '0')
 function whenOf(iso: string): string {

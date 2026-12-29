@@ -7,11 +7,14 @@ import { uploadQuoteFile } from '@/lib/quoteUpload'
 import { RESULT_RULES, addDays, resultChoicesFor, type CommercialContact, type ResultChoice } from '@/lib/commercial'
 import { contactOnlyResult, followupStep, previewStep } from '@/lib/followup'
 import { repeatedQuote } from '@/lib/openQuote'
+import { fmtDayShort } from '@/lib/agenda'
+import { folioLabel } from '@/lib/quotes'
+import { rejectLabel, unansweredQuotes, type ClientQuote } from '@/components/ClientQuotes'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { bizName, fmtDay, localDay, money } from './ui'
 import s from './comercial.module.css'
 import {
-  Phone, MessageCircle, MapPin, Mail, PhoneMissed, Smile, FileText, CircleDollarSign, Hand, TriangleAlert, Send, MailX, Paperclip, X, ArrowRight,
+  Phone, MessageCircle, MapPin, Mail, PhoneMissed, Smile, FileText, CircleDollarSign, Hand, TriangleAlert, Send, MailX, Paperclip, X, ArrowRight, FileX,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -32,12 +35,18 @@ const RESULT_LOOK: Record<ResultChoice, { icon: LucideIcon; bg: string; ink: str
   contactado:        { icon: Smile,            bg: 'var(--c-teal-soft)',  ink: 'var(--c-teal-ink)',  hint: 'Pasa a Contactado' },
   cotizacion:        { icon: FileText,         bg: 'var(--warning-soft)', ink: 'var(--warning)',     hint: 'Va a Oportunidades' },
   venta:             { icon: CircleDollarSign, bg: 'var(--success-soft)', ink: 'var(--success)',     hint: 'Pasa a Cliente' },
-  no_interesado:     { icon: Hand,             bg: 'var(--paper-2)',      ink: 'var(--muted)',       hint: 'Vuelve en 90 días' },
+  cotizacion_perdida: { icon: FileX,           bg: 'var(--paper-2)',      ink: 'var(--muted)',       hint: 'Sigue contigo' },
+  no_interesado:     { icon: Hand,             bg: 'var(--paper-2)',      ink: 'var(--muted)',       hint: 'Sale de tu lista' },
   numero_equivocado: { icon: TriangleAlert,    bg: 'var(--danger-soft)',  ink: 'var(--danger)',      hint: 'Sale para corregirlo' },
   enviado:           { icon: Send,             bg: 'var(--c-cyan-soft)',  ink: 'var(--c-cyan-ink)',   hint: 'Ves si respondió en 3 días' },
   respondio:         { icon: MessageCircle,    bg: 'var(--c-teal-soft)',  ink: 'var(--c-teal-ink)',  hint: 'Pasa a Contactado' },
   correo_incorrecto: { icon: MailX,            bg: 'var(--danger-soft)',  ink: 'var(--danger)',      hint: 'Corrige el correo' },
 }
+
+/** Los que cierran lo cotizado: vender, o perder la cotización o al cliente. */
+const CLOSES_QUOTES: ReadonlySet<ResultChoice> = new Set(['venta', 'cotizacion_perdida', 'no_interesado'])
+/** Cotizaciones que se ofrecen al vender (las más recientes). */
+const QUOTES_SHOWN = 5
 
 function ResultIcon({ result }: { result: ResultChoice }) {
   const { icon: Icon, bg, ink } = RESULT_LOOK[result]
@@ -65,11 +74,18 @@ function dateChoices(suggested: string | null, result: ResultChoice, today: stri
  * al avance que corresponde y quien lo registra se queda con él.
  * El tipo solo se elige aquí: no llama ni abre nada (eso lo hacen los botones
  * de la ficha, que de paso lo dejan elegido).
+ *
+ * Si le cotizaron varias veces, al vender se elige con cuál se quedó; esa queda
+ * aceptada y las demás, rechazadas.
  */
-export function RegisterForm({ contact, history, today, kind, onKind, initialResult, initialAmount, nextName, onSaved }: {
+export function RegisterForm({ contact, history, quotes, openQuote = false, today, kind, onKind, initialResult, initialAmount, nextName, onSaved }: {
   contact: CommercialContact
   /** Sus actividades: si ya tiene esta cotización registrada, se avisa antes de contarla dos veces. */
   history?: readonly RecordedActivity[]
+  /** Sus cotizaciones hechas en Matices o subidas. */
+  quotes?: readonly ClientQuote[]
+  /** Tiene una cotización sin resultado: se puede registrar que se perdió. */
+  openQuote?: boolean
   today: string
   kind: Kind
   onKind: (k: Kind) => void
@@ -82,7 +98,7 @@ export function RegisterForm({ contact, history, today, kind, onKind, initialRes
   onSaved: (contact: CommercialContact, what?: string) => void
 }) {
   const [picked, setPicked] = useState<ResultChoice | null>(initialResult ?? null)
-  const choicesForKind = resultChoicesFor(kind)
+  const choicesForKind = resultChoicesFor(kind).filter(r => r !== 'cotizacion_perdida' || openQuote || picked === r)
   // Si el tipo cambia (aquí o desde los botones de la ficha) y el resultado no existe para él, se vuelve a elegir
   const result = picked && choicesForKind.includes(picked) ? picked : null
   const [amount, setAmount] = useState(initialAmount && initialAmount > 0 ? String(initialAmount) : '')
@@ -98,6 +114,18 @@ export function RegisterForm({ contact, history, today, kind, onKind, initialRes
   // La misma cotización (mismo monto, hace poco) ya está registrada: se pregunta antes de guardar
   const [repeat, setRepeat] = useState<{ found: RecordedActivity; value: number } | null>(null)
   const [repeatChoice, setRepeatChoice] = useState<'contacto' | 'otra'>('contacto')
+  // Las que siguen sin respuesta. Con cuál se quedó: la que elija, ninguna (null) o, si no ha dicho, la del mismo monto
+  const unanswered = unansweredQuotes(quotes)
+  const [chosen, setChosen] = useState<string | null | undefined>()
+  const [closeRest, setCloseRest] = useState<boolean | undefined>()
+  const amountRef = useRef<HTMLInputElement>(null)
+  const value = amount.trim() ? Number(amount.replace(/[,$\s]/g, '')) : null
+  const wonQuote = result !== 'venta' ? null
+    : unanswered.find(q => (chosen === undefined ? !!value && Math.round(q.total * 100) === Math.round(value * 100) : q.id === chosen)) ?? null
+  // Las demás se cierran. Si vendió otro monto no se da por hecho: pudo ser la misma cotización con descuento
+  const rest = result && CLOSES_QUOTES.has(result) ? unanswered.filter(q => q !== wonQuote) : []
+  const closing = closeRest ?? (result !== 'venta' || !!wonQuote)
+  const offered = unanswered.filter((q, i) => i < QUOTES_SHOWN || q === wonQuote)
   const asksAmount = result === 'cotizacion' || result === 'venta'
   // Qué le pasa al cliente con ese resultado: lo mismo que decide el servidor
   const preview = result ? previewStep(contact, result, today) : null
@@ -115,14 +143,24 @@ export function RegisterForm({ contact, history, today, kind, onKind, initialRes
     setPicking(false)
     setError('')
     if (r !== 'cotizacion' && r !== 'venta') setAmount('')
+    else if (r === 'venta' && !amount && initialAmount) setAmount(String(initialAmount))
     if (r !== 'cotizacion') setFile(null)
+    setChosen(undefined); setCloseRest(undefined)
+  }
+
+  /** Con qué cotización se quedó (null: con otra cosa); su total pasa a ser el monto de la venta. */
+  function pickQuote(q: ClientQuote | null) {
+    setChosen(q?.id ?? null)
+    setAmount(q ? String(q.total) : '')
+    setError('')
+    if (!q) amountRef.current?.focus()
   }
 
   async function save() {
     if (!result) { setError('Elige cómo te fue'); return }
-    const value = amount.trim() ? Number(amount.replace(/[,$\s]/g, '')) : null
     if (value !== null && (!Number.isFinite(value) || value < 0)) { setError('El monto no es válido'); return }
-    if (asksAmount && !value) { setError(result === 'venta' ? 'Escribe el monto de la venta' : 'Escribe el monto de la cotización'); return }
+    if (asksAmount && !value) { setError(result === 'venta' ? (unanswered.length && chosen === undefined ? 'Elige con qué cotización se quedó o escribe el monto' : 'Escribe el monto de la venta') : 'Escribe el monto de la cotización'); return }
+    if (needsDate && picking && !nextAt) { setError('Elige la fecha'); return }
     // Las mismas revisiones que hace el servidor, para avisar sin esperar
     const checked = followupStep(contact, { kind, result, note, nextAt: nextAt || null }, today)
     if (!checked.ok) { setError(checked.error); return }
@@ -148,7 +186,10 @@ export function RegisterForm({ contact, history, today, kind, onKind, initialRes
           quote_amount: as === 'cotizacion' ? value : null,
           sale_amount: as === 'venta' ? value : null,
           // El avance y la próxima acción los decide el servidor con el mismo paso
-          next_action_at: previewStep(contact, as, today).needsDate ? nextAt : null,
+          next_action_at: previewStep(contact, as, today).needsDate ? nextAt || null : null,
+          // Las cotizaciones que se cierran con este resultado
+          ...(as === 'venta' && wonQuote ? { won_quote: wonQuote.id } : {}),
+          ...(CLOSES_QUOTES.has(as) && closing && rest.length ? { lost_quotes: rest.map(q => q.id) } : {}),
         }),
       })
       const d = await r.json().catch(() => ({}))
@@ -197,12 +238,27 @@ export function RegisterForm({ contact, history, today, kind, onKind, initialRes
             </button>
           ))}
         </div>
+        {result === 'venta' && unanswered.length > 0 && (
+          <div className={s.field}>
+            <span className={s.fieldLabel} id={`won-${contact.id}`}>{unanswered.length === 1 ? '¿Se quedó con su cotización?' : '¿Con cuál se quedó?'}</span>
+            <div className={s.wonPick} role="group" aria-labelledby={`won-${contact.id}`}>
+              {offered.map(q => (
+                <button key={q.id} type="button" className={`${s.chipPick} ${s.press}`} aria-pressed={q === wonQuote} onClick={() => pickQuote(q)}>
+                  <span className={s.chipText}><span className={s.num}>{money(q.total)}</span><small>{q.folio ? folioLabel(q.folio) : 'Subida'} · {fmtDayShort(q.issued_on, today)}</small></span>
+                </button>
+              ))}
+              <button type="button" className={`${s.chipPick} ${s.press}`} aria-pressed={!wonQuote && (chosen === null || !!value)} onClick={() => pickQuote(null)}>
+                <span className={s.chipText}>Otro monto<small>Lo escribes abajo</small></span>
+              </button>
+            </div>
+          </div>
+        )}
         {asksAmount && (
           <div className={s.field}>
             <label htmlFor={`amount-${contact.id}`}>{result === 'venta' ? 'Monto de la venta' : 'Monto de la cotización'}</label>
             <div className={s.money}>
               <span aria-hidden="true">$</span>
-              <input id={`amount-${contact.id}`} inputMode="decimal" className={s.num} value={amount} placeholder="0"
+              <input ref={amountRef} id={`amount-${contact.id}`} inputMode="decimal" className={s.num} value={amount} placeholder="0"
                 onChange={e => setAmount(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') noteRef.current?.focus() }} />
             </div>
           </div>
@@ -228,6 +284,12 @@ export function RegisterForm({ contact, history, today, kind, onKind, initialRes
             )}
           </div>
         )}
+        {rest.length > 0 && (
+          <label className={s.closeRest}>
+            <input type="checkbox" checked={closing} onChange={e => setCloseRest(e.target.checked)} />
+            {rejectLabel(rest.length, !!wonQuote)}
+          </label>
+        )}
       </div>
 
       <div className={s.step}>
@@ -246,6 +308,9 @@ export function RegisterForm({ contact, history, today, kind, onKind, initialRes
                   <button key={c.value} type="button" className={s.press} aria-pressed={!picking && nextAt === c.value}
                     onClick={() => { setNextAt(c.value); setPicking(false) }}>{c.label}</button>
                 ))}
+                {preview?.undated && (
+                  <button type="button" className={s.press} aria-pressed={!picking && !nextAt} onClick={() => { setNextAt(''); setPicking(false) }}>Sin fecha</button>
+                )}
                 <button type="button" className={s.press} aria-pressed={picking} onClick={() => setPicking(true)}>Elegir fecha</button>
               </div>
               {picking && (
@@ -263,7 +328,7 @@ export function RegisterForm({ contact, history, today, kind, onKind, initialRes
           {saving ? 'Guardando…' : nextName ? <>Guardar y seguir con {nextName}<ArrowRight size={16} aria-hidden="true" /></> : 'Guardar'}
         </button>
         <div className={s.saveSub} aria-live="polite">
-          {preview ? preview.outcome : 'Elige el resultado para ver qué pasa con este cliente'}
+          {preview ? (!nextAt && !picking && preview.undated) || preview.outcome : 'Elige el resultado para ver qué pasa con este cliente'}
         </div>
       </div>
 
