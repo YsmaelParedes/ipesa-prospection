@@ -1,5 +1,5 @@
 import { withServerTiming } from '@/lib/serverTiming'
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { getDb, requireStore } from '@/lib/storeContext'
 import { jsonError, parseFields, readJson, serverError } from '@/lib/validation'
 import { REMINDER_SCHEMA, reminderToApp, reminderToDB } from '@/lib/reminders'
@@ -7,9 +7,9 @@ import { getAccessibleLead } from '@/lib/leads'
 import { getVisibleContact } from '@/lib/commercialServer'
 import { naiveIso, zonedIso } from '@/lib/datetime'
 import { fetchPaged } from '@/lib/paged'
-import { clockChanged } from '@/lib/clock'
+import { clockChanged, watchWorker } from '@/lib/clock'
 
-const COLUMNS = 'id, user_id, lead_id, contact_id, lead_name, nota, reminder_date, completado, completado_at, created_at, type, priority'
+const COLUMNS = 'id, user_id, lead_id, contact_id, lead_name, nota, reminder_date, completado, completado_at, created_at, type, priority, push_sent'
 
 /** GET /api/data/reminders — la agenda personal del usuario en la tienda activa. */
 async function GETImpl() {
@@ -24,7 +24,8 @@ async function GETImpl() {
       .eq('store_id', ctx.storeId)
       .order('reminder_date', { ascending: true }).order('id', { ascending: true })
       .range(from, to), 100000)
-    return NextResponse.json({ reminders: data.map(({ user_id: _uid, ...r }) => ({ ...reminderToApp(r), mine: true })) })
+    after(() => watchWorker(data, zonedIso(new Date(), ctx.store.timezone)))
+    return NextResponse.json({ reminders: data.map(({ user_id: _uid, push_sent: _sent, ...r }) => ({ ...reminderToApp(r), mine: true })) })
   } catch (error) {
     return serverError('GET /api/data/reminders', error, 'Error al obtener recordatorios')
   }

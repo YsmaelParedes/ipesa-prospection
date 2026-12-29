@@ -15,6 +15,7 @@ import { revalidateTag } from 'next/cache'
 import { getDb } from './database'
 import { DEFAULT_TZ, naiveIso, zonedIso } from './datetime'
 import { byList } from './paged'
+import { reportErrorNow } from './errorReport'
 
 export const CLOCK_TAG = 'reloj'
 /** No hay nada con hora. */
@@ -103,5 +104,48 @@ export function clockChanged(): void {
     revalidateTag(CLOCK_TAG, { expire: 0 })
   } catch (error) {
     console.error('[reloj]', error instanceof Error ? error.message : error)
+  }
+}
+
+/* ── ¿Sigue corriendo el Worker? ────────────────────────────────────────────
+ * Si se detiene por completo no sale nada, ni el resumen de las 8:00 que notaría
+ * los recordatorios sin avisar. Por eso también lo revisa la app, sin depender
+ * de él, mientras alguien la tiene abierta (GET /api/data/reminders).
+ */
+
+/** Llama al menos dos veces al día (14:00 y 15:00 UTC): más de esto sin llamar es que se detuvo. */
+const SILENT_AFTER = 26 * HOUR
+/** Cada cuánto lo revisa cada instancia del servidor. */
+const WATCH_EVERY = 10 * MINUTE
+
+/** Ya debió avisarse, y es de las últimas 24 h: el reloj de cada minuto no está corriendo. */
+export const isStalled = (lateMs: number) => lateMs > 15 * MINUTE && lateMs <= 24 * HOUR
+export const stalledMessage = (n: number) =>
+  `${n} recordatorio(s) de las últimas 24 h no se avisaron a su hora: revisa el Worker de Cloudflare (workers/avisos)`
+
+type Pending = { reminder_date: string; completado: boolean; push_sent: boolean }
+
+/** Qué anda mal con el Worker, o null. `localNow`: la hora de la tienda, como se guarda reminder_date. */
+export function workerProblem(reminders: Pending[], localNow: string, lastUsed: string, now: number): string | null {
+  if (now - Date.parse(lastUsed) > SILENT_AFTER) return 'El Worker de Cloudflare (workers/avisos) lleva más de un día sin llamar: no salen recordatorios ni resúmenes'
+  const stalled = reminders.filter(r => !r.completado && !r.push_sent
+    && isStalled(Date.parse(`${localNow}Z`) - Date.parse(`${naiveIso(r.reminder_date)}Z`))).length
+  return stalled ? stalledMessage(stalled) : null
+}
+
+let watchedAt = 0
+
+/** Avisa al operador de la plataforma si el Worker se detuvo. Nunca lanza error. */
+export async function watchWorker(reminders: Pending[], localNow: string, now = Date.now()): Promise<void> {
+  if (now - watchedAt < WATCH_EVERY) return
+  watchedAt = now
+  try {
+    const { data, error } = await getDb().from('cron_keys').select('last_used_at').order('last_used_at', { ascending: false }).limit(1)
+    if (error) throw error
+    if (!data?.length) return  // un ambiente sin Worker (la vista previa)
+    const problem = workerProblem(reminders, localNow, data[0].last_used_at, now)
+    if (problem) await reportErrorNow({ source: 'cron', context: 'cron/reminders', error: new Error(problem) })
+  } catch (error) {
+    console.error('[reloj] Worker', error instanceof Error ? error.message : error)
   }
 }

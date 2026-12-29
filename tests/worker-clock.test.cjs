@@ -42,3 +42,33 @@ test('las tareas diarias: el resumen de la mañana y la limpieza, cada una en su
   assert.deepEqual(await run('0 15 * * *'), ['/api/cron/retention'])
   assert.deepEqual(JSON.parse(/crons = (\[.*\])/.exec(CONFIG)[1]), ['* * * * *', '0 14 * * *', '0 15 * * *'])
 })
+
+test('cada llamada con su llave queda anotada, y sin poder anotarla la tarea corre igual', async () => {
+  const { loadIsolated } = require('./register-typescript.cjs')
+  const key = 'a'.repeat(64)
+  const key_hash = require('node:crypto').createHash('sha256').update(key).digest('hex')
+  const call = async (token, updateError = null) => {
+    const marks = []
+    const table = {
+      select: async () => ({ data: [{ key_hash }], error: null }),
+      update: row => ({ eq: async (column, value) => { marks.push({ ...row, [column]: value }); return { error: updateError } } }),
+    }
+    const { authorizeCron } = loadIsolated('lib/reminderPush.ts', {
+      mocks: {
+        './todayList': {}, './paged': {}, './push': {}, './datetime': {}, './clock': {},
+        './storeContext': { getDb: () => ({ from: name => { assert.equal(name, 'cron_keys'); return table } }) },
+      },
+      real: ['node:crypto'],
+      globals: { Buffer, console: { error() {} } },
+    })
+    const ok = await authorizeCron({ headers: new Headers(token ? { authorization: `Bearer ${token}` } : {}) })
+    return { ok, marks }
+  }
+  const good = await call(key)
+  assert.equal(good.ok, true)
+  assert.equal(good.marks.length, 1)
+  assert.equal(good.marks[0].key_hash, key_hash)
+  assert.ok(Date.parse(good.marks[0].last_used_at))
+  assert.equal((await call(key, new Error('sin base'))).ok, true)
+  for (const bad of [null, 'b'.repeat(64)]) assert.deepEqual(await call(bad), { ok: false, marks: [] })
+})

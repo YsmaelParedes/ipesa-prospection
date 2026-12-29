@@ -5,6 +5,7 @@ import { getDb, storeAudience } from './storeContext'
 import { byList, fetchPaged } from './paged'
 import { sendPushToSubscriptions, type PushPayload, type PushSub } from './push'
 import { DEFAULT_TZ, naiveIso, zonedIso } from './datetime'
+import { isStalled } from './clock'
 
 /**
  * Avisos push personales de la Agenda (cada uno va solo a los dispositivos de
@@ -41,18 +42,27 @@ async function cronKeyHashes(): Promise<Buffer[]> {
 /**
  * El Worker de Cloudflare manda una llave de cron_keys: la base guarda solo su
  * resumen y la llave vive en el Worker, así que no hay un secreto que copiar
- * entre servicios. Sin ella no entra nadie (falla cerrado).
+ * entre servicios. Sin ella no entra nadie (falla cerrado). Cada llamada queda
+ * anotada: así watchWorker (lib/clock.ts) sabe si el Worker se detuvo.
  */
 export async function authorizeCron(req: NextRequest): Promise<boolean> {
   const token = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('authorization') ?? '')?.[1]
   if (!token) return false
   const hash = createHash('sha256').update(token).digest()
   try {
-    return (await cronKeyHashes()).some(h => timingSafeEqual(h, hash))
+    if (!(await cronKeyHashes()).some(h => timingSafeEqual(h, hash))) return false
   } catch (err) {
     console.error('[cron] no se pudieron leer las llaves', err)
     return false
   }
+  // Si no se puede anotar, la tarea corre igual
+  try {
+    const { error } = await getDb().from('cron_keys').update({ last_used_at: new Date().toISOString() }).eq('key_hash', hash.toString('hex'))
+    if (error) throw error
+  } catch (err) {
+    console.error('[cron] no se anotó la llamada', err instanceof Error ? err.message : err)
+  }
+  return true
 }
 
 /* ── Destinatarios ──────────────────────────────────────────────────────── */
@@ -302,8 +312,7 @@ export async function sendMorningAgenda(now = new Date()) {
     if (!overdue && remLoc.slice(0, 10) !== nowLoc.slice(0, 10)) continue  // es de otro día
     if (overdue && !r.push_sent) {
       missed.push(r.id)
-      const late = msBetween(remLoc, nowLoc)
-      if (late > 15 * 60_000 && late <= 24 * 3600_000) stalled++
+      if (isStalled(msBetween(remLoc, nowLoc))) stalled++
     }
     if (!aud.canNotify(r)) continue
 

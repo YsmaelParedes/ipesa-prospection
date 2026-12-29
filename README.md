@@ -223,9 +223,11 @@ encendidos en ese dispositivo.
 
 La hora de `/reloj.txt` se calcula al guardar algo con hora (`lib/clock.ts`) y queda en la red de
 Amplify: leerla no despierta al servidor ni a la base, que se duerme a los 5 minutos sin uso.
-**Si cambia el dominio de la app**, actualiza `APP_URL` y `CLOCK_URL` del Worker. Si el reloj se
-detiene, el resumen de las 8:00 lo detecta (recordatorios del día anterior sin avisar) y manda un
-aviso de error.
+**Si cambia el dominio de la app**, actualiza `APP_URL` y `CLOCK_URL` del Worker. Si el reloj
+falla, llega un aviso de error a las cuentas de `platform_admins`: lo detecta el resumen de las 8:00
+(recordatorios del día anterior sin avisar) y, por si el Worker se detuvo por completo, también la
+app mientras alguien la tiene abierta (`watchWorker` en `lib/clock.ts`: un recordatorio con más de
+15 minutos sin avisar, o más de 26 horas sin que el Worker llame, según `cron_keys.last_used_at`).
 
 ## Base de datos
 

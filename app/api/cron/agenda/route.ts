@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { configureWebPush } from '@/lib/push'
 import { authorizeCron, sendMorningAgenda } from '@/lib/reminderPush'
 import { reportError } from '@/lib/errorReport'
+import { stalledMessage } from '@/lib/clock'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +23,7 @@ export async function GET(req: NextRequest) {
     const result = await sendMorningAgenda()
     console.log('[cron/agenda]', JSON.stringify(result))
     if (result.stalled) {
-      reportError({ source: 'cron', context: 'cron/reminders', error: new Error(`${result.stalled} recordatorio(s) de las últimas 24 h no se avisaron a su hora: revisa el Worker de Cloudflare (workers/avisos)`) })
+      reportError({ source: 'cron', context: 'cron/reminders', error: new Error(stalledMessage(result.stalled)) })
     }
     return NextResponse.json(result)
   } catch (error: any) {

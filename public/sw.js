@@ -56,13 +56,15 @@ self.addEventListener('fetch', e => {
 })
 
 // ── Push: mostrar notificación nativa ────────────────────────────────────
+// El botón dice la pantalla que abre el aviso (los de errores abren Inicio)
+const OPENS = { '/whatsapp': 'Abrir chat', '/correo': 'Abrir correo', '/recordatorios': 'Ver agenda', '/configuracion': 'Ver mi plan' }
+
 // Siempre se muestra algo: iPhone da de baja los avisos de un sitio que
 // recibe pushes sin mostrarlos.
 self.addEventListener('push', e => {
   let p = { title: 'Matices', body: 'Tienes un aviso pendiente', url: '/recordatorios', tag: '' }
   try { if (e.data) p = { ...p, ...e.data.json() } } catch {}
-  const chat = p.url.startsWith('/whatsapp')
-  const admin = p.url.startsWith('/admin')  // avisos de errores para el dueño de la plataforma
+  const screen = new URL(p.url, self.location.origin).pathname
 
   e.waitUntil(
     self.registration.showNotification(p.title, {
@@ -73,13 +75,13 @@ self.addEventListener('push', e => {
       // al anterior del mismo tema en vez de apilarse.
       tag:   p.tag || `crm-${Date.now()}`,
       // Un chat vuelve a sonar con cada mensaje; un recordatorio repetido no
-      renotify: !!p.tag && (p.renotify ?? chat),
+      renotify: !!p.tag && (p.renotify ?? screen === '/whatsapp'),
       requireInteraction: !!p.sticky,
       vibrate:   [200, 100, 200],
       timestamp: Date.now(),
       data:      { url: p.url },
       actions: [
-        { action: 'open',  title: chat ? 'Abrir chat' : admin ? 'Ver errores' : 'Ver agenda' },
+        { action: 'open',  title: OPENS[screen] || 'Abrir Matices' },
         { action: 'close', title: 'Cerrar' },
       ],
     })
