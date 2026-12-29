@@ -1,4 +1,4 @@
-require('./register-typescript.cjs')
+const { loadIsolated } = require('./register-typescript.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const {
@@ -138,4 +138,54 @@ test('correo de cotización: el resumen va antes de la firma (la última línea 
   assert.deepEqual(splitSignature('Hola\n--\n  '), { body: 'Hola\n--', signature: '' })
   // Un guion largo en el texto no es firma
   assert.deepEqual(splitSignature('Precio -- neto\nGracias'), { body: 'Precio -- neto\nGracias', signature: '' })
+})
+
+// ─── El cliente de una cotización ya enviada (PATCH /api/data/quotes/[id]) ──
+const [ID, TEO, ANA] = ['1', '2', '3'].map(n => `00000000-0000-4000-8000-00000000000${n}`)
+
+/** Guarda `body` en una cotización con esos datos; regresa la respuesta y lo que se le pidió a la base. */
+async function patchQuote(row, body) {
+  const saved = { id: ID, status: 'sent', sent_via: 'correo', contact_id: null, activity_id: null, sale_activity_id: null, file_path: null, total: 100, issued_on: '2026-12-29', ...row }
+  const calls = []
+  const query = { eq: () => query, in: () => query, select: () => query, maybeSingle: async () => ({ data: saved, error: null }) }
+  const db = {
+    from: table => ({ update: changes => { calls.push(['update', table]); Object.assign(saved, changes); return query } }),
+    rpc: async (name, args) => { calls.push([name, args.p_via, args.p_kind]); return { data: { ...saved, activity_id: 'a1' }, error: null } },
+  }
+  const json = (d, init) => ({ status: init?.status ?? 200, body: d })
+  const { PATCH } = loadIsolated('app/api/data/quotes/[id]/route.ts', {
+    real: ['@/lib/phone', '@/lib/quotes'],
+    mocks: {
+      'next/server': { NextResponse: { json } },
+      '@/lib/storeContext': { getDb: () => db, getUserNameMap: async () => new Map(), requireStore: async () => ({ storeId: 's', uid: 'u', store: {} }) },
+      '@/lib/commercialServer': { getVisibleContact: async () => ({ id: TEO }) },
+      '@/lib/validation': { isUUID: () => true, readJson: async r => r, jsonError: (error, status = 400) => json({ error }, { status }), serverError: (_, e) => { throw e } },
+      '@/lib/whatsappSafety': {}, '@/lib/quoteFilesServer': {},
+      '@/lib/quotesServer': {
+        getQuote: async () => ({ ...saved }), parseQuoteInput: data => ({ ok: true, data }), clientFromContact: async () => ({ client_name: 'Teo' }),
+        totalsFor: q => ({ total: q.total }), quoteToClient: q => q, storeToday: () => '2026-12-29',
+      },
+    },
+    globals: { Date, Map, Object, Number, Response },
+  })
+  return { ...await PATCH(body, { params: Promise.resolve({ id: ID }) }), calls }
+}
+
+test('una enviada que ya se registró con su cliente no se pasa a otro ni se queda sin él', async () => {
+  for (const contact_id of [ANA, null]) {
+    const r = await patchQuote({ contact_id: TEO, activity_id: 'a1' }, { contact_id })
+    assert.deepEqual([r.status, r.calls.length], [409, 0])
+    assert.match(r.body.error, /duplícala/)
+  }
+  // El editor siempre manda el cliente: con el mismo, guarda normal
+  assert.equal((await patchQuote({ contact_id: TEO, activity_id: 'a1' }, { contact_id: TEO, notes: 'x' })).status, 200)
+  // En borrador todavía se puede cambiar
+  const draft = await patchQuote({ status: 'draft', contact_id: TEO }, { contact_id: ANA })
+  assert.deepEqual([draft.status, draft.calls], [200, [['update', 'quotes']]])
+})
+
+test('se mandó sin elegir contacto: al ponérselo queda registrada con él', async () => {
+  const r = await patchQuote({}, { contact_id: TEO })
+  assert.deepEqual(r.calls, [['update', 'quotes'], ['send_quote', 'correo', 'correo']])
+  assert.deepEqual([r.status, r.body.quote.activity_id], [200, 'a1'])
 })

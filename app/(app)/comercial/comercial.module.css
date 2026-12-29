@@ -192,7 +192,7 @@
 .hItem > span { color: var(--muted); }
 .hItem b { font-weight: 700; }
 .hMuted { color: var(--muted); }
-.hActs { display: flex; gap: 14px; margin-top: 3px; }
+.hActs { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 3px; }
 .closePick { display: flex; flex-direction: column; gap: 6px; }
 .closePick button {
   display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 9px 12px; text-align: left;

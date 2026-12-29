@@ -9,16 +9,22 @@ import { LOST_STATUSES } from './commercial'
 import { liveContactIds } from './commercialServer'
 import {
   QUOTE_EVENT_COLUMNS, QUOTE_EVENT_FILTER, isQuote, isQuoteLoss, openQuoteOf, quoteOutcome,
-  type OpenQuote, type QuoteClosing, type QuoteEvent, type QuoteOutcome,
+  type OpenQuote, type QuoteClosing, type QuoteEvent, type QuoteMark, type QuoteOutcome,
 } from './openQuote'
 
-/** Las actividades cuya cotización (hecha en Matices o subida) está marcada como rechazada. */
-async function rejectedActivities(ctx: StoreContext, contactIds: readonly string[]): Promise<Set<string>> {
+/**
+ * Lo que Cotizaciones sabe de la cotización de cada actividad: si está rechazada
+ * o si se rechazó y se reabrió. Son las de toda la tienda, aunque quien pregunta
+ * no pueda abrirlas: la oportunidad de un cliente es la misma para todos.
+ */
+export async function quoteMarksOf(ctx: StoreContext, contactIds: readonly string[]): Promise<Map<string, QuoteMark>> {
+  type Row = { activity_id: string; status: string; reopened_at: string | null }
   const db = getDb()
-  const rows = await byList<{ activity_id: string }>(contactIds, part => fetchPaged<{ activity_id: string }>((from, to) =>
-    db.from('quotes').select('activity_id').eq('store_id', ctx.storeId).eq('status', 'rejected')
-      .in('contact_id', part).not('activity_id', 'is', null).order('id', { ascending: true }).range(from, to), 200000))
-  return new Set(rows.map(r => r.activity_id))
+  const rows = await byList<Row>(contactIds, part => fetchPaged<Row>((from, to) =>
+    db.from('quotes').select('activity_id, status, reopened_at').eq('store_id', ctx.storeId)
+      .in('contact_id', part).not('activity_id', 'is', null).or('status.eq.rejected,reopened_at.not.is.null')
+      .order('id', { ascending: true }).range(from, to), 200000))
+  return new Map(rows.map(r => [r.activity_id, { rejected: r.status === 'rejected', reopened_at: r.reopened_at }]))
 }
 
 /** Actividades de cotización y venta de esos clientes, agrupadas por cliente. `notes`: también lo que se anotó en cada una. */
@@ -29,15 +35,15 @@ export async function quoteEventsOf(
   const db = getDb()
   const byContact = new Map<string, Row[]>()
   // Todas las páginas: un bloque puede juntar más de 1,000 actividades
-  const [rows, rejected] = await Promise.all([
+  const [rows, marks] = await Promise.all([
     byList<Row>(contactIds, part => fetchPaged<Row>((from, to) =>
       db.from('commercial_activities').select(notes ? `${QUOTE_EVENT_COLUMNS}, note` : QUOTE_EVENT_COLUMNS)
         .eq('store_id', ctx.storeId).in('contact_id', part).or(QUOTE_EVENT_FILTER)
         .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to), 200000)),
-    rejectedActivities(ctx, contactIds),
+    quoteMarksOf(ctx, contactIds),
   ])
   for (const r of rows) {
-    if (rejected.has(r.id)) r.rejected = true
+    Object.assign(r, marks.get(r.id))
     const list = byContact.get(r.contact_id)
     if (list) list.push(r); else byContact.set(r.contact_id, [r])
   }
@@ -103,7 +109,7 @@ export async function quoteOutcomes(ctx: StoreContext, rows: QuotedRow[], since:
   const ids = liveContactIds(rows)
   const contacts = new Map<string, OutcomeContact>()
   const closings = new Map<string, QuoteClosing[]>()
-  const [found, closers, rejected] = await Promise.all([
+  const [found, closers, marks] = await Promise.all([
     byList<OutcomeContact>(ids, part =>
       fetchPaged<OutcomeContact>((f, t) => db.from('contacts').select('id, name, company, commercial_status')
         .eq('store_id', ctx.storeId).in('id', part).order('id', { ascending: true }).range(f, t), 5000)),
@@ -112,7 +118,7 @@ export async function quoteOutcomes(ctx: StoreContext, rows: QuotedRow[], since:
         .select('contact_id, result, created_at').eq('store_id', ctx.storeId).in('contact_id', part)
         .or('result.eq.venta,sale_amount.gt.0,result.eq.cotizacion_perdida').gte('created_at', since)
         .order('created_at', { ascending: false }).order('id', { ascending: false }).range(f, t), 200000)),
-    rejectedActivities(ctx, ids),
+    quoteMarksOf(ctx, ids),
   ])
   for (const c of found) contacts.set(c.id, c)
   for (const a of closers) {
@@ -123,7 +129,9 @@ export async function quoteOutcomes(ctx: StoreContext, rows: QuotedRow[], since:
   const outcome = new Map<string, QuoteOutcome>()
   for (const r of rows) {
     const c = r.contact_id ? contacts.get(r.contact_id) : undefined
-    outcome.set(r.id, rejected.has(r.id) ? 'perdida' : quoteOutcome(r.created_at, c?.commercial_status, (r.contact_id && closings.get(r.contact_id)) || []))
+    const mark = marks.get(r.id)
+    outcome.set(r.id, mark?.rejected ? 'perdida'
+      : quoteOutcome(r.created_at, c?.commercial_status, (r.contact_id && closings.get(r.contact_id)) || [], mark?.reopened_at))
   }
   return { outcome, contacts }
 }

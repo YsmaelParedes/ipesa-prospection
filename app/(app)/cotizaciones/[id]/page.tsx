@@ -150,6 +150,8 @@ export default function QuoteEditorPage() {
   const loaded = useRef<string | null>(null)
   const draftRef = useRef<Draft | null>(null)
   draftRef.current = draft
+  const quoteRef = useRef<Quote | null>(null)
+  quoteRef.current = quote
   const dirty = useRef(false)
   const inFlight = useRef<Promise<boolean> | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -218,6 +220,8 @@ export default function QuoteEditorPage() {
         })
         const res = await r.json().catch(() => ({}))
         if (!r.ok) throw new Error(res.error || 'No se pudieron guardar los cambios')
+        // Ya se había mandado y ahora tiene cliente: quedó registrada con él
+        if (existing && res.quote.activity_id !== quoteRef.current?.activity_id) notifyDataChanged('commercial')
         setQuote(res.quote)
         if (!existing) {
           quoteId.current = res.quote.id
@@ -343,7 +347,7 @@ export default function QuoteEditorPage() {
     const d = await act('/status', {
       status: next,
       registerSale: next === 'accepted' && registerSale && !!quote?.contact_id,
-      closeOthers: next === 'accepted' && closeOthers ? others.map(q => q.id) : [],
+      closeOthers: closeOthers && (next === 'accepted' || (next === 'rejected' && lost === 'no_interesado')) ? others.map(q => q.id) : [],
       registerLost: next === 'rejected' && !!quote?.contact_id && lost !== 'solo' && (lost === 'no_interesado' || !alive) ? lost : false,
     },
       next === 'accepted' ? 'Cotización aceptada'
@@ -411,8 +415,8 @@ export default function QuoteEditorPage() {
               {menuOpen && (
                 <div className={s.menu} role="menu">
                   {status === 'sent' && <>
-                    <button role="menuitem" onClick={() => { setMenuOpen(false); setRegisterSale(true); setDialog('accept') }}><CheckCircle2 aria-hidden="true" />Marcar como aceptada</button>
-                    <button role="menuitem" onClick={() => { setMenuOpen(false); setLost('cotizacion_perdida'); setDialog('reject') }}><XCircle aria-hidden="true" />Marcar como rechazada</button>
+                    <button role="menuitem" onClick={() => { setMenuOpen(false); setRegisterSale(true); setCloseOthers(true); setDialog('accept') }}><CheckCircle2 aria-hidden="true" />Marcar como aceptada</button>
+                    <button role="menuitem" onClick={() => { setMenuOpen(false); setLost('cotizacion_perdida'); setCloseOthers(true); setDialog('reject') }}><XCircle aria-hidden="true" />Marcar como rechazada</button>
                   </>}
                   {decided && <button role="menuitem" onClick={() => { setMenuOpen(false); setDialog('reopen') }}><RotateCcw aria-hidden="true" />Reabrir</button>}
                   {!uploaded && <button role="menuitem" onClick={duplicate}><Copy aria-hidden="true" />Duplicar</button>}
@@ -438,7 +442,7 @@ export default function QuoteEditorPage() {
             </div>
           )}
 
-          <ClientCard draft={draft} locked={locked} onChange={change} onSaveContact={() => setDialog('contact')} />
+          <ClientCard draft={draft} locked={locked} registered={!!quote?.contact_id && !!(quote.activity_id || quote.sale_activity_id)} onChange={change} onSaveContact={() => setDialog('contact')} />
 
           {uploaded ? (
             <section className={s.card} aria-labelledby="upload-title">
@@ -543,7 +547,7 @@ export default function QuoteEditorPage() {
           <div className={s.checks}>
             <label className={s.saleCheck}>
               <input type="checkbox" checked={registerSale} onChange={e => setRegisterSale(e.target.checked)} />
-              Registrar la venta por {fmtMoney(quote.total)} en el sistema comercial
+              {quote.sale_activity_id ? `Actualizar a ${fmtMoney(quote.total)} la venta que ya se registró` : `Registrar la venta por ${fmtMoney(quote.total)} en el sistema comercial`}
             </label>
             {others.length > 0 && (
               <label className={s.saleCheck}>
@@ -554,13 +558,16 @@ export default function QuoteEditorPage() {
           </div>
         ) : undefined}
         onConfirm={() => decide('accepted')} onCancel={() => { setDialog(null); setActionError('') }}>
-        {quote?.contact_id ? 'El cliente pasa a Cliente y te recordamos ofrecerle recompra en 30 días.' : 'Ya no se podrá editar, salvo que la reabras.'}
+        {!quote?.contact_id ? 'Ya no se podrá editar, salvo que la reabras.'
+          : registerSale ? 'El cliente pasa a Cliente y te recordamos ofrecerle recompra en 30 días.'
+          : quote.sale_activity_id ? 'La venta que ya se registró se queda como está.'
+          : 'Sin la venta, sigue en Oportunidades hasta que la registres en la ficha del cliente.'}
       </ConfirmDialog>
 
       <ConfirmDialog open={dialog === 'reject'} tone="warn" icon={XCircle} busy={busy} error={actionError}
         title={`¿Marcar la cotización ${folioLabel(quote ? quote.folio : 0)} como rechazada?`}
         confirmLabel="Marcar rechazada" busyLabel="Guardando…"
-        field={quote?.contact_id ? (
+        field={quote?.contact_id ? (<>
           <div className={comercial.closePick} role="radiogroup" aria-label="Qué pasó con el cliente">
             {([
               ['cotizacion_perdida', 'Sigue interesado', alive
@@ -574,15 +581,24 @@ export default function QuoteEditorPage() {
               </button>
             ))}
           </div>
-        ) : undefined}
+          {lost === 'no_interesado' && others.length > 0 && (
+            <label className={`${s.saleCheck} ${s.afterPick}`}>
+              <input type="checkbox" checked={closeOthers} disabled={busy} onChange={e => setCloseOthers(e.target.checked)} />
+              {rejectLabel(others.length, true)}
+            </label>
+          )}
+        </>) : undefined}
         onConfirm={() => decide('rejected')} onCancel={() => { setDialog(null); setActionError('') }}>
         {quote?.contact_id ? '¿Y el cliente? Las fechas las puedes cambiar en su ficha.' : 'Ya no se podrá editar, salvo que la reabras.'}
+        {quote?.sale_activity_id && ' La venta que ya se registró se queda: si no se concretó, primero bórrala del historial del cliente (lo hace un administrador).'}
       </ConfirmDialog>
 
       <ConfirmDialog open={dialog === 'reopen'} tone="warn" icon={RotateCcw} busy={busy} error={actionError}
         title={`¿Reabrir la cotización ${folioLabel(quote ? quote.folio : 0)}?`} confirmLabel="Reabrir" busyLabel="Reabriendo…"
         onConfirm={() => decide('sent')} onCancel={() => { setDialog(null); setActionError('') }}>
-        Vuelve a quedar como enviada y la puedes editar.{quote?.sale_activity_id ? ' La venta que ya se registró en el sistema comercial se queda.' : ''}
+        Vuelve a quedar como enviada y la puedes editar.
+        {status === 'rejected' && quote?.contact_id && ' Si el cliente había salido de Cotización, regresa, con seguimiento en 2 días.'}
+        {quote?.sale_activity_id ? ' La venta que ya se registró en el sistema comercial se queda.' : ''}
       </ConfirmDialog>
 
       <ConfirmDialog open={dialog === 'delete'} busy={busy} error={actionError}
@@ -631,8 +647,11 @@ function EditorTop() {
 }
 
 /** Cliente: uno del CRM (sus datos se copian) o escrito a mano. */
-function ClientCard({ draft, locked, onChange, onSaveContact }: {
-  draft: Draft; locked: boolean; onChange: (fn: (d: Draft) => Draft) => void; onSaveContact: () => void
+function ClientCard({ draft, locked, registered, onChange, onSaveContact }: {
+  draft: Draft; locked: boolean
+  /** Ya se registró con este cliente al enviarla: no se puede pasar a otro. */
+  registered: boolean
+  onChange: (fn: (d: Draft) => Draft) => void; onSaveContact: () => void
 }) {
   const [q, setQ] = useState('')
   const [matches, setMatches] = useState<IndexContact[]>([])
@@ -666,7 +685,7 @@ function ClientCard({ draft, locked, onChange, onSaveContact }: {
           {draft.contact_id ? (
             <div className="linked-chip">
               <span>Cliente de tu base · <strong>{draft.client_name || 'Contacto'}</strong></span>
-              <button type="button" onClick={() => onChange(d => ({ ...d, contact_id: null }))} aria-label="Quitar el contacto (los datos se quedan)"><X size={14} /></button>
+              {!registered && <button type="button" onClick={() => onChange(d => ({ ...d, contact_id: null }))} aria-label="Quitar el contacto (los datos se quedan)"><X size={14} /></button>}
             </div>
           ) : (
             <div className="picker-search">

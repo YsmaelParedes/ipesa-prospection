@@ -41,7 +41,7 @@ const BLOCKED_NOTE = 'Meta tiene bloqueado el envío desde este número.'
 
 /** Por qué no salió una plantilla. */
 export type SkipReason =
-  | 'contact_not_found' | 'invalid_phone' | 'opt_out' | 'landline' | 'no_whatsapp'
+  | 'contact_not_found' | 'invalid_phone' | 'opt_out' | 'wrong_number' | 'landline' | 'no_whatsapp'
   | 'marketing_limit' | 'quota' | 'blocked' | 'meta' | 'server'
 
 export type TemplateOutcome = {
@@ -102,8 +102,8 @@ export async function openOutbox(sender: Sender): Promise<Outbox | null> {
 
 // ── Plantillas ──────────────────────────────────────────────────────────────
 
-type ContactRow = { id: string; name: string; phone: string; wa_opt_out: boolean; line_type?: string | null }
-const CONTACT_FIELDS = 'id, name, phone, wa_opt_out, line_type'
+type ContactRow = { id: string; name: string; phone: string; wa_opt_out: boolean; line_type?: string | null; commercial_status?: string | null }
+const CONTACT_FIELDS = 'id, name, phone, wa_opt_out, line_type, commercial_status'
 
 /** Lo que un lote necesita de la base en dos consultas en vez de dos por destinatario. */
 type Preloaded = { contacts: Map<string, ContactRow>; noWhatsApp: Map<string, NoWhatsApp> }
@@ -197,17 +197,19 @@ async function deliverTemplate(
   const contactId = target.contactId
   if (!/^\d{10}$/.test(phone)) return { contactId, ok: false, reason: 'invalid_phone', error: 'Sin teléfono válido registrado' }
 
-  // Bajas, fijos y "sin WhatsApp": la misma regla con la que Campañas deja elegir.
+  // Bajas, números incorrectos, fijos y "sin WhatsApp": la misma regla con la que Campañas deja elegir.
   // A un número sin WhatsApp no se le vuelve a mandar nada (puede ser un teléfono
   // fijo); desde el chat solo si se confirma "intentar de todos modos".
   const optOut = !!contact?.wa_opt_out
   const lineType = target.contactId ? contact?.line_type ?? null : null
+  const stage = target.contactId ? contact?.commercial_status ?? null : null
   let noWhatsApp: NoWhatsApp | null = null
   if (!optOut && lineType !== 'fijo' && !(target.force && !target.contactId)) {
     noWhatsApp = pre ? pre.noWhatsApp.get(phone) ?? null : await noWhatsAppFor(sender.storeId, phone)
   }
-  const block = audienceBlock({ optOut, lineType, noWhatsApp: !!noWhatsApp })
+  const block = audienceBlock({ optOut, stage, lineType, noWhatsApp: !!noWhatsApp })
   if (block === 'opt_out') return { contactId, ok: false, reason: 'opt_out', skipped: true, error: 'Pidió no recibir campañas (dado de baja)' }
+  if (block === 'wrong_number') return { contactId, ok: false, reason: 'wrong_number', skipped: true, error: 'Su número está marcado como incorrecto. Corrígelo en su ficha.' }
   if (block === 'landline') return { contactId, ok: false, reason: 'landline', skipped: true, noWhatsApp: true, error: 'Sin WhatsApp: está marcado como teléfono fijo.' }
   if (block === 'no_whatsapp' && noWhatsApp) {
     const times = noWhatsApp.failures === 1 ? 'el último envío' : `los últimos ${noWhatsApp.failures} envíos`

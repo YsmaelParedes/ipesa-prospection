@@ -126,6 +126,18 @@ test('una cotización rechazada no es el monto de la oportunidad si le queda otr
   assert.deepEqual([o.stage, o.amount], ['cotizacion', 2100.18])
 })
 
+test('dijo que no, su cotización quedó rechazada y volvió: va en Contactados y ella en Perdidas', async () => {
+  const quoted = activity('teo', 'cotizacion', '2026-12-01T18:00:00+00:00', { quote_amount: 900, note: 'Cotización #7' })
+  const activities = [quoted, activity('teo', 'no_interesado', '2026-12-03T18:00:00+00:00'), activity('teo', 'contactado', '2026-12-10T18:00:00+00:00')]
+  const quote = { store_id: 's', id: 'q1', contact_id: 'teo', activity_id: quoted.id, status: 'rejected', reopened_at: null }
+  const back = await load({ contacts: [contact('teo', 'contactado')], activities, quotes: [quote] })
+  assert.deepEqual(brief(back), ['contactado:teo', 'perdida:teo'])
+  assert.deepEqual([back[1].folio, back[1].closed_on], [7, '2026-12-03'])
+  // La reabrieron: vuelve a ser una oportunidad y deja de estar perdida
+  const again = { ...quote, status: 'sent', reopened_at: '2026-12-12T18:00:00+00:00' }
+  assert.deepEqual(brief(await load({ contacts: [contact('teo', 'cotizacion')], activities, quotes: [again] })), ['cotizacion:teo'])
+})
+
 test('el periodo es el de la tienda y solo cambia ganadas y perdidas', async () => {
   const contacts = [contact('hablado', 'contactado'), contact('a', 'cliente'), contact('b', 'cliente'), contact('p', 'no_interesado')]
   const activities = [

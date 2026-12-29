@@ -1,7 +1,7 @@
 require('./register-typescript.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { openQuoteOf, unsoldQuoteOf, quoteOutcome, quoteAmountOf, isQuote, isSale, lastSaleAt, repeatedQuote } = require('../lib/openQuote.ts')
+const { openQuoteOf, unsoldQuoteOf, lostQuoteOf, quoteOutcome, quoteAmountOf, isQuote, isSale, lastSaleAt, repeatedQuote } = require('../lib/openQuote.ts')
 const followup = require('../lib/followup.ts')
 
 const act = (result, created_at, quote_amount = null, sale_amount = null) => ({ result, created_at, quote_amount, sale_amount })
@@ -57,6 +57,41 @@ test('de varias cotizaciones, la rechazada no cuenta mientras quede otra', () =>
   assert.equal(openQuoteOf('cotizacion', [big, small]).amount, 10739.74)
   assert.equal(openQuoteOf('cotizacion', [{ ...big, rejected: true }, small]).amount, 2100.18)
   assert.equal(openQuoteOf('cotizacion', [{ ...big, rejected: true }, { ...small, rejected: true }]).amount, 10739.74, 'todas rechazadas: la última')
+})
+
+test('una rechazada no está abierta, aunque el cliente vuelva', () => {
+  // Dijo que no, su cotización quedó rechazada y después se le volvió a llamar
+  const rejected = { ...act('cotizacion', '2026-12-01T10:00:00Z', 900), rejected: true }
+  assert.equal(openQuoteOf('contactado', [rejected]).open, false)
+  assert.equal(openQuoteOf('cliente', [rejected]).open, false)
+  assert.equal(openQuoteOf('contactado', [rejected, act('cotizacion', '2026-11-01T10:00:00Z', 300)]).amount, 300, 'la otra sigue')
+})
+
+test('el monto es el de una abierta, no el de una ya vendida', () => {
+  const history = [act('cotizacion', '2026-12-01T10:00:00Z', 500), act('venta', '2026-12-02T10:00:00Z', null, 500), act('cotizacion', '2026-12-05T10:00:00Z')]
+  assert.deepEqual(openQuoteOf('cliente', history), { open: true, amount: null, quotedAt: '2026-12-05T10:00:00Z' })
+})
+
+test('reabierta: lo que la cerró antes ya no cuenta; lo de después, sí', () => {
+  const quote = act('cotizacion', '2026-12-01T10:00:00Z', 900), reopened = { ...quote, reopened_at: '2026-12-05T10:00:00Z' }
+  const loss = at => act('cotizacion_perdida', at)
+  const before = loss('2026-12-03T10:00:00Z'), after = loss('2026-12-07T10:00:00Z')
+  assert.equal(openQuoteOf('cliente', [quote, before]).open, false)
+  assert.deepEqual(openQuoteOf('cliente', [reopened, before]), { open: true, amount: 900, quotedAt: quote.created_at })
+  assert.equal(openQuoteOf('cliente', [reopened, before, after]).open, false)
+  // Perdidas de Oportunidades
+  assert.equal(lostQuoteOf([quote], [before]).lostAt, before.created_at)
+  assert.equal(lostQuoteOf([reopened], [before]), null)
+  assert.equal(lostQuoteOf([reopened], [before, after]).lostAt, after.created_at)
+  // Una venta anterior era de otra: se reabrió después
+  const sale = act('venta', '2026-12-04T10:00:00Z', null, 100)
+  assert.equal(openQuoteOf('cliente', [reopened, sale]).open, true)
+  assert.equal(unsoldQuoteOf([reopened, sale]), reopened)
+  // Reportes: se rechazó, se reabrió y se vendió
+  const closings = [{ at: before.created_at, won: false }, { at: '2026-12-06T10:00:00Z', won: true }]
+  assert.equal(quoteOutcome(quote.created_at, 'cliente', closings), 'perdida')
+  assert.equal(quoteOutcome(quote.created_at, 'cliente', closings, reopened.reopened_at), 'ganada')
+  assert.equal(quoteOutcome(quote.created_at, 'cotizacion', closings.slice(0, 1), reopened.reopened_at), 'abierta')
 })
 
 test('cómo terminó una cotización (Reportes)', () => {

@@ -5,6 +5,7 @@ import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 import { waChatPhone } from '@/lib/phone'
 import { isWindowOpen } from '@/lib/whatsappSafety'
 import { removeQuoteFile } from '@/lib/quoteFilesServer'
+import { activityKindFor } from '@/lib/quotes'
 import {
   QUOTE_COLUMNS, clientFromContact, getQuote, getQuoteSettings, parseQuoteInput, priceListBelongs, quoteStoreOf, quoteToClient, storeToday, totalsFor,
   type QuoteRow,
@@ -52,6 +53,9 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
  * PATCH /api/data/quotes/[id] — guarda cambios del editor (también ya
  * enviada; el enlace siempre muestra lo último). Aceptada o rechazada se
  * reabre antes de editarla. Los totales los recalcula el servidor.
+ *
+ * Ya enviada, está registrada con su cliente: no se puede pasar a otro. Si se
+ * mandó sin elegir contacto y ahora se le pone uno, se registra con él.
  */
 export async function PATCH(req: NextRequest, { params }: Ctx) {
   const ctx = await requireStore({ write: true })
@@ -68,6 +72,10 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     const q = await getQuote(ctx, id)
     if (!q) return jsonError('Cotización no encontrada', 404)
     if (q.status === 'accepted' || q.status === 'rejected') return jsonError('Reabre la cotización para editarla', 409)
+    const newClient = input.contact_id !== undefined && input.contact_id !== q.contact_id
+    if (newClient && q.contact_id && (q.activity_id || q.sale_activity_id)) {
+      return jsonError(`Esta cotización ya está registrada con su cliente. Para otro, ${q.file_path ? 'sube el archivo desde su ficha' : 'duplícala'}.`, 409)
+    }
     if (input.valid_until && input.valid_until < q.issued_on) return jsonError('La validez no puede ser antes de la fecha de la cotización')
     if (input.price_list_id && input.price_list_id !== q.price_list_id && !(await priceListBelongs(ctx.storeId, input.price_list_id))) {
       return jsonError('Esa lista de precios ya no existe', 404)
@@ -83,7 +91,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
         }).filter(([, v]) => v !== undefined))
       : { ...rest }
     // Al elegir otro contacto se copian sus datos (los que no vengan en la petición)
-    if (input.contact_id && input.contact_id !== q.contact_id) {
+    if (input.contact_id && newClient) {
       if (!(await getVisibleContact(ctx, input.contact_id))) return jsonError('Cliente no encontrado', 404)
       const client = await clientFromContact(ctx.storeId, input.contact_id)
       for (const [k, v] of Object.entries(client ?? {})) if (changes[k] === undefined) changes[k] = v
@@ -100,14 +108,20 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     if (error) throw error
     if (!data) return jsonError('La cotización cambió de estado. Vuelve a abrirla.', 409)
     // Ya enviada: lo registrado en Comercial (Oportunidades, Reportes) sigue el total nuevo
-    const saved = data as unknown as QuoteRow
-    if (saved.status === 'sent' && saved.activity_id && Number(saved.total) !== Number(q.total)) {
+    let saved = data as unknown as QuoteRow
+    if (saved.status === 'sent' && saved.contact_id && newClient) {
+      const { data: logged, error: logError } = await getDb().rpc('send_quote', {
+        p_store: ctx.storeId, p_actor: ctx.uid, p_quote: id, p_via: saved.sent_via, p_kind: activityKindFor(saved.sent_via), p_today: storeToday(ctx),
+      })
+      if (logError) throw logError
+      saved = logged as QuoteRow
+    } else if (saved.status === 'sent' && saved.activity_id && Number(saved.total) !== Number(q.total)) {
       const { error: syncError } = await getDb().from('commercial_activities')
         .update({ quote_amount: Number(saved.total) }).eq('id', saved.activity_id).eq('store_id', ctx.storeId)
       if (syncError) throw syncError
     }
     const names = await getUserNameMap(ctx.storeId).catch(() => new Map<string, string>())
-    return NextResponse.json({ quote: quoteToClient(data as unknown as QuoteRow, names, storeToday(ctx)) })
+    return NextResponse.json({ quote: quoteToClient(saved, names, storeToday(ctx)) })
   } catch (error) {
     return serverError('PATCH /api/data/quotes/[id]', error, 'No se pudieron guardar los cambios')
   }

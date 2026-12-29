@@ -3,17 +3,19 @@ import { ensureZone } from '@/lib/zonesServer'
 import { NextRequest, NextResponse } from 'next/server'
 import { getDb, requireStore, type StoreContext } from '@/lib/storeContext'
 import { storeDays } from '@/lib/storeActivity'
-import { afterPhoneFix } from '@/lib/followup'
+import { afterPhoneFix, type PastResult } from '@/lib/followup'
 import { isUUID, jsonError, readJson, serverError } from '@/lib/validation'
 import { CONTACT_COLUMNS, duplicateContactMessage, linkWhatsAppMessages, parseContact } from '@/lib/contacts'
 
 type Ctx = { params: Promise<{ id: string }> }
 
-/** Le corrigieron el teléfono a un contacto con «Número incorrecto»: cómo queda su seguimiento. */
-async function reopenAfterPhoneFix(ctx: StoreContext, contactId: string) {
-  const { data } = await getDb().from('commercial_activities').select('result')
+/** Le corrigieron (o quitaron) el teléfono a un contacto con «Número incorrecto»: cómo queda su seguimiento. */
+async function reopenAfterPhoneFix(ctx: StoreContext, contactId: string, hasPhone: boolean) {
+  const { data, error } = await getDb().from('commercial_activities').select('result, prev_state')
     .eq('store_id', ctx.storeId).eq('contact_id', contactId).not('result', 'is', null)
-  return afterPhoneFix((data ?? []).map(a => a.result as string | null), storeDays(ctx).today)
+    .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(500)
+  if (error) throw error
+  return afterPhoneFix((data as PastResult[] ?? []).reverse(), storeDays(ctx).today, { hasPhone })
 }
 
 async function GETImpl(_req: NextRequest, { params }: Ctx) {
@@ -64,10 +66,11 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
       const newPhone = 'phone' in updates && prev.phone !== updates.phone
       // Número nuevo: lo que se sabía del anterior (WhatsApp o fijo) ya no aplica
       if (newPhone && !('line_type' in updates)) updates.line_type = null
-      // Tenía «Número incorrecto» y ya le pusieron otro: vuelve a la lista de hoy
-      // de su responsable, como Contactado si alguna vez se habló con él o como Prospecto
-      if (newPhone && updates.phone && prev.commercial_status === 'depurar') {
-        Object.assign(updates, await reopenAfterPhoneFix(ctx, id))
+      // Tenía «Número incorrecto» y ya le pusieron otro (o se lo quitaron y queda su
+      // dirección): vuelve a la lista de hoy de su responsable, con el avance que tenía
+      if (newPhone && prev.commercial_status === 'depurar' && !('commercial_status' in updates)) {
+        try { Object.assign(updates, await reopenAfterPhoneFix(ctx, id, !!phone)) }
+        catch (error) { return serverError('PUT /api/data/contacts/[id] (número corregido)', error, 'Error al actualizar contacto') }
       }
     }
   }

@@ -9,7 +9,7 @@ import { useCachedQuery } from '@/lib/useCachedQuery'
 import { notifyDataChanged } from '@/lib/crmEvents'
 import type { CommercialEvent } from '@/lib/commercialChanges'
 import { mayEditFollowup } from '@/lib/followup'
-import { openQuoteOf } from '@/lib/openQuote'
+import { openQuoteOf, type QuoteMark } from '@/lib/openQuote'
 import { KIND_LABELS, resultLabel, todayISO, type ActivityKind, type CommercialContact, type ResultChoice } from '@/lib/commercial'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FollowupDateDialog } from '@/components/FollowupDateDialog'
@@ -23,7 +23,7 @@ export type Activity = {
   id: string; kind: ActivityKind; result: string | null; note: string | null
   quote_amount: number | null; sale_amount: number | null
   next_action_at: string | null; created_at: string; user_name: string | null
-}
+} & QuoteMark
 /** El cliente como lo manda GET /api/data/commercial/contacts/[id]. */
 export type ClientDetail = ListContact & { wa_opt_out?: boolean | null }
 type Detail = { contact: ClientDetail; today: string }
@@ -106,11 +106,7 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
 
   const status = contact?.commercial_status
   // Cotización sin resultado: la misma regla que Oportunidades y Desempeño (lib/openQuote)
-  const quote = useMemo(() => {
-    if (!status) return null
-    const rejected = new Set((quotes ?? []).filter(q => q.display_status === 'rejected').map(q => q.activity_id))
-    return openQuoteOf(status, (history ?? []).map(a => ({ ...a, rejected: rejected.has(a.id) })))
-  }, [status, history, quotes])
+  const quote = useMemo(() => (status ? openQuoteOf(status, history ?? []) : null), [status, history])
   const openQuote = !!quote?.open
   const mine = !!uid && contact?.owner_id === uid
   // Cerrar el seguimiento o cambiarle la fecha: la misma regla que revisa el servidor
@@ -118,6 +114,9 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
   const latestId = history?.[0]?.id
   // «Cotización enviada» del historial lleva a su cotización
   const quoteOf = useMemo(() => new Map((quotes ?? []).filter(q => q.activity_id).map(q => [q.activity_id as string, q.id])), [quotes])
+
+  // El total de una hecha en Matices sale de sus renglones: su monto se corrige en ella
+  const folioOf = useMemo(() => new Map((quotes ?? []).filter(q => q.activity_id && q.folio).map(q => [q.activity_id as string, q.folio as number])), [quotes])
 
   const pickKind = (k: Kind) => { if (!readonly) setFormKind(k) }
   const openForm = (as?: ResultChoice, value?: number | null) => {
@@ -234,7 +233,9 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
       <ConfirmDialog open={!!removing} tone="danger" icon={Trash2} title="¿Borrar esta actividad?"
         confirmLabel="Borrar" busyLabel="Borrando…" busy={busy} error={dlgError}
         onConfirm={removeActivity} onCancel={() => { if (!busy) setRemoving(null) }}>
-        {removing && <p>«{activityLabel(removing)}» del {fmtDay(localDay(removing.created_at))}. {bizName(contact)} y sus cotizaciones vuelven a como estaban antes de registrarla. Queda anotado en el historial.</p>}
+        {removing && <p>«{activityLabel(removing)}» del {fmtDay(localDay(removing.created_at))}. {quoteOf.has(removing.id)
+          ? `${bizName(contact)} vuelve a como estaba antes de registrarla; la cotización se queda en Cotizaciones.`
+          : `${bizName(contact)} y sus cotizaciones vuelven a como estaban antes de registrarla.`} Queda anotado en el historial.</p>}
       </ConfirmDialog>
     </>
   )
@@ -252,6 +253,8 @@ export function useClientWork({ contactId, initial, readonly, kind, result, amou
     closing, closeFollowUp, askHow,
     changeDate: () => setDateOpen(true),
     startQuote: () => setQuoteOpen(true),
+    /** Folio de la cotización en la que se corrige ese monto (undefined: se corrige aquí). */
+    amountFolio: (a: Activity) => (a.sale_amount == null ? folioOf.get(a.id) : undefined),
     /** El administrador corrige: el monto de una actividad o borra la última. */
     fix: (a: Activity) => { setFixing(a); setFixValue(String(a.sale_amount ?? a.quote_amount)); setDlgError('') },
     remove: (a: Activity) => { setRemoving(a); setDlgError('') },

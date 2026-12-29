@@ -158,10 +158,29 @@ test('estado del cliente a partir de su historial (para borrar actividades vieja
 })
 
 test('teléfono corregido: vuelve a la lista de hoy', () => {
-  assert.deepEqual(afterPhoneFix(['no_contesta', 'contactado', null], '2026-11-30'),
+  const past = (...results) => results.map(result => ({ result }))
+  assert.deepEqual(afterPhoneFix(past('no_contesta', 'contactado', null), '2026-11-30'),
     { commercial_status: 'contactado', next_action: 'Llamar al número corregido', next_action_at: '2026-11-30', no_answer_streak: 0 })
-  assert.equal(afterPhoneFix(['no_contesta', 'numero_equivocado'], '2026-11-30').commercial_status, 'nuevo')
+  assert.equal(afterPhoneFix(past('no_contesta', 'numero_equivocado'), '2026-11-30').commercial_status, 'nuevo')
   assert.equal(afterPhoneFix([], '2026-11-30').commercial_status, 'nuevo')
+  // Sin teléfono, pero con su dirección: también vuelve, para visitarlo
+  assert.equal(afterPhoneFix([], '2026-11-30', { hasPhone: false }).next_action, 'Visitarlo en su dirección')
+})
+
+test('un mal número no le quita el avance: vuelve con el que tenía', () => {
+  const past = (...results) => results.map(result => ({ result }))
+  const status = history => afterPhoneFix(history, '2026-11-30').commercial_status
+  assert.equal(status(past('cotizacion', 'venta', 'numero_equivocado')), 'cliente')
+  assert.equal(status(past('contactado', 'cotizacion', 'no_contesta', 'numero_equivocado')), 'cotizacion')
+  assert.equal(status(past('cotizacion', 'cotizacion_perdida', 'numero_equivocado')), 'contactado')
+  assert.equal(status(past('venta', 'no_interesado', 'numero_equivocado')), 'contactado', 'había dicho que no: se le vuelve a buscar')
+  assert.equal(status(past('reprogramar', 'numero_equivocado')), 'contactado', 'hubo plática')
+  // Lo que tenía sin haberlo registrado aquí (importado) lo guarda la misma actividad
+  const wrong = commercial_status => ({ result: 'numero_equivocado', prev_state: { commercial_status } })
+  assert.equal(status([wrong('cliente')]), 'cliente')
+  assert.equal(status([wrong('cotizacion'), wrong('depurar')]), 'cotizacion', 'lo marcaron dos veces')
+  assert.equal(status([wrong('interes')]), 'contactado')
+  assert.equal(status([wrong('no_interesado')]), 'contactado')
 })
 
 test('quién puede cambiar el seguimiento', () => {

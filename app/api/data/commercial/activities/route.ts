@@ -5,6 +5,7 @@ import { isUUID, jsonError, parseFields, readJson, rpcUserError, serverError, ty
 import { ACTIVITY_COLUMNS, COMMERCIAL_COLUMNS, activityClient, getVisibleContact, liveContactIds } from '@/lib/commercialServer'
 import { ACTIVITY_KINDS, RESULTS } from '@/lib/commercial'
 import { followupStep } from '@/lib/followup'
+import { quoteMarksOf } from '@/lib/openQuoteServer'
 import { byList } from '@/lib/paged'
 import { addDaysIso, type SendVia } from '@/lib/quotes'
 import { clientFromContact, getQuoteSettings, storeToday } from '@/lib/quotesServer'
@@ -31,19 +32,20 @@ export async function GET(req: NextRequest) {
     if (!isUUID(contactId)) return jsonError('contact_id inválido')
     if (!(await getVisibleContact(ctx, contactId))) return jsonError('Contacto no encontrado', 404)
     try {
-      const [{ data, error }, changes, names] = await Promise.all([
+      const [{ data, error }, changes, marks, names] = await Promise.all([
         db.from('commercial_activities').select(ACTIVITY_COLUMNS)
           .eq('store_id', ctx.storeId).eq('contact_id', contactId)
           .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(200),
-        // Cambios de fecha, montos corregidos y actividades borradas (no son actividades)
+        // Cambios de fecha, montos corregidos, actividades borradas y cotizaciones reabiertas (no son actividades)
         db.from('commercial_events').select('id, user_id, kind, detail, created_at')
           .eq('store_id', ctx.storeId).eq('contact_id', contactId)
           .order('created_at', { ascending: false }).limit(200),
+        quoteMarksOf(ctx, [contactId]),
         getUserNameMap(ctx.storeId).catch(() => new Map<string, string>()),
       ])
       if (error) throw error
       const who = (uid: string | null) => (uid ? (names.get(uid) ?? 'Usuario') : null)
-      const activities = (data ?? []).map(a => ({ ...a, user_name: who(a.user_id) }))
+      const activities = (data ?? []).map(a => ({ ...a, ...marks.get(a.id), user_name: who(a.user_id) }))
       const events = (changes.error ? [] : changes.data ?? []).map(e => ({ id: e.id, kind: e.kind, detail: e.detail, created_at: e.created_at, user_name: who(e.user_id) }))
       return NextResponse.json({ activities, events })
     } catch (error) {

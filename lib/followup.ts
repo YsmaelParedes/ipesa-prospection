@@ -9,7 +9,7 @@
  * decide_quote de la base repiten estas reglas al enviar o decidir una
  * cotización; tests/followup-db.test.cjs revisa que coincidan.
  */
-import { LOST_STATUSES, RESULT_RULES, addDays, isCallResult, isEffective, resultChoicesFor, type CallResult, type CommercialStatus } from './commercial'
+import { LOST_STATUSES, RESULT_RULES, STATUS_INFO, addDays, isCallResult, isEffective, resultChoicesFor, type CallResult, type CommercialStatus } from './commercial'
 
 /** Cómo está el seguimiento de un cliente (sus columnas en contacts). */
 export type FollowupState = {
@@ -164,15 +164,39 @@ function applyActivity(state: FollowupState, a: HistoryActivity): FollowupState 
  */
 export const replayHistory = (activities: HistoryActivity[]): FollowupState => activities.reduce(applyActivity, NEW_CONTACT)
 
+/** Lo que hace falta de una actividad para saber qué avance tenía el cliente. */
+export type PastResult = {
+  result: string | null
+  /** Cómo estaba el cliente antes de registrarla. */
+  prev_state?: Record<string, unknown> | null
+}
+
 /**
- * Le corrigieron el teléfono a un contacto con «Número incorrecto»: vuelve a la
- * lista de hoy, como Contactado si alguna vez se habló con él o como Prospecto.
- * `results`: los resultados de sus actividades.
+ * El avance que tenía un contacto antes de marcarlo como Número incorrecto (de
+ * la actividad más vieja a la más nueva): un mal número no le quita lo de
+ * Cliente ni cierra su cotización. Si había dicho que no, vuelve como Contactado.
  */
-export function afterPhoneFix(results: (string | null)[], today: string) {
+function statusBeforeWrongNumber(history: readonly PastResult[]): string {
+  let status = 'nuevo'
+  for (const { result, prev_state } of history) {
+    if (result === 'numero_equivocado') {
+      const before = prev_state?.commercial_status
+      if (typeof before === 'string' && before !== 'depurar' && Object.hasOwn(STATUS_INFO, before)) status = before
+    } else if (isCallResult(result)) status = statusAfter(result, status) ?? status
+  }
+  if (status === 'interes' || LOST_STATUSES.has(status)) return 'contactado'
+  return status === 'nuevo' && history.some(a => isEffective(a.result)) ? 'contactado' : status
+}
+
+/**
+ * Le corrigieron el teléfono a un contacto con «Número incorrecto» (o se lo
+ * quitaron y queda su dirección): vuelve a la lista de hoy con el avance que
+ * tenía.
+ */
+export function afterPhoneFix(history: readonly PastResult[], today: string, { hasPhone = true }: { hasPhone?: boolean } = {}) {
   return {
-    commercial_status: results.some(r => isEffective(r)) ? 'contactado' : 'nuevo',
-    next_action: 'Llamar al número corregido',
+    commercial_status: statusBeforeWrongNumber(history),
+    next_action: hasPhone ? 'Llamar al número corregido' : 'Visitarlo en su dirección',
     next_action_at: today,
     no_answer_streak: 0,
   }

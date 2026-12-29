@@ -161,6 +161,7 @@ export type OutReason = AudienceBlock | 'hold'
 /** «3 sin WhatsApp», «1 se dio de baja»… */
 export const OUT_WHY: Record<OutReason, [string, string]> = {
   opt_out: ['se dio de baja', 'se dieron de baja'],
+  wrong_number: ['con número incorrecto', 'con número incorrecto'],
   landline: ['con teléfono fijo', 'con teléfono fijo'],
   no_whatsapp: ['sin WhatsApp', 'sin WhatsApp'],
   hold: ['en pausa de 24 horas', 'en pausa de 24 horas'],
@@ -169,6 +170,7 @@ export const OUT_WHY: Record<OutReason, [string, string]> = {
 /** Etiqueta junto a una persona que no puede recibirla. */
 export const BLOCK_TAG: Record<AudienceBlock, string> = {
   opt_out: 'Se dio de baja',
+  wrong_number: 'Número incorrecto',
   landline: 'Teléfono fijo',
   no_whatsapp: 'Sin WhatsApp',
 }
