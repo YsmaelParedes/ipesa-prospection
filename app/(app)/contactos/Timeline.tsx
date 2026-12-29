@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
-  Banknote, CalendarClock, FileText, FileX, Mail, MapPin, MessageCircle, Phone, PhoneMissed, PhoneOff, Plus, Search, StickyNote, ThumbsDown, X, type LucideIcon,
+  Banknote, CalendarClock, FileText, FileX, Mail, MapPin, MessageCircle, Phone, PhoneMissed, PhoneOff, Plus, RotateCcw, Search, StickyNote, ThumbsDown, X, type LucideIcon,
 } from 'lucide-react'
 import { KIND_LABELS, resultLabel, type ActivityKind } from '@/lib/commercial'
 import type { CommercialEvent } from '@/lib/commercialChanges'
@@ -56,7 +56,7 @@ export function TimelineItems({ lines, w, readonly }: { lines: Line[] | undefine
   return (
     <>
       {lines.map(({ act: a, ev, at }) => {
-        const [Icon, tone] = !a ? [CalendarClock, 'x'] as const : RESULT_LOOK[a.result ?? ''] ?? KIND_LOOK[a.kind] ?? KIND_LOOK.nota
+        const [Icon, tone] = !a ? [ev?.kind === 'reabierta' ? RotateCcw : CalendarClock, 'x'] as const : RESULT_LOOK[a.result ?? ''] ?? KIND_LOOK[a.kind] ?? KIND_LOOK.nota
         const quoteId = a && w.quoteOf.get(a.id)
         const amount = a ? a.sale_amount ?? a.quote_amount : null
         const title = a ? <>{titleOf(a)}{amount ? ` · ${money(amount)}` : ''}</> : null
@@ -73,7 +73,9 @@ export function TimelineItems({ lines, w, readonly }: { lines: Line[] | undefine
               {who && <small>{who}</small>}
               {a && w.isAdmin && !readonly && (amount || a.id === w.latestId) && (
                 <span className={s.fixes}>
-                  {!!amount && <button type="button" onClick={() => w.fix(a)}>Corregir monto</button>}
+                  {!!amount && (w.amountFolio(a)
+                    ? <Link href={`/cotizaciones/${quoteId}`}>Cambiar el monto en la cotización</Link>
+                    : <button type="button" onClick={() => w.fix(a)}>Corregir monto</button>)}
                   {a.id === w.latestId && <button type="button" onClick={() => w.remove(a)}>Borrar</button>}
                 </span>
               )}

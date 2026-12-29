@@ -168,7 +168,9 @@ export function ContactPanel({ contactId, initial, variant, readonly, storeName,
                 {(a.user_name || a.note) && <div className={s.hMuted}>{[a.user_name, a.note && `«${a.note}»`].filter(Boolean).join(' · ')}</div>}
                 {w.isAdmin && !readonly && (a.quote_amount || a.sale_amount || a.id === w.latestId) && (
                   <div className={s.hActs}>
-                    {(a.quote_amount || a.sale_amount) && <button type="button" className={`${s.nextClose} ${s.press}`} onClick={() => w.fix(a)}>Corregir monto</button>}
+                    {(a.quote_amount || a.sale_amount) && (w.amountFolio(a)
+                      ? <Link href={`/cotizaciones/${quoteOf.get(a.id)}`} className={s.nextClose}>Cambiar el monto en la cotización</Link>
+                      : <button type="button" className={`${s.nextClose} ${s.press}`} onClick={() => w.fix(a)}>Corregir monto</button>)}
                     {a.id === w.latestId && <button type="button" className={`${s.nextClose} ${s.press}`} onClick={() => w.remove(a)}>Borrar</button>}
                   </div>
                 )}

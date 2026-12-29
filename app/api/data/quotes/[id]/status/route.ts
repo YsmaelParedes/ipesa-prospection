@@ -11,7 +11,8 @@ type Ctx = { params: Promise<{ id: string }> }
  * Aceptada puede registrar la venta en el sistema comercial y rechazar las otras
  * que se le mandaron al cliente (closeOthers: sus ids). Rechazada puede
  * registrar que solo se perdió la cotización (registerLost: cotizacion_perdida,
- * el cliente sigue contigo) o al cliente (no_interesado). «sent» la reabre.
+ * el cliente sigue contigo) o al cliente (no_interesado, que también puede
+ * rechazar las otras). «sent» la reabre y el cliente vuelve a Cotización.
  */
 export async function POST(req: NextRequest, { params }: Ctx) {
   const ctx = await requireStore({ write: true })
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   if (!body) return jsonError('Cuerpo de solicitud inválido')
   const status = body.status
   if (status !== 'accepted' && status !== 'rejected' && status !== 'sent') return jsonError('Estado inválido')
-  const others: unknown[] = status === 'accepted' && Array.isArray(body.closeOthers) ? body.closeOthers : []
+  const others: unknown[] = status !== 'sent' && Array.isArray(body.closeOthers) ? body.closeOthers : []
   if (others.length > 300 || !others.every(isUUID)) return jsonError('Cotizaciones inválidas')
   // Una pestaña abierta desde antes manda registerLost: true («No interesado», como era)
   const lost = status !== 'rejected' ? null

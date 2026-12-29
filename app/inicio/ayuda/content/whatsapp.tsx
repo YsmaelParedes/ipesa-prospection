@@ -132,6 +132,7 @@ export const WHATSAPP: Record<string, DocContent> = {
             <p>Antes de enviar ves cuántos se omiten y por qué:</p>
             <ul>
               <li>Los teléfonos fijos y los números sin WhatsApp.</li>
+              <li>Los clientes con <b>Número incorrecto</b>, hasta que corrijas su teléfono.</li>
               <li>Quien pidió no recibir promociones: las promociones llevan «Responde BAJA…» y quien responde BAJA deja de recibirlas solo.</li>
               <li>A quienes Meta pidió no reenviarles marketing por ahora.</li>
             </ul>

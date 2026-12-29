@@ -19,7 +19,7 @@ _Avoid_: categoría, giro
 ## Sistema Comercial
 
 **Avance**:
-Dónde va un contacto con la tienda: Prospecto, Contactado, Cotización o Cliente, o fuera del camino como No interesado o Número incorrecto. Solo sube: una plática o una cotización nunca bajan a un Cliente ni a quien tiene una cotización abierta; lo mueven hacia atrás No interesado, Número incorrecto y perder la cotización, que de Cotización lo regresa a Contactado.
+Dónde va un contacto con la tienda: Prospecto, Contactado, Cotización o Cliente, o fuera del camino como No interesado o Número incorrecto. Solo sube: una plática o una cotización nunca bajan a un Cliente ni a quien tiene una cotización abierta; lo mueven hacia atrás No interesado, Número incorrecto y perder la cotización, que de Cotización lo regresa a Contactado. Corregir el número le devuelve el que tenía; reabrir la cotización rechazada lo regresa a Cotización.
 _Avoid_: etapa, estado comercial, pipeline, embudo
 
 **Resultado**:
@@ -61,7 +61,7 @@ Una campaña mandada a un segmento en un momento dado; el historial muestra cada
 _Avoid_: lote (el lote es solo cómo se reparte el trabajo), batch
 
 **Audiencia de campaña**:
-Los contactos con celular a los que se les puede mandar una campaña, y para los demás, por qué no (baja, sin WhatsApp o espera de Meta).
+Los contactos con celular a los que se les puede mandar una campaña, y para los demás, por qué no (baja, número incorrecto, sin WhatsApp o espera de Meta).
 _Avoid_: destinatarios elegibles, público, lista de envío
 
 **Baja**:

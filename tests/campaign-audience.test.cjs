@@ -60,7 +60,15 @@ test('cada contacto con celular, con su historial, su bloqueo y la espera de Met
   assert.deepEqual([byName['Iván'].history, byName['Iván'].block, byName['Iván'].phone], ['read', null, '+52 222 000 0007'])
 })
 
+test('a un Número incorrecto no se le manda: puede ser de otra persona', async () => {
+  const mal = h.addContact({ name: 'Mal', phone: '2220000008', commercial_status: 'depurar' })
+  assert.equal((await loadAudience(h.STORE)).find(c => c.id === mal.id).block, 'wrong_number')
+  const chosen = await (await audienceRoute.POST(h.jsonRequest('/api/whatsapp/campaigns/audience', { contactIds: [mal.id] }))).json()
+  assert.equal(chosen.contacts[0].block, 'wrong_number')
+})
+
 test('lo que la pantalla deja elegir es lo que después sale', async () => {
+  h.addContact({ name: 'Mal', phone: '2220000008', commercial_status: 'depurar' })
   const audience = await loadAudience(h.STORE)
   const res = await campaigns.POST(h.jsonRequest('/api/whatsapp/campaigns/send', {
     template: 'promo', bodyPreview: 'Hola {{1}}', personalize: true,

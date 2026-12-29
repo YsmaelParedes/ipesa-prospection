@@ -55,7 +55,7 @@ export const VENTAS: Record<string, DocContent> = {
               ['Venta:', 'en 30 días, para ofrecerle otra vez. Te pide el monto.'],
               ['Cotización perdida:', 'en 3 días, porque el cliente sigue contigo. Sale cuando tiene una cotización abierta.'],
               ['No interesado:', 'en 90 días, para volver a ofrecerle.'],
-              ['Número incorrecto:', 'sin fecha. Escribe el teléfono correcto en su ficha y vuelve a tu lista de hoy.'],
+              ['Número incorrecto:', 'sin fecha. Escribe el teléfono correcto en su ficha y vuelve a tu lista de hoy, en la etapa que tenía.'],
             ]} />
             <p>La fecha la puedes cambiar. En Cotización perdida y No interesado también puedes dejarlo <b>Sin fecha</b>.</p>
             <p>Al registrar un correo los resultados cambian: Enviado, Respondió, Cotización enviada, Venta, Cotización perdida, No interesado o Correo incorrecto. Un correo enviado te recuerda en 3 días ver si respondió.</p>
@@ -145,6 +145,7 @@ export const VENTAS: Record<string, DocContent> = {
         body: (
           <>
             <p>Al marcarla <b>aceptada</b> registras la venta con el monto de la cotización. Al marcarla <b>rechazada</b> dices si el cliente sigue interesado o ya no.</p>
+            <p>¿Cambió de opinión? <Btn>Reabrir</Btn>, en <b>Más acciones</b>, la deja otra vez como enviada: el cliente vuelve a Cotización y la puedes editar.</p>
             <p>En <Where>Cotizaciones</Where> cada estado tiene su pestaña con cuántas hay: Borradores, Enviadas, Aceptadas, Rechazadas y Vencidas. Búscalas por cliente o folio, elige las fechas y, junto al título, ves cuánto cotizaste y cuánto te aceptaron en el mes. Los administradores ven las de todo el equipo o las de una persona, y las descargan en Excel con <Btn>Exportar</Btn>.</p>
           </>
         ),

@@ -12,13 +12,14 @@ import { freesLimit, holdSince } from './campaignPlan'
 import { normalizePhone } from './phone'
 
 /** Por qué no se le puede mandar una plantilla a un contacto. */
-export type AudienceBlock = 'opt_out' | 'landline' | 'no_whatsapp'
+export type AudienceBlock = 'opt_out' | 'wrong_number' | 'landline' | 'no_whatsapp'
 /** Para contactos elegidos a mano: además, los que no tienen un celular válido. */
 export type ChosenBlock = AudienceBlock | 'no_phone'
 
-/** La regla única: baja, marcado como fijo o Meta reportó que no tiene WhatsApp (en ese orden). */
-export function audienceBlock(p: { optOut: boolean; lineType?: string | null; noWhatsApp: boolean }): AudienceBlock | null {
+/** La regla única: baja, Número incorrecto, marcado como fijo o Meta reportó que no tiene WhatsApp (en ese orden). */
+export function audienceBlock(p: { optOut: boolean; stage?: string | null; lineType?: string | null; noWhatsApp: boolean }): AudienceBlock | null {
   if (p.optOut) return 'opt_out'
+  if (p.stage === 'depurar') return 'wrong_number'
   if (p.lineType === 'fijo') return 'landline'
   if (p.noWhatsApp) return 'no_whatsapp'
   return null
@@ -37,8 +38,8 @@ export type AudienceContact = {
   free: boolean
 }
 
-type ContactRow = { id: string; name: string; phone: string; segment: string | null; wa_opt_out: boolean; line_type: string | null }
-type AudienceRow = ContactRow & { zone: string | null; commercial_status: string | null; owner_id: string | null; acquisition_channel: string | null }
+type ContactRow = { id: string; name: string; phone: string; segment: string | null; commercial_status: string | null; wa_opt_out: boolean; line_type: string | null }
+type AudienceRow = ContactRow & { zone: string | null; owner_id: string | null; acquisition_channel: string | null }
 
 /** Todos los contactos con celular de la tienda, cada uno con su historial y si se le puede mandar. */
 export async function loadAudience(storeId: string): Promise<AudienceContact[]> {
@@ -67,7 +68,7 @@ export async function loadAudience(storeId: string): Promise<AudienceContact[]> 
       zone: c.zone ?? null, stage: c.commercial_status ?? 'nuevo',
       owner: c.owner_id ? owners.get(c.owner_id) ?? null : null, channel: c.acquisition_channel ?? null,
       history: optOut ? 'opt_out' : summary?.state ?? 'never',
-      block: audienceBlock({ optOut, lineType: c.line_type, noWhatsApp: !!noWhatsAppOf(rows) }),
+      block: audienceBlock({ optOut, stage: c.commercial_status, lineType: c.line_type, noWhatsApp: !!noWhatsAppOf(rows) }),
       hold: hold.has(phone),
       free: free.has(phone),
     })
@@ -84,7 +85,7 @@ export type ChosenContact = Omit<AudienceContact, 'history' | 'block' | 'zone' |
 export async function audienceOf(storeId: string, contactIds: string[]): Promise<ChosenContact[]> {
   const db = getDb()
   const contacts = await byList<ContactRow>(contactIds, part =>
-    db.from('contacts').select('id, name, phone, segment, wa_opt_out, line_type').eq('store_id', storeId).in('id', part))
+    db.from('contacts').select('id, name, phone, segment, commercial_status, wa_opt_out, line_type').eq('store_id', storeId).in('id', part))
   const phoneOf = new Map(contacts.map(c => [c.id, normalizePhone(c.phone ?? '')]))
   const phones = [...phoneOf.values()].filter(p => p.length === 10)
   const [noWhatsApp, hold] = await Promise.all([noWhatsAppByPhone(storeId, phones), marketingHoldPhones(storeId)])
@@ -92,7 +93,7 @@ export async function audienceOf(storeId: string, contactIds: string[]): Promise
     const phone = phoneOf.get(c.id) ?? ''
     return {
       id: c.id, name: c.name, phone: c.phone, segment: c.segment ?? null,
-      block: phone.length !== 10 ? 'no_phone' : audienceBlock({ optOut: !!c.wa_opt_out, lineType: c.line_type, noWhatsApp: noWhatsApp.has(phone) }),
+      block: phone.length !== 10 ? 'no_phone' : audienceBlock({ optOut: !!c.wa_opt_out, stage: c.commercial_status, lineType: c.line_type, noWhatsApp: noWhatsApp.has(phone) }),
       hold: hold.has(phone),
     }
   })

@@ -76,9 +76,11 @@ export async function loadOpportunities(
         .in('result', LOSS_RESULTS).gte('created_at', since).lt('created_at', until)
         .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to), 200000)
     const quoteLost = new Set(recent.filter(isQuoteLoss).map(r => r.contact_id))
-    const contacts = (await contactsOf(liveContactIds(recent), owner)).filter(c => LOST_STATUSES.has(c.commercial_status) || quoteLost.has(c.id))
+    const contacts = await contactsOf(liveContactIds(recent), owner)
     const events = await quoteEventsOf(ctx, contacts.map(c => c.id), { notes: true })
-    const candidates = contacts.filter(c => unsoldQuoteOf(events.get(c.id) ?? []))
+    // Quien dijo que no y volvió tiene otra vez su cotización abierta, salvo que esté marcada como rechazada
+    const outright = (c: Contact) => LOST_STATUSES.has(c.commercial_status) || !!unsoldQuoteOf(events.get(c.id) ?? [])?.rejected
+    const candidates = contacts.filter(c => (outright(c) || quoteLost.has(c.id)) && unsoldQuoteOf(events.get(c.id) ?? []))
     const losses = await byList<Loss>(candidates.map(c => c.id), part => fetchPaged<Loss>((from, to) =>
       db.from('commercial_activities').select('contact_id, result, created_at, note').eq('store_id', ctx.storeId).in('contact_id', part)
         .in('result', LOSS_RESULTS).order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to), 200000))
@@ -86,8 +88,8 @@ export async function loadOpportunities(
     for (const l of losses) lossesOf.set(l.contact_id, [...(lossesOf.get(l.contact_id) ?? []), l])
     return candidates.flatMap(contact => {
       const history = events.get(contact.id) ?? []
-      // Quien dijo que no y volvió tiene otra vez su cotización abierta: a él solo se la cierra «Cotización perdida»
-      const losses = (lossesOf.get(contact.id) ?? []).filter(l => LOST_STATUSES.has(contact.commercial_status) || isQuoteLoss(l))
+      // A quien la tiene abierta otra vez solo se la cierra «Cotización perdida»
+      const losses = (lossesOf.get(contact.id) ?? []).filter(l => outright(contact) || isQuoteLoss(l))
       const quote = lostQuoteOf(history, losses)
       // Los instantes se comparan como fechas: la base los escribe con otro formato que el rango
       const at = quote ? Date.parse(quote.lostAt) : NaN

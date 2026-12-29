@@ -1,12 +1,13 @@
 /**
  * Cambios a un cliente que no son actividades (cliente y servidor, sin
- * dependencias de Node): cambiar la fecha del seguimiento, corregir un monto y
- * borrar la última actividad (cómo queda el cliente: lib/followup.ts). Cada uno deja una línea en el historial
+ * dependencias de Node): cambiar la fecha del seguimiento, corregir un monto,
+ * borrar la última actividad (cómo queda el cliente: lib/followup.ts) y reabrir
+ * una cotización (decide_quote). Cada uno deja una línea en el historial
  * (tabla commercial_events) y no cuenta para las metas ni para Reportes.
  */
 import { resultLabel, KIND_LABELS, type ActivityKind } from './commercial'
 
-export type CommercialEvent = { id: string; kind: 'fecha' | 'monto' | 'borrado'; detail: string; created_at: string; user_name: string | null }
+export type CommercialEvent = { id: string; kind: 'fecha' | 'monto' | 'borrado' | 'reabierta'; detail: string; created_at: string; user_name: string | null }
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 /** "2026-11-22" (o una fecha con hora) → "22 nov". */
