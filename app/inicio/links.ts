@@ -1,3 +1,4 @@
+import { IPESA_CASE } from '@/lib/cases'
 import { GMAIL_SOON, MAIL_SOON } from './correo/availability'
 
 /**
@@ -37,7 +38,7 @@ const names = (items: MenuItem[]): FooterLink[] => items.map(({ href, label }) =
 /** Pie de página: las mismas páginas, más ayuda, contacto y legales. */
 export const FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
   { title: 'Producto', links: names(PRODUCT) },
-  { title: 'Para tu tienda', links: [...names(STORES), { href: '/inicio/precios', label: 'Precios' }] },
+  { title: 'Para tu tienda', links: [...names(STORES), { href: IPESA_CASE.path, label: 'Caso IPESA' }, { href: '/inicio/precios', label: 'Precios' }] },
   {
     title: 'Ayuda',
     links: [

@@ -7,6 +7,7 @@ import { ANNUAL_FREE_MONTHS, PLANS, TRIAL_DAYS } from '@/lib/planCatalog'
 import { EMAILS } from '@/lib/legal'
 import { CtaBand, PageHero, SectionHead } from '../_ui'
 import { PricingCards, PricingCompare } from '../Pricing'
+import { CaseQuote } from '../casos/CaseQuote'
 import s from '../inicio.module.css'
 
 export const metadata: Metadata = pageMeta({
@@ -64,6 +65,10 @@ export default async function PreciosPage() {
             ))}
           </div>
         </div>
+      </section>
+
+      <section className={`${s.section} ${s.sectionAlt}`}>
+        <div className={s.wrap}><CaseQuote link /></div>
       </section>
 
       <CtaBand title="Tu tienda, organizada desde hoy" text="Crea tu cuenta gratis en un minuto y cambia de plan cuando tu tienda lo necesite." />

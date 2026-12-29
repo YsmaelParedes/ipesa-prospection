@@ -3,7 +3,7 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const {
   parseFilters, filtersQuery, resolveRange, rangeLabel, rangeSpan, activeFilterCount, bucketFor, bucketStart, bucketLabel,
-  bucketsFor, effectiveBucket, groupsFor, effectiveGroup, bucketName, DEFAULT_FILTERS, REPORT_THEMES, parseTheme,
+  bucketsFor, effectiveBucket, groupsFor, effectiveGroup, bucketName, DEFAULT_FILTERS, REPORT_THEMES, parseTheme, periodColumns,
 } = require('../lib/reports.ts')
 const { performanceDays } = require('../lib/exportSheets.ts')
 
@@ -126,6 +126,21 @@ test('Reportes: el Excel de Desempeño trae lo vendido cada día y acumulado', (
     [['2026-11-01', 100, 100, 50], ['2026-11-02', 0, 100, 80], ['2026-11-03', 250.5, 350.5, 90]])
   // Los días que aún no llegan no salen
   assert.equal(performanceDays({ series: { axis: ['2026-11-01', '2026-11-02'], sold: [10, null], prevSold: [], activity: [] } }).length, 1)
+})
+
+test('Reportes: las columnas de Vendido se agrupan para caber en su tarjeta', () => {
+  const axis = (from, n) => Array.from({ length: n }, (_, i) => new Date(Date.parse(`${from}T00:00:00Z`) + i * 864e5).toISOString().slice(0, 10))
+  // Un mes: una por día, sin los días que no han llegado
+  assert.deepEqual(periodColumns(axis('2026-12-01', 5), [100, 100, 250, null, null]), [100, 0, 150])
+  // Un año: una por mes, y la suma no cambia
+  const year = axis('2026-01-01', 365)
+  const byMonth = periodColumns(year, year.map((_, i) => (i + 1) * 10))
+  assert.equal(byMonth.length, 12)
+  assert.deepEqual(byMonth.slice(0, 2), [310, 280])
+  assert.equal(byMonth.reduce((a, b) => a + b, 0), 3650)
+  // Tres meses: una por semana
+  assert.ok(periodColumns(axis('2026-09-01', 91), axis('2026-09-01', 91).map((_, i) => i)).length <= 14)
+  assert.deepEqual(periodColumns([], []), [])
 })
 
 test('Reportes: el tema viene de la dirección; si no es uno conocido, el primero', () => {

@@ -7,6 +7,7 @@ const XLSX = require('xlsx')
 require('./register-typescript.cjs')
 const { DOWNLOADS_BASE, GUIDES, guideDate, guideHref } = require('../lib/guides.ts')
 const { PUBLIC_PAGES, PRIVATE_PATHS, organizationJsonLd } = require('../lib/site.ts')
+const { IPESA_CASE } = require('../lib/cases.ts')
 const { GIROS } = require('../app/inicio/para-tu-tienda/giros.ts')
 const { buildContactImport, guessContactMapping } = require('../lib/contactSheet.ts')
 const sitemap = require('../app/sitemap.ts').default
@@ -27,6 +28,13 @@ test('guías: cada una cabe en Google, está en el sitemap y su plantilla existe
     if (g.file) assert.ok(fs.existsSync(fileOf(g)), g.file.name)
   }
   assert.equal(guideDate('2026-12-08'), '8 de diciembre de 2026')
+})
+
+test('caso de cliente: está en el sitemap con la fecha de sus cifras', () => {
+  const page = PUBLIC_PAGES.find(p => p.path === IPESA_CASE.path)
+  assert.equal(page?.updated, IPESA_CASE.updated)
+  assert.equal(IPESA_CASE.cutoff, guideDate(IPESA_CASE.updated))
+  assert.ok(`${IPESA_CASE.store}: de Excel a Matices · Matices`.length <= 60)
 })
 
 test('giros: título y descripción caben en Google y todos traen preguntas', () => {

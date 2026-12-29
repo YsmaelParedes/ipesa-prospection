@@ -5,6 +5,7 @@ import { JsonLd } from '@/components/JsonLd'
 import { APP_NAME } from '@/lib/brand'
 import { CtaBand, Ic, MoreLink, PageHero, SectionHead } from '../../_ui'
 import { DemoTabs } from '../../demos/DemoTabs'
+import { CaseQuote } from '../../casos/CaseQuote'
 import { GIROS, giroBySlug } from '../giros'
 import s from '../../inicio.module.css'
 import a from '../../ayuda/ayuda.module.css'
@@ -63,7 +64,13 @@ export default async function GiroPage({ params }: Props) {
         </div>
       </section>
 
-      <section className={s.section}>
+      {g.slug === 'tiendas-de-pintura' && (
+        <section className={s.section}>
+          <div className={s.wrap}><CaseQuote link /></div>
+        </section>
+      )}
+
+      <section className={g.slug === 'tiendas-de-pintura' ? `${s.section} ${s.sectionAlt}` : s.section}>
         <div className={s.wrap}>
           <SectionHead title="Lo que nos preguntan" />
           <div className={`${a.faq} ${s.faqNarrow}`}>

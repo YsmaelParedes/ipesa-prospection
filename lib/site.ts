@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { APP_NAME, APP_TAGLINE } from './brand'
+import { IPESA_CASE } from './cases'
 import type { PublicPrices } from './billing'
 import { EMAILS } from './legal'
 import { GUIDES, GUIDES_BASE, guideHref } from './guides'
@@ -45,6 +46,7 @@ export const PUBLIC_PAGES: { path: string; priority: number; changeFrequency: 'w
   { path: '/inicio/correo', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/inicio/equipo-y-permisos', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/inicio/contacto', priority: 0.6, changeFrequency: 'yearly' },
+  { path: IPESA_CASE.path, priority: 0.7, changeFrequency: 'yearly', updated: IPESA_CASE.updated },
   // Guías (lib/guides.ts): la portada lleva la fecha de la más reciente
   { path: GUIDES_BASE, priority: 0.7, changeFrequency: 'weekly', updated: GUIDES.map(g => g.updated).sort().at(-1) },
   ...GUIDES.map(g => ({ path: guideHref(g.slug), priority: 0.8, changeFrequency: 'monthly' as const, updated: g.updated })),

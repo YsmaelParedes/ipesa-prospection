@@ -24,6 +24,7 @@ function LoginForm() {
   const [error, setError]       = useState('')
   const [unconfirmed, setUnconfirmed] = useState('')
   const [captcha, setCaptcha] = useState('')
+  const [askBox, setAskBox] = useState(false)  // Cloudflare pide marcar su casilla
   const turnstile = useRef<TurnstileHandle>(null)
 
   const submit = async (e: React.FormEvent) => {
@@ -71,9 +72,9 @@ function LoginForm() {
         />
         <PasswordField label="Contraseña" value={password} onChange={setPassword}
           labelAside={<Link href="/recuperar" className="auth-link">¿La olvidaste?</Link>} />
-        <Turnstile ref={turnstile} action="login" onToken={setCaptcha} />
+        <Turnstile ref={turnstile} action="login" onToken={setCaptcha} onInteractive={setAskBox} />
         <SubmitButton dark loading={loading} disabled={!!TURNSTILE_SITE_KEY && !captcha}>
-          {loading ? 'Entrando…' : TURNSTILE_SITE_KEY && !captcha ? 'Verificando…' : 'Entrar'}
+          {loading ? 'Entrando…' : TURNSTILE_SITE_KEY && !captcha ? (askBox ? 'Marca la casilla de arriba' : 'Verificando…') : 'Entrar'}
         </SubmitButton>
       </form>
       <p className="auth-alt">¿Tu tienda aún no usa {APP_NAME}? <Link href="/registro" className="auth-link strong">Crea tu cuenta gratis</Link></p>

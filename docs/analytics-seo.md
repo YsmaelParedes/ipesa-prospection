@@ -136,6 +136,10 @@ Usa siempre minúsculas y los mismos nombres. Umami los agrupa en el reporte *UT
 
 **Temas siguientes:** metas para vendedores de mostrador, organizar la cartera por zonas y comparativas («Matices vs Excel», «Matices vs libreta»).
 
+## Casos de clientes
+
+El primero es IPESA (`/inicio/casos/ipesa`), con permiso del dueño. Frase, fechas y reglas en `lib/cases.ts`; `CaseQuote` pone la frase con su enlace en Precios y en Tiendas de pintura. Solo totales reales de sus Reportes, sin montos ni datos de clientes.
+
 ## Punto de partida (28 de diciembre de 2026)
 
 | Medida | Valor |

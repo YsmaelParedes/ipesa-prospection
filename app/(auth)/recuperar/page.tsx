@@ -11,6 +11,7 @@ export default function RecoverPage() {
   const [error, setError]     = useState('')
   const [sent, setSent]       = useState(false)
   const [captcha, setCaptcha] = useState('')
+  const [askBox, setAskBox] = useState(false)  // Cloudflare pide marcar su casilla
   const turnstile = useRef<TurnstileHandle>(null)
 
   const submit = async (e: React.FormEvent) => {
@@ -50,8 +51,8 @@ export default function RecoverPage() {
       <form onSubmit={submit} className="auth-form">
         <AuthField label="Correo electrónico" icon={AuthIcon.mail} type="email" value={email}
           onChange={e => setEmail(e.target.value)} autoComplete="email" autoFocus required maxLength={254} placeholder="tu@correo.com" />
-        <Turnstile ref={turnstile} action="recover" onToken={setCaptcha} />
-        <SubmitButton loading={loading} disabled={!!TURNSTILE_SITE_KEY && !captcha}>{TURNSTILE_SITE_KEY && !captcha ? 'Verificando…' : 'Enviar enlace'}</SubmitButton>
+        <Turnstile ref={turnstile} action="recover" onToken={setCaptcha} onInteractive={setAskBox} />
+        <SubmitButton loading={loading} disabled={!!TURNSTILE_SITE_KEY && !captcha}>{TURNSTILE_SITE_KEY && !captcha ? (askBox ? 'Marca la casilla de arriba' : 'Verificando…') : 'Enviar enlace'}</SubmitButton>
       </form>
       <p className="auth-alt"><Link href="/login" className="auth-link strong">Volver a iniciar sesión</Link></p>
     </>

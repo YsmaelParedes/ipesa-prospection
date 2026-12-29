@@ -220,6 +220,18 @@ export const effectiveBucket = (chosen: Bucket | '', days: number): Bucket =>
 export function bucketStart(day: string, bucket: Bucket): string {
   return bucket === 'day' ? day : bucket === 'week' ? startOfWeek(day) : `${day.slice(0, 7)}-01`
 }
+/** Lo acumulado día por día → lo de cada día, semana o mes, según cuánto dure el periodo (sin los días que no han llegado). */
+export function periodColumns(axis: string[], cumulative: (number | null)[]): number[] {
+  const end = cumulative.indexOf(null)
+  const days = axis.slice(0, end < 0 ? cumulative.length : end)
+  const bucket = bucketFor(days.length)
+  const sums = new Map<string, number>()
+  days.forEach((day, i) => {
+    const start = bucketStart(day, bucket)
+    sums.set(start, (sums.get(start) ?? 0) + Math.max(0, cumulative[i]! - (cumulative[i - 1] ?? 0)))
+  })
+  return [...sums.values()]
+}
 /** Nombre de un grupo de fechas en una tabla: "22 nov", "Semana del 17 nov" o "Noviembre" (con año si no es el de hoy). */
 export function bucketName(start: string, bucket: Bucket, today: string): string {
   if (bucket === 'day') return shortDate(start, today)

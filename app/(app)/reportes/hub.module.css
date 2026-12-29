@@ -17,8 +17,8 @@
 .failed { grid-column: 1 / -1; margin: 0; padding: 18px 0; font-size: 13.5px; color: var(--ink-2); }
 
 /* Columnas chicas; un día sin nada deja solo su marca */
-.spark { display: flex; align-items: flex-end; gap: 4px; height: 92px; border-bottom: 1px solid var(--line); }
-.spark i { flex: 1; min-width: 2px; border-radius: 2px 2px 0 0; background: var(--chart-1); }
+.spark { display: flex; align-items: flex-end; gap: 2px; height: 92px; border-bottom: 1px solid var(--line); }
+.spark i { flex: 1; min-width: 0; border-radius: 2px 2px 0 0; background: var(--chart-1); }
 .spark i.none { opacity: .35; }
 
 /* Lista con su valor */

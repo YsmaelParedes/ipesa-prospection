@@ -1,0 +1,20 @@
+/* Caso de cliente: sus cifras y la frase del dueño. Lo demás usa los estilos del sitio (inicio.module.css). */
+.numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.numbers div { padding: 30px 24px; text-align: center; }
+.numbers div + div { border-left: 1px solid var(--line); }
+.numbers dd { margin: 0; font-family: var(--font-display); font-size: clamp(36px, 4vw, 52px); font-weight: 700; line-height: 1; letter-spacing: -.03em; color: var(--ink); }
+.numbers dt { margin-top: 10px; font-size: 15px; line-height: 1.45; color: var(--muted); text-wrap: balance; }
+
+.quote { max-width: 860px; margin: 0 auto; text-align: center; }
+.numbersNote + .quote { margin-top: 88px; }
+.quote blockquote { margin: 0; font-family: var(--font-display); font-size: clamp(26px, 3vw, 38px); font-weight: 700; line-height: 1.22; letter-spacing: -.025em; color: var(--ink); text-wrap: balance; }
+.quote figcaption { margin-top: 20px; font-size: 16px; color: var(--muted); }
+.quoteLink { margin-top: 20px; }
+
+@media (max-width: 860px) {
+  .numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .numbers div { padding: 24px 16px; }
+  .numbers div:nth-child(odd) { border-left: 0; }
+  .numbers div:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .numbersNote + .quote { margin-top: 56px; }
+}

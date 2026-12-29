@@ -10,7 +10,7 @@ import { Sk, SkText } from '@/components/Skeleton'
 import { templateTitle } from '@/lib/campaignWizard'
 import { downloadPerformanceWorkbook } from '@/lib/exportData'
 import {
-  DEFAULT_FILTERS, PRESETS, PRESET_LABELS, REPORT_THEMES, filtersQuery, rangeSpan,
+  DEFAULT_FILTERS, PRESETS, PRESET_LABELS, REPORT_THEMES, filtersQuery, periodColumns, rangeSpan,
   type GroupBy, type Preset, type ReportFilters as Filters, type ReportTheme,
 } from '@/lib/reports'
 import { Delta, money, pct } from './charts'
@@ -127,7 +127,7 @@ export function ReportsHub({ theme, onTheme, filters, onFilters, isAdmin, teamOp
             <>
               <Card title="Vendido" href={report('desempeno', { ver: 'vendido' })}>
                 <Big value={money(perf.totals.sold)} delta={<Delta now={perf.totals.sold} before={perf.prev.sold} money />} />
-                <Spark values={dailyFromCumulative(perf.series.sold)} label="Vendido por día" money />
+                <Spark values={periodColumns(perf.series.axis, perf.series.sold)} label="Vendido" money />
               </Card>
               <Card title="Cotizado" href={report('desempeno', { ver: 'cotizado' })}>
                 <Big value={money(perf.totals.quoted)} delta={<Delta now={perf.totals.quoted} before={perf.prev.quoted} money />} />
@@ -137,7 +137,7 @@ export function ReportsHub({ theme, onTheme, filters, onFilters, isAdmin, teamOp
                 <Big value={fmt(perf.totals.effective)} delta={<Delta now={perf.totals.effective} before={perf.prev.effective} />} />
                 {isAdmin && perf.people.length > 1
                   ? <Bars empty="Sin actividad en este periodo." rows={[...perf.people].sort((a, b) => b.counts.effective - a.counts.effective).slice(0, 3).map(p => [p.name, p.counts.effective])} />
-                  : <Spark values={perf.series.activity.map(a => a.count)} label="Contactos registrados por día" />}
+                  : <Spark values={perf.series.activity.map(a => a.count)} label="Contactos registrados" />}
               </Card>
               <Card title="De llamada a venta" href={report('desempeno')}>
                 <Bars empty="Sin actividad en este periodo." rows={[
@@ -235,18 +235,6 @@ export function ReportsHub({ theme, onTheme, filters, onFilters, isAdmin, teamOp
 
 /** En qué va lo cotizado del periodo, en dinero. */
 const outcome = (p: PerfData): [string, number][] => [['Se vendió', p.quotedOutcome.won], ['Sigue abierto', p.quotedOutcome.open], ['No se vendió', p.quotedOutcome.lost]]
-
-/** Lo vendido acumulado día por día → lo de cada día (sin los días que no han llegado). */
-function dailyFromCumulative(values: (number | null)[]): number[] {
-  const out: number[] = []
-  let prev = 0
-  for (const v of values) {
-    if (v === null) break
-    out.push(Math.max(0, v - prev))
-    prev = v
-  }
-  return out
-}
 
 function Card({ title, href, link = 'Ver detalle', wide, children }: { title: string; href: string; link?: string; wide?: boolean; children: ReactNode }) {
   return (
