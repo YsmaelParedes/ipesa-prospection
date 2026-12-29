@@ -27,8 +27,8 @@ export type QuoteStatus = QuoteOutcome
  * solo ve lo suyo.
  *
  * Una cotización está «ganada» si después hubo una venta a ese cliente,
- * «perdida» si el cliente quedó como no interesado o por depurar, y si no,
- * «abierta».
+ * «perdida» si se rechazó, se registró como perdida o el cliente quedó como no
+ * interesado o por depurar, y si no, «abierta» (quoteOutcomes).
  */
 export async function GET(req: NextRequest) {
   const ctx = await requireStore({ feature: 'reports' })

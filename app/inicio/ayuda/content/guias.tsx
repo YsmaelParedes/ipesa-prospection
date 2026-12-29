@@ -32,6 +32,7 @@ export const GUIAS: Record<string, DocContent> = {
               <li><b>Contactado:</b> hablaste con él. Vuelve en 3 días.</li>
               <li><b>Cotización enviada:</b> escribes el monto y te recuerda confirmarla en 2 días.</li>
               <li><b>Venta:</b> escribes el monto y en 30 días te recuerda ofrecerle de nuevo.</li>
+              <li><b>Cotización perdida:</b> no la compró, pero el cliente sigue contigo. Vuelve en 3 días.</li>
               <li><b>No interesado</b> o <b>Número incorrecto</b>: sale de tu lista.</li>
             </ul>
           </>

@@ -36,18 +36,20 @@ const RANK: Record<string, number> = { nuevo: 0, contactado: 1, interes: 1, coti
  * Avance al que llega el cliente con ese resultado (null = se queda en el que
  * tiene). El avance solo sube: una plática no baja de Cotización (la cotización
  * sigue abierta hasta que se vende o se pierde) y ni una plática ni otra
- * cotización le quitan lo de Cliente. Solo No interesado y Número incorrecto
- * lo bajan.
+ * cotización le quitan lo de Cliente. Lo bajan No interesado, Número incorrecto
+ * y perder la cotización, que de Cotización lo regresa a Contactado.
  */
 function statusAfter(result: CallResult, current: string | null | undefined): CommercialStatus | null {
   const next = RESULT_RULES[result].status
   if (!next || LOST_STATUSES.has(next)) return next
+  if (result === 'cotizacion_perdida' && current === 'cotizacion') return next
   return RANK[next] > (RANK[current ?? ''] ?? -1) ? next : null
 }
 
 /** Lo que se dice cuando el resultado ya no lo sube (sigue en el avance que tenía). */
 function staysText(result: CallResult, current: string): string | null {
   if (current === 'cotizacion' && result !== 'cotizacion') return 'Su cotización sigue abierta: se queda en Cotización · 75 % y en tus Oportunidades'
+  if (result === 'cotizacion_perdida') return `Se cierra la cotización. Sigue como ${current === 'cliente' ? 'Cliente' : 'Contactado · 50 %'}`
   if (current === 'cliente') return result === 'venta' ? 'Sigue como Cliente. Te recordamos ofrecer recompra' : 'Sigue como Cliente'
   return null
 }
@@ -59,8 +61,9 @@ function outcomeText(result: CallResult): string {
     case 'interes':           return 'Pasa a Contactado · 50 %'
     case 'cotizacion':        return 'Pasa a Cotización · 75 % y aparece en tus Oportunidades'
     case 'venta':             return 'Pasa a Cliente. Te recordamos ofrecer recompra'
+    case 'cotizacion_perdida': return 'Se cierra la cotización y el cliente sigue contigo, en Contactado · 50 %'
     case 'reprogramar':       return 'Vuelve en la fecha que elijas'
-    case 'no_interesado':     return 'Sale de tu lista y vuelve en 90 días'
+    case 'no_interesado':     return 'Sale de tu lista y vuelve en la fecha que elijas'
     case 'numero_equivocado': return 'Sale de la lista para corregir el número'
     case 'enviado':           return 'Vuelve a tu lista para ver si respondió'
     case 'respondio':         return 'Pasa a Contactado · 50 %'
@@ -77,6 +80,8 @@ export type StepPreview = {
   suggestedAt: string | null
   /** Qué va a pasar con el cliente, en palabras del vendedor. */
   outcome: string
+  /** Qué va a pasar si se deja sin fecha para volver (null = la fecha es obligatoria). */
+  undated: string | null
 }
 
 /** Qué pasa con el cliente si se registra ese resultado hoy (antes de elegir la fecha). */
@@ -87,13 +92,15 @@ export function previewStep(current: Current, result: CallResult, today: string)
   const keepsNext = result === 'correo_incorrecto' && !!current.next_action_at
   const status = statusAfter(result, current.commercial_status)
   const stays = rule.status && !status ? staysText(result, current.commercial_status) : null
+  const outcome = result === 'correo_incorrecto' && !keepsNext
+    ? 'Corrige el correo en Contactos. Elige cuándo llamarle para que no se quede sin seguimiento'
+    : stays ?? outcomeText(result)
   return {
     status,
     needsDate: result !== 'numero_equivocado' && !keepsNext,
     suggestedAt: rule.days === null ? (rule.pickDate ? addDays(today, 1) : null) : addDays(today, rule.days),
-    outcome: result === 'correo_incorrecto' && !keepsNext
-      ? 'Corrige el correo en Contactos. Elige cuándo llamarle para que no se quede sin seguimiento'
-      : stays ?? outcomeText(result),
+    outcome,
+    undated: !rule.noDate ? null : result === 'no_interesado' ? 'Sale de tu lista, sin fecha para volver' : `${outcome}. Queda sin fecha para volver`,
   }
 }
 
@@ -115,14 +122,15 @@ export function followupStep(current: Current, reg: Registration, today: string)
   if (!(resultChoicesFor(reg.kind) as readonly string[]).includes(result)) return { ok: false, error: 'Ese resultado no corresponde al tipo de actividad' }
 
   const preview = previewStep(current, result, today)
-  if (preview.needsDate && !reg.nextAt) return { ok: false, error: 'Elige cuándo volver a contactar' }
+  if (preview.needsDate && !reg.nextAt && preview.undated === null) return { ok: false, error: 'Elige cuándo volver a contactar' }
   if (preview.needsDate && reg.nextAt && reg.nextAt < today) return { ok: false, error: 'Elige hoy o una fecha posterior' }
   const keepsNext = !preview.needsDate && result === 'correo_incorrecto'
   return {
     ok: true,
     step: {
       status: preview.status,
-      nextAction: preview.needsDate ? RESULT_RULES[result].action ?? 'Dar seguimiento' : keepsNext ? current.next_action : null,
+      // Sin fecha no hay próxima acción: queda sin seguimiento
+      nextAction: preview.needsDate ? (reg.nextAt ? RESULT_RULES[result].action ?? 'Dar seguimiento' : null) : keepsNext ? current.next_action : null,
       nextAt: preview.needsDate ? reg.nextAt ?? null : keepsNext ? current.next_action_at : null,
     },
   }

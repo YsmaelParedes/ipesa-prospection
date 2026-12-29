@@ -48,6 +48,19 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.12.0',
+    date: '28 de diciembre, 2026',
+    title: 'Perder una cotización ya no es perder al cliente',
+    items: [
+      'Si le cotizaste varias veces, al registrar la venta eliges con cuál se quedó. Esa queda aceptada con su monto y las otras, rechazadas.',
+      'Hay un resultado nuevo, Cotización perdida: se cierra la cotización y el cliente sigue contigo. Es lo que registra el botón Perdida; antes lo pasaba a No interesado.',
+      'Cerrar seguimiento ya no te pregunta cómo terminó la cotización. Sigue abierta en Oportunidades y lo registras cuando lo sepas.',
+      'En No interesado y Cotización perdida, la fecha para volver es opcional: elige Sin fecha si no quieres que te lo recordemos.',
+      'Al marcar una cotización como rechazada dices si el cliente sigue interesado o ya no.',
+      { text: 'En Reportes, una cotización rechazada ya no cuenta como vendida cuando el cliente se quedó con otra.', module: 'cubeta' },
+    ],
+  },
+  {
     version: '2.11.0',
     date: '27 de diciembre, 2026',
     title: 'Modo oscuro nuevo',

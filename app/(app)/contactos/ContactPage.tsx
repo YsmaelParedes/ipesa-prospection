@@ -348,7 +348,7 @@ function Opportunity({ w, readonly }: { w: ClientWork; readonly: boolean }) {
         {!readonly && (
           <div className={s.oppActs}>
             <button type="button" className={s.won} onClick={() => w.openForm('venta', quote.amount)}><Check size={15} aria-hidden="true" />Ganada</button>
-            <button type="button" className={s.lostBtn} onClick={() => w.openForm('no_interesado')}><X size={15} aria-hidden="true" />Perdida</button>
+            <button type="button" className={s.lostBtn} onClick={() => w.openForm('cotizacion_perdida')}><X size={15} aria-hidden="true" />Perdida</button>
           </div>
         )}
       </div>

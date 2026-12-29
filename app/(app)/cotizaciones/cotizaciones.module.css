@@ -13,6 +13,7 @@
 .iconBtn svg { width: 17px; height: 17px; }
 .saleCheck { display: flex !important; align-items: flex-start; gap: 9px; font-size: 13px !important; font-weight: 600 !important; color: var(--ink-2) !important; line-height: 1.45; margin: 0 !important; cursor: pointer; }
 .saleCheck input { margin: 2px 0 0; flex-shrink: 0; }
+.checks { display: flex; flex-direction: column; gap: 10px; }
 
 /* ════════════ Editor ════════════ */
 .editorHead { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; margin-bottom: 16px; }

@@ -13,7 +13,7 @@ export const VENTAS: Record<string, DocContent> = {
         body: (
           <>
             <p>Cada cliente avanza por un solo camino: <b>Prospecto</b> → <b>Contactado</b> → <b>Cotización</b> → <b>Cliente</b>. Avanza solo, según lo que registras.</p>
-            <p>Si dice que no, queda como <b>No interesado</b> y Matices te lo vuelve a poner en 90 días. Si el teléfono está mal, queda como <b>Número incorrecto</b> hasta que lo corrijas.</p>
+            <p>Si pierdes una cotización pero el cliente sigue interesado, registra <b>Cotización perdida</b>: regresa a Contactado, o se queda como Cliente si ya te había comprado. Si ya no le interesa, queda como <b>No interesado</b> y tú eliges si vuelve en 90 días, otro día o nunca. Si el teléfono está mal, queda como <b>Número incorrecto</b> hasta que lo corrijas.</p>
           </>
         ),
       },
@@ -37,7 +37,7 @@ export const VENTAS: Record<string, DocContent> = {
             <Terms items={[
               ['Contactados.', 'Ya hablaste con ellos y todavía no les cotizas. Primero, los que tocan antes.'],
               ['Cotización enviada.', 'Lo que tienes cotizado sin respuesta. Arriba salen las que se quedaron sin seguimiento y las que llevan más tiempo sin contacto; con más de 7 días se marcan en rojo.'],
-              ['Ganadas y Perdidas.', 'Lo que vendiste y lo que se perdió este mes, el mes pasado o este año.'],
+              ['Ganadas y Perdidas.', 'Lo que vendiste y lo que se perdió este mes, el mes pasado o este año. Si se perdió la cotización pero no el cliente, él también sigue en Contactados.'],
             ]} />
             <p>Toca una tarjeta para abrir la ficha del cliente y registrar cómo le fue. En la computadora, al pasar el mouse por una cotización salen <b>Ganada</b> y <b>Perdida</b>. Para que un cliente cambie de etapa, solo registra lo que pasó.</p>
           </>
@@ -53,10 +53,12 @@ export const VENTAS: Record<string, DocContent> = {
               ['Contactado:', 'en 3 días.'],
               ['Cotización enviada:', 'en 2 días, para confirmarla. Te pide el monto.'],
               ['Venta:', 'en 30 días, para ofrecerle otra vez. Te pide el monto.'],
+              ['Cotización perdida:', 'en 3 días, porque el cliente sigue contigo. Sale cuando tiene una cotización abierta.'],
               ['No interesado:', 'en 90 días, para volver a ofrecerle.'],
               ['Número incorrecto:', 'sin fecha. Escribe el teléfono correcto en su ficha y vuelve a tu lista de hoy.'],
             ]} />
-            <p>Al registrar un correo los resultados cambian: Enviado, Respondió, Cotización enviada, Venta, No interesado o Correo incorrecto. Un correo enviado te recuerda en 3 días ver si respondió.</p>
+            <p>La fecha la puedes cambiar. En Cotización perdida y No interesado también puedes dejarlo <b>Sin fecha</b>.</p>
+            <p>Al registrar un correo los resultados cambian: Enviado, Respondió, Cotización enviada, Venta, Cotización perdida, No interesado o Correo incorrecto. Un correo enviado te recuerda en 3 días ver si respondió.</p>
           </>
         ),
       },
@@ -69,7 +71,7 @@ export const VENTAS: Record<string, DocContent> = {
               ['Cambiar fecha', 'sin registrar una actividad. Queda en su historial y no cuenta para las metas.'],
               ['Cerrar seguimiento', 'cuando ya no hace falta volver. Deja de salir en Hoy y en la Agenda hasta que registres algo nuevo.'],
             ]} />
-            <p>Al cerrar el seguimiento de una cotización, Matices te pregunta cómo terminó: se vendió, no se vendió o sigue abierta.</p>
+            <p>Si el cliente tiene una cotización abierta, cerrar el seguimiento no la cierra: sigue en Oportunidades. Cuando sepas en qué quedó, toca <Btn>¿Cómo terminó?</Btn> en su ficha.</p>
           </>
         ),
       },
@@ -130,10 +132,19 @@ export const VENTAS: Record<string, DocContent> = {
         ),
       },
       {
+        id: 'varias', title: 'Si le cotizaste varias veces',
+        body: (
+          <>
+            <p>Es normal cotizar dos o tres veces antes de vender. Cuando pida algo distinto, solo hazle la nueva: no hace falta marcar la anterior como perdida.</p>
+            <p>Cuando compre, toca <Btn>Ganada</Btn> en su ficha y elige <b>con cuál se quedó</b>. Esa queda aceptada con su monto y las otras, rechazadas. Si compró por otro monto, escríbelo.</p>
+          </>
+        ),
+      },
+      {
         id: 'cerrar', title: 'Aceptada o rechazada',
         body: (
           <>
-            <p>Al marcarla <b>aceptada</b> registras la venta con el monto de la cotización. Al marcarla <b>rechazada</b> puedes registrar al cliente como No interesado para que pase a Perdidas en Oportunidades.</p>
+            <p>Al marcarla <b>aceptada</b> registras la venta con el monto de la cotización. Al marcarla <b>rechazada</b> dices si el cliente sigue interesado o ya no.</p>
             <p>En <Where>Cotizaciones</Where> cada estado tiene su pestaña con cuántas hay: Borradores, Enviadas, Aceptadas, Rechazadas y Vencidas. Búscalas por cliente o folio, elige las fechas y, junto al título, ves cuánto cotizaste y cuánto te aceptaron en el mes. Los administradores ven las de todo el equipo o las de una persona, y las descargan en Excel con <Btn>Exportar</Btn>.</p>
           </>
         ),

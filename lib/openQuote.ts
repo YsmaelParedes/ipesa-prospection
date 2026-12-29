@@ -4,8 +4,11 @@
  *
  * Una cotización sigue abierta mientras no se vende ni se pierde: el cliente
  * está en Cotización, o tiene una cotización registrada después de su última
- * venta y no quedó como No interesado ni Número incorrecto. Un monto cuenta
- * solo si es mayor que cero.
+ * venta o «Cotización perdida» y no quedó como No interesado ni Número
+ * incorrecto. Un monto cuenta solo si es mayor que cero.
+ *
+ * Perder la cotización no es perder al cliente: con «Cotización perdida» sigue
+ * en su camino; con No interesado o Número incorrecto sale de él.
  *
  * Funciones puras (navegador y servidor). El servidor trae las actividades con
  * QUOTE_EVENT_COLUMNS y QUOTE_EVENT_FILTER (lib/openQuoteServer.ts).
@@ -18,11 +21,13 @@ export type QuoteEvent = {
   quote_amount: number | string | null
   sale_amount: number | string | null
   created_at: string
+  /** Su cotización (hecha en Matices o subida) está marcada como rechazada. */
+  rejected?: boolean
 }
 
-/** Columnas y filtro (PostgREST) de las actividades que son cotización o venta. */
-export const QUOTE_EVENT_COLUMNS = 'contact_id, result, quote_amount, sale_amount, created_at'
-export const QUOTE_EVENT_FILTER = 'result.eq.cotizacion,result.eq.venta,quote_amount.not.is.null,sale_amount.not.is.null'
+/** Columnas y filtro (PostgREST) de las actividades que son cotización, venta o cotización perdida. */
+export const QUOTE_EVENT_COLUMNS = 'id, contact_id, result, quote_amount, sale_amount, created_at'
+export const QUOTE_EVENT_FILTER = 'result.eq.cotizacion,result.eq.venta,result.eq.cotizacion_perdida,quote_amount.not.is.null,sale_amount.not.is.null'
 
 const positive = (n: number | string | null | undefined): number | null => {
   const v = Number(n)
@@ -37,6 +42,9 @@ export const isQuote = (a: Pick<QuoteEvent, 'result' | 'quote_amount'>) => a.res
 
 /** La actividad registró una venta (con o sin monto). */
 export const isSale = (a: Pick<QuoteEvent, 'result' | 'sale_amount'>) => a.result === 'venta' || positive(a.sale_amount) !== null
+
+/** Se perdió la cotización, no el cliente. */
+export const isQuoteLoss = (a: Pick<QuoteEvent, 'result'>) => a.result === 'cotizacion_perdida'
 
 const latest = <T extends { created_at: string }>(list: readonly T[], pick: (a: T) => boolean): T | null => {
   let found: T | null = null
@@ -59,45 +67,62 @@ export type OpenQuote = {
 /**
  * La cotización abierta de un cliente según su avance y su historial (en
  * cualquier orden). Sin cotización abierta, open es false y amount sigue
- * diciendo cuánto fue la última (para quien la quiera mostrar).
+ * diciendo cuánto fue la última (para quien la quiera mostrar). Si le cotizaron
+ * varias veces, una rechazada no cuenta mientras quede otra.
  */
 export function openQuoteOf(status: string | null | undefined, history: readonly QuoteEvent[]): OpenQuote {
-  const last = latest(history, isQuote)
-  const priced = latest(history, a => quoteAmountOf(a) !== null)
-  const sale = lastSaleAt(history)
+  const alive = history.filter(a => !a.rejected)
+  const quotes = alive.some(isQuote) ? alive : history
+  const last = latest(quotes, isQuote)
+  const priced = latest(quotes, a => quoteAmountOf(a) !== null)
+  const closed = latest(history, a => isSale(a) || isQuoteLoss(a))
   const open = status === 'cotizacion'
-    || (!!last && !LOST_STATUSES.has(status ?? '') && !(sale && sale >= last.created_at))
+    || (!!last && !LOST_STATUSES.has(status ?? '') && !(closed && closed.created_at >= last.created_at))
   return { open, amount: priced ? quoteAmountOf(priced) : null, quotedAt: (priced ?? last)?.created_at ?? null }
 }
 
-/** Actividad que da por perdida una cotización: No interesado o Número incorrecto. */
+/** La última cotización del cliente, si no compró nada desde entonces (null: nunca se le cotizó o ya compró). */
+export function unsoldQuoteOf<T extends QuoteEvent>(history: readonly T[]): T | null {
+  const last = latest(history, isQuote), sale = lastSaleAt(history)
+  return last && !(sale && sale >= last.created_at) ? last : null
+}
+
+/** Actividad que da por perdida una cotización: Cotización perdida, No interesado o Número incorrecto. */
 export type LossEvent = { created_at: string; note?: string | null }
 
 /**
- * La cotización que un cliente perdido dejó sin comprar y cuándo se perdió: la
- * primera vez que dijo que no (o su número resultó malo) después de su última
+ * La cotización que un cliente dejó sin comprar y cuándo se perdió: la primera
+ * vez que dijo que no (o su número resultó malo) después de su última
  * cotización. Volver a llamarle meses después y que diga otra vez que no no la
- * cambia de mes. null si nunca se le cotizó o ya había comprado.
+ * cambia de mes. null si nunca se le cotizó, ya había comprado o se le volvió a
+ * cotizar (la nueva es la que cuenta).
  */
 export function lostQuoteOf(history: readonly QuoteEvent[], losses: readonly LossEvent[]): { amount: number | null; quotedAt: string; lostAt: string; note: string | null } | null {
-  const last = latest(history, isQuote)
-  const quote = openQuoteOf(null, history)
-  if (!last || !quote.open) return null
+  const last = unsoldQuoteOf(history)
+  if (!last) return null
+  const priced = latest(history, a => quoteAmountOf(a) !== null)
   let loss: LossEvent | null = null
   for (const l of losses) if (l.created_at >= last.created_at && (!loss || l.created_at < loss.created_at)) loss = l
-  return loss && { amount: quote.amount, quotedAt: quote.quotedAt ?? last.created_at, lostAt: loss.created_at, note: loss.note ?? null }
+  return loss && { amount: priced && quoteAmountOf(priced), quotedAt: (priced ?? last).created_at, lostAt: loss.created_at, note: loss.note ?? null }
 }
 
 export type QuoteOutcome = 'abierta' | 'ganada' | 'perdida'
 
+/** Lo que cierra las cotizaciones de un cliente: una venta (won) o «Cotización perdida». */
+export type QuoteClosing = { at: string; won: boolean }
+
 /**
- * Cómo terminó una cotización registrada (Reportes › Desempeño): «ganada» si
- * el cliente compró ese día o después, «perdida» si quedó como No interesado o
- * Número incorrecto, y si no, «abierta». `status` es el avance del cliente hoy
- * (undefined si se borró).
+ * Cómo terminó una cotización registrada (Reportes › Desempeño), según lo
+ * primero que la cerró ese día o después: «ganada» si el cliente compró,
+ * «perdida» si se perdió. Si nada la cerró, «perdida» si el cliente quedó como No
+ * interesado o Número incorrecto y si no, «abierta». `status` es el avance del
+ * cliente hoy (undefined si se borró). Una marcada como rechazada es «perdida»
+ * aunque el cliente haya comprado otra (lib/openQuoteServer.ts).
  */
-export function quoteOutcome(quotedAt: string, status: string | null | undefined, saleAt: string | null | undefined): QuoteOutcome {
-  if (saleAt && saleAt >= quotedAt) return 'ganada'
+export function quoteOutcome(quotedAt: string, status: string | null | undefined, closings: readonly QuoteClosing[]): QuoteOutcome {
+  let first: QuoteClosing | null = null
+  for (const c of closings) if (c.at >= quotedAt && (!first || c.at < first.at)) first = c
+  if (first) return first.won ? 'ganada' : 'perdida'
   return status && LOST_STATUSES.has(status) ? 'perdida' : 'abierta'
 }
 
@@ -125,6 +150,3 @@ export function repeatedQuote<T extends QuoteLike>(history: readonly T[], amount
   }
   return found
 }
-
-/** Por qué no se puede cerrar el seguimiento de quien tiene una cotización abierta. */
-export const OPEN_QUOTE_CLOSE_ERROR = 'Tiene una cotización sin resultado. Para cerrarla, di cómo terminó.'

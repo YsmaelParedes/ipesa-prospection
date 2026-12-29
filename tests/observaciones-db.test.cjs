@@ -160,3 +160,90 @@ test('Rechazada sin marcar la casilla no toca Comercial', async () => {
   assert.equal(r.lost_activity_id, null)
   assert.equal((await contact(c)).commercial_status, 'cotizacion')
 })
+
+// ─── Varias cotizaciones: se queda con una, o se pierden y el cliente sigue ───
+let q = 0
+/** Una cotización enviada de ese cliente. */
+async function sentQuote(c, total, by = ANA) {
+  const { folio } = await one(`select public.next_quote_folio($1) as folio`, [STORE])
+  const row = await one(`insert into public.quotes (store_id, folio, created_by, contact_id, client_name, items, issued_on, valid_until, total, share_token)
+    values ($1, $2, $3, $4, 'Cliente', '[]'::jsonb, '2026-11-10', '2026-11-25', $5, $6) returning id`, [STORE, folio, by, c, total, `token-observaciones-varias-${String(++q).padStart(4, '0')}`])
+  await one(`select * from public.send_quote($1, $2, $3, 'whatsapp', 'whatsapp', '2026-11-17')`, [STORE, by, row.id])
+  return row.id
+}
+const quoteRow = id => one(`select * from public.quotes where id = $1`, [id])
+const statuses = async ids => Promise.all(ids.map(async id => (await quoteRow(id)).status))
+/** Como la ruta: registra el resultado y cierra las cotizaciones que le tocan. */
+const logClosing = (c, result, { won = null, lost = [], sale = null, status = null, creator = null, at = '2026-11-25' } = {}) =>
+  one(`select * from public.log_activity_closing_quotes($1, $2, $3, 'llamada', $4, null, null, $5, 'Dar seguimiento', $6, $7, true, $8, $9, $10)`,
+    [STORE, ANA, c, result, sale, at, status, won, lost, creator])
+const undo = a => one(`select * from public.commercial_delete_last_activity($1, $2, $3, null, 'Borró')`, [STORE, LUIS, a.id])
+
+test('vender: se quedó con una de sus cotizaciones y las otras quedan rechazadas; borrarla lo deshace', async () => {
+  const c = await newContact()
+  const [big, small, kept] = [await sentQuote(c, 10739.74), await sentQuote(c, 2100.18), await sentQuote(c, 4263.51)]
+  const sale = await logClosing(c, 'venta', { won: small, lost: [big, small], sale: 2100.18, status: 'cliente' })
+  assert.deepEqual(await statuses([big, small, kept]), ['rejected', 'accepted', 'sent'], 'la que no se mandó cerrar sigue enviada')
+  assert.equal((await quoteRow(small)).sale_activity_id, sale.id)
+  assert.equal((await contact(c)).commercial_status, 'cliente')
+  assert.equal((await one(`select count(*)::int as n from public.commercial_activities where contact_id = $1 and result = 'venta'`, [c])).n, 1)
+
+  await undo(sale)
+  assert.deepEqual(await statuses([big, small, kept]), ['sent', 'sent', 'sent'])
+  const reopened = await quoteRow(small)
+  assert.deepEqual([reopened.sale_activity_id, reopened.closed_activity_id, reopened.decided_at], [null, null, null])
+  assert.equal((await contact(c)).commercial_status, 'cotizacion')
+})
+
+test('cotización perdida: se rechazan y el cliente sigue, aunque sea sin fecha', async () => {
+  const c = await newContact()
+  const ids = [await sentQuote(c, 100), await sentQuote(c, 200)]
+  await logClosing(c, 'cotizacion_perdida', { lost: ids, status: 'contactado', at: null })
+  assert.deepEqual(await statuses(ids), ['rejected', 'rejected'])
+  const after = await contact(c)
+  assert.deepEqual([after.commercial_status, after.next_action_at, after.last_result], ['contactado', null, 'cotizacion_perdida'])
+})
+
+test('solo cierra las enviadas de ese cliente y, a un vendedor, solo las suyas', async () => {
+  const c = await newContact(), other = await newContact()
+  const mine = await sentQuote(c, 100), luis = await sentQuote(c, 200, LUIS), foreign = await sentQuote(other, 300)
+  await logClosing(c, 'cotizacion_perdida', { lost: [mine, luis, foreign], status: 'contactado', creator: ANA })
+  assert.deepEqual(await statuses([mine, luis, foreign]), ['rejected', 'sent', 'sent'])
+
+  // La que eligió ya no está abierta, es de otro cliente o de otra persona: no se guarda nada
+  for (const [won, creator] of [[mine, null], [foreign, null], [luis, ANA]]) {
+    await assert.rejects(logClosing(c, 'venta', { won, sale: 10, status: 'cliente', creator }), /ya cambió/)
+  }
+  assert.equal((await one(`select count(*)::int as n from public.commercial_activities where contact_id = $1 and result = 'venta'`, [c])).n, 0)
+  await assert.rejects(logClosing(c, 'contactado', { lost: [luis] }), /no cierra cotizaciones/)
+  await assert.rejects(logClosing(c, 'no_interesado', { won: luis }), /no cierra cotizaciones/)
+})
+
+test('desde Cotizaciones: aceptar una rechaza las otras; borrar la venta las reabre, menos las que se decidieron después', async () => {
+  const c = await newContact()
+  const [won, a, b] = [await sentQuote(c, 100), await sentQuote(c, 200), await sentQuote(c, 300)]
+  const decide = (id, status, { register = true, lost = 'no_interesado', others = [] } = {}) =>
+    one(`select * from public.decide_quote($1, $2, $3, $4, $5, 'whatsapp', '2026-11-20', $6, $7, null)`, [STORE, ANA, id, status, register, lost, others])
+  const accepted = await decide(won, 'accepted', { others: [won, a, b] })
+  assert.deepEqual(await statuses([won, a, b]), ['accepted', 'rejected', 'rejected'])
+
+  // b se reabre y se rechaza a mano, sin registrar nada: ya no depende de esa venta
+  await decide(b, 'sent')
+  await decide(b, 'rejected', { register: false })
+  await undo({ id: accepted.sale_activity_id })
+  assert.deepEqual(await statuses([won, a, b]), ['sent', 'sent', 'rejected'])
+})
+
+test('Rechazada con el cliente interesado: se le da seguimiento, y si después ya no le interesa también queda', async () => {
+  const c = await newContact()
+  const id = await sentQuote(c, 100)
+  const decide = (status, lost) => one(`select * from public.decide_quote($1, $2, $3, $4, true, 'whatsapp', '2026-11-20', $5)`, [STORE, ANA, id, status, lost])
+  await decide('rejected', 'cotizacion_perdida')
+  let now = await contact(c)
+  assert.deepEqual([now.commercial_status, now.next_action, day(now.next_action_at)], ['contactado', 'Dar seguimiento', '2026-11-23'])
+  await decide('sent', 'cotizacion_perdida')
+  await decide('rejected', 'no_interesado')
+  now = await contact(c)
+  assert.deepEqual([now.commercial_status, day(now.next_action_at)], ['no_interesado', '2027-02-18'])
+  await assert.rejects(decide('rejected', 'venta'), /Resultado inválido/)
+})

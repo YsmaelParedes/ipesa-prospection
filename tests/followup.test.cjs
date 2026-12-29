@@ -13,6 +13,7 @@ test('cada resultado sugiere su fecha', () => {
   assert.equal(p('no_contesta').suggestedAt, '2026-10-24')
   assert.equal(p('cotizacion').suggestedAt, '2026-10-25')
   assert.equal(p('no_interesado').suggestedAt, '2027-01-21')
+  assert.equal(p('cotizacion_perdida').suggestedAt, '2026-10-26')
   assert.equal(p('numero_equivocado').suggestedAt, null)
   assert.equal(p('reprogramar').suggestedAt, '2026-10-24')
   assert.equal(previewStep(at('nuevo'), 'enviado', '2026-11-07').suggestedAt, '2026-11-10')
@@ -26,7 +27,7 @@ test('cada resultado mueve al cliente y lo dice', () => {
   assert.equal(p('no_contesta').status, null)
   assert.equal(p('numero_equivocado').status, 'depurar')
   assert.match(p('cotizacion').outcome, /75 %/)
-  assert.match(p('no_interesado').outcome, /90 días/)
+  assert.match(p('no_interesado').outcome, /Sale de tu lista/)
 })
 
 test('una plática más no baja de Cotización; vender o perderla sí la mueve', () => {
@@ -38,6 +39,29 @@ test('una plática más no baja de Cotización; vender o perderla sí la mueve',
   assert.equal(p('no_interesado').status, 'no_interesado')
   assert.equal(p('no_contesta').status, null)
   assert.equal(previewStep(at('nuevo'), 'contactado', TODAY).status, 'contactado')
+})
+
+test('perder la cotización no es perder al cliente', () => {
+  const p = status => previewStep(at(status), 'cotizacion_perdida', TODAY)
+  assert.equal(p('cotizacion').status, 'contactado', 'ya no tiene cotización: regresa a Contactado')
+  assert.match(p('cotizacion').outcome, /el cliente sigue contigo/)
+  assert.equal(p('cliente').status, null, 'un Cliente sigue siendo Cliente')
+  assert.match(p('cliente').outcome, /Sigue como Cliente/)
+  assert.equal(p('contactado').status, null)
+  assert.equal(p('no_interesado').status, 'contactado')
+})
+
+test('perder la cotización o al cliente se puede dejar sin fecha; lo demás no', () => {
+  const step = (status, result, nextAt = null) => followupStep(at(status), { kind: 'llamada', result, nextAt }, TODAY)
+  assert.deepEqual(step('cotizacion', 'cotizacion_perdida'), { ok: true, step: { status: 'contactado', nextAction: null, nextAt: null } })
+  assert.deepEqual(step('cotizacion', 'cotizacion_perdida', '2026-10-26'), { ok: true, step: { status: 'contactado', nextAction: 'Dar seguimiento', nextAt: '2026-10-26' } })
+  assert.deepEqual(step('cotizacion', 'no_interesado'), { ok: true, step: { status: 'no_interesado', nextAction: null, nextAt: null } })
+  assert.equal(step('cotizacion', 'no_interesado', '2026-10-01').ok, false, 'si pone fecha, no puede ser pasada')
+  for (const r of ['no_contesta', 'contactado', 'cotizacion', 'venta']) {
+    assert.deepEqual(step('cotizacion', r), { ok: false, error: 'Elige cuándo volver a contactar' }, r)
+    assert.equal(previewStep(at('cotizacion'), r, TODAY).undated, null, r)
+  }
+  assert.match(previewStep(at('cotizacion'), 'cotizacion_perdida', TODAY).undated, /sin fecha para volver/)
 })
 
 test('el avance solo sube: ni una plática ni otra cotización le quitan lo de Cliente', () => {
@@ -129,6 +153,8 @@ test('estado del cliente a partir de su historial (para borrar actividades vieja
   assert.equal(replayHistory([act('cotizacion'), act('contactado')]).commercial_status, 'cotizacion')
   assert.equal(replayHistory([act('venta'), act('contactado'), act('cotizacion')]).commercial_status, 'cliente')
   assert.equal(replayHistory([act('venta'), act('no_interesado')]).commercial_status, 'no_interesado')
+  assert.equal(replayHistory([act('cotizacion'), act('cotizacion_perdida')]).commercial_status, 'contactado')
+  assert.equal(replayHistory([act('venta'), act('cotizacion'), act('cotizacion_perdida')]).commercial_status, 'cliente')
 })
 
 test('teléfono corregido: vuelve a la lista de hoy', () => {

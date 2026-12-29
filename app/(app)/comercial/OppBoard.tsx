@@ -66,7 +66,7 @@ function OppCard({ x, today, owner, actions, onOpen }: { x: Opportunity; today: 
       {actions && x.stage === 'cotizacion' && (
         <div className={o.acts}>
           <button type="button" className={o.win} onClick={() => onOpen(x, 'venta')}><Check aria-hidden="true" />Ganada</button>
-          <button type="button" className={o.lose} onClick={() => onOpen(x, 'no_interesado')}><X aria-hidden="true" />Perdida</button>
+          <button type="button" className={o.lose} onClick={() => onOpen(x, 'cotizacion_perdida')}><X aria-hidden="true" />Perdida</button>
         </div>
       )}
     </li>

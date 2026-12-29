@@ -7,9 +7,11 @@ import { getQuote, quoteToClient, storeToday, type QuoteRow } from '@/lib/quotes
 type Ctx = { params: Promise<{ id: string }> }
 
 /**
- * POST /api/data/quotes/[id]/status — { status: accepted | rejected | sent, registerSale?, registerLost? }
- * Aceptada puede registrar la venta en el sistema comercial; Rechazada, «No
- * interesado» (así sale de Oportunidades); «sent» la reabre.
+ * POST /api/data/quotes/[id]/status — { status: accepted | rejected | sent, registerSale?, closeOthers?, registerLost? }
+ * Aceptada puede registrar la venta en el sistema comercial y rechazar las otras
+ * que se le mandaron al cliente (closeOthers: sus ids). Rechazada puede
+ * registrar que solo se perdió la cotización (registerLost: cotizacion_perdida,
+ * el cliente sigue contigo) o al cliente (no_interesado). «sent» la reabre.
  */
 export async function POST(req: NextRequest, { params }: Ctx) {
   const ctx = await requireStore({ write: true })
@@ -20,13 +22,20 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   if (!body) return jsonError('Cuerpo de solicitud inválido')
   const status = body.status
   if (status !== 'accepted' && status !== 'rejected' && status !== 'sent') return jsonError('Estado inválido')
+  const others: unknown[] = status === 'accepted' && Array.isArray(body.closeOthers) ? body.closeOthers : []
+  if (others.length > 300 || !others.every(isUUID)) return jsonError('Cotizaciones inválidas')
+  // Una pestaña abierta desde antes manda registerLost: true («No interesado», como era)
+  const lost = status !== 'rejected' ? null
+    : body.registerLost === 'cotizacion_perdida' ? 'cotizacion_perdida'
+    : body.registerLost === 'no_interesado' || body.registerLost === true ? 'no_interesado' : null
 
   try {
     const q = await getQuote(ctx, id)
     if (!q) return jsonError('Cotización no encontrada', 404)
     const { data, error } = await getDb().rpc('decide_quote', {
       p_store: ctx.storeId, p_actor: ctx.uid, p_quote: q.id, p_status: status,
-      p_sale: (status === 'accepted' && body.registerSale === true) || (status === 'rejected' && body.registerLost === true), p_kind: activityKindFor(q.sent_via), p_today: storeToday(ctx),
+      p_sale: (status === 'accepted' && body.registerSale === true) || !!lost, p_kind: activityKindFor(q.sent_via), p_today: storeToday(ctx),
+      p_lost: lost ?? 'no_interesado', p_others: others, p_creator: ctx.isAdmin ? null : ctx.uid,
     })
     if (error) {
       const known = rpcUserError(error)

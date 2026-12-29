@@ -95,7 +95,7 @@ export function OppTable({ list, today, closed, owner, actions, onOpen }: {
                 {actions && quoted && (
                   <div className={l.acts}>
                     <button type="button" className={cx(l.act, l.press, o.actWin)} title="Ganada" aria-label={`Ganada: ${bizName(x)}`} onClick={e => { e.stopPropagation(); onOpen(x, 'venta') }}><Check aria-hidden="true" /></button>
-                    <button type="button" className={cx(l.act, l.press)} title="Perdida" aria-label={`Perdida: ${bizName(x)}`} onClick={e => { e.stopPropagation(); onOpen(x, 'no_interesado') }}><X aria-hidden="true" /></button>
+                    <button type="button" className={cx(l.act, l.press)} title="Perdida" aria-label={`Perdida: ${bizName(x)}`} onClick={e => { e.stopPropagation(); onOpen(x, 'cotizacion_perdida') }}><X aria-hidden="true" /></button>
                   </div>
                 )}
               </td>

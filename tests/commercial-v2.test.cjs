@@ -12,8 +12,8 @@ test('un solo avance: Prospecto → Contactado → Cotización → Cliente', () 
   assert.equal(c.STAGE_PROBABILITY.cotizacion, 0.75)
 })
 
-test('los 6 resultados y sus nombres (qué le pasa al cliente: followup.test.cjs)', () => {
-  assert.deepEqual([...c.RESULT_CHOICES], ['no_contesta', 'contactado', 'cotizacion', 'venta', 'no_interesado', 'numero_equivocado'])
+test('los 7 resultados y sus nombres (qué le pasa al cliente: followup.test.cjs)', () => {
+  assert.deepEqual([...c.RESULT_CHOICES], ['no_contesta', 'contactado', 'cotizacion', 'venta', 'cotizacion_perdida', 'no_interesado', 'numero_equivocado'])
   assert.equal(c.RESULT_RULES.no_contesta.label, 'Sin contacto')
   assert.equal(c.RESULT_RULES.numero_equivocado.label, 'Número incorrecto')
 })
@@ -31,7 +31,7 @@ test('contacto efectivo y conteos del día', () => {
 })
 
 test('correo: sus resultados, contacto efectivo y conteo aparte', () => {
-  assert.deepEqual([...c.resultChoicesFor('correo')], ['enviado', 'respondio', 'cotizacion', 'venta', 'no_interesado', 'correo_incorrecto'])
+  assert.deepEqual([...c.resultChoicesFor('correo')], ['enviado', 'respondio', 'cotizacion', 'venta', 'cotizacion_perdida', 'no_interesado', 'correo_incorrecto'])
   assert.deepEqual([...c.resultChoicesFor('llamada')], [...c.RESULT_CHOICES])
   assert.equal(c.isEffective('enviado'), false)
   assert.equal(c.isEffective('correo_incorrecto'), false)

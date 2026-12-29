@@ -19,6 +19,7 @@ import {
 } from '@/lib/quotes'
 import { mainListOf, quoteUnit, type PriceList } from '@/lib/products'
 import { QuoteSheet } from '@/components/QuoteSheet'
+import { rejectLabel, unansweredQuotes, useClientQuotes } from '@/components/ClientQuotes'
 import { Select } from '@/components/Select'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LoadFailed } from '@/components/LoadFailed'
@@ -26,6 +27,7 @@ import ContactFormModal from '@/components/ContactFormModal'
 import { QuoteEditorSkeleton } from '../Skeletons'
 import { SendDialog } from '../SendDialog'
 import { StatusBadge, viewedAt, type Quote } from '../ui'
+import comercial from '../../comercial/comercial.module.css'
 import s from '../cotizaciones.module.css'
 
 /**
@@ -131,9 +133,16 @@ export default function QuoteEditorPage() {
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState('')
   const [registerSale, setRegisterSale] = useState(true)
-  const [registerLost, setRegisterLost] = useState(true)
+  // Al rechazarla: se perdió la cotización (el cliente sigue contigo), se perdió al cliente o solo se marca
+  const [lost, setLost] = useState<'cotizacion_perdida' | 'no_interesado' | 'solo'>('cotizacion_perdida')
+  const [closeOthers, setCloseOthers] = useState(true)
   const [menuOpen, setMenuOpen] = useState(false)
   const [toast, setToast] = useState('')
+  // Las otras que se le mandaron a este cliente y siguen sin respuesta
+  const clientQuotes = useClientQuotes(quote?.contact_id ?? null)
+  const others = useMemo(() => unansweredQuotes(clientQuotes).filter(q => q.id !== quote?.id), [clientQuotes, quote?.id])
+  // Mientras le quede una vigente, rechazar esta no cierra su oportunidad
+  const alive = others.filter(q => q.display_status === 'sent').length
   // Listas de precios de la tienda: los renglones del catálogo toman el precio de la elegida
   const { data: listsData } = useCachedQuery<ListsData>('/api/data/products/lists')
 
@@ -334,10 +343,11 @@ export default function QuoteEditorPage() {
     const d = await act('/status', {
       status: next,
       registerSale: next === 'accepted' && registerSale && !!quote?.contact_id,
-      registerLost: next === 'rejected' && registerLost && !!quote?.contact_id,
+      closeOthers: next === 'accepted' && closeOthers ? others.map(q => q.id) : [],
+      registerLost: next === 'rejected' && !!quote?.contact_id && lost !== 'solo' && (lost === 'no_interesado' || !alive) ? lost : false,
     },
       next === 'accepted' ? 'Cotización aceptada'
-        : next === 'rejected' ? (registerLost && quote?.contact_id ? 'Cotización rechazada · el cliente pasó a No interesado' : 'Cotización rechazada')
+        : next === 'rejected' ? (lost === 'no_interesado' && quote?.contact_id ? 'Cotización rechazada · el cliente pasó a No interesado' : 'Cotización rechazada')
         : 'Cotización reabierta')
     if (!d) return
     setQuote(d.quote); setDraft(draftOf(d.quote)); setDialog(null)
@@ -402,7 +412,7 @@ export default function QuoteEditorPage() {
                 <div className={s.menu} role="menu">
                   {status === 'sent' && <>
                     <button role="menuitem" onClick={() => { setMenuOpen(false); setRegisterSale(true); setDialog('accept') }}><CheckCircle2 aria-hidden="true" />Marcar como aceptada</button>
-                    <button role="menuitem" onClick={() => { setMenuOpen(false); setDialog('reject') }}><XCircle aria-hidden="true" />Marcar como rechazada</button>
+                    <button role="menuitem" onClick={() => { setMenuOpen(false); setLost('cotizacion_perdida'); setDialog('reject') }}><XCircle aria-hidden="true" />Marcar como rechazada</button>
                   </>}
                   {decided && <button role="menuitem" onClick={() => { setMenuOpen(false); setDialog('reopen') }}><RotateCcw aria-hidden="true" />Reabrir</button>}
                   {!uploaded && <button role="menuitem" onClick={duplicate}><Copy aria-hidden="true" />Duplicar</button>}
@@ -530,10 +540,18 @@ export default function QuoteEditorPage() {
         title={`¿Marcar la cotización ${folioLabel(quote ? quote.folio : 0)} como aceptada?`}
         confirmLabel="Marcar aceptada" busyLabel="Guardando…"
         field={quote?.contact_id ? (
-          <label className={s.saleCheck}>
-            <input type="checkbox" checked={registerSale} onChange={e => setRegisterSale(e.target.checked)} />
-            Registrar la venta por {fmtMoney(quote.total)} en el sistema comercial
-          </label>
+          <div className={s.checks}>
+            <label className={s.saleCheck}>
+              <input type="checkbox" checked={registerSale} onChange={e => setRegisterSale(e.target.checked)} />
+              Registrar la venta por {fmtMoney(quote.total)} en el sistema comercial
+            </label>
+            {others.length > 0 && (
+              <label className={s.saleCheck}>
+                <input type="checkbox" checked={closeOthers} onChange={e => setCloseOthers(e.target.checked)} />
+                {rejectLabel(others.length, true)}
+              </label>
+            )}
+          </div>
         ) : undefined}
         onConfirm={() => decide('accepted')} onCancel={() => { setDialog(null); setActionError('') }}>
         {quote?.contact_id ? 'El cliente pasa a Cliente y te recordamos ofrecerle recompra en 30 días.' : 'Ya no se podrá editar, salvo que la reabras.'}
@@ -543,15 +561,22 @@ export default function QuoteEditorPage() {
         title={`¿Marcar la cotización ${folioLabel(quote ? quote.folio : 0)} como rechazada?`}
         confirmLabel="Marcar rechazada" busyLabel="Guardando…"
         field={quote?.contact_id ? (
-          <label className={s.saleCheck}>
-            <input type="checkbox" checked={registerLost} onChange={e => setRegisterLost(e.target.checked)} />
-            Registrar como No interesado en el sistema comercial
-          </label>
+          <div className={comercial.closePick} role="radiogroup" aria-label="Qué pasó con el cliente">
+            {([
+              ['cotizacion_perdida', 'Sigue interesado', alive
+                ? alive === 1 ? 'Su otra cotización sigue abierta. No cambia nada más.' : `Sus otras ${alive} cotizaciones siguen abiertas. No cambia nada más.`
+                : 'El cliente sigue contigo. Te recordamos buscarlo en 3 días.'],
+              ['no_interesado', 'Ya no le interesa', 'Pasa a No interesado. Te recordamos volver a ofrecerle en 90 días.'],
+              ...(alive ? [] : [['solo', 'Solo marcar la cotización', 'No cambia nada del cliente.'] as const]),
+            ] as const).map(([k, label, sub]) => (
+              <button key={k} type="button" role="radio" aria-checked={lost === k} disabled={busy} onClick={() => setLost(k)}>
+                <b>{label}</b><small>{sub}</small>
+              </button>
+            ))}
+          </div>
         ) : undefined}
         onConfirm={() => decide('rejected')} onCancel={() => { setDialog(null); setActionError('') }}>
-        {quote?.contact_id && registerLost
-          ? 'El cliente pasa a Perdidas en Oportunidades y te recordamos volver a ofrecerle en 90 días.'
-          : 'No cambia nada del cliente en el sistema comercial.'}
+        {quote?.contact_id ? '¿Y el cliente? Las fechas las puedes cambiar en su ficha.' : 'Ya no se podrá editar, salvo que la reabras.'}
       </ConfirmDialog>
 
       <ConfirmDialog open={dialog === 'reopen'} tone="warn" icon={RotateCcw} busy={busy} error={actionError}
