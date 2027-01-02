@@ -19,6 +19,8 @@ export type Session = {
   isAdmin?: boolean
   /** Plan Litro: solo entra el administrador; los vendedores ven un aviso */
   litroBlocked?: boolean
+  /** Opera la plataforma: ve la pantalla de Observaciones (lib/operators.ts) */
+  operator?: boolean
   stores: { id: string; name: string; role: StoreRole; logoUrl: string | null }[]
 }
 

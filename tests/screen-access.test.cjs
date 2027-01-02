@@ -67,6 +67,21 @@ test('Configuración: lo de la tienda es del administrador', () => {
   }
 })
 
+test('Observaciones: solo la ve quien opera la plataforma, aunque alguien sea administrador', () => {
+  assert.equal(screenAccess('observaciones', viewer(true)).verdict, 'hidden')
+  assert.equal(screenAccess('observaciones', { ...viewer(false), operator: true }).verdict, 'open')
+  assert.equal(screenAccess('observaciones', viewerOf({ isAdmin: true, store: null })).verdict, 'hidden')
+  assert.equal(screenAccess('observaciones', viewerOf({ operator: true, store: null })).verdict, 'open')
+  // Leer, cambiar, ver fotos y mandar el correo piden ser operador en el servidor; enviar, no
+  for (const file of ['route.ts', 'new/route.ts', '[id]/route.ts', '[id]/photos/[n]/route.ts', '[id]/email/route.ts']) {
+    const src = fs.readFileSync(path.join(ROOT, 'app/api/observations', file), 'utf8').replace(/\r\n/g, '\n')
+    for (const fn of src.split(/export async function /).slice(1)) {
+      const guard = file === 'route.ts' && fn.startsWith('POST') ? /^[^\n]*\n  const ctx = await requireStore\(\)\n  if \(ctx instanceof Response\) return ctx/ : /^[^\n]*\n  const user = await requireOperator\(\)\n  if \(user instanceof Response\) return user/
+      assert.match(fn, guard, `${file}: ${fn.slice(0, 12)}`)
+    }
+  }
+})
+
 test('cada ruta lleva a su pantalla principal', () => {
   assert.equal(screenAt('/'), 'inicio')
   assert.equal(screenAt('/whatsapp'), 'conversaciones')
@@ -114,6 +129,6 @@ test('lo que exige la ruta de cada pantalla está entre lo que la pantalla pide'
 })
 
 test('toda pantalla que pide un módulo o una función del plan tiene sus rutas en esta prueba', () => {
-  const gated = Object.entries(SCREENS).filter(([, s]) => s.needs.some(n => n !== 'admin')).map(([id]) => id)
+  const gated = Object.entries(SCREENS).filter(([, s]) => s.needs.some(n => n !== 'admin' && n !== 'operator')).map(([id]) => id)
   assert.deepEqual(gated.sort(), Object.keys(ROUTES).sort())
 })

@@ -48,6 +48,16 @@ export type VisibleEntry = { version: string; date: string; title: string; items
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.13.0',
+    date: '1 de enero, 2027',
+    title: 'Mándanos tus observaciones',
+    items: [
+      'Hay un botón nuevo, Observaciones, en la barra de arriba; en el celular está en el menú. Úsalo cuando algo falle o cuando tengas una idea para mejorar Matices.',
+      'Con Capturar pantalla agregas una foto de lo que estás viendo, con un clic. También puedes subir o pegar hasta 3 fotos.',
+      'Antes de mandar la foto puedes encerrar en rojo lo que falla y tapar los datos que no quieras mostrar.',
+    ],
+  },
+  {
     version: '2.12.0',
     date: '28 de diciembre, 2026',
     title: 'Perder una cotización ya no es perder al cliente',

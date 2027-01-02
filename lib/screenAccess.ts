@@ -8,8 +8,8 @@
 import type { PlanFeature } from './planCatalog'
 import type { StoreModule, StoreModules } from './stores'
 
-/** Lo que pide una pantalla: ser administrador, un módulo de la tienda o una función del plan. */
-export type Need = 'admin' | StoreModule | PlanFeature
+/** Lo que pide una pantalla: ser administrador, operar la plataforma, un módulo de la tienda o una función del plan. */
+export type Need = 'admin' | 'operator' | StoreModule | PlanFeature
 
 /**
  * Qué pasa si le falta algo. Si es porque su plan no lo trae y Cubeta sí
@@ -54,6 +54,8 @@ export const SCREENS = {
   equipoHoy: { path: '/reportes', tab: 'equipo', needs: ['reports', 'admin', 'salesTeam'], whenMissing: 'hidden' },
   // Extra que no se ofrece en la plataforma (las fórmulas son de IPESA)
   formulas: { path: '/formulas', needs: ['formulas'], whenMissing: 'hidden' },
+  // Lo que mandan las tiendas desde el botón «Observaciones»; solo la ve quien opera Matices (lib/operators.ts)
+  observaciones: { path: '/observaciones', needs: ['operator'], whenMissing: 'hidden' },
   configuracion: free('/configuracion'),
 } as const satisfies Record<string, Screen>
 
@@ -73,6 +75,8 @@ export type SettingsTabId = keyof typeof SETTINGS_TABS
  */
 export type Viewer = {
   isAdmin: boolean
+  /** Opera la plataforma (platform_admins). */
+  operator?: boolean
   modules: StoreModules | null
   features: Partial<Record<PlanFeature, boolean>> | null
   /** Lo que su plan no trae y Cubeta sí (lib/upgrade.ts → planLocks): se ve con candado. */
@@ -83,6 +87,7 @@ const MODULE_NEEDS: readonly string[] = ['whatsapp', 'campaigns', 'formulas'] sa
 
 function has(viewer: Viewer, need: Need): boolean {
   if (need === 'admin') return viewer.isAdmin
+  if (need === 'operator') return !!viewer.operator
   if (MODULE_NEEDS.includes(need)) return viewer.modules ? viewer.modules[need as StoreModule] : true
   return viewer.features?.[need as PlanFeature] ?? true
 }
@@ -115,6 +120,7 @@ export function screenAt(path: string): ScreenId | null {
 /** Lo que el navegador sabe de la tienda activa (la sesión, lib/profile.ts). */
 type SessionLike = {
   isAdmin?: boolean
+  operator?: boolean
   store: { modules: StoreModules; reports: boolean; salesTeam: boolean; mail?: { section: boolean } | null; locks?: readonly Need[] } | null
 }
 
@@ -123,6 +129,7 @@ export function viewerOf(session: SessionLike): Viewer {
   const store = session.store
   return {
     isAdmin: !!session.isAdmin,
+    ...(session.operator ? { operator: true } : {}),
     modules: store?.modules ?? null,
     features: store ? { reports: store.reports, salesTeam: store.salesTeam, mail: !!store.mail?.section } : null,
     locks: store?.locks ?? [],

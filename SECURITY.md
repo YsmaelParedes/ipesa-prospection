@@ -38,6 +38,11 @@ API y Web Push, y el aislamiento entre tiendas.
   pertenece a ninguna (una sola tienda por cuenta; nace en Litro). El límite de usuarios y de
   administradores del plan se valida en el servidor al invitar, nombrar administradores y
   reactivar usuarios.
+- **Observaciones**: las manda cualquier miembro activo de una tienda y solo las lee quien
+  opera la plataforma (`platform_admins`, `requireOperator()` en `lib/operators.ts`); a los
+  demás la API les responde `404`, también a quien la mandó. Las fotos se guardan en el almacén
+  privado, se sirven solo por esa ruta y se borran 90 días después de cerrarla. El tipo de
+  imagen se comprueba por su contenido y hay un tope de 20 al día por persona.
 - **Sin panel de la plataforma**: no existe `/admin` ni `/api/platform/*`. Las tablas y
   funciones que solo toca el servidor (`store_payments`, `platform_events`,
   `record_store_payment`, `void_store_payment`, `accept_store_invitation`) no tienen permisos

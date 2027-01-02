@@ -112,12 +112,13 @@ export const PRIMEROS_PASOS: Record<string, DocContent> = {
             <p>Está en todas las pantallas. De izquierda a derecha:</p>
             <Terms items={[
               ['Buscar cliente.', 'Encuentra a cualquiera de tu base.'],
+              ['Observaciones.', <>Cuéntanos qué falla o qué te gustaría. Ver <DocLink to="observaciones" />.</>],
               ['Agregar.', 'Crea un contacto, un recordatorio, una cotización o un producto.'],
               ['Ayuda y Configuración.', 'Este centro de ayuda y los datos de tu tienda.'],
               ['La campana.', 'Tus recordatorios vencidos y los de hoy.'],
               ['Tu nombre.', 'Tu cuenta, el modo claro u oscuro, las novedades y Cerrar sesión. Si estás en varias tiendas, aquí cambias de una a otra.'],
             ]} />
-            <p>En el celular, tu nombre, Configuración y Ayuda están al final del menú.</p>
+            <p>En el celular, tu nombre, Observaciones, Configuración y Ayuda están al final del menú.</p>
           </>
         ),
       },

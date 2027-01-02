@@ -50,6 +50,14 @@ test('campañas piden el módulo y que WhatsApp esté activo', () => {
   assert.equal(marketing({ ...ADMIN, modules: { ...ALL, campaigns: false } }), 'Marketing: Plantillas')
 })
 
+test('quien opera la plataforma ve Observaciones al final, aparte; nadie más', () => {
+  assert.deepEqual(outline({ ...SELLER, operator: true }).slice(-2), ['---', 'Observaciones'])
+  assert.ok(!outline({ ...ADMIN, mail: true }).includes('Observaciones'))
+  const entries = menuFor({ ...ADMIN, operator: true })
+  assert.equal(pageAt(entries, '/observaciones', null).id, 'observaciones')
+  assert.equal(pageAt(menuFor(ADMIN), '/observaciones', null), null)
+})
+
 test('una sola pantalla con cada nombre', () => {
   const names = menuPages(menuFor(ADMIN)).map(p => p.label)
   assert.equal(new Set(names).size, names.length)

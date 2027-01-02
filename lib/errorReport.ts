@@ -38,30 +38,22 @@ async function activeStoreFromCookie(): Promise<string | null> {
 
 /** Manda el aviso al celular del operador de la plataforma. Devuelve a cuántos dispositivos llegó. */
 async function notifyPlatformAdmins(input: { fingerprint: string; context: string; message: string; storeId: string | null; test: boolean }): Promise<number> {
-  const { getDb } = await import('./storeContext')
-  const { configureWebPush, sendPushToSubscriptions } = await import('./push')
-  const db = getDb()
-
-  const { data: admins } = await db.from('platform_admins').select('user_id')
-  const ids = (admins ?? []).map(a => a.user_id as string)
-  if (!ids.length || !configureWebPush()) return 0
-  const { data: subs } = await db.from('push_subscriptions').select('endpoint, p256dh, auth').in('user_id', ids)
-  if (!subs?.length) return 0
+  const { pushToOperators } = await import('./operators')
 
   let storeName = ''
   if (input.storeId) {
-    const { data } = await db.from('stores').select('name').eq('id', input.storeId).maybeSingle()
+    const { getDb } = await import('./storeContext')
+    const { data } = await getDb().from('stores').select('name').eq('id', input.storeId).maybeSingle()
     storeName = data?.name ?? ''
   }
   const body = [storeName, input.context, input.message].filter(Boolean).join(' · ').slice(0, 160)
-  const result = await sendPushToSubscriptions(subs, {
+  return pushToOperators({
     title: input.test ? `Prueba de aviso · ${APP_NAME}` : `Error en ${APP_NAME}`,
     body,
     url: '/',
     tag: `err-${input.fingerprint.slice(0, 12)}`,
     renotify: true,
   }, { urgency: 'high', ttl: 60 * 60 })
-  return result.sent
 }
 
 /** Guarda el error y avisa si toca. Espera a terminar; nunca lanza. */

@@ -57,7 +57,7 @@ self.addEventListener('fetch', e => {
 
 // ── Push: mostrar notificación nativa ────────────────────────────────────
 // El botón dice la pantalla que abre el aviso (los de errores abren Inicio)
-const OPENS = { '/whatsapp': 'Abrir chat', '/correo': 'Abrir correo', '/recordatorios': 'Ver agenda', '/configuracion': 'Ver mi plan' }
+const OPENS = { '/whatsapp': 'Abrir chat', '/correo': 'Abrir correo', '/recordatorios': 'Ver agenda', '/configuracion': 'Ver mi plan', '/observaciones': 'Ver observación' }
 
 // Siempre se muestra algo: iPhone da de baja los avisos de un sitio que
 // recibe pushes sin mostrarlos.

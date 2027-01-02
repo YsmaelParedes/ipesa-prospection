@@ -327,7 +327,7 @@ function Row({ box, item, me, snoozeOpen, setSnoozeOpen, google }: {
         <div className={s.line}>
           {fromContact && <ContactChip />}
           {chips.map(n => <LabelChip key={n} name={n} />)}
-          <span className={s.subjectLine}>
+          <span className={s.subjectLine} data-private>
             <span className={unread ? s.unreadText : undefined}>{item.subject || '(sin asunto)'}</span>
             {item.snippet && <span className={s.snippet}> - {item.snippet}</span>}
           </span>
@@ -451,7 +451,7 @@ function GmailThread({ box }: { box: Mailbox }) {
             </div>
           )}
           <div className={s.convHead}>
-            <h2 className={s.convTitle}>{thread.subject || '(sin asunto)'}</h2>
+            <h2 className={s.convTitle} data-private>{thread.subject || '(sin asunto)'}</h2>
             {thread.inInbox && <LabelChip name="Recibidos" big onRemove={() => void box.act([id], 'archive')} />}
             {thread.labels.map(l => ({ id: l, name: labelName(box.labels, l) })).filter(l => l.name).map(l => (
               <LabelChip key={l.id} name={l.name!} big onRemove={() => void box.setLabels([id], [], [l.id])} />
@@ -499,7 +499,7 @@ function Messages({ thread, box }: { thread: MailThread; box: Mailbox }) {
           <Avatar who={m.from} />
           <span style={{ minWidth: 0 }}>
             <span className={s.msgName}>{m.draft ? <span className={s.draftTag}>Borrador</span> : nameOf(m.from, me)}</span>
-            <span className={s.msgSnippet} style={{ display: 'block' }}>{m.snippet}</span>
+            <span className={s.msgSnippet} data-private style={{ display: 'block' }}>{m.snippet}</span>
           </span>
           <span className={s.msgDate}>{listDate(m.date, 'google')}</span>
         </button>
@@ -542,7 +542,7 @@ function GmailMessage({ m, thread, box, onCollapse }: { m: MailMessage; thread: 
             {m.to.length > 0 && <><dt>Para:</dt><dd>{m.to.map(a => a.email).join(', ')}</dd></>}
             {m.cc.length > 0 && <><dt>Cc:</dt><dd>{m.cc.map(a => a.email).join(', ')}</dd></>}
             <dt>Fecha:</dt><dd>{fullDate(m.date)}</dd>
-            <dt>Asunto:</dt><dd>{m.subject || '(sin asunto)'}</dd>
+            <dt>Asunto:</dt><dd data-private>{m.subject || '(sin asunto)'}</dd>
           </dl>
         )}
         <MessageFrame id={m.id} />

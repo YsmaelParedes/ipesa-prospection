@@ -5,6 +5,7 @@ import {
   resolveStoreContext, unauthorizedResponse,
 } from '@/lib/storeContext'
 import { accounts } from '@/lib/accounts'
+import { isOperator } from '@/lib/operators'
 import { sessionPayload } from '@/lib/storeServer'
 import { jsonError, readJson, serverError } from '@/lib/validation'
 
@@ -21,11 +22,13 @@ async function GETImpl() {
     const me = { id: user.id, email: user.email, name: user.name }
     if (!ctx) return NextResponse.json({ user: me, store: null, stores: [] }, { headers: { 'Cache-Control': 'no-store' } })
     const storeId = ctx.storeId
+    // Solo para mostrarle su pantalla de Observaciones: cada ruta lo vuelve a revisar
+    const operator = await isOperator(user.id).catch(() => false)
     after(async () => {
       const { error } = await getDb().rpc('touch_store_seen', { p_store: storeId })
       if (error) console.error('[GET /api/me] touch_store_seen', error.message)
     })
-    return NextResponse.json({ user: me, ...sessionPayload(ctx) }, { headers: { 'Cache-Control': 'no-store' } })
+    return NextResponse.json({ user: me, ...sessionPayload(ctx), ...(operator ? { operator } : {}) }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     return serverError('GET /api/me', error, 'Error al cargar tu sesión')
   }

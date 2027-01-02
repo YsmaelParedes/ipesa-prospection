@@ -15,6 +15,8 @@ import GlobalSearch from '@/components/GlobalSearch'
 import { AccountMenu, AccountSkeleton } from '@/components/AccountMenu'
 import { PageCreate, QuickCreateFab, QuickCreateHost, QuickCreateMenu, type CreateKind } from '@/components/QuickCreate'
 import { FirstStepsWidget } from '@/components/FirstStepsWidget'
+import { ObservationButton, ObservationButtonShape } from '@/components/observations/ObservationButton'
+import { ObservationDialog } from '@/components/observations/ObservationDialog'
 import { ComposeDock } from '@/components/mail/ComposeDock'
 import { MailWindowFrame } from '@/components/mail/MailWindowFrame'
 import { toggleRail, useMailOnly, useRail } from '@/lib/appFrame'
@@ -69,7 +71,7 @@ const BOTTOM: { id: MenuPageId; label: string; paths: MenuPageId[] }[] = [
 ]
 
 /** Todas las pantallas: el título de una que no está en el menú de esta persona. */
-const FULL_MENU = menuFor({ isAdmin: true, modules: null, reports: true, mail: true })
+const FULL_MENU = menuFor({ isAdmin: true, modules: null, reports: true, mail: true, operator: true })
 
 // Páginas tipo "app" que ocupan exactamente el alto de la pantalla
 const FILL_ROUTES = ['/whatsapp', '/correo']
@@ -113,6 +115,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   const [reminders,     setReminders]     = useState<Reminder[]>([])
   const [showScrollTop, setShowScrollTop] = useState(false)
   const [whatsNewOpen,  setWhatsNewOpen]  = useState(false)
+  const [observing,     setObserving]     = useState(false)
   const [noticeVisible, setNoticeVisible] = useState(false)
   const [waUnread,      setWaUnread]      = useState(0)
   // Litro con número conectado: los chats siguen llegando, pero se ven con candado
@@ -212,6 +215,10 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   }, [])
   useQueryEffect(() => { if (!onHold) loadCommercialDue() }, [loadCommercialDue, onHold])
   useDataChanged(['contact', 'commercial'], loadCommercialDue)
+
+  /* Observaciones de las tiendas sin revisar (solo quien opera la plataforma) */
+  const newObservations = useCachedQuery<{ n: number }>(session?.operator && !onHold ? '/api/observations/new' : null).data?.n ?? 0
+  const closeObservation = useCallback(() => setObserving(false), [])
 
   /* Service Worker (avisos push) — los ajustes viven en Configuración → Mi cuenta */
   const userId = session?.user.id
@@ -338,11 +345,11 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   // WhatsApp apagado se le muestra al administrador como "Por activar" para ofrecerlo.
   const waOff        = !!store && !store.modules.whatsapp
   const mailOn       = !!store?.mail?.section
-  const entries      = onHold ? [] : menuFor({ isAdmin: !!session?.isAdmin, modules: store?.modules ?? null, reports: store?.reports ?? true, mail: mailOn, locks: store?.locks })
+  const entries      = onHold ? [] : menuFor({ isAdmin: !!session?.isAdmin, modules: store?.modules ?? null, reports: store?.reports ?? true, mail: mailOn, locks: store?.locks, operator: session?.operator })
   const active       = pageAt(entries, pathname, tab)
   const titlePage    = active ?? pageAt(FULL_MENU, pathname, tab)
   useEffect(() => {
-    if (session && store && !onHold) rememberMenu({ isAdmin: !!session.isAdmin, modules: store.modules, reports: store.reports, mail: !!store.mail?.section, locks: store.locks })
+    if (session && store && !onHold) rememberMenu({ isAdmin: !!session.isAdmin, modules: store.modules, reports: store.reports, mail: !!store.mail?.section, locks: store.locks, operator: session.operator })
   }, [session, store, onHold])
   const pages        = menuPages(entries)
   const readonly     = store?.access === 'readonly'
@@ -362,6 +369,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
     : id === 'agenda' && dueCount > 0 ? { n: dueCount, cls: 'due' }
     : id === 'hoy' && commercialDue > 0 ? { n: commercialDue, cls: 'due' }
     : id === 'correo' && mailUnread > 0 ? { n: mailUnread, cls: 'due' }
+    : id === 'observaciones' && newObservations > 0 ? { n: newObservations, cls: 'due' }
     : null
   // En Cubeta, mientras no esté conectado: "Por activar". Sin el plan que lo incluye (Litro), un candado
   const waTag = store ? whatsappPendingTag(store) : null
@@ -392,6 +400,8 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
         {!onHold && <GlobalSearch />}
 
         <div className="topbar-actions">
+          {/* También en solo lectura: contar qué falla no cambia nada de la tienda */}
+          {store && !onHold && <ObservationButton onClick={() => setObserving(true)} />}
           {!readonly && !onHold && <QuickCreateMenu />}
           {/* Ayuda: el Centro de ayuda del sitio, en otra pestaña (desde ahí se escribe a soporte con la tienda ya identificada) */}
           <a className="btn-icon hide-sm" href={HELP_BASE} target="_blank" rel="noopener" aria-label="Ayuda" title="Ayuda"><Icon.help aria-hidden="true" /></a>
@@ -474,6 +484,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
             <span>Esconder menú</span>
           </button>
         </div>}
+        {store && !onHold && <ObservationButton inMenu onClick={() => { setDrawerOpen(false); setObserving(true) }} />}
         {/* Celular: la cuenta, Configuración y Ayuda, siempre a la vista al pie */}
         <div className="side-me">
           {session && account(true)}
@@ -595,6 +606,9 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
       {showFab && <QuickCreateFab kind={fabKind} />}
       <QuickCreateHost />
 
+      {/* ── Observaciones: se queda montada para no perder lo escrito al cambiar de pantalla ── */}
+      {store && !onHold && <ObservationDialog open={observing} onClose={closeObservation} />}
+
       {/* ── Correo: ventanas de redactar que siguen abiertas en todas las secciones ── */}
       {mailOn && <ComposeDock />}
 
@@ -698,6 +712,7 @@ function AppFrameSkeleton() {
         <div className="gsearch" aria-hidden="true"><div className="gsearch-input"><Search /><input placeholder="Buscar cliente…" disabled tabIndex={-1} /><kbd className="gsearch-shortcut">/</kbd></div></div>
         <span className="btn-icon gsearch-mobile-btn" aria-hidden="true"><Search /></span>
         <div className="topbar-actions" aria-hidden="true">
+          <ObservationButtonShape />
           <span className="btn-icon hide-sm"><CirclePlus /></span>
           <span className="btn-icon hide-sm"><Icon.help /></span>
           <span className="btn-icon hide-sm"><Icon.settings /></span>

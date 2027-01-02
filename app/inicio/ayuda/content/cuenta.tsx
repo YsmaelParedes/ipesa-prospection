@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { EMAILS } from '@/lib/legal'
+import { PHOTO_DAYS } from '@/lib/observations'
 import { ANNUAL_FREE_MONTHS, PLANS, TRIAL_DAYS, usersLabel } from '@/lib/planCatalog'
-import { Btn, DocLink, Note, PlanTag, Terms, Where, type DocContent } from '../_parts'
+import { Btn, DocLink, Note, PlanTag, Steps, Terms, Where, type DocContent } from '../_parts'
 import { FAQ_GROUPS } from './faq'
 import a from '../ayuda.module.css'
 
@@ -177,6 +178,44 @@ export const CUENTA: Record<string, DocContent> = {
             <p>Lee el <Link href="/privacidad">Aviso de privacidad</Link> completo.</p>
           </>
         ),
+      },
+    ],
+  },
+
+  observaciones: {
+    lead: 'Si algo falla o se te ocurre cómo mejorar Matices, cuéntanoslo sin salir de la pantalla en la que estás. Lo puede hacer todo tu equipo, en cualquier plan.',
+    sections: [
+      {
+        id: 'mandar', title: 'Manda una observación',
+        body: (
+          <>
+            <Steps items={[
+              <>Toca <Btn>Observaciones</Btn> en la barra de arriba. En el celular está al final del menú.</>,
+              <>Elige <Btn>Algo falla</Btn> o <Btn>Tengo una idea</Btn> y escríbelo con tus palabras.</>,
+              <>Si ayuda, agrega una foto: <Btn>Capturar pantalla</Btn> toma lo que estás viendo. También puedes subir una o pegarla. Caben 3.</>,
+              <>Toca <Btn>Enviar</Btn>.</>,
+            ]} />
+            <p>Si cierras la ventana a medias, lo que escribiste se queda ahí mientras no cierres Matices. Así puedes ir a otra pantalla, capturarla y seguir.</p>
+          </>
+        ),
+      },
+      {
+        id: 'fotos', title: 'Marca o tapa algo en la foto',
+        body: (
+          <>
+            <p>Toca <Btn>Marcar o tapar</Btn> debajo de la foto y arrastra sobre ella:</p>
+            <Terms items={[
+              ['Marcar:', 'encierra en rojo lo que falla.'],
+              ['Tapar:', 'cubre en negro un nombre, un teléfono o lo que no quieras mostrar. Lo que tapas no nos llega.'],
+              ['Deshacer:', 'quita lo último que pusiste.'],
+            ]} />
+            <p>En Correo, la captura no incluye el texto de tus mensajes.</p>
+          </>
+        ),
+      },
+      {
+        id: 'despues', title: 'Qué pasa después',
+        body: <p>Revisamos todas. Si necesitamos saber algo más, te escribimos al correo de tu cuenta. Las fotos solo las ve el equipo de Matices y se borran {PHOTO_DAYS} días después de que cerramos la observación. Si necesitas ayuda en este momento, <Link href="/inicio/contacto">escríbenos</Link>.</p>,
       },
     ],
   },

@@ -6,9 +6,9 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { siteOrigin } from './siteOrigin'
 
 /**
- * Archivos en Amazon S3 (solo lo que usa la app). Las cuatro carpetas
- * (store-assets, whatsapp-media, mail-files y quote-files) son el primer tramo
- * de la ruta dentro de un solo bucket privado: scripts/aws/files.mjs lo crea y lo
+ * Archivos en Amazon S3 (solo lo que usa la app). Las cinco carpetas
+ * (store-assets, whatsapp-media, mail-files, quote-files y observation-files) son
+ * el primer tramo de la ruta dentro de un solo bucket privado: scripts/aws/files.mjs lo crea y lo
  * conecta a Amplify, que da permisos al servidor sin llaves.
  */
 type Result<T> = Promise<{ data: T; error: null } | { data: null; error: Error }>

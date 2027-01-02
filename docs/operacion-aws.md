@@ -112,6 +112,13 @@ Crear el almacén de un ambiente, o dejarlo como debe estar:
 node scripts/aws/files.mjs production https://www.matices.app
 ```
 
+Las fotos de las observaciones van en `observation-files/`. La limpieza diaria
+borra las de las observaciones que llevan 90 días cerradas; como todo lo que se
+borra, la versión anterior se puede recuperar 30 días.
+
+Para que otra persona reciba y revise las observaciones se agrega su cuenta a
+`platform_admins`. También le llegan los avisos de errores.
+
 ## Respaldo
 
 Para rescatar datos dañados se crea una copia aparte de la base, de cualquier

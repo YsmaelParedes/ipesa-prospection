@@ -64,7 +64,7 @@ export function ComposeDock() {
     return (
       <>
         {st.windows.length > 0 && (
-          <div className={s.tabs} role="tablist" aria-label="Correos que estás escribiendo">
+          <div className={s.tabs} data-private role="tablist" aria-label="Correos que estás escribiendo">
             {st.windows.map(w => (
               <div key={w.key} className={`${s.tab} ${w.key === active?.key ? s.tabOn : ''}`}>
                 <button type="button" role="tab" aria-selected={w.key === active?.key} className={s.tabMain}
@@ -100,7 +100,7 @@ export function ComposeDock() {
   return (
     <>
       {st.windows.length > 0 && (
-        <div className={s.dock}>
+        <div className={s.dock} data-private>
           {ordered.map(w => w.minimized ? (
             <div key={w.key} className={`${s.win} ${s.winMin}`}>
               <div className={s.head} onClick={() => toggleMinimized(w.key)}>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useState } from 'react'
 import Link from '@/components/CachedLink'
 import { MENU_ICONS } from '@/components/menuIcons'
 import { useRail } from '@/lib/appFrame'
@@ -47,7 +47,7 @@ export function useRememberedMenu(): MenuEntry[] {
   useLayoutEffect(() => {
     try {
       const a = JSON.parse(window.localStorage.getItem(ACCESS_KEY) ?? 'null') as MenuAccess | null
-      if (a && typeof a.isAdmin === 'boolean') setEntries(menuFor({ isAdmin: a.isAdmin, modules: a.modules ?? null, reports: !!a.reports, mail: !!a.mail, locks: Array.isArray(a.locks) ? a.locks : [] }))
+      if (a && typeof a.isAdmin === 'boolean') setEntries(menuFor({ isAdmin: a.isAdmin, modules: a.modules ?? null, reports: !!a.reports, mail: !!a.mail, locks: Array.isArray(a.locks) ? a.locks : [], operator: !!a.operator }))
     } catch {}
   }, [])
   return entries
@@ -96,7 +96,8 @@ export function SideMenu({ entries, active, at, badgeOf, pending, elsewhere, onN
     const tag = pending?.(p.id)
     const on = active?.id === p.id
     return (
-      <Link key={p.id} href={pageHref(p, at)} data-tour={`nav-${p.id}`} className={`nav-item ${on ? 'active' : ''}`} aria-current={on ? 'page' : undefined}
+      <Fragment key={p.id}>
+      <Link href={pageHref(p, at)} data-tour={`nav-${p.id}`} className={`nav-item ${on ? 'active' : ''}`} aria-current={on ? 'page' : undefined}
         onClick={onNavigate} {...(rail ? iconOnly(p.label, badge, tag) : {})}>
         <Ic className="nav-icon" />
         <span>{p.label}</span>
@@ -105,6 +106,8 @@ export function SideMenu({ entries, active, at, badgeOf, pending, elsewhere, onN
         {tag && <span className="nav-count off">{tag}</span>}
         {(tag === null || p.locked) && <Lock className="nav-lock" role="img" aria-label="Con candado, viene en Cubeta" />}
       </Link>
+      {p.note && !rail && <span className="nav-note">{p.note}</span>}
+      </Fragment>
     )
   }
 

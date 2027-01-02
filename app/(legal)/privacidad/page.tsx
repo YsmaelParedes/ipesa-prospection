@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { pageMeta } from '@/lib/site'
 import { LEGAL } from '@/lib/legal'
+import { PHOTO_DAYS } from '@/lib/observations'
 import { RETENTION_IDLE_MONTHS, RETENTION_LAST_NOTICE_DAYS, RETENTION_NOTICE_DAYS } from '@/lib/retention'
 import { ContactEmail, LegalDoc, type LegalSection } from '../LegalDoc'
 
@@ -54,6 +55,7 @@ const sections: LegalSection[] = [
           <li><strong>Datos de pago:</strong> si contratas un plan de paga, Stripe recibe los datos de tu tarjeta directamente; nosotros solo conocemos el estado de tu suscripción, el plan y las fechas de cobro.</li>
           <li><strong>Datos de facturación:</strong> los que nos compartas si pides factura (por ejemplo, razón social y RFC).</li>
           <li><strong>Correo conectado:</strong> solo si conectas tu cuenta de Gmail u Outlook, los datos que se explican en «Si conectas tu correo de Gmail u Outlook».</li>
+          <li><strong>Observaciones:</strong> si nos mandas una, lo que escribes, las fotos que agregas, la pantalla en la que estabas y desde qué equipo. Una foto de la pantalla puede mostrar datos de tus clientes: la ves antes de mandarla y puedes tapar lo que no quieras compartir. Solo la ve nuestro equipo, para atender lo que nos cuentas.</li>
         </ul>
         <p>No solicitamos datos personales sensibles.</p>
       </>
@@ -69,7 +71,7 @@ const sections: LegalSection[] = [
           <li>Crear y administrar tu cuenta y la de tu tienda, y verificar tu identidad al iniciar sesión.</li>
           <li>Prestar las funciones de la plataforma: contactos, oportunidades, recordatorios, fórmulas y notificaciones (y, en las tiendas que lo tienen conectado, WhatsApp y campañas; y, si conectas tu correo, tu bandeja de Gmail u Outlook).</li>
           <li>Proteger la seguridad del servicio, prevenir fraudes y accesos no autorizados.</li>
-          <li>Atender solicitudes de soporte y enviarte avisos sobre tu cuenta (activación, vencimientos y cambios del servicio).</li>
+          <li>Atender solicitudes de soporte y las observaciones que nos mandas, y enviarte avisos sobre tu cuenta (activación, vencimientos y cambios del servicio).</li>
           <li>Facturar y gestionar el cobro del plan contratado.</li>
           <li>Cumplir obligaciones legales y atender requerimientos de autoridades competentes.</li>
         </ul>
@@ -230,6 +232,7 @@ const sections: LegalSection[] = [
     id: 'conservacion',
     title: 'Cuánto tiempo conservamos los datos',
     body: (
+      <>
       <p>
         Conservamos los datos mientras exista la cuenta de la tienda, aunque haya cancelado su suscripción (en ese
         caso pasa al plan Litro y puede descargar su información completa). Eliminamos o anonimizamos de
@@ -239,6 +242,11 @@ const sections: LegalSection[] = [
         antes; de una tienda eliminada solo guardamos su nombre y la fecha, sin datos de sus clientes. Los
         registros de cobro los conserva Stripe según sus obligaciones fiscales.
       </p>
+      <p>
+        Las fotos de una observación se borran {PHOTO_DAYS} días después de que la cerramos y pueden quedar hasta 30 días
+        más en respaldos; el texto se conserva mientras exista la tienda.
+      </p>
+      </>
     ),
   },
   {
@@ -273,7 +281,7 @@ export default function PrivacyPage() {
         <>Puedes ejercer tus derechos ARCO escribiendo a <ContactEmail key="email" kind="privacidad" />.</>,
       ]}
       sections={sections}
-      updatedAt="16 de diciembre de 2026"
+      updatedAt="1 de enero de 2027"
     />
   )
 }

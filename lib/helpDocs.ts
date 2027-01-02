@@ -68,6 +68,7 @@ export const HELP_GROUPS: HelpGroup[] = [
       { slug: 'planes-y-pagos', title: 'Planes y pagos', desc: `Litro, Cubeta, la prueba de ${TRIAL_DAYS} días y tu factura.` },
       { slug: 'configuracion', title: 'Configuración', desc: 'Qué hay en cada sección de Configuración.' },
       { slug: 'tu-informacion', title: 'Tu información', desc: 'Quién ve qué, cómo se protege y cómo descargarla.' },
+      { slug: 'observaciones', title: 'Observaciones', desc: 'Cuéntanos qué falla o qué te gustaría, con una foto de tu pantalla.' },
       { slug: 'preguntas-frecuentes', title: 'Preguntas frecuentes', desc: 'Lo que más nos preguntan, en corto.' },
     ],
   },

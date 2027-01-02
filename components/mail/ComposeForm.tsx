@@ -98,7 +98,7 @@ export function ComposeForm({ win, provider, me, signature, onPopOut }: {
   )
 
   return (
-    <div className={`${s.form} ${outlook ? s.formOutlook : ''}`}
+    <div className={`${s.form} ${outlook ? s.formOutlook : ''}`} data-private
       onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); send() } }}>
       {outlook && (
         <div className={s.outlookTop}>

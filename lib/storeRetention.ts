@@ -18,7 +18,7 @@ import { RETENTION_IDLE_DAYS, RETENTION_IDLE_MONTHS, RETENTION_LAST_NOTICE_DAYS,
 import { getDb, invalidateStoreContextCache } from './storeContext'
 
 const DAY = 86_400_000
-const BUCKETS = ['store-assets', 'whatsapp-media', 'quote-files']
+const BUCKETS = ['store-assets', 'whatsapp-media', 'quote-files', 'observation-files']
 /** Freno: si un día salen más, algo anda mal (fechas, datos); se detiene y se reporta. */
 const MAX_DELETIONS_PER_RUN = 10
 

@@ -60,6 +60,11 @@ export function labelName(labels: MailLabel[], id: string): string | null {
 // ─── Cuerpo del mensaje ──────────────────────────────────────────────────────
 
 /**
+ * Lo que lleva `data-private` (cuerpo, asunto, adjuntos, lo que se redacta) no
+ * sale en la captura de Observaciones (lib/observationPhotos.ts).
+ */
+
+/**
  * El cuerpo de un mensaje en un recuadro aislado (/api/email/frame): ahí nunca
  * corre código. Crece a la altura de su contenido; si trae texto citado, se
  * esconde y aparece «···» para verlo (como Gmail).
@@ -101,6 +106,7 @@ export function MessageFrame({ id }: { id: string }) {
         src={src}
         title="Contenido del correo"
         className={s.frame}
+        data-private
         sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
         referrerPolicy="no-referrer"
         style={{ height: loaded ? height : 0, visibility: loaded ? 'visible' : 'hidden' }}
@@ -124,7 +130,7 @@ export function Attachments({ messageId, list, outlook }: { messageId: string; l
   const icon = (a: MailAttachment, size: number) => a.mime.startsWith('image/') ? <ImageIcon size={size} aria-hidden="true" /> : <FileText size={size} aria-hidden="true" />
   if (outlook) {
     return (
-      <div className={s.attGrid}>
+      <div className={s.attGrid} data-private>
         {list.map(a => (
           <a key={a.id} className={s.oatt} href={attHref(messageId, a)} target="_blank" rel="noopener noreferrer" title={`Abrir ${a.name}`}>
             <span className={s.oattIcon}>{icon(a, 17)}</span>
@@ -135,7 +141,7 @@ export function Attachments({ messageId, list, outlook }: { messageId: string; l
     )
   }
   return (
-    <div className={s.attSection}>
+    <div className={s.attSection} data-private>
       <div className={s.attTitle}>{list.length === 1 ? 'Un archivo adjunto' : `${list.length} archivos adjuntos`}</div>
       <div className={s.attGrid}>
         {list.map(a => (

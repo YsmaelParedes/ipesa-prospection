@@ -256,6 +256,7 @@ html[data-ventana='correo'] { --side: 0px; }
 /* Teclado: el recuadro va dentro del renglón, sin pisar la línea ni a los vecinos. Con el ratón no sale (noClickRing) */
 .nav-item:focus-visible, .nav-group:focus-visible { outline-offset: -2px; }
 .sidebar [data-clicked]:focus-visible { outline: none; }
+.nav-note { padding: 3px 9px; font-size: 11.5px; line-height: 1.35; color: var(--muted); }
 /* La pantalla actual: el arcoíris en la orilla */
 .nav-item.active::before {
   content: ""; position: absolute; left: calc(-1 * var(--nav-pad)); top: 5px; bottom: 5px; width: 4px;

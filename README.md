@@ -134,8 +134,9 @@ verificación en dos pasos es opcional y se recomienda al iniciar sesión.
   desde el menú.
 - **Solo consulta**: en tiendas con `status` suspendida o cancelada; el equipo puede ver y
   exportar, pero no registrar ni enviar; la API responde `402 STORE_READONLY`.
-- **Avisos de errores**: los reciben las cuentas de la tabla `platform_admins`
-  (`lib/errorReport.ts`); no hay panel de la plataforma.
+- **Operador de la plataforma**: las cuentas de la tabla `platform_admins` (`lib/operators.ts`).
+  Reciben los avisos de errores (`lib/errorReport.ts`) y las observaciones de las tiendas, que
+  revisan en `/observaciones`; es la única pantalla de la plataforma.
 - Las invitaciones, nombrar administradores y reactivar usuarios respetan el plan efectivo.
 - **Una sola tienda por cuenta**: `POST /api/stores` solo crea la tienda de una cuenta nueva
   (asistente `/bienvenida`) y no hay "Agregar sucursal"; para otra sucursal la tienda escribe

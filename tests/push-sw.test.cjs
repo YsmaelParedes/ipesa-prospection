@@ -27,6 +27,7 @@ test('cada aviso dice en su botón la pantalla que abre', async () => {
   assert.equal(await button('/correo?f=scheduled'), 'Abrir correo')
   assert.equal(await button('/recordatorios'), 'Ver agenda')
   assert.equal(await button('/configuracion?tab=plan'), 'Ver mi plan')
+  assert.equal(await button('/observaciones?id=abc'), 'Ver observación')
   assert.equal(await button('/'), 'Abrir Matices')  // errores de la plataforma
 })
 

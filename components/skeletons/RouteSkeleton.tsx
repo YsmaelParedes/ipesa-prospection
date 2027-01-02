@@ -16,6 +16,7 @@ import { QuoteEditorSkeleton, QuotesPageSkeleton } from '@/app/(app)/cotizacione
 import { ProductSkeleton, ProductsPageSkeleton } from '@/app/(app)/productos/Skeletons'
 import { ReportesPageSkeleton } from '@/app/(app)/reportes/Skeletons'
 import { CorreoPageSkeleton } from '@/app/(app)/correo/Skeletons'
+import { ObservationsPageSkeleton } from '@/app/(app)/observaciones/Skeletons'
 
 export function RouteSkeleton({ pathname, tab }: { pathname: string; /** ?tab=: cuál de las pantallas de la sección */ tab?: string | null }) {
   const is = (base: string) => pathname === base || pathname.startsWith(`${base}/`)
@@ -33,5 +34,6 @@ export function RouteSkeleton({ pathname, tab }: { pathname: string; /** ?tab=: 
   if (is('/plantillas')) return <TemplatesPageSkeleton />
   if (is('/configuracion')) return <SettingsPageSkeleton />
   if (is('/formulas')) return <FormulasPageSkeleton />
+  if (is('/observaciones')) return <ObservationsPageSkeleton />
   return <DashboardSkeleton />
 }

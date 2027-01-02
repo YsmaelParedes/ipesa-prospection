@@ -30,6 +30,8 @@ export type MenuPage = {
   tab?: string
   /** Se ve con candado (viene en Cubeta). */
   locked?: boolean
+  /** Una aclaración debajo del nombre. */
+  note?: string
 }
 
 export type MenuGroupId = 'comercial' | 'mensajes' | 'marketing' | 'tienda'
@@ -37,7 +39,7 @@ export type MenuGroupId = 'comercial' | 'mensajes' | 'marketing' | 'tienda'
 export type MenuEntry =
   | { kind: 'page'; page: MenuPage }
   | { kind: 'group'; id: MenuGroupId; label: string; pages: MenuPage[] }
-  /** Línea entre Inicio y lo demás. */
+  /** Línea entre Inicio y lo demás, y antes de lo que solo ve el operador. */
   | { kind: 'divider'; id: string }
 
 export type MenuAccess = {
@@ -50,6 +52,8 @@ export type MenuAccess = {
   mail?: boolean
   /** Lo que su plan no trae y Cubeta sí: se ve con candado. */
   locks?: readonly Need[]
+  /** Opera la plataforma: al final ve las Observaciones de las tiendas. */
+  operator?: boolean
 }
 
 /** Una pantalla con su dirección, de la tabla de lib/screenAccess.ts. */
@@ -61,8 +65,8 @@ const screen = (id: MenuPageId, label: string): MenuPage => {
 export const CONFIG_PAGE = screen('configuracion', 'Configuración')
 
 /** El menú de alguien cuya tienda aún no se sabe: modules null; Reportes y Correo como digan. */
-const menuViewer = ({ isAdmin, modules, reports, mail = false, locks = [] }: MenuAccess): Viewer =>
-  ({ isAdmin, modules, features: { reports, mail }, locks })
+const menuViewer = ({ isAdmin, modules, reports, mail = false, locks = [], operator }: MenuAccess): Viewer =>
+  ({ isAdmin, operator, modules, features: { reports, mail }, locks })
 
 /** Lo que ve esta persona, en orden. Un grupo sin nada que mostrar no sale. */
 export function menuFor(access: MenuAccess): MenuEntry[] {
@@ -76,6 +80,8 @@ export function menuFor(access: MenuAccess): MenuEntry[] {
     const pages = visible(all)
     return pages.length ? [{ kind: 'group', id, label, pages }] : []
   }
+
+  const ofOperator = loose({ ...screen('observaciones', 'Observaciones'), note: 'Solo tú ves esta pantalla' })
 
   return [
     ...loose(screen('inicio', 'Inicio')),
@@ -105,6 +111,7 @@ export function menuFor(access: MenuAccess): MenuEntry[] {
       screen('reportes', 'Reportes'),
       screen('formulas', 'Fórmulas'),
     ),
+    ...(ofOperator.length ? [{ kind: 'divider', id: 'operador' } satisfies MenuEntry, ...ofOperator] : []),
   ]
 }
 

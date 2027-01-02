@@ -32,6 +32,9 @@ export function queryPolicy(path: string): QueryPolicy | null {
   if (p === '/api/email/suggest') return { staleTime: 60_000, maxAge: 300_000 }
   if (p === '/api/email/labels' || p === '/api/email/autoreply') return { staleTime: 60_000, maxAge: 600_000 }
   if (p.startsWith('/api/email/contact/')) return { staleTime: 60_000, maxAge: 600_000 }
+  // Observaciones (solo el operador): el número del menú se revisa cada minuto
+  if (p === '/api/observations/new') return { ...normal, poll: 60_000 }
+  if (p.startsWith('/api/observations') && !p.includes('/photos/')) return { staleTime: 15_000, maxAge: 600_000 }
   if (p.startsWith('/api/data/') || p === '/api/store' || p.startsWith('/api/store/') || p === '/api/stores') return normal
   return null
 }
@@ -68,6 +71,7 @@ export function mutationResources(path: string): string[] {
       : ['/api/data/quotes']
   }
   if (path.startsWith('/api/data/config')) return ['/api/data/config']
+  if (path.startsWith('/api/observations')) return ['/api/observations']
   // Productos y listas de precios: también el uso del plan (Configuración → Plan)
   if (path.startsWith('/api/data/products')) return ['/api/data/products', '/api/billing/usage']
   if (path.startsWith('/api/whatsapp/')) return ['/api/whatsapp/', '/api/data/dashboard', '/api/data/contacts', '/api/data/commercial']

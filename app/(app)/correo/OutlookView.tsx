@@ -389,10 +389,10 @@ function OutlookRow({ box, item, me }: { box: Mailbox; item: MailListItem; me: s
           </span>
         </div>
         <div className={s.oline}>
-          <span className={`${s.osubject} ${item.unread ? s.osubjectUnread : ''}`}>{item.subject || '(Sin asunto)'}</span>
+          <span className={`${s.osubject} ${item.unread ? s.osubjectUnread : ''}`} data-private>{item.subject || '(Sin asunto)'}</span>
           <span className={`${s.odate} ${item.unread ? s.odateUnread : ''}`} style={item.failed ? { color: 'var(--danger-ink)' } : undefined}>{when}</span>
         </div>
-        <div className={s.osnippet}>{item.snippet || ' '}</div>
+        <div className={s.osnippet} data-private>{item.snippet || ' '}</div>
         {(fromContact || item.labels.length > 0) && (
           <div className={s.oline} style={{ marginTop: 4, flexWrap: 'wrap' }}>
             {fromContact && <ContactChip />}
@@ -454,7 +454,7 @@ function Reading({ box }: { box: Mailbox }) {
       <div className={s.readingHead}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           {back}
-          <h2 className={s.readingTitle}>{thread.subject || '(Sin asunto)'}</h2>
+          <h2 className={s.readingTitle} data-private>{thread.subject || '(Sin asunto)'}</h2>
         </div>
         {thread.labels.length > 0 && (
           <div className={s.oline} style={{ marginTop: 8, flexWrap: 'wrap' }}>
@@ -507,7 +507,7 @@ function OutlookMessages({ thread, box, scheduled }: { thread: MailThread; box: 
           <Avatar who={m.from} small />
           <span style={{ minWidth: 0 }}>
             <span className={s.msgName}>{m.draft ? <span className={s.draftTag}>[Borrador] </span> : null}{nameOf(m.from, me)}</span>
-            <span className={s.msgSnippet} style={{ display: 'block' }}>{m.snippet}</span>
+            <span className={s.msgSnippet} data-private style={{ display: 'block' }}>{m.snippet}</span>
           </span>
           <span className={s.msgDate}>{listDate(m.date, 'microsoft')}</span>
         </button>

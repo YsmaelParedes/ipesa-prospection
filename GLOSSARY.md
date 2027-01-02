@@ -75,3 +75,9 @@ _Avoid_: número inválido, número malo
 **Límite de Meta**:
 Cuántas personas distintas puede contactar la tienda con plantillas en 24 h fuera de la ventana de 24 h, según su nivel en Meta.
 _Avoid_: cupo, cuota, tier
+
+## Plataforma
+
+**Observación**:
+Lo que alguien de una tienda le cuenta a Matices desde el CRM: algo que falla o una idea, con fotos si hacen falta. Solo la lee quien opera la plataforma.
+_Avoid_: ticket, reporte (los Reportes son otra sección), comentario, sugerencia
